@@ -26,8 +26,11 @@ interface TasksTableProps {
   readonly data: AppData;
   readonly limit?: number;
   readonly canManage?: boolean;
+  readonly canDelete?: boolean;
   readonly onDataChanged?: () => Promise<void>;
   readonly initialQuery?: string;
+  readonly listTitle?: string;
+  readonly taskSource?: "all" | "ad_hoc";
 }
 
 const matchesQuickFilter = (row: TaskRow, quickFilter: QuickFilter): boolean => {
@@ -44,8 +47,11 @@ export const TasksTable = ({
   data,
   limit = 50,
   canManage = false,
+  canDelete = false,
   onDataChanged = async () => undefined,
-  initialQuery = ""
+  initialQuery = "",
+  listTitle = "Danh sách hạng mục",
+  taskSource = "all"
 }: TasksTableProps): React.ReactElement => {
   const [query, setQuery] = useState<string>(initialQuery);
   const [group, setGroup] = useState<string>("all");
@@ -59,12 +65,19 @@ export const TasksTable = ({
   const [visibleCount, setVisibleCount] = useState<number>(limit);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
 
-  const allRows = useMemo(() => buildTaskRows(data), [data]);
+  const sourceTasks = useMemo(
+    () => data.tasks.filter((task) => taskSource === "all" || task.taskSource === taskSource),
+    [data.tasks, taskSource]
+  );
+  const allRows = useMemo(
+    () => buildTaskRows({ ...data, tasks: sourceTasks }),
+    [data, sourceTasks]
+  );
   const kpis = useMemo(() => buildTaskKpis(allRows), [allRows]);
-  const groups = useMemo(() => uniqueValues(data.tasks, "nhom"), [data.tasks]);
+  const groups = useMemo(() => uniqueValues(sourceTasks, "nhom"), [sourceTasks]);
   const orgScopes = useMemo(
-    () => buildTaskOrgScopes(data.tasks, data.profiles),
-    [data.tasks, data.profiles]
+    () => buildTaskOrgScopes(sourceTasks, data.profiles),
+    [sourceTasks, data.profiles]
   );
   const orgGroups = useMemo(
     () => getTaskOrgGroups(orgScopes),
@@ -74,8 +87,8 @@ export const TasksTable = ({
     () => getTaskSubgroups(orgScopes, orgGroup),
     [orgGroup, orgScopes]
   );
-  const units = useMemo(() => uniqueValues(data.tasks, "donVi"), [data.tasks]);
-  const sections = useMemo(() => uniqueValues(data.tasks, "section"), [data.tasks]);
+  const units = useMemo(() => uniqueValues(sourceTasks, "donVi"), [sourceTasks]);
+  const sections = useMemo(() => uniqueValues(sourceTasks, "section"), [sourceTasks]);
 
   const resetVisibleRows = (): void => setVisibleCount(limit);
 
@@ -179,7 +192,7 @@ export const TasksTable = ({
             className="mb-0 min-w-[min(100%,18rem)] flex-1"
             icon="list"
             subtitle={`Hiển thị ${rows.length}/${filteredRows.length} dòng phù hợp`}
-            title="Danh sách hạng mục"
+            title={listTitle}
           />
           <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 sm:flex-initial sm:justify-end">
             <p className="shrink-0 rounded-full bg-[var(--surface-muted)] px-2.5 py-1.5 text-xs font-semibold text-[var(--foreground)] ring-1 ring-[var(--border-strong)] lg:px-3 lg:py-2 lg:text-sm">
@@ -198,6 +211,7 @@ export const TasksTable = ({
 
         <div className="mt-2 lg:mt-4">
           <TaskDesktopWorkspace
+            canDelete={canDelete}
             canManage={canManage}
             data={data}
             onDataChanged={onDataChanged}
@@ -206,6 +220,7 @@ export const TasksTable = ({
             selectedTaskId={selectedTaskId}
           />
           <TaskMobileCards
+            canDelete={canDelete}
             canManage={canManage}
             data={data}
             onDataChanged={onDataChanged}

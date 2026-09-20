@@ -18,6 +18,7 @@ interface TaskDetailPanelProps {
   readonly row: TaskRow | null;
   readonly data: AppData;
   readonly canManage: boolean;
+  readonly canDelete: boolean;
   readonly onDataChanged: () => Promise<void>;
 }
 
@@ -25,6 +26,7 @@ export const TaskDetailPanel = ({
   row,
   data,
   canManage,
+  canDelete,
   onDataChanged
 }: TaskDetailPanelProps): React.ReactElement => {
   const [photoPreviews, setPhotoPreviews] = useState<
@@ -166,7 +168,7 @@ export const TaskDetailPanel = ({
 
       {canManage ? (
         <div className="mt-3">
-          <LeaderTaskManager data={data} onChanged={onDataChanged} row={row} />
+          <LeaderTaskManager canDelete={canDelete} data={data} onChanged={onDataChanged} row={row} />
         </div>
       ) : null}
     </Widget>

@@ -16,10 +16,11 @@ import {
   canOpenBdttWorkOrders,
   getOrgScopeLabel,
   getScopedAppData,
+  isDataAdminAccount,
   isZoneViewerAccount
 } from "@/lib/permissions";
 
-const validTabs: readonly WorkOrderTab[] = ["tasks", "personnel", "abnormalities", "issues"];
+const validTabs: readonly WorkOrderTab[] = ["tasks", "adHoc", "personnel", "abnormalities", "issues"];
 
 const AdminTasksContent = (): React.ReactElement => {
   const router = useRouter();
@@ -55,6 +56,7 @@ const AdminTasksContent = (): React.ReactElement => {
       : "tasks";
   const scopedData = data ? getScopedAppData(data, currentAccount) : null;
   const canManage = canManageBdttTasks(currentAccount);
+  const canDelete = isDataAdminAccount(currentAccount);
 
   return (
     <AdminShell
@@ -86,8 +88,20 @@ const AdminTasksContent = (): React.ReactElement => {
         <AbnormalityBoard canManage={canManage} data={scopedData} />
       ) : activeTab === "issues" ? (
         canManage ? <DataIssueQueue data={scopedData} /> : <p className="text-sm text-[var(--text-muted)]">Bạn không có quyền xử lý báo sai dữ liệu.</p>
+      ) : activeTab === "adHoc" ? (
+        <TasksTable
+          canDelete={canDelete}
+          canManage={canManage}
+          data={scopedData}
+          initialQuery={initialQuery}
+          limit={100}
+          listTitle="Danh sách WO phát sinh"
+          onDataChanged={refreshRemoteData}
+          taskSource="ad_hoc"
+        />
       ) : (
         <TasksTable
+          canDelete={canDelete}
           canManage={canManage}
           data={scopedData}
           initialQuery={initialQuery}

@@ -17,9 +17,10 @@ interface LeaderTaskManagerProps {
   readonly row: TaskRow | null;
   readonly onChanged: () => Promise<void>;
   readonly showCreate?: boolean;
+  readonly canDelete?: boolean;
 }
 
-type DialogMode = "create" | "reassign" | "cancel" | "report" | null;
+type DialogMode = "create" | "reassign" | "cancel" | "report" | "delete" | null;
 type OpenDialogMode = Exclude<DialogMode, null>;
 
 interface ApiPayload {
@@ -41,6 +42,22 @@ const postLeaderAction = async (payload: ApiPayload): Promise<void> => {
   }
 };
 
+const deleteTask = async (taskId: string, confirmation: string): Promise<void> => {
+  const response = await fetch("/api/tasks/delete", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ taskId, confirmation })
+  });
+  const result = (await response.json().catch(() => ({}))) as {
+    readonly error?: string;
+    readonly warning?: string;
+  };
+  if (!response.ok) {
+    throw new Error(result.error || "Không xóa được hạng mục.");
+  }
+  if (result.warning) console.warn("[LeaderTaskManager.deleteTask]", result.warning);
+};
+
 const getMemberOptions = (data: AppData): Profile[] =>
   data.profiles
     .filter((profile) => profile.canLogin && !profile.isPlaceholder)
@@ -50,7 +67,8 @@ export const LeaderTaskManager = ({
   data,
   row,
   onChanged,
-  showCreate = false
+  showCreate = false,
+  canDelete = false
 }: LeaderTaskManagerProps): React.ReactElement => {
   const members = useMemo(() => getMemberOptions(data), [data]);
   const [locations, setLocations] = useState(() => getLeaderTaskLocations(data.tasks));
@@ -58,6 +76,7 @@ export const LeaderTaskManager = ({
   const [mode, setMode] = useState<DialogMode>(null);
   const [assigneeUsername, setAssigneeUsername] = useState("");
   const [cancelReason, setCancelReason] = useState("");
+  const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [reportDate, setReportDate] = useState(planReportDate);
   const [percent, setPercent] = useState("0");
   const [note, setNote] = useState("");
@@ -96,6 +115,7 @@ export const LeaderTaskManager = ({
 
   const open = (nextMode: OpenDialogMode): void => {
     setError("");
+    setDeleteConfirmation("");
     setDefaultPeople();
     if (nextMode === "create") {
       setUnit("");
@@ -193,6 +213,8 @@ export const LeaderTaskManager = ({
           percent: Number(percent),
           note
         });
+      } else if (mode === "delete" && row) {
+        await deleteTask(row.task.id, deleteConfirmation);
       }
       await onChanged();
       setMode(null);
@@ -242,14 +264,25 @@ export const LeaderTaskManager = ({
           >
             Hủy task
           </Button>
+          {canDelete ? (
+            <Button
+              className="col-span-2"
+              disabled={!row}
+              onClick={() => open("delete")}
+              size="sm"
+              variant="danger"
+            >
+              Xóa vĩnh viễn
+            </Button>
+          ) : null}
         </div>
       )}
 
       {mode ? (
         <Dialog
           description={getDescription(mode, row)}
-          eyebrow="Quyền nhóm trưởng"
-          eyebrowTone={mode === "cancel" ? "danger" : "primary"}
+          eyebrow={mode === "delete" ? "Quyền admin vinhlpp" : "Quyền nhóm trưởng"}
+          eyebrowTone={mode === "cancel" || mode === "delete" ? "danger" : "primary"}
           onClose={close}
           title={getTitle(mode)}
         >
@@ -382,15 +415,34 @@ export const LeaderTaskManager = ({
               </Field>
             ) : null}
 
+            {mode === "delete" && row ? (
+              <>
+                <Alert tone="danger">
+                  Xóa sẽ loại bỏ vĩnh viễn WO, toàn bộ báo cáo tiến độ, lịch sử thao tác và báo sai dữ liệu liên quan. Bất thường đã ghi nhận vẫn được giữ nhưng sẽ không còn liên kết với WO này.
+                </Alert>
+                <Field
+                  hint={`Nhập chính xác “${row.task.wo || row.task.id}” để xác nhận.`}
+                  label="Xác nhận mã WO"
+                >
+                  <Input
+                    autoComplete="off"
+                    onChange={(event) => setDeleteConfirmation(event.target.value)}
+                    value={deleteConfirmation}
+                  />
+                </Field>
+              </>
+            ) : null}
+
             <div className="flex flex-col-reverse gap-2 border-t border-[var(--border)] pt-4 md:flex-row md:justify-end">
               <Button disabled={submitting} onClick={close} variant="ghost">Đóng</Button>
               <Button
                 disabled={
                   submitting ||
-                  (mode !== "cancel" && members.length === 0)
+                  ((mode === "create" || mode === "reassign" || mode === "report") && members.length === 0) ||
+                  (mode === "delete" && deleteConfirmation.trim() !== (row?.task.wo || row?.task.id))
                 }
                 type="submit"
-                variant={mode === "cancel" ? "danger" : "primary"}
+                variant={mode === "cancel" || mode === "delete" ? "danger" : "primary"}
               >
                 {submitting ? "Đang lưu..." : getSubmitLabel(mode)}
               </Button>
@@ -445,11 +497,13 @@ const getTitle = (mode: OpenDialogMode): string => {
   if (mode === "create") return "Tạo task phát sinh";
   if (mode === "reassign") return "Thay người phụ trách";
   if (mode === "report") return "Cập nhật báo cáo thay";
+  if (mode === "delete") return "Xóa vĩnh viễn hạng mục";
   return "Hủy task";
 };
 
 const getDescription = (mode: OpenDialogMode, row: TaskRow | null): string => {
   if (mode === "create") return "Task mới được đánh dấu là phát sinh và chỉ giao trong phạm vi nhóm phụ trách.";
+  if (mode === "delete") return `${row?.task.tagname || "Hạng mục"} · WO ${row?.task.wo || "N/A"} · thao tác không thể hoàn tác`;
   return `${row?.task.tagname || "Task"} · WO ${row?.task.wo || "N/A"}`;
 };
 
@@ -457,5 +511,6 @@ const getSubmitLabel = (mode: OpenDialogMode): string => {
   if (mode === "create") return "Tạo và giao task";
   if (mode === "reassign") return "Lưu phân công";
   if (mode === "report") return "Lưu báo cáo";
+  if (mode === "delete") return "Xóa vĩnh viễn";
   return "Xác nhận hủy";
 };

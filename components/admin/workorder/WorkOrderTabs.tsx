@@ -1,9 +1,10 @@
 import Link from "next/link";
 
-export type WorkOrderTab = "tasks" | "personnel" | "abnormalities" | "issues";
+export type WorkOrderTab = "tasks" | "adHoc" | "personnel" | "abnormalities" | "issues";
 
 const tabs: readonly { readonly key: WorkOrderTab; readonly label: string }[] = [
   { key: "tasks", label: "Công việc" },
+  { key: "adHoc", label: "WO phát sinh" },
   { key: "personnel", label: "Nhân sự" },
   { key: "abnormalities", label: "Bất thường" },
   { key: "issues", label: "Báo sai dữ liệu" }

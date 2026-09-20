@@ -17,6 +17,7 @@ interface TaskMobileCardsProps {
   readonly rows: readonly TaskRow[];
   readonly data: AppData;
   readonly canManage: boolean;
+  readonly canDelete: boolean;
   readonly onDataChanged: () => Promise<void>;
 }
 
@@ -24,6 +25,7 @@ export const TaskMobileCards = ({
   rows,
   data,
   canManage,
+  canDelete,
   onDataChanged
 }: TaskMobileCardsProps): React.ReactElement => {
   const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null);
@@ -81,7 +83,7 @@ export const TaskMobileCards = ({
               />
 
               {canManage ? (
-                <LeaderTaskManager data={data} onChanged={onDataChanged} row={row} />
+                <LeaderTaskManager canDelete={canDelete} data={data} onChanged={onDataChanged} row={row} />
               ) : null}
             </div>
           </CompactTaskDisclosure>

@@ -11,6 +11,7 @@ import type { AppData } from "@/types/domain";
 interface TaskDesktopWorkspaceProps {
   readonly data: AppData;
   readonly canManage: boolean;
+  readonly canDelete: boolean;
   readonly onDataChanged: () => Promise<void>;
   readonly rows: readonly TaskRow[];
   readonly selectedTaskId: string | null;
@@ -20,6 +21,7 @@ interface TaskDesktopWorkspaceProps {
 export const TaskDesktopWorkspace = ({
   data,
   canManage,
+  canDelete,
   onDataChanged,
   rows,
   selectedTaskId,
@@ -127,6 +129,7 @@ export const TaskDesktopWorkspace = ({
         </table>
       </div>
       <TaskDetailPanel
+        canDelete={canDelete}
         canManage={canManage}
         data={data}
         onDataChanged={onDataChanged}
