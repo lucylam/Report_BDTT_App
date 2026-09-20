@@ -10,6 +10,7 @@ import { ModeSwitch } from "@/components/ModeSwitch";
 import { ModuleSwitcher } from "@/components/ModuleSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Alert, Icon, PageHeader, Widget, WidgetHeader, type IconName } from "@/components/ui";
+import { CountdownBanner } from "@/components/worker/CountdownBanner";
 import { SummaryPills } from "@/components/worker/SummaryPills";
 import {
   DailyCompletionChart,
@@ -294,6 +295,8 @@ export const WorkerDesktopView = ({
 
           <div className="min-w-0 px-5 pb-6 pt-4">
             <div className="mx-auto flex w-full max-w-none min-w-0 flex-col gap-4">
+              {tab === "tasks" ? <CountdownBanner /> : null}
+
               {tab === "tasks" ? (
                 <TasksWorkspace
                   allTasks={allTasks}

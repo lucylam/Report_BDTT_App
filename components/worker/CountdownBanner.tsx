@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { minutesUntilReportCutoff } from "@/lib/date";
+import {
+  formatViDate,
+  getOperationalReportDate,
+  minutesUntilReportCutoff
+} from "@/lib/date";
 
 export const CountdownBanner = (): React.ReactElement => {
   const [minutesLeft, setMinutesLeft] = useState<number>(minutesUntilReportCutoff());
@@ -14,9 +18,11 @@ export const CountdownBanner = (): React.ReactElement => {
   }, []);
 
   if (minutesLeft === 0) {
+    const nextReportDate = formatViDate(getOperationalReportDate());
+
     return (
       <div className="mx-4 mt-2 rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface-warm)] px-3 py-2 text-sm font-semibold text-[var(--accent-strong)] shadow-[var(--shadow-soft-sm)]">
-        Mốc 14:00 đã qua.
+        Quá hạn báo cáo 14:00. Dữ liệu cập nhật từ lúc này sẽ được tính cho ngày {nextReportDate}.
       </div>
     );
   }
