@@ -13,6 +13,7 @@ import {
   getTaskOrgGroups,
   getTaskSubgroups,
   matchesTaskOrgScope,
+  matchesTaskPlanDate,
   matchesTaskQuery,
   uniqueValues,
   type QuickFilter,
@@ -20,6 +21,7 @@ import {
   type TaskRow
 } from "@/components/admin/tasks/taskTableModel";
 import { Widget, WidgetHeader } from "@/components/ui";
+import { formatSubgroupLabel } from "@/lib/org2026";
 import type { AppData } from "@/types/domain";
 
 interface TasksTableProps {
@@ -60,6 +62,7 @@ export const TasksTable = ({
   const [unit, setUnit] = useState<string>("all");
   const [section, setSection] = useState<string>("all");
   const [priority, setPriority] = useState<string>("all");
+  const [planDate, setPlanDate] = useState<string>("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [quickFilter, setQuickFilter] = useState<QuickFilter>("all");
   const [visibleCount, setVisibleCount] = useState<number>(limit);
@@ -87,6 +90,12 @@ export const TasksTable = ({
     () => getTaskSubgroups(orgScopes, orgGroup),
     [orgGroup, orgScopes]
   );
+  const subgroupLabels = useMemo(
+    () => Object.fromEntries(
+      subgroups.map((item) => [item, formatSubgroupLabel(orgGroup, item, data.profiles)])
+    ),
+    [data.profiles, orgGroup, subgroups]
+  );
   const units = useMemo(() => uniqueValues(sourceTasks, "donVi"), [sourceTasks]);
   const sections = useMemo(() => uniqueValues(sourceTasks, "section"), [sourceTasks]);
 
@@ -98,6 +107,7 @@ export const TasksTable = ({
     const matchesUnit = unit === "all" || row.task.donVi === unit;
     const matchesSection = section === "all" || row.task.section === section;
     const matchesPriority = priority === "all" || String(row.task.priority) === priority;
+    const matchesPlanDate = matchesTaskPlanDate(row.task, planDate);
     const matchesStatus = status === "all" || row.status === status;
     return (
       matchesTaskQuery(row.task, query) &&
@@ -106,6 +116,7 @@ export const TasksTable = ({
       matchesUnit &&
       matchesSection &&
       matchesPriority &&
+      matchesPlanDate &&
       matchesStatus &&
       matchesQuickFilter(row, quickFilter)
     );
@@ -147,6 +158,7 @@ export const TasksTable = ({
     setUnit("all");
     setSection("all");
     setPriority("all");
+    setPlanDate("");
     setStatus("all");
     setQuickFilter("all");
     resetVisibleRows();
@@ -164,6 +176,7 @@ export const TasksTable = ({
         onGroupChange={(value) => updateFilter(setGroup, value)}
         onOrgGroupChange={updateOrgGroup}
         onPriorityChange={(value) => updateFilter(setPriority, value)}
+        onPlanDateChange={(value) => updateFilter(setPlanDate, value)}
         onQueryChange={(value) => updateFilter(setQuery, value)}
         onQuickFilterChange={(value) => updateFilter(setQuickFilter, value)}
         onReset={resetFilters}
@@ -172,6 +185,7 @@ export const TasksTable = ({
         onSubgroupChange={(value) => updateFilter(setSubgroup, value)}
         onUnitChange={(value) => updateFilter(setUnit, value)}
         priority={priority}
+        planDate={planDate}
         orgGroup={orgGroup}
         orgGroups={orgGroups}
         query={query}
@@ -181,6 +195,7 @@ export const TasksTable = ({
         sections={sections}
         status={status}
         subgroup={subgroup}
+        subgroupLabels={subgroupLabels}
         subgroups={subgroups}
         unit={unit}
         units={units}

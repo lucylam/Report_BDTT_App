@@ -4,6 +4,7 @@ import { Badge, Icon, Widget, WidgetHeader } from "@/components/ui";
 import {
   ORG_GROUP_NAMES,
   ORG_GROUPS,
+  formatSubgroupLabel,
   getOrgScopeKey,
   getOrgRoleLabel
 } from "@/lib/org2026";
@@ -204,7 +205,9 @@ const GroupBranch = ({
       >
         <div className="mb-1.5 flex min-w-0 items-start justify-between gap-2">
           <div className="min-w-0">
-            <h4 className="text-xs font-semibold uppercase text-[var(--text-muted)]">{subgroup}</h4>
+            <h4 className="break-words text-xs font-semibold uppercase text-[var(--text-muted)] [overflow-wrap:anywhere]">
+              {formatSubgroupLabel(group, subgroup, profiles)}
+            </h4>
             {subgroupLead?.orgAssignment ? (
               <p className="mt-0.5 break-words text-xs leading-4 text-[var(--text-soft)]">
                 {subgroupLead.orgAssignment}

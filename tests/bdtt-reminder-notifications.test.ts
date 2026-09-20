@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   createBdttReminderNotificationId,
+  formatMissingReporterGroupSummary,
   getBdttReportActionWindow,
   getBdttReminderPhase,
   getMissingBdttReporters,
   isBdttReminderDateEligible,
-  isBdttReminderNotificationVisible
+  isBdttReminderNotificationVisible,
+  resolveBdttReporterOrgGroup
 } from "@/lib/api/bdttReminderNotifications";
 
 describe("BDTT reminder notifications", () => {
@@ -68,5 +70,24 @@ describe("BDTT reminder notifications", () => {
         orgGroup: "Nhóm 1"
       }).map((profile) => profile.id)
     ).toEqual(["b"]);
+  });
+
+  it("uses the organization seed when a reporter profile has no group metadata", () => {
+    expect(resolveBdttReporterOrgGroup({ username: "thanhcm", orgGroup: null })).toBe(
+      "TB Đo lường"
+    );
+    expect(resolveBdttReporterOrgGroup({ username: "unknown", orgGroup: null })).toBe(
+      "Chưa phân nhóm"
+    );
+  });
+
+  it("summarizes missing reporters by group instead of joining every name", () => {
+    expect(
+      formatMissingReporterGroupSummary([
+        { orgGroup: "TB Đo lường" },
+        { orgGroup: "TB Chấp hành" },
+        { orgGroup: "TB Đo lường" }
+      ])
+    ).toEqual(["• TB Chấp hành: 1 người", "• TB Đo lường: 2 người"]);
   });
 });

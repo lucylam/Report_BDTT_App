@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildTaskKpis, buildTaskRows } from "@/components/admin/tasks/taskTableModel";
+import {
+  buildTaskKpis,
+  buildTaskRows,
+  matchesTaskPlanDate
+} from "@/components/admin/tasks/taskTableModel";
 import type { AppData, ProgressRecord, Task } from "@/types/domain";
 
 const task: Task = {
@@ -47,6 +51,20 @@ const makeData = (records: readonly ProgressRecord[]): AppData => ({
 });
 
 describe("WorkOrder cumulative progress", () => {
+  it("lọc WO có khoảng Start/Finish bao gồm ngày kế hoạch", () => {
+    const rangedTask = {
+      ...task,
+      startDate: "2026-09-20",
+      finishDate: "2026-09-27"
+    };
+
+    expect(matchesTaskPlanDate(rangedTask, "")).toBe(true);
+    expect(matchesTaskPlanDate(rangedTask, "2026-09-20")).toBe(true);
+    expect(matchesTaskPlanDate(rangedTask, "2026-09-24")).toBe(true);
+    expect(matchesTaskPlanDate(rangedTask, "2026-09-27")).toBe(true);
+    expect(matchesTaskPlanDate(rangedTask, "2026-09-28")).toBe(false);
+  });
+
   it("đọc mức tiến độ cao nhất trong toàn bộ ngày giống dashboard", () => {
     const rows = buildTaskRows(makeData([
       progress("2026-09-20", 0, "2026-09-20T01:00:00.000Z"),

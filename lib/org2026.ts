@@ -111,6 +111,48 @@ export const getOrgTaskSubgroup = (
   subgroup: string
 ): string => subgroup || taskSubgroupByUsername[username.trim().toLowerCase()] || "";
 
+interface SubgroupPerson {
+  readonly fullName: string;
+  readonly username: string;
+  readonly orgGroup: string;
+  readonly subgroup: string;
+  readonly orgRole: OrgRole;
+}
+
+export const getSubgroupLeaderName = (
+  orgGroup: string,
+  subgroup: string,
+  profiles?: readonly SubgroupPerson[]
+): string => {
+  if (!orgGroup || !subgroup) return "";
+
+  const people: readonly SubgroupPerson[] = profiles?.length
+    ? profiles
+    : ORG_2026_SEEDS.map((profile) => ({
+        fullName: profile.fullName,
+        username: profile.username ?? profile.email.split("@")[0] ?? "",
+        orgGroup: profile.orgGroup,
+        subgroup: profile.subgroup,
+        orgRole: profile.orgRole
+      }));
+
+  return people.find(
+    (person) =>
+      person.orgRole === "pnt" &&
+      person.orgGroup === orgGroup &&
+      getOrgTaskSubgroup(person.username, person.subgroup) === subgroup
+  )?.fullName ?? "";
+};
+
+export const formatSubgroupLabel = (
+  orgGroup: string,
+  subgroup: string,
+  profiles?: readonly SubgroupPerson[]
+): string => {
+  const leaderName = getSubgroupLeaderName(orgGroup, subgroup, profiles);
+  return leaderName ? `${subgroup} · ${leaderName}` : subgroup;
+};
+
 const getDeputyManagedSubgroups = (
   username: string,
   orgRole: OrgRole,

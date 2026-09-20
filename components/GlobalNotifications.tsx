@@ -17,6 +17,27 @@ interface NotificationsResponse {
   readonly error?: string;
 }
 
+const BDTT_MISSING_REPORT_SUMMARY_TYPES = new Set([
+  "bdtt_admin_missing_report_summary",
+  "bdtt_group_missing_report_summary"
+]);
+
+const getNotificationDisplayMessage = (notification: AppNotification): string => {
+  if (
+    !BDTT_MISSING_REPORT_SUMMARY_TYPES.has(notification.eventType) ||
+    notification.message.includes("\n") ||
+    notification.message.includes("Tất cả người có vai trò báo cáo")
+  ) {
+    return notification.message;
+  }
+
+  const reportDate = notification.message.match(/^\d{2}\/\d{2}\/\d{4}/)?.[0];
+  return [
+    reportDate,
+    "Mở danh sách Nhân sự để kiểm tra từng người."
+  ].filter(Boolean).join("\n");
+};
+
 export const GlobalNotifications = ({
   className
 }: {
@@ -218,8 +239,8 @@ export const GlobalNotifications = ({
                         {moduleDefinition?.shortLabel ?? notification.module.toUpperCase()}
                       </Badge>
                     </div>
-                    <p className="mt-1 text-xs font-medium leading-5 text-[var(--text-muted)]">
-                      {notification.message}
+                    <p className="mt-1 whitespace-pre-line break-words text-xs font-medium leading-5 text-[var(--text-muted)]">
+                      {getNotificationDisplayMessage(notification)}
                     </p>
                     <p className="mt-2 text-xs font-normal text-[var(--text-soft)]">
                       {new Date(notification.createdAt).toLocaleString("vi-VN")}

@@ -142,6 +142,7 @@ const AdminPersonnelPage = (): React.ReactElement => {
             setSelectedProfile(null);
           }}
           profile={selectedProfile}
+          profiles={allProfiles}
         />
       ) : null}
     </AdminShell>

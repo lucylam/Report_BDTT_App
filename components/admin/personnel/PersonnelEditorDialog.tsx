@@ -13,6 +13,7 @@ import {
   ORG_GROUP_NAMES,
   ORG_ROLE_VALUES,
   deriveOrgMetadata,
+  formatSubgroupLabel,
   getOrgRoleLabel,
   getOrgSubgroups
 } from "@/lib/org2026";
@@ -20,6 +21,7 @@ import type { OrgRole, Profile } from "@/types/domain";
 
 interface PersonnelEditorDialogProps {
   readonly profile: Profile;
+  readonly profiles: readonly Profile[];
   readonly canResetPassword: boolean;
   readonly onClose: () => void;
   readonly onSaved: () => Promise<void>;
@@ -43,6 +45,7 @@ const readError = async (response: Response, fallback: string): Promise<string> 
 
 export const PersonnelEditorDialog = ({
   profile,
+  profiles,
   canResetPassword,
   onClose,
   onSaved
@@ -247,7 +250,7 @@ export const PersonnelEditorDialog = ({
             >
               {orgRole !== "pnt" ? <option value="">Không phân nhóm</option> : null}
               {subgroupOptions.map((item) => (
-                <option key={item} value={item}>{item}</option>
+                <option key={item} value={item}>{formatSubgroupLabel(orgGroup, item, profiles)}</option>
               ))}
             </Select>
           </Field>

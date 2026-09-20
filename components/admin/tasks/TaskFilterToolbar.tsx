@@ -5,6 +5,7 @@ import type {
   TaskKpis
 } from "@/components/admin/tasks/taskTableModel";
 import { Icon, Input, Select, Widget, WidgetHeader } from "@/components/ui";
+import { formatViDate } from "@/lib/date";
 
 interface TaskFilterToolbarProps {
   readonly query: string;
@@ -14,11 +15,13 @@ interface TaskFilterToolbarProps {
   readonly unit: string;
   readonly section: string;
   readonly priority: string;
+  readonly planDate: string;
   readonly status: StatusFilter;
   readonly quickFilter: QuickFilter;
   readonly groups: readonly string[];
   readonly orgGroups: readonly string[];
   readonly subgroups: readonly string[];
+  readonly subgroupLabels: Readonly<Record<string, string>>;
   readonly units: readonly string[];
   readonly sections: readonly string[];
   readonly kpis: TaskKpis;
@@ -30,6 +33,7 @@ interface TaskFilterToolbarProps {
   readonly onUnitChange: (value: string) => void;
   readonly onSectionChange: (value: string) => void;
   readonly onPriorityChange: (value: string) => void;
+  readonly onPlanDateChange: (value: string) => void;
   readonly onStatusChange: (value: StatusFilter) => void;
   readonly onQuickFilterChange: (value: QuickFilter) => void;
   readonly onReset: () => void;
@@ -57,11 +61,13 @@ export const TaskFilterToolbar = ({
   unit,
   section,
   priority,
+  planDate,
   status,
   quickFilter,
   groups,
   orgGroups,
   subgroups,
+  subgroupLabels,
   units,
   sections,
   kpis,
@@ -73,6 +79,7 @@ export const TaskFilterToolbar = ({
   onUnitChange,
   onSectionChange,
   onPriorityChange,
+  onPlanDateChange,
   onStatusChange,
   onQuickFilterChange,
   onReset
@@ -86,7 +93,7 @@ export const TaskFilterToolbar = ({
       ? { label: `Nhóm: ${orgGroup}`, clear: () => onOrgGroupChange("all") }
       : null,
     subgroup !== "all"
-      ? { label: `Phân nhóm: ${subgroup}`, clear: () => onSubgroupChange("all") }
+      ? { label: `Phân nhóm: ${subgroupLabels[subgroup] ?? subgroup}`, clear: () => onSubgroupChange("all") }
       : null,
     unit !== "all"
       ? { label: `Đơn vị: ${unit}`, clear: () => onUnitChange("all") }
@@ -96,6 +103,9 @@ export const TaskFilterToolbar = ({
       : null,
     priority !== "all"
       ? { label: `Priority: P${priority}`, clear: () => onPriorityChange("all") }
+      : null,
+    planDate
+      ? { label: `Ngày kế hoạch: ${formatViDate(planDate)}`, clear: () => onPlanDateChange("") }
       : null,
     status !== "all"
       ? { label: `Trạng thái: ${statusLabels[status]}`, clear: () => onStatusChange("all") }
@@ -187,12 +197,24 @@ export const TaskFilterToolbar = ({
                   {orgGroup === "all" ? "Chọn Nhóm trước" : "Tất cả phân nhóm"}
                 </option>
                 {subgroups.map((item) => (
-                  <option key={item} value={item}>{item}</option>
+                  <option key={item} value={item}>{subgroupLabels[item] ?? item}</option>
                 ))}
               </Select>
             </label>
             <FilterSelect label="Đơn vị" onChange={onUnitChange} value={unit} values={units} />
             <FilterSelect label="Section" onChange={onSectionChange} value={section} values={sections} />
+
+            <label className="min-w-0">
+              <span className="mb-1 block text-xs font-medium text-[var(--text-muted)]">
+                Ngày kế hoạch
+              </span>
+              <Input
+                className="min-h-11"
+                onChange={(event) => onPlanDateChange(event.target.value)}
+                type="date"
+                value={planDate}
+              />
+            </label>
 
             <label className="min-w-0">
               <span className="mb-1 block text-xs font-medium text-[var(--text-muted)]">

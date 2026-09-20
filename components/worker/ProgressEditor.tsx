@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { PhotoLightbox, type LightboxPhoto } from "@/components/PhotoLightbox";
 import { Alert, Button, Dialog, Field, Icon, Input, Select, Textarea } from "@/components/ui";
 import { SaveStatus } from "@/components/worker/SaveStatus";
 import type { SaveState, WorkerProgressUpdate } from "@/components/worker/types";
@@ -38,6 +39,7 @@ export const ProgressEditor = ({
     readonly { readonly source: string; readonly url: string }[]
   >([]);
   const [isProcessingPhoto, setIsProcessingPhoto] = useState<boolean>(false);
+  const [previewPhoto, setPreviewPhoto] = useState<LightboxPhoto | null>(null);
   const [isIssueFormOpen, setIsIssueFormOpen] = useState<boolean>(false);
   const [suggestedTag, setSuggestedTag] = useState<string>("");
   const [issueType, setIssueType] = useState<"wrong_tag" | "wrong_wo" | "wrong_assignment" | "other">("wrong_tag");
@@ -577,21 +579,34 @@ export const ProgressEditor = ({
             <div className="mobile-reflow-grid mt-3 grid grid-cols-2 gap-2 md:grid-cols-3">
               {visiblePhotoPreviews.map((photo, index) => (
                 <div className="relative min-w-0" key={photo.source}>
-                  <Image
-                    alt={`Ảnh ghi nhận ${index + 1} cho ${task.tagname}`}
-                    className="h-28 w-full rounded-[var(--radius-field)] border border-[var(--border)] object-cover"
-                    height={160}
-                    unoptimized
-                    src={photo.url}
-                    width={240}
-                  />
                   <button
-                    aria-label={`Xóa ảnh ${index + 1}`}
-                    className="focus-ring pressable absolute right-1 top-1 min-h-11 min-w-11 rounded-[var(--radius-field)] border border-[var(--danger)] bg-[var(--surface)] text-sm font-medium text-[var(--danger)] shadow-sm"
-                    onClick={() => removePhoto(photo.source)}
+                    aria-label={`Mở ảnh ghi nhận ${index + 1}`}
+                    className="focus-ring block w-full rounded-[var(--radius-field)]"
+                    onClick={() => setPreviewPhoto({
+                      src: photo.url,
+                      title: `Ảnh ghi nhận ${index + 1} · ${task.tagname}`
+                    })}
                     type="button"
                   >
-                    Xóa
+                    <Image
+                      alt={`Ảnh ghi nhận ${index + 1} cho ${task.tagname}`}
+                      className="h-28 w-full rounded-[var(--radius-field)] border border-[var(--border)] object-cover"
+                      height={160}
+                      unoptimized
+                      src={photo.url}
+                      width={240}
+                    />
+                  </button>
+                  <button
+                    aria-label={`Xóa ảnh ${index + 1}`}
+                    className="focus-ring pressable absolute right-1.5 top-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--danger)] bg-[var(--surface)] text-[var(--danger)] shadow-sm"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      removePhoto(photo.source);
+                    }}
+                    type="button"
+                  >
+                    <Icon className="h-4 w-4" name="close" />
                   </button>
                 </div>
               ))}
@@ -600,6 +615,11 @@ export const ProgressEditor = ({
           {photoError ? <Alert className="mt-2">{photoError}</Alert> : null}
         </div>
       ) : null}
+      <PhotoLightbox
+        key={previewPhoto?.src ?? "closed"}
+        photo={previewPhoto}
+        onClose={() => setPreviewPhoto(null)}
+      />
     </div>
   );
 };

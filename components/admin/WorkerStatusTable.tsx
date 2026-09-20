@@ -13,6 +13,7 @@ import {
 import { formatViDate, getAvailableReportDates, getPlanReportDates } from "@/lib/date";
 import { canReportBdttTask } from "@/lib/permissions";
 import { getTaskPercent } from "@/lib/progress";
+import { formatSubgroupLabel, getOrgTaskSubgroup } from "@/lib/org2026";
 import {
   getReportablePersonnel,
   getTaskReporterId,
@@ -59,6 +60,17 @@ interface WorkerRow {
 type SubmittedFilter = "all" | "submitted" | "missing";
 type DateFilter = "all-days" | string;
 type DetailTab = "summary" | "days" | "tasks";
+
+const getProfileOrgLabel = (
+  profile: Profile,
+  profiles: readonly Profile[]
+): string => {
+  const subgroup = getOrgTaskSubgroup(profile.username, profile.subgroup);
+  const subgroupText = subgroup
+    ? formatSubgroupLabel(profile.orgGroup, subgroup, profiles)
+    : "Chưa phân nhóm";
+  return profile.orgGroup ? `${profile.orgGroup} · ${subgroupText}` : subgroupText;
+};
 
 const detailTabs: readonly {
   readonly key: DetailTab;
@@ -379,6 +391,7 @@ export const WorkerStatusTable = ({
                   setSelectedWorkerId(row.profile.id);
                   setMobileDetailTab("days");
                 }}
+                profiles={data.profiles}
                 row={row}
               />
             ))}
@@ -386,7 +399,7 @@ export const WorkerStatusTable = ({
         </Widget>
 
         <div className="hidden 2xl:block">
-          <WorkerDetailPanel row={selectedRow} />
+          <WorkerDetailPanel profiles={data.profiles} row={selectedRow} />
         </div>
       </div>
 
@@ -395,6 +408,7 @@ export const WorkerStatusTable = ({
           activeTab={mobileDetailTab}
           onClose={() => setSelectedWorkerId(null)}
           onTabChange={setMobileDetailTab}
+          profiles={data.profiles}
           row={mobileSelectedRow}
         />
       ) : null}
@@ -432,10 +446,12 @@ const PersonnelMetric = ({
 const WorkerStatusRow = ({
   active,
   onSelect,
+  profiles,
   row
 }: {
   readonly active: boolean;
   readonly onSelect: () => void;
+  readonly profiles: readonly Profile[];
   readonly row: WorkerRow;
 }): React.ReactElement => (
   <button
@@ -456,7 +472,7 @@ const WorkerStatusRow = ({
 
     <div className="hidden min-w-0 lg:block">
       <p className="line-clamp-2 text-sm font-semibold leading-5 text-[var(--foreground)]">
-        {row.profile.nhom || row.profile.subgroup || "N/A"}
+        {getProfileOrgLabel(row.profile, profiles)}
       </p>
       <p className="mt-1 text-xs font-medium text-[var(--text-soft)]">
         {row.submittedDays}/{row.totalDays} ngày có báo cáo
@@ -492,7 +508,10 @@ const WorkerStatusRow = ({
   </button>
 );
 
-const WorkerDetailPanel = ({ row }: { readonly row: WorkerRow | null }): React.ReactElement => {
+const WorkerDetailPanel = ({ profiles, row }: {
+  readonly profiles: readonly Profile[];
+  readonly row: WorkerRow | null;
+}): React.ReactElement => {
   if (!row) {
     return (
       <Widget>
@@ -512,7 +531,7 @@ const WorkerDetailPanel = ({ row }: { readonly row: WorkerRow | null }): React.R
         <div className="min-w-0">
           <p className="text-xl font-semibold">{row.profile.fullName}</p>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
-            @{row.profile.username} · {row.profile.nhom || row.profile.subgroup || "N/A"}
+            @{row.profile.username} · {getProfileOrgLabel(row.profile, profiles)}
           </p>
         </div>
         <Badge solid tone={getSubmissionTone(row)}>{getSubmissionLabel(row)}</Badge>
@@ -585,11 +604,13 @@ const WorkerMobileDetailSheet = ({
   activeTab,
   onClose,
   onTabChange,
+  profiles,
   row
 }: {
   readonly activeTab: DetailTab;
   readonly onClose: () => void;
   readonly onTabChange: (tab: DetailTab) => void;
+  readonly profiles: readonly Profile[];
   readonly row: WorkerRow;
 }): React.ReactElement => {
   const [taskQuery, setTaskQuery] = useState<string>("");
@@ -618,8 +639,8 @@ const WorkerMobileDetailSheet = ({
               <p className="truncate text-lg font-semibold text-[var(--foreground)]">
                 {row.profile.fullName}
               </p>
-              <p className="mt-1 truncate text-sm font-medium text-[var(--text-muted)]">
-                @{row.profile.username} · {row.profile.nhom || row.profile.subgroup || "Chưa phân nhóm"}
+              <p className="mt-1 break-words text-sm font-medium text-[var(--text-muted)] [overflow-wrap:anywhere]">
+                @{row.profile.username} · {getProfileOrgLabel(row.profile, profiles)}
               </p>
             </div>
             <button

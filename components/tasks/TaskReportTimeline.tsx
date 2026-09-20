@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PhotoLightbox, type LightboxPhoto } from "@/components/PhotoLightbox";
 import { Badge, Icon } from "@/components/ui";
+import { resolvePhotoPreviewUrl } from "@/lib/photo";
 import { cn } from "@/lib/ui";
 import type { TaskReportHistoryItem } from "@/types/domain";
 
@@ -51,6 +53,8 @@ export const TaskReportTimeline = ({
     error: "",
     isLoading: true
   });
+  const [previewPhoto, setPreviewPhoto] = useState<LightboxPhoto | null>(null);
+  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const isCurrentRequest = state.requestKey === requestKey;
   const history = isCurrentRequest ? state.history : [];
   const error = isCurrentRequest ? state.error : "";
@@ -92,6 +96,29 @@ export const TaskReportTimeline = ({
 
     return () => controller.abort();
   }, [requestKey, taskId]);
+
+  useEffect(() => {
+    if (!isCurrentRequest) return;
+    const paths = state.history.flatMap((item) => item.photoPaths).filter(Boolean);
+    const unresolvedPaths = paths.filter((path) => !photoUrls[path]);
+    if (unresolvedPaths.length === 0) return;
+    let cancelled = false;
+
+    void Promise.all(
+      unresolvedPaths.map(async (path) => {
+        const src = await resolvePhotoPreviewUrl(path).catch(() => path);
+        return [path, src] as const;
+      })
+    ).then((entries) => {
+      if (!cancelled) {
+        setPhotoUrls((current) => ({ ...current, ...Object.fromEntries(entries) }));
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isCurrentRequest, photoUrls, state.history]);
 
   return (
     <section
@@ -155,11 +182,49 @@ export const TaskReportTimeline = ({
                   {item.actorName}
                   {item.actorUsername ? ` · @${item.actorUsername}` : ""}
                 </p>
+                {item.photoPaths.length > 0 ? (
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    {item.photoPaths.map((path, photoIndex) => {
+                      const src = photoUrls[path];
+                      if (!src) {
+                        return (
+                          <div
+                            className="h-28 animate-pulse rounded-[var(--radius-field)] bg-[var(--line)]"
+                            key={path}
+                          />
+                        );
+                      }
+                      const title = `Ảnh báo cáo ${photoIndex + 1} · ${formatDateTime(item.createdAt)}`;
+                      return (
+                        <button
+                          aria-label={`Mở ảnh báo cáo ${photoIndex + 1}`}
+                          className="focus-ring block rounded-[var(--radius-field)]"
+                          key={path}
+                          onClick={() => setPreviewPhoto({ src, title })}
+                          type="button"
+                        >
+                          {/* Signed URLs are intentionally rendered without Next image optimization. */}
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            alt={title}
+                            className="h-28 w-full rounded-[var(--radius-field)] border border-[var(--border-strong)] object-cover"
+                            src={src}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
               </div>
             </li>
           ))}
         </ol>
       )}
+      <PhotoLightbox
+        key={previewPhoto?.src ?? "closed"}
+        photo={previewPhoto}
+        onClose={() => setPreviewPhoto(null)}
+      />
     </section>
   );
 };

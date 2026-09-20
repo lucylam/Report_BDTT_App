@@ -6,11 +6,22 @@ import {
 import {
   ORG_2026_SEEDS,
   ORG_GROUPS,
+  formatSubgroupLabel,
   getOrgScopeKey,
   getOrgSubgroups
 } from "@/lib/org2026";
 
 describe("sơ đồ tổ chức chính thức", () => {
+  it("hiển thị mã phân nhóm kèm đúng tên phân nhóm trưởng", () => {
+    expect(formatSubgroupLabel(ORG_GROUPS.chapHanh, "PN11")).toBe(
+      "PN11 · Hồ Đức Trung"
+    );
+    expect(formatSubgroupLabel(ORG_GROUPS.doLuong, "PN11")).toBe(
+      "PN11 · Đàm Trung Hiếu"
+    );
+    expect(formatSubgroupLabel(ORG_GROUPS.chapHanh, "PN99")).toBe("PN99");
+  });
+
   it("phản ánh các thay đổi vai trò và phân nhóm mới", () => {
     const profilesByUsername = new Map(
       ORG_2026_SEEDS.map((profile) => [

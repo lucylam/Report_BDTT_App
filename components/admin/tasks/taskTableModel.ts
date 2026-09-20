@@ -152,3 +152,13 @@ export const matchesTaskQuery = (task: Task, query: string): boolean => {
     .toLowerCase();
   return text.includes(normalized);
 };
+
+export const matchesTaskPlanDate = (task: Task, planDate: string): boolean => {
+  if (!planDate) return true;
+  if (task.startDate && task.finishDate) {
+    return task.startDate <= planDate && planDate <= task.finishDate;
+  }
+  if (task.startDate) return task.startDate === planDate;
+  if (task.finishDate) return task.finishDate === planDate;
+  return false;
+};

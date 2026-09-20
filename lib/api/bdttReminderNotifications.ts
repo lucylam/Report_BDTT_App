@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getLoginUsername } from "@/lib/accounts";
 import type { ActiveBdttTrialRun } from "@/lib/api/demoMode";
 import { getReportClock } from "@/lib/date";
+import { ORG_2026_SEEDS } from "@/lib/org2026";
 import { DATA_ADMIN_USERNAME } from "@/lib/permissions";
 import type { AuthenticatedProfile } from "@/lib/api/session";
 
@@ -25,6 +26,36 @@ interface ReporterSummary {
   readonly fullName: string;
   readonly orgGroup: string;
 }
+
+const SEEDED_ORG_GROUP_BY_USERNAME = new Map(
+  ORG_2026_SEEDS.map((profile) => [
+    getLoginUsername(profile.username ?? profile.email),
+    profile.orgGroup
+  ])
+);
+
+export const resolveBdttReporterOrgGroup = ({
+  username,
+  orgGroup
+}: {
+  readonly username: string | null;
+  readonly orgGroup: string | null;
+}): string =>
+  orgGroup?.trim() ||
+  SEEDED_ORG_GROUP_BY_USERNAME.get(getLoginUsername(username ?? "")) ||
+  "Chưa phân nhóm";
+
+export const formatMissingReporterGroupSummary = (
+  reporters: readonly Pick<ReporterSummary, "orgGroup">[]
+): readonly string[] => {
+  const counts = new Map<string, number>();
+  reporters.forEach((reporter) => {
+    counts.set(reporter.orgGroup, (counts.get(reporter.orgGroup) ?? 0) + 1);
+  });
+  return [...counts.entries()]
+    .sort(([left], [right]) => left.localeCompare(right, "vi"))
+    .map(([orgGroup, count]) => `• ${orgGroup}: ${count} người`);
+};
 
 interface TaskStartRow {
   readonly start_date: string | null;
@@ -243,7 +274,10 @@ const listReporterProfiles = async (
   return ((data ?? []) as ReporterProfileRow[]).map((profile) => ({
     id: profile.id,
     fullName: profile.full_name?.trim() || profile.username?.trim() || profile.id,
-    orgGroup: profile.org_group?.trim() || "Chưa xác định"
+    orgGroup: resolveBdttReporterOrgGroup({
+      username: profile.username,
+      orgGroup: profile.org_group
+    })
   }));
 };
 
@@ -347,11 +381,9 @@ const createMissingReportSummary = async (
     submittedReporterIds,
     orgGroup: isDataAdmin ? undefined : orgGroup
   });
-  const names = missing.map((reporter) =>
-    isDataAdmin ? `${reporter.fullName} (${reporter.orgGroup})` : reporter.fullName
-  );
   const scopeLabel = isDataAdmin ? "Toàn tổ" : orgGroup;
   const countLabel = `${missing.length}/${scopedProfiles.length} người chưa báo cáo`;
+  const groupSummary = formatMissingReporterGroupSummary(missing);
 
   await insertNotification(supabase, {
     id: notificationId,
@@ -361,7 +393,11 @@ const createMissingReportSummary = async (
     title: `14:00 · ${scopeLabel}: ${countLabel}`,
     message:
       missing.length > 0
-        ? `${formatReportDate(reportDate)} · ${names.join(", ")}`
+        ? [
+            formatReportDate(reportDate),
+            ...groupSummary,
+            "Mở danh sách Nhân sự để kiểm tra từng người."
+          ].join("\n")
         : `${formatReportDate(reportDate)} · Tất cả người có vai trò báo cáo đã gửi báo cáo.`,
     trialRunId
   });

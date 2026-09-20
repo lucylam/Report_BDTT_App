@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
+import { PhotoLightbox, type LightboxPhoto } from "@/components/PhotoLightbox";
 import { Badge, Widget, WidgetHeader } from "@/components/ui";
 import {
   getProgressLabel,
@@ -12,6 +13,7 @@ import {
 import { getProgressPhotoPaths, resolvePhotoPreviewUrl } from "@/lib/photo";
 import { LeaderTaskManager } from "@/components/admin/tasks/LeaderTaskManager";
 import { TaskReportTimeline } from "@/components/tasks/TaskReportTimeline";
+import { formatSubgroupLabel, getOrgTaskSubgroup } from "@/lib/org2026";
 import type { AppData } from "@/types/domain";
 
 interface TaskDetailPanelProps {
@@ -32,6 +34,7 @@ export const TaskDetailPanel = ({
   const [photoPreviews, setPhotoPreviews] = useState<
     readonly { readonly source: string; readonly url: string }[]
   >([]);
+  const [previewPhoto, setPreviewPhoto] = useState<LightboxPhoto | null>(null);
   const photoPaths = useMemo(
     () => getProgressPhotoPaths(row?.progress),
     [row?.progress]
@@ -73,6 +76,12 @@ export const TaskDetailPanel = ({
   }
 
   const { task, percent, progress, status } = row;
+  const assignedProfile = data.profiles.find((profile) => profile.id === task.assignedTo);
+  const reporterProfile = data.profiles.find((profile) => profile.id === task.reporterId);
+  const orgProfile = assignedProfile ?? reporterProfile;
+  const taskSubgroup = orgProfile
+    ? getOrgTaskSubgroup(orgProfile.username, orgProfile.subgroup)
+    : "";
 
   return (
     <Widget className="min-w-0 self-start p-5">
@@ -99,6 +108,13 @@ export const TaskDetailPanel = ({
         <Info label="Trạng thái" value={getStatusLabel(status)} />
         <Info label="Priority" value={`P${task.priority}`} />
         <Info label="Nhóm chuyên môn" value={task.nhom || "N/A"} />
+        <Info label="Nhóm" value={orgProfile?.orgGroup || "N/A"} />
+        <Info
+          label="Phân nhóm"
+          value={taskSubgroup
+            ? formatSubgroupLabel(orgProfile?.orgGroup ?? "", taskSubgroup, data.profiles)
+            : "N/A"}
+        />
         <Info label="Đơn vị" value={task.donVi || "N/A"} />
         <Info label="Section" value={task.section || "N/A"} />
         <Info label="Start Time" value={task.startDate || "N/A"} />
@@ -118,7 +134,7 @@ export const TaskDetailPanel = ({
         <Info
           label="Người thực hiện"
           value={
-            data.profiles.find((profile) => profile.id === task.assignedTo)?.fullName ||
+            assignedProfile?.fullName ||
             task.resourceName ||
             "N/A"
           }
@@ -126,7 +142,7 @@ export const TaskDetailPanel = ({
         <Info
           label="Người báo cáo"
           value={
-            data.profiles.find((profile) => profile.id === task.reporterId)?.fullName ||
+            reporterProfile?.fullName ||
             "N/A"
           }
         />
@@ -153,15 +169,25 @@ export const TaskDetailPanel = ({
       {visiblePhotoPreviews.length > 0 ? (
         <div className="mt-3 grid grid-cols-2 gap-2">
           {visiblePhotoPreviews.map((photo, index) => (
-            <Image
-              alt={`Ảnh cập nhật ${index + 1} cho ${task.tagname}`}
-              className="h-36 w-full rounded-[var(--radius-field)] border border-[var(--border-strong)] object-cover"
-              height={180}
+            <button
+              aria-label={`Mở ảnh cập nhật ${index + 1}`}
+              className="focus-ring block rounded-[var(--radius-field)]"
               key={photo.source}
-              src={photo.url}
-              unoptimized
-              width={260}
-            />
+              onClick={() => setPreviewPhoto({
+                src: photo.url,
+                title: `Ảnh cập nhật ${index + 1} · ${task.tagname}`
+              })}
+              type="button"
+            >
+              <Image
+                alt={`Ảnh cập nhật ${index + 1} cho ${task.tagname}`}
+                className="h-36 w-full rounded-[var(--radius-field)] border border-[var(--border-strong)] object-cover"
+                height={180}
+                src={photo.url}
+                unoptimized
+                width={260}
+              />
+            </button>
           ))}
         </div>
       ) : null}
@@ -171,6 +197,11 @@ export const TaskDetailPanel = ({
           <LeaderTaskManager canDelete={canDelete} data={data} onChanged={onDataChanged} row={row} />
         </div>
       ) : null}
+      <PhotoLightbox
+        key={previewPhoto?.src ?? "closed"}
+        photo={previewPhoto}
+        onClose={() => setPreviewPhoto(null)}
+      />
     </Widget>
   );
 };

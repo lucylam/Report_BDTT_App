@@ -1,4 +1,4 @@
-import { getOrgScopeKey, ORG_GROUPS } from "@/lib/org2026";
+import { formatSubgroupLabel, getOrgScopeKey, ORG_GROUPS } from "@/lib/org2026";
 import type { AppData, AuthAccount, Profile, Task } from "@/types/domain";
 
 export const DATA_ADMIN_USERNAME = "vinhlpp";
@@ -210,7 +210,7 @@ export const getOrgScopeLabel = (account: ScopeAccount | null): string => {
     return `Phạm vi: ${account.managedGroups.join(", ")}`;
   }
   if (account.subgroup) {
-    return `Phạm vi: ${account.subgroup} - ${account.orgGroup}`;
+    return `Phạm vi: ${formatSubgroupLabel(account.orgGroup, account.subgroup)} - ${account.orgGroup}`;
   }
   return `Phạm vi: ${account.orgGroup || "cá nhân"}`;
 };

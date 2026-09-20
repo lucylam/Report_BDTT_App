@@ -23,6 +23,7 @@ import {
   getReportablePersonnel,
   hasSubmittedAnyReport
 } from "@/lib/reportingPersonnel";
+import { formatSubgroupLabel } from "@/lib/org2026";
 import { useAppData } from "@/hooks/useAppData";
 import type { AppData, DashboardMetrics, Task } from "@/types/domain";
 
@@ -808,7 +809,9 @@ const buildOrgUnitRows = (
         const percent = getTaskCumulativePercent(data.progress, task.id);
         return task.finishDate < overdueDate && percent < 100;
       }).length;
-      const name = level === "group" ? unit.groupName : unit.subgroupName;
+      const name = level === "group"
+        ? unit.groupName
+        : formatSubgroupLabel(unit.groupName, unit.subgroupName, data.profiles);
 
       return {
         key,

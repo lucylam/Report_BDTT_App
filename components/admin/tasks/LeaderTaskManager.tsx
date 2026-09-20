@@ -12,6 +12,7 @@ import {
   inferLeaderTaskSpecialty
 } from "@/lib/leaderTaskCreate";
 import { resolveTaskReporterId } from "@/lib/taskReporter";
+import { formatSubgroupLabel, getOrgTaskSubgroup } from "@/lib/org2026";
 import type { AppData, Profile } from "@/types/domain";
 
 interface LeaderTaskManagerProps {
@@ -401,9 +402,11 @@ export const LeaderTaskManager = ({
                 <ReadonlyTextField label="Nhóm (đội trưởng quản lý)" value={taskOrg?.orgGroup ?? "Chưa xác định"} />
                 <ReadonlyTextField
                   label="Phân nhóm (tự động)"
-                  value={taskOrg?.subgroup || (assignee?.orgRole === "nhomTruong"
-                    ? `Nhóm trưởng: ${assignee.fullName}`
-                    : "Chưa có phân nhóm")}
+                  value={taskOrg?.subgroup
+                    ? formatSubgroupLabel(taskOrg.orgGroup, taskOrg.subgroup, data.profiles)
+                    : assignee?.orgRole === "nhomTruong"
+                      ? `Nhóm trưởng: ${assignee.fullName}`
+                      : "Chưa có phân nhóm"}
                 />
                 <div className="md:col-span-2">
                   <Field label="Nhóm chuyên môn *" hint="Được gợi ý theo WO kế hoạch của người thực hiện; có thể chọn lại.">
@@ -511,12 +514,19 @@ const MemberField = ({ label, members, onChange, required, value }: {
     <Select required={required} onChange={(event) => onChange(event.target.value)} value={value}>
       {members.map((member) => (
         <option key={member.id} value={member.username}>
-          {member.fullName} · {member.subgroup || member.orgGroup}
+          {member.fullName} · {getMemberOrgLabel(member, members)}
         </option>
       ))}
     </Select>
   </Field>
 );
+
+const getMemberOrgLabel = (member: Profile, profiles: readonly Profile[]): string => {
+  const subgroup = getOrgTaskSubgroup(member.username, member.subgroup);
+  return subgroup
+    ? formatSubgroupLabel(member.orgGroup, subgroup, profiles)
+    : member.orgGroup;
+};
 
 const ReadonlyTextField = ({ label, value }: {
   readonly label: string;
