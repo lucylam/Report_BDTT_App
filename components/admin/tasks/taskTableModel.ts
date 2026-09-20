@@ -1,6 +1,5 @@
-import { getPlanReportDate } from "@/lib/date";
 import { getOrgTaskSubgroup } from "@/lib/org2026";
-import { getTaskPercent, getTaskProgress } from "@/lib/progress";
+import { getTaskCumulativeProgress } from "@/lib/progress";
 import type { AppData, Profile, ProgressPercent, ProgressRecord, Task } from "@/types/domain";
 
 export type StatusFilter = "all" | "completed" | "inProgress" | "notStarted" | "cancelled";
@@ -108,14 +107,14 @@ export const getProgressLabel = (task: Task, percent: ProgressPercent): string =
 };
 
 export const buildTaskRows = (data: AppData): TaskRow[] => {
-  const reportDate = getPlanReportDate(data.tasks);
   return data.tasks.map((task) => {
-    const percent = getTaskPercent(data.progress, task.id, reportDate);
+    const progress = getTaskCumulativeProgress(data.progress, task.id);
+    const percent = progress?.percent ?? 0;
     return {
       task,
       percent,
       status: getStatus(task, percent),
-      progress: getTaskProgress(data.progress, task.id, reportDate)
+      progress
     };
   });
 };

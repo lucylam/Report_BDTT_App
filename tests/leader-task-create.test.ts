@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { createProfilesFromAccounts, createSeedAccounts } from "@/lib/accounts";
 import {
   getLeaderTaskLocations,
+  getLeaderTaskSpecialties,
   getMissingLeaderTaskCreateFields,
-  inferLeaderTaskOrg
+  inferLeaderTaskOrg,
+  inferLeaderTaskSpecialty
 } from "@/lib/leaderTaskCreate";
 
 const validInput = {
@@ -16,6 +18,7 @@ const validInput = {
   finishDate: "2026-08-23",
   priority: 2,
   progressMode: "continuous",
+  specialtyGroup: "DK-VALVE",
   assigneeUsername: "worker",
   reporterUsername: "reporter"
 } as const;
@@ -55,6 +58,11 @@ describe("getMissingLeaderTaskCreateFields", () => {
     expect(getMissingLeaderTaskCreateFields({ ...validInput, tagname: "" })).toEqual([]);
   });
 
+  it("bắt buộc chọn Nhóm chuyên môn", () => {
+    expect(getMissingLeaderTaskCreateFields({ ...validInput, specialtyGroup: "" }))
+      .toEqual(["Nhóm chuyên môn"]);
+  });
+
   it("rejects an invalid priority or progress mode", () => {
     expect(
       getMissingLeaderTaskCreateFields({
@@ -63,6 +71,17 @@ describe("getMissingLeaderTaskCreateFields", () => {
         progressMode: "unknown"
       })
     ).toEqual(["Mức ưu tiên", "Chế độ tiến độ"]);
+  });
+});
+
+describe("getLeaderTaskSpecialties", () => {
+  it("chỉ trả về Nhóm chuyên môn từ WO kế hoạch", () => {
+    expect(getLeaderTaskSpecialties([
+      { assignedTo: "1", resourceName: "A", nhom: "DK-VALVE", taskSource: "plan" },
+      { assignedTo: "2", resourceName: "B", nhom: "DK-AMLL", taskSource: "plan" },
+      { assignedTo: "3", resourceName: "C", nhom: "TB Chấp hành", taskSource: "ad_hoc" },
+      { assignedTo: "4", resourceName: "D", nhom: " DK-VALVE ", taskSource: "plan" }
+    ])).toEqual(["DK-AMLL", "DK-VALVE"]);
   });
 });
 
@@ -97,6 +116,45 @@ describe("inferLeaderTaskOrg", () => {
       subgroup: "PN5",
       leaderName: null
     });
+  });
+});
+
+describe("inferLeaderTaskSpecialty", () => {
+  const assignee = {
+    assigneeId: "worker-1",
+    assigneeResourceName: "DƯƠNG VĂN HẰNG",
+    orgGroup: "TB Chấp hành"
+  } as const;
+
+  it("suy ra Nhóm chuyên môn từ WO kế hoạch của người được phân công", () => {
+    expect(inferLeaderTaskSpecialty({
+      ...assignee,
+      tasks: [
+        { assignedTo: "worker-1", resourceName: "DƯƠNG VĂN HẰNG", nhom: "DK-VALVE", taskSource: "plan" },
+        { assignedTo: "worker-1", resourceName: "DƯƠNG VĂN HẰNG", nhom: "DK-VALVE", taskSource: "plan" },
+        { assignedTo: "worker-1", resourceName: "DƯƠNG VĂN HẰNG", nhom: "TB Chấp hành", taskSource: "ad_hoc" }
+      ]
+    })).toBe("DK-VALVE");
+  });
+
+  it("chọn Nhóm chuyên môn xuất hiện nhiều nhất khi người thực hiện có nhiều nhóm", () => {
+    expect(inferLeaderTaskSpecialty({
+      ...assignee,
+      tasks: [
+        { assignedTo: "worker-1", resourceName: "DƯƠNG VĂN HẰNG", nhom: "DK-AMLL", taskSource: "plan" },
+        { assignedTo: "worker-1", resourceName: "DƯƠNG VĂN HẰNG", nhom: "DK-VALVE", taskSource: "plan" },
+        { assignedTo: "worker-1", resourceName: "DƯƠNG VĂN HẰNG", nhom: "DK-VALVE", taskSource: "plan" }
+      ]
+    })).toBe("DK-VALVE");
+  });
+
+  it("không dùng Nhóm tổ chức làm Nhóm chuyên môn khi thiếu WO kế hoạch", () => {
+    expect(inferLeaderTaskSpecialty({
+      ...assignee,
+      tasks: [
+        { assignedTo: "worker-1", resourceName: "DƯƠNG VĂN HẰNG", nhom: "TB Chấp hành", taskSource: "ad_hoc" }
+      ]
+    })).toBeNull();
   });
 });
 

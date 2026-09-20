@@ -44,12 +44,21 @@ export const getTaskCumulativePercent = (
   progress: readonly ProgressRecord[],
   taskId: string
 ): ProgressPercent => {
+  return getTaskCumulativeProgress(progress, taskId)?.percent ?? 0;
+};
+
+export const getTaskCumulativeProgress = (
+  progress: readonly ProgressRecord[],
+  taskId: string
+): ProgressRecord | null => {
   return progress
     .filter((record) => record.taskId === taskId)
-    .reduce<ProgressPercent>(
-      (maximum, record) => (record.percent > maximum ? record.percent : maximum),
-      0
-    );
+    .sort((left, right) => {
+      if (right.percent !== left.percent) return right.percent - left.percent;
+      const submittedDelta = (right.submittedAt ?? "").localeCompare(left.submittedAt ?? "");
+      if (submittedDelta !== 0) return submittedDelta;
+      return right.reportDate.localeCompare(left.reportDate);
+    })[0] ?? null;
 };
 
 export const calculateMetrics = (

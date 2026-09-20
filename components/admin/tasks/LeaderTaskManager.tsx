@@ -7,7 +7,9 @@ import { getPlanReportDate } from "@/lib/date";
 import {
   getLeaderTaskLocations,
   getMissingLeaderTaskCreateFields,
-  inferLeaderTaskOrg
+  getLeaderTaskSpecialties,
+  inferLeaderTaskOrg,
+  inferLeaderTaskSpecialty
 } from "@/lib/leaderTaskCreate";
 import { resolveTaskReporterId } from "@/lib/taskReporter";
 import type { AppData, Profile } from "@/types/domain";
@@ -87,11 +89,13 @@ export const LeaderTaskManager = ({
   const [section, setSection] = useState("");
   const [priority, setPriority] = useState("2");
   const [progressMode, setProgressMode] = useState<"continuous" | "binary">("continuous");
+  const [specialtyGroup, setSpecialtyGroup] = useState("");
   const [startDate, setStartDate] = useState(planReportDate);
   const [finishDate, setFinishDate] = useState(planReportDate);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const sections = locations.find((location) => location.unit === unit)?.sections ?? [];
+  const specialtyOptions = useMemo(() => getLeaderTaskSpecialties(data.tasks), [data.tasks]);
 
   const assignee = useMemo(
     () => data.profiles.find((profile) => profile.username === assigneeUsername) ?? null,
@@ -105,6 +109,18 @@ export const LeaderTaskManager = ({
     () => inferLeaderTaskOrg(assignee, reporter, data.profiles),
     [assignee, reporter, data.profiles]
   );
+  const inferredTaskSpecialty = useMemo(
+    () => assignee && taskOrg
+      ? inferLeaderTaskSpecialty({
+        assigneeId: assignee.id,
+        assigneeResourceName: assignee.resourceName,
+        orgGroup: taskOrg.orgGroup,
+        tasks: data.tasks
+      })
+      : null,
+    [assignee, data.tasks, taskOrg]
+  );
+  const selectedTaskSpecialty = specialtyGroup || inferredTaskSpecialty || "";
   const reporterUsername = reporter?.username ?? "";
 
   const setDefaultPeople = (): void => {
@@ -120,6 +136,7 @@ export const LeaderTaskManager = ({
     if (nextMode === "create") {
       setUnit("");
       setSection("");
+      setSpecialtyGroup("");
       setLocations(getLeaderTaskLocations(data.tasks));
       void fetch("/api/tasks/leader")
         .then(async (response) => {
@@ -157,6 +174,7 @@ export const LeaderTaskManager = ({
         section,
         priority,
         progressMode,
+        specialtyGroup: selectedTaskSpecialty,
         startDate,
         finishDate,
         assigneeUsername,
@@ -168,6 +186,10 @@ export const LeaderTaskManager = ({
       }
       if (!taskOrg) {
         setError("Không xác định được Nhóm và Phân nhóm từ người thực hiện, người báo cáo.");
+        return;
+      }
+      if (!selectedTaskSpecialty) {
+        setError("Cần chọn Nhóm chuyên môn.");
         return;
       }
     }
@@ -187,6 +209,7 @@ export const LeaderTaskManager = ({
             section,
             priority: Number(priority),
             progressMode,
+            specialtyGroup: selectedTaskSpecialty,
             startDate,
             finishDate
           }
@@ -297,7 +320,7 @@ export const LeaderTaskManager = ({
             {mode === "create" ? (
               <>
                 <p className="text-sm font-semibold text-[var(--text-muted)]">
-                  Các trường có dấu * là bắt buộc. Nhóm và Phân nhóm được xác định tự động.
+                  Các trường có dấu * là bắt buộc. Nhóm và Phân nhóm được xác định tự động; Nhóm chuyên môn được gợi ý theo người thực hiện.
                 </p>
                 <Field label="Tên công việc *">
                   <Input required onChange={(event) => setTaskName(event.target.value)} value={taskName} />
@@ -359,20 +382,43 @@ export const LeaderTaskManager = ({
 
             {mode === "create" || mode === "reassign" ? (
               <div className="grid gap-3">
-                <MemberField label={mode === "create" ? "Người thực hiện *" : "Người thực hiện"} members={members} onChange={setAssigneeUsername} required value={assigneeUsername} />
+                <MemberField
+                  label={mode === "create" ? "Người thực hiện *" : "Người thực hiện"}
+                  members={members}
+                  onChange={(value) => {
+                    setAssigneeUsername(value);
+                    setSpecialtyGroup("");
+                  }}
+                  required
+                  value={assigneeUsername}
+                />
                 <ReadonlyMemberField label="Người báo cáo (tự động)" member={reporter} />
               </div>
             ) : null}
 
             {mode === "create" ? (
               <div className="grid gap-3 md:grid-cols-2">
-                <ReadonlyTextField label="Nhóm (tự động)" value={taskOrg?.orgGroup ?? "Chưa xác định"} />
+                <ReadonlyTextField label="Nhóm (đội trưởng quản lý)" value={taskOrg?.orgGroup ?? "Chưa xác định"} />
                 <ReadonlyTextField
                   label="Phân nhóm (tự động)"
                   value={taskOrg?.subgroup || (assignee?.orgRole === "nhomTruong"
                     ? `Nhóm trưởng: ${assignee.fullName}`
                     : "Chưa có phân nhóm")}
                 />
+                <div className="md:col-span-2">
+                  <Field label="Nhóm chuyên môn *" hint="Được gợi ý theo WO kế hoạch của người thực hiện; có thể chọn lại.">
+                    <Select
+                      required
+                      onChange={(event) => setSpecialtyGroup(event.target.value)}
+                      value={selectedTaskSpecialty}
+                    >
+                      <option disabled value="">Chọn Nhóm chuyên môn</option>
+                      {specialtyOptions.map((specialty) => (
+                        <option key={specialty} value={specialty}>{specialty}</option>
+                      ))}
+                    </Select>
+                  </Field>
+                </div>
               </div>
             ) : null}
 

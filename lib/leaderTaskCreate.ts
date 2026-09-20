@@ -11,6 +11,7 @@ export interface LeaderTaskCreateRequiredInput {
   readonly finishDate: unknown;
   readonly priority: unknown;
   readonly progressMode: unknown;
+  readonly specialtyGroup: unknown;
   readonly assigneeUsername: unknown;
   readonly reporterUsername: unknown;
 }
@@ -19,6 +20,69 @@ const hasText = (value: unknown): boolean =>
   typeof value === "string" && value.trim().length > 0;
 
 type TaskOrgPerson = Pick<Profile, "fullName" | "username" | "orgGroup" | "subgroup" | "orgRole">;
+
+export interface TaskSpecialtySource {
+  readonly assignedTo: string | null;
+  readonly resourceName: string;
+  readonly nhom: string;
+  readonly taskSource?: "plan" | "ad_hoc";
+}
+
+const normalizeComparable = (value: string): string =>
+  value.trim().replace(/\s+/g, " ").toLocaleUpperCase("vi");
+
+export const getLeaderTaskSpecialties = (
+  tasks: readonly TaskSpecialtySource[]
+): string[] => {
+  const specialties = new Map<string, string>();
+  tasks
+    .filter((task) => task.taskSource !== "ad_hoc")
+    .forEach((task) => {
+      const name = task.nhom.trim();
+      const key = normalizeComparable(name);
+      if (key && !specialties.has(key)) specialties.set(key, name);
+    });
+  return [...specialties.values()].sort((left, right) => left.localeCompare(right, "vi"));
+};
+
+export const inferLeaderTaskSpecialty = ({
+  assigneeId,
+  assigneeResourceName,
+  orgGroup,
+  tasks
+}: {
+  readonly assigneeId: string;
+  readonly assigneeResourceName: string;
+  readonly orgGroup: string;
+  readonly tasks: readonly TaskSpecialtySource[];
+}): string | null => {
+  const normalizedResourceName = normalizeComparable(assigneeResourceName);
+  const matchingTasks = tasks.filter((task) =>
+    task.assignedTo === assigneeId ||
+    (!task.assignedTo &&
+      Boolean(normalizedResourceName) &&
+      normalizeComparable(task.resourceName) === normalizedResourceName)
+  );
+  const planTasks = matchingTasks.filter((task) => task.taskSource !== "ad_hoc");
+  const sourceTasks = planTasks.length > 0
+    ? planTasks
+    : matchingTasks.filter(
+      (task) => normalizeComparable(task.nhom) !== normalizeComparable(orgGroup)
+    );
+  const counts = new Map<string, { readonly name: string; readonly count: number }>();
+  sourceTasks.forEach((task) => {
+    const name = task.nhom.trim();
+    if (!name) return;
+    const key = normalizeComparable(name);
+    const current = counts.get(key);
+    counts.set(key, { name: current?.name ?? name, count: (current?.count ?? 0) + 1 });
+  });
+
+  return [...counts.values()]
+    .sort((left, right) =>
+      right.count - left.count || left.name.localeCompare(right.name, "vi")
+    )[0]?.name ?? null;
+};
 
 export const inferLeaderTaskOrg = (
   assignee: TaskOrgPerson | null,
@@ -79,6 +143,7 @@ export const getMissingLeaderTaskCreateFields = (
   if (input.progressMode !== "continuous" && input.progressMode !== "binary") {
     missingFields.push("Chế độ tiến độ");
   }
+  if (!hasText(input.specialtyGroup)) missingFields.push("Nhóm chuyên môn");
   if (!hasText(input.assigneeUsername)) missingFields.push("Người thực hiện");
   if (!hasText(input.reporterUsername)) missingFields.push("Người báo cáo");
 

@@ -40,7 +40,7 @@ export const TaskDesktopWorkspace = ({
                 Tagname
               </th>
               <th className="w-[8%] py-3 pr-3">Section</th>
-              <th className="w-[10%] py-3 pr-3">Nhóm</th>
+              <th className="w-[10%] py-3 pr-3">Nhóm chuyên môn</th>
               <th className="w-[8%] py-3 pr-3">Đơn vị</th>
               <th className="w-[4%] py-3 pr-3">P</th>
               <th className="w-[17%] py-3 pr-3">Resource</th>

@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import { buildTaskKpis, buildTaskRows } from "@/components/admin/tasks/taskTableModel";
+import type { AppData, ProgressRecord, Task } from "@/types/domain";
+
+const task: Task = {
+  id: "task-1",
+  stt: 1,
+  taskName: "Trung tu thiết bị",
+  wo: "100000200836",
+  tagname: "04TT-2136",
+  nhom: "DK-NHIET",
+  donVi: "AMONIA",
+  section: "4200",
+  duration: "1.5 hrs",
+  priority: 1,
+  startDate: "2026-09-27",
+  finishDate: "2026-09-27",
+  resourceName: "LƯU QUANG LINH",
+  nhomTruong: "NGUYỄN THANH HẢI",
+  assignedTo: "linhlq",
+  reporterId: "linhlq",
+  isCancelled: false,
+  cancelReason: ""
+};
+
+const progress = (
+  reportDate: string,
+  percent: number,
+  submittedAt: string
+): ProgressRecord => ({
+  taskId: task.id,
+  userId: "linhlq",
+  reportDate,
+  percent,
+  note: "",
+  submittedAt
+});
+
+const makeData = (records: readonly ProgressRecord[]): AppData => ({
+  accounts: [],
+  profiles: [],
+  tasks: [task],
+  progress: [...records],
+  dailySnapshots: [],
+  offlineQueue: [],
+  activeUserId: null
+});
+
+describe("WorkOrder cumulative progress", () => {
+  it("đọc mức tiến độ cao nhất trong toàn bộ ngày giống dashboard", () => {
+    const rows = buildTaskRows(makeData([
+      progress("2026-09-20", 0, "2026-09-20T01:00:00.000Z"),
+      progress("2026-09-22", 100, "2026-09-20T01:09:00.000Z")
+    ]));
+
+    expect(rows[0]).toMatchObject({ percent: 100, status: "completed" });
+    expect(rows[0].progress?.reportDate).toBe("2026-09-22");
+    expect(buildTaskKpis(rows)).toMatchObject({
+      completed: 1,
+      inProgress: 0,
+      notStarted: 0
+    });
+  });
+
+  it("ưu tiên bản ghi mới nhất khi nhiều ngày có cùng mức cao nhất", () => {
+    const rows = buildTaskRows(makeData([
+      progress("2026-09-21", 75, "2026-09-20T01:00:00.000Z"),
+      progress("2026-09-22", 75, "2026-09-20T02:00:00.000Z")
+    ]));
+
+    expect(rows[0].progress?.reportDate).toBe("2026-09-22");
+  });
+});

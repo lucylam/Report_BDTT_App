@@ -98,7 +98,7 @@ export const TaskDetailPanel = ({
       <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
         <Info label="Trạng thái" value={getStatusLabel(status)} />
         <Info label="Priority" value={`P${task.priority}`} />
-        <Info label="Nhóm" value={task.nhom || "N/A"} />
+        <Info label="Nhóm chuyên môn" value={task.nhom || "N/A"} />
         <Info label="Đơn vị" value={task.donVi || "N/A"} />
         <Info label="Section" value={task.section || "N/A"} />
         <Info label="Start Time" value={task.startDate || "N/A"} />

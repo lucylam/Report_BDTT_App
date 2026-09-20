@@ -14,8 +14,11 @@ import {
 import { writeBdttTaskEvent } from "@/lib/api/taskEvents";
 import {
   getLeaderTaskLocations,
+  getLeaderTaskSpecialties,
   getMissingLeaderTaskCreateFields,
-  inferLeaderTaskOrg
+  inferLeaderTaskOrg,
+  inferLeaderTaskSpecialty,
+  type TaskSpecialtySource
 } from "@/lib/leaderTaskCreate";
 import {
   canManageBdttTasks,
@@ -52,6 +55,7 @@ interface LeaderTaskBody {
     readonly startDate?: string;
     readonly finishDate?: string;
     readonly progressMode?: "continuous" | "binary";
+    readonly specialtyGroup?: string;
   };
 }
 
@@ -70,9 +74,24 @@ interface DbTask {
   readonly assigned_to: string | null;
   readonly reporter_id: string | null;
   readonly resource_name: string | null;
+  readonly nhom: string | null;
   readonly nhom_truong: string | null;
+  readonly task_source: "plan" | "ad_hoc" | null;
   readonly is_cancelled: boolean | null;
   readonly progress_mode?: "continuous" | "binary" | null;
+}
+
+interface DbTaskSpecialtySource {
+  readonly assigned_to: string | null;
+  readonly resource_name: string | null;
+  readonly nhom: string | null;
+  readonly task_source: "plan" | "ad_hoc" | null;
+}
+
+interface DbTaskSpecialtyOption {
+  readonly id: string;
+  readonly nhom: string | null;
+  readonly task_source: "plan" | "ad_hoc" | null;
 }
 
 interface TeamMember {
@@ -193,7 +212,7 @@ const getTask = async (
   if (!isUuid(taskId)) return { task: null, error: "Mã task không hợp lệ." };
   const { data, error } = await supabase
     .from("tasks")
-    .select("id, assigned_to, reporter_id, resource_name, nhom_truong, is_cancelled, progress_mode")
+    .select("id, assigned_to, reporter_id, resource_name, nhom, nhom_truong, task_source, is_cancelled, progress_mode")
     .eq("id", taskId)
     .maybeSingle();
   return {
@@ -278,6 +297,71 @@ const listKnownLocations = async (
   };
 };
 
+const listKnownSpecialties = async (
+  supabase: NonNullable<Awaited<ReturnType<typeof createServerSupabaseClient>>>,
+  trialRunId: string | null
+): Promise<{ readonly specialties: readonly string[]; readonly error: string | null }> => {
+  const rows: DbTaskSpecialtyOption[] = [];
+  const pageSize = 1000;
+  for (let offset = 0; ; offset += pageSize) {
+    let query = supabase
+      .from("tasks")
+      .select("id, nhom, task_source")
+      .order("id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    query = trialRunId
+      ? query.or(`trial_run_id.is.null,trial_run_id.eq.${trialRunId}`)
+      : query.is("trial_run_id", null);
+    const { data, error } = await query;
+    if (error) return { specialties: [], error: error.message };
+    rows.push(...((data ?? []) as DbTaskSpecialtyOption[]));
+    if (!data || data.length < pageSize) break;
+  }
+  return {
+    specialties: getLeaderTaskSpecialties(rows.map((row) => ({
+      assignedTo: null,
+      resourceName: "",
+      nhom: normalizeText(row.nhom),
+      taskSource: row.task_source === "ad_hoc" ? "ad_hoc" : "plan"
+    }))),
+    error: null
+  };
+};
+
+const getMemberSpecialtyGroup = async (
+  supabase: NonNullable<Awaited<ReturnType<typeof createServerSupabaseClient>>>,
+  member: TeamMember,
+  trialRunId: string | null
+): Promise<{ readonly specialty: string | null; readonly error: string | null }> => {
+  let query = supabase
+    .from("tasks")
+    .select("assigned_to, resource_name, nhom, task_source")
+    .eq("assigned_to", member.db.id);
+  query = trialRunId
+    ? query.or(`trial_run_id.is.null,trial_run_id.eq.${trialRunId}`)
+    : query.is("trial_run_id", null);
+  const { data, error } = await query;
+  if (error) return { specialty: null, error: error.message };
+
+  const tasks: TaskSpecialtySource[] = ((data ?? []) as DbTaskSpecialtySource[]).map(
+    (task) => ({
+      assignedTo: task.assigned_to,
+      resourceName: normalizeText(task.resource_name),
+      nhom: normalizeText(task.nhom),
+      taskSource: task.task_source === "ad_hoc" ? "ad_hoc" : "plan"
+    })
+  );
+  return {
+    specialty: inferLeaderTaskSpecialty({
+      assigneeId: member.db.id,
+      assigneeResourceName: member.db.resource_name || member.account.resourceName,
+      orgGroup: member.profile.orgGroup,
+      tasks
+    }),
+    error: null
+  };
+};
+
 export const GET = async (request: Request): Promise<NextResponse> => {
   if (!isAllowedRequestOrigin(request)) {
     return toErrorResponse(forbiddenOriginMessage, 403);
@@ -339,6 +423,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     const section = normalizeText(taskInput?.section);
     const startDate = normalizeText(taskInput?.startDate);
     const finishDate = normalizeText(taskInput?.finishDate);
+    const requestedSpecialty = normalizeText(taskInput?.specialtyGroup);
     const missingFields = getMissingLeaderTaskCreateFields({
       taskName,
       tagname,
@@ -349,6 +434,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       finishDate,
       priority: taskInput?.priority,
       progressMode: taskInput?.progressMode,
+      specialtyGroup: requestedSpecialty,
       assigneeUsername: body.assigneeUsername,
       reporterUsername: reporter?.account.username
     });
@@ -374,6 +460,17 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     );
     if (!taskOrg?.leaderName) {
       return toErrorResponse("Không xác định được Nhóm và Nhóm trưởng từ người thực hiện, người báo cáo.", 400);
+    }
+    const specialtyResult = await listKnownSpecialties(supabase, trialRunId);
+    if (specialtyResult.error) return toErrorResponse(specialtyResult.error, 500);
+    const specialtyGroup = specialtyResult.specialties.find(
+      (specialty) => normalizeComparable(specialty) === normalizeComparable(requestedSpecialty)
+    );
+    if (!specialtyGroup) {
+      return toErrorResponse(
+        "Nhóm chuyên môn phải được chọn trong danh sách hiện có.",
+        400
+      );
     }
     if (!isDateText(startDate) || !isDateText(finishDate)) {
       return toErrorResponse("Ngày bắt đầu hoặc ngày kết thúc không hợp lệ.", 400);
@@ -428,7 +525,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
         wo,
         tagname,
         task_name: taskName,
-        nhom: taskOrg.orgGroup,
+        nhom: specialtyGroup,
         don_vi: donVi,
         section,
         duration: normalizeText(taskInput?.duration),
@@ -463,7 +560,10 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     const taskId = (insertedTask as { id: string }).id;
     await writeEvent(supabase, taskId, "created_ad_hoc", auth.profile.id, {
       assignee_id: assignee.db.id,
-      reporter_id: reporter.db.id
+      reporter_id: reporter.db.id,
+      org_group: taskOrg.orgGroup,
+      subgroup: taskOrg.subgroup,
+      specialty_group: specialtyGroup
     }, trialRunId);
     await notifyProfiles(
       supabase,
@@ -497,6 +597,23 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       return toErrorResponse("Task đã hủy, không thể phân công lại.", 409);
     }
 
+    let reassignedSpecialty: string | null = null;
+    if (taskResult.task.task_source === "ad_hoc") {
+      const specialtyResult = await getMemberSpecialtyGroup(
+        supabase,
+        assignee,
+        trialRunId
+      );
+      if (specialtyResult.error) return toErrorResponse(specialtyResult.error, 500);
+      if (!specialtyResult.specialty) {
+        return toErrorResponse(
+          "Không xác định được Nhóm chuyên môn từ các WO kế hoạch của người thực hiện.",
+          400
+        );
+      }
+      reassignedSpecialty = specialtyResult.specialty;
+    }
+
     await saveBdttTrialTaskBackup(supabase, trialRunId, taskId);
     const { error } = await supabase
       .from("tasks")
@@ -504,6 +621,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
         assigned_to: assignee.db.id,
         reporter_id: reporter.db.id,
         resource_name: assignee.db.resource_name || assignee.account.resourceName,
+        ...(reassignedSpecialty ? { nhom: reassignedSpecialty } : {}),
         updated_by: auth.profile.id,
         updated_at: new Date().toISOString()
       })
@@ -513,7 +631,9 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       previous_assignee_id: taskResult.task.assigned_to,
       previous_reporter_id: taskResult.task.reporter_id,
       assignee_id: assignee.db.id,
-      reporter_id: reporter.db.id
+      reporter_id: reporter.db.id,
+      previous_specialty_group: taskResult.task.nhom,
+      specialty_group: reassignedSpecialty ?? taskResult.task.nhom
     }, trialRunId);
     await notifyProfiles(
       supabase,
