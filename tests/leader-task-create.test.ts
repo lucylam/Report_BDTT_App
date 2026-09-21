@@ -4,6 +4,7 @@ import {
   getLeaderTaskLocations,
   getLeaderTaskSpecialties,
   getMissingLeaderTaskCreateFields,
+  getMissingLeaderTaskEditFields,
   inferLeaderTaskOrg,
   inferLeaderTaskSpecialty
 } from "@/lib/leaderTaskCreate";
@@ -71,6 +72,17 @@ describe("getMissingLeaderTaskCreateFields", () => {
         progressMode: "unknown"
       })
     ).toEqual(["Mức ưu tiên", "Chế độ tiến độ"]);
+  });
+});
+
+describe("getMissingLeaderTaskEditFields", () => {
+  it("không yêu cầu người thực hiện và người báo cáo khi sửa dữ liệu hạng mục", () => {
+    expect(getMissingLeaderTaskEditFields(validInput)).toEqual([]);
+  });
+
+  it("vẫn kiểm tra các trường nghiệp vụ bắt buộc", () => {
+    expect(getMissingLeaderTaskEditFields({ ...validInput, wo: "", finishDate: "" }))
+      .toEqual(["WorkOrder", "Ngày kết thúc"]);
   });
 });
 

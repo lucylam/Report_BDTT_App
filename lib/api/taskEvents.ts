@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type BdttTaskEventType =
   | "created_ad_hoc"
+  | "task_updated"
   | "reassigned"
   | "cancelled"
   | "report_updated";

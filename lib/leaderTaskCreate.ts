@@ -16,6 +16,11 @@ export interface LeaderTaskCreateRequiredInput {
   readonly reporterUsername: unknown;
 }
 
+export type LeaderTaskEditRequiredInput = Omit<
+  LeaderTaskCreateRequiredInput,
+  "assigneeUsername" | "reporterUsername"
+>;
+
 const hasText = (value: unknown): boolean =>
   typeof value === "string" && value.trim().length > 0;
 
@@ -131,6 +136,17 @@ export const getLeaderTaskLocations = (
 export const getMissingLeaderTaskCreateFields = (
   input: LeaderTaskCreateRequiredInput
 ): string[] => {
+  const missingFields = getMissingLeaderTaskEditFields(input);
+
+  if (!hasText(input.assigneeUsername)) missingFields.push("Người thực hiện");
+  if (!hasText(input.reporterUsername)) missingFields.push("Người báo cáo");
+
+  return missingFields;
+};
+
+export const getMissingLeaderTaskEditFields = (
+  input: LeaderTaskEditRequiredInput
+): string[] => {
   const missingFields: string[] = [];
 
   if (!hasText(input.taskName)) missingFields.push("Tên công việc");
@@ -144,8 +160,5 @@ export const getMissingLeaderTaskCreateFields = (
     missingFields.push("Chế độ tiến độ");
   }
   if (!hasText(input.specialtyGroup)) missingFields.push("Nhóm chuyên môn");
-  if (!hasText(input.assigneeUsername)) missingFields.push("Người thực hiện");
-  if (!hasText(input.reporterUsername)) missingFields.push("Người báo cáo");
-
   return missingFields;
 };

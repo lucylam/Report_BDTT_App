@@ -11,11 +11,12 @@ import {
   getActiveBdttTrialRun,
   saveBdttTrialTaskBackup
 } from "@/lib/api/demoMode";
-import { writeBdttTaskEvent } from "@/lib/api/taskEvents";
+import { writeBdttTaskEvent, type BdttTaskEventType } from "@/lib/api/taskEvents";
 import {
   getLeaderTaskLocations,
   getLeaderTaskSpecialties,
   getMissingLeaderTaskCreateFields,
+  getMissingLeaderTaskEditFields,
   inferLeaderTaskOrg,
   inferLeaderTaskSpecialty,
   type TaskSpecialtySource
@@ -23,7 +24,8 @@ import {
 import {
   canManageBdttTasks,
   canViewProfile,
-  hasFullOrgScope
+  hasFullOrgScope,
+  isDataAdminAccount
 } from "@/lib/permissions";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isPercentAllowedForMode } from "@/lib/progressMode";
@@ -33,7 +35,7 @@ import type { AuthAccount, Profile } from "@/types/domain";
 
 export const runtime = "nodejs";
 
-type LeaderAction = "create" | "reassign" | "cancel" | "updateReport";
+type LeaderAction = "create" | "edit" | "reassign" | "cancel" | "updateReport";
 
 interface LeaderTaskBody {
   readonly action?: LeaderAction;
@@ -71,6 +73,15 @@ interface DbProfile {
 
 interface DbTask {
   readonly id: string;
+  readonly task_name: string | null;
+  readonly wo: string | null;
+  readonly tagname: string | null;
+  readonly don_vi: string | null;
+  readonly section: string | null;
+  readonly duration: string | null;
+  readonly priority: number | null;
+  readonly start_date: string | null;
+  readonly finish_date: string | null;
   readonly assigned_to: string | null;
   readonly reporter_id: string | null;
   readonly resource_name: string | null;
@@ -212,7 +223,7 @@ const getTask = async (
   if (!isUuid(taskId)) return { task: null, error: "Mã task không hợp lệ." };
   const { data, error } = await supabase
     .from("tasks")
-    .select("id, assigned_to, reporter_id, resource_name, nhom, nhom_truong, task_source, is_cancelled, progress_mode")
+    .select("id, task_name, wo, tagname, nhom, don_vi, section, duration, priority, start_date, finish_date, assigned_to, reporter_id, resource_name, nhom_truong, task_source, is_cancelled, progress_mode")
     .eq("id", taskId)
     .maybeSingle();
   return {
@@ -224,7 +235,7 @@ const getTask = async (
 const writeEvent = async (
   supabase: NonNullable<Awaited<ReturnType<typeof createServerSupabaseClient>>>,
   taskId: string,
-  eventType: "created_ad_hoc" | "reassigned" | "cancelled" | "report_updated",
+  eventType: BdttTaskEventType,
   actorId: string,
   details: Record<string, unknown>,
   trialRunId: string | null
@@ -400,8 +411,11 @@ export const POST = async (request: Request): Promise<NextResponse> => {
 
   const body = (await request.json()) as LeaderTaskBody;
   const action = body.action;
-  if (!action || !["create", "reassign", "cancel", "updateReport"].includes(action)) {
+  if (!action || !["create", "edit", "reassign", "cancel", "updateReport"].includes(action)) {
     return toErrorResponse("Thiếu hoặc sai thao tác quản lý task.", 400);
+  }
+  if (action === "edit" && !isDataAdminAccount(auth.account)) {
+    return toErrorResponse("Chỉ admin vinhlpp được sửa dữ liệu hạng mục.", 403);
   }
 
   const { data: dbProfileRows, error: profileError } = await supabase
@@ -585,6 +599,128 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   if (!taskResult.task) return toErrorResponse("Không tìm thấy task.", 404);
   if (!canManageTask(auth.account, taskResult.task, members)) {
     return toErrorResponse("Task không thuộc phạm vi nhóm phụ trách.", 403);
+  }
+
+  if (action === "edit") {
+    const taskInput = body.task;
+    const taskName = normalizeText(taskInput?.taskName);
+    const tagname = normalizeText(taskInput?.tagname);
+    const wo = normalizeText(taskInput?.wo);
+    const donVi = normalizeText(taskInput?.donVi);
+    const section = normalizeText(taskInput?.section);
+    const duration = normalizeText(taskInput?.duration);
+    const startDate = normalizeText(taskInput?.startDate);
+    const finishDate = normalizeText(taskInput?.finishDate);
+    const specialtyGroup = normalizeText(taskInput?.specialtyGroup);
+    const priority = taskInput?.priority;
+    const progressMode = taskInput?.progressMode;
+    const missingFields = getMissingLeaderTaskEditFields({
+      taskName,
+      tagname,
+      wo,
+      donVi,
+      section,
+      priority,
+      progressMode,
+      specialtyGroup,
+      startDate,
+      finishDate
+    });
+    if (missingFields.length > 0) {
+      return toErrorResponse(`Cần nhập hoặc chọn đầy đủ: ${missingFields.join(", ")}.`, 400);
+    }
+    if (taskName.length < 3) {
+      return toErrorResponse("Tên công việc cần có ít nhất 3 ký tự.", 400);
+    }
+    if (!isDateText(startDate) || !isDateText(finishDate) || finishDate < startDate) {
+      return toErrorResponse("Ngày bắt đầu/kết thúc không hợp lệ hoặc ngày kết thúc trước ngày bắt đầu.", 400);
+    }
+
+    const [{ locations, error: locationError }, specialtyResult] = await Promise.all([
+      listKnownLocations(supabase, trialRunId),
+      listKnownSpecialties(supabase, trialRunId)
+    ]);
+    if (locationError) return toErrorResponse(locationError, 500);
+    if (specialtyResult.error) return toErrorResponse(specialtyResult.error, 500);
+    if (!locations.some((location) => location.unit === donVi && location.sections.includes(section))) {
+      return toErrorResponse("Đơn vị chủ quản và Section phải là một cặp đã có trong dữ liệu.", 400);
+    }
+    const specialtyIsKnown = specialtyResult.specialties.some(
+      (specialty) => normalizeComparable(specialty) === normalizeComparable(specialtyGroup)
+    );
+    const specialtyIsUnchanged =
+      normalizeComparable(taskResult.task.nhom) === normalizeComparable(specialtyGroup);
+    if (!specialtyIsKnown && !specialtyIsUnchanged) {
+      return toErrorResponse("Nhóm chuyên môn phải được chọn trong danh sách hiện có.", 400);
+    }
+
+    let duplicateTaskQuery = supabase
+      .from("tasks")
+      .select("id")
+      .ilike("wo", wo)
+      .ilike("tagname", tagname)
+      .neq("id", taskId)
+      .limit(1);
+    duplicateTaskQuery = trialRunId
+      ? duplicateTaskQuery.eq("trial_run_id", trialRunId)
+      : duplicateTaskQuery.is("trial_run_id", null);
+    const { data: duplicateTask, error: duplicateTaskError } = await duplicateTaskQuery.maybeSingle();
+    if (duplicateTaskError) return toErrorResponse(duplicateTaskError.message, 500);
+    if (duplicateTask) {
+      return toErrorResponse(`Cặp Tagname + WO “${tagname || "(trống)"} + ${wo}” đã tồn tại.`, 409);
+    }
+
+    if (progressMode === "binary" && taskResult.task.progress_mode !== "binary") {
+      const { data: intermediateProgress, error: progressError } = await supabase
+        .from("progress")
+        .select("id")
+        .eq("task_id", taskId)
+        .not("percent", "in", "(0,100)")
+        .limit(1);
+      if (progressError) return toErrorResponse(progressError.message, 500);
+      if (intermediateProgress?.length) {
+        return toErrorResponse("Hạng mục đã có tiến độ trung gian nên không thể đổi sang chế độ 0/100.", 409);
+      }
+    }
+
+    const updatedTask = {
+      task_name: taskName,
+      wo,
+      tagname,
+      nhom: specialtyGroup,
+      don_vi: donVi,
+      section,
+      duration,
+      priority,
+      start_date: startDate,
+      finish_date: finishDate,
+      progress_mode: progressMode,
+      updated_by: auth.profile.id,
+      updated_at: new Date().toISOString()
+    };
+    await saveBdttTrialTaskBackup(supabase, trialRunId, taskId);
+    const { error } = await supabase.from("tasks").update(updatedTask).eq("id", taskId);
+    if (error) {
+      if (error.code === "23505") {
+        return toErrorResponse(`Cặp Tagname + WO “${tagname || "(trống)"} + ${wo}” đã tồn tại.`, 409);
+      }
+      return toErrorResponse(error.message, 500);
+    }
+    await writeEvent(supabase, taskId, "task_updated", auth.profile.id, {
+      previous_task: taskResult.task,
+      updated_task: updatedTask
+    }, trialRunId);
+    await notifyProfiles(
+      supabase,
+      [taskResult.task.assigned_to, taskResult.task.reporter_id],
+      auth.profile.id,
+      taskId,
+      "task_updated",
+      "Dữ liệu WorkOrder đã được cập nhật",
+      `${auth.account.fullName} đã sửa thông tin hạng mục “${taskName}”.`,
+      trialRunId
+    );
+    return NextResponse.json({ ok: true, taskId });
   }
 
   if (action === "reassign") {

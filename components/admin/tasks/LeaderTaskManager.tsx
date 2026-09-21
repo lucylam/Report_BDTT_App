@@ -7,6 +7,7 @@ import { getPlanReportDate } from "@/lib/date";
 import {
   getLeaderTaskLocations,
   getMissingLeaderTaskCreateFields,
+  getMissingLeaderTaskEditFields,
   getLeaderTaskSpecialties,
   inferLeaderTaskOrg,
   inferLeaderTaskSpecialty
@@ -23,11 +24,11 @@ interface LeaderTaskManagerProps {
   readonly canDelete?: boolean;
 }
 
-type DialogMode = "create" | "reassign" | "cancel" | "report" | "delete" | null;
+type DialogMode = "create" | "edit" | "reassign" | "cancel" | "report" | "delete" | null;
 type OpenDialogMode = Exclude<DialogMode, null>;
 
 interface ApiPayload {
-  readonly action: "create" | "reassign" | "cancel" | "updateReport";
+  readonly action: "create" | "edit" | "reassign" | "cancel" | "updateReport";
   readonly [key: string]: unknown;
 }
 
@@ -86,6 +87,7 @@ export const LeaderTaskManager = ({
   const [taskName, setTaskName] = useState("");
   const [tagname, setTagname] = useState("");
   const [wo, setWo] = useState("");
+  const [duration, setDuration] = useState("");
   const [unit, setUnit] = useState("");
   const [section, setSection] = useState("");
   const [priority, setPriority] = useState("2");
@@ -97,6 +99,10 @@ export const LeaderTaskManager = ({
   const [error, setError] = useState("");
   const sections = locations.find((location) => location.unit === unit)?.sections ?? [];
   const specialtyOptions = useMemo(() => getLeaderTaskSpecialties(data.tasks), [data.tasks]);
+  const visibleSpecialtyOptions = Array.from(new Set([
+    ...specialtyOptions,
+    ...(mode === "edit" && row?.task.nhom ? [row.task.nhom] : [])
+  ])).sort((left, right) => left.localeCompare(right, "vi"));
 
   const assignee = useMemo(
     () => data.profiles.find((profile) => profile.username === assigneeUsername) ?? null,
@@ -134,10 +140,32 @@ export const LeaderTaskManager = ({
     setError("");
     setDeleteConfirmation("");
     setDefaultPeople();
-    if (nextMode === "create") {
-      setUnit("");
-      setSection("");
-      setSpecialtyGroup("");
+    if (nextMode === "create" || nextMode === "edit") {
+      if (nextMode === "create") {
+        setTaskName("");
+        setTagname("");
+        setWo("");
+        setDuration("");
+        setUnit("");
+        setSection("");
+        setSpecialtyGroup("");
+        setPriority("2");
+        setProgressMode("continuous");
+        setStartDate(planReportDate);
+        setFinishDate(planReportDate);
+      } else if (row) {
+        setTaskName(row.task.taskName);
+        setTagname(row.task.tagname);
+        setWo(row.task.wo);
+        setDuration(row.task.duration);
+        setUnit(row.task.donVi);
+        setSection(row.task.section);
+        setSpecialtyGroup(row.task.nhom);
+        setPriority(String(row.task.priority));
+        setProgressMode(row.task.progressMode === "binary" ? "binary" : "continuous");
+        setStartDate(row.task.startDate);
+        setFinishDate(row.task.finishDate);
+      }
       setLocations(getLeaderTaskLocations(data.tasks));
       void fetch("/api/tasks/leader")
         .then(async (response) => {
@@ -193,6 +221,23 @@ export const LeaderTaskManager = ({
         setError("Cần chọn Nhóm chuyên môn.");
         return;
       }
+    } else if (mode === "edit") {
+      const missingFields = getMissingLeaderTaskEditFields({
+        taskName,
+        tagname,
+        wo,
+        donVi: unit,
+        section,
+        priority,
+        progressMode,
+        specialtyGroup: selectedTaskSpecialty,
+        startDate,
+        finishDate
+      });
+      if (missingFields.length > 0) {
+        setError(`Cần nhập hoặc chọn đầy đủ: ${missingFields.join(", ")}.`);
+        return;
+      }
     }
     setSubmitting(true);
     setError("");
@@ -206,6 +251,25 @@ export const LeaderTaskManager = ({
             taskName,
             tagname,
             wo,
+            duration,
+            donVi: unit,
+            section,
+            priority: Number(priority),
+            progressMode,
+            specialtyGroup: selectedTaskSpecialty,
+            startDate,
+            finishDate
+          }
+        });
+      } else if (mode === "edit" && row) {
+        await postLeaderAction({
+          action: "edit",
+          taskId: row.task.id,
+          task: {
+            taskName,
+            tagname,
+            wo,
+            duration,
             donVi: unit,
             section,
             priority: Number(priority),
@@ -247,6 +311,7 @@ export const LeaderTaskManager = ({
         setTaskName("");
         setTagname("");
         setWo("");
+        setDuration("");
       }
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "Thao tác thất bại.");
@@ -263,6 +328,17 @@ export const LeaderTaskManager = ({
         </Button>
       ) : (
         <div className="grid grid-cols-2 gap-2 border-t border-[var(--border)] pt-3">
+          {canDelete ? (
+            <Button
+              className="col-span-2"
+              disabled={!row}
+              onClick={() => open("edit")}
+              size="sm"
+              variant="secondary"
+            >
+              Sửa hạng mục
+            </Button>
+          ) : null}
           <Button
             disabled={!row || row.task.isCancelled}
             onClick={() => open("reassign")}
@@ -305,7 +381,7 @@ export const LeaderTaskManager = ({
       {mode ? (
         <Dialog
           description={getDescription(mode, row)}
-          eyebrow={mode === "delete" ? "Quyền admin vinhlpp" : "Quyền nhóm trưởng"}
+          eyebrow={mode === "delete" || mode === "edit" ? "Quyền admin vinhlpp" : "Quyền nhóm trưởng"}
           eyebrowTone={mode === "cancel" || mode === "delete" ? "danger" : "primary"}
           onClose={close}
           title={getTitle(mode)}
@@ -318,10 +394,12 @@ export const LeaderTaskManager = ({
             }}
           >
             {error ? <Alert tone="danger">{error}</Alert> : null}
-            {mode === "create" ? (
+            {mode === "create" || mode === "edit" ? (
               <>
                 <p className="text-sm font-semibold text-[var(--text-muted)]">
-                  Các trường có dấu * là bắt buộc. Nhóm và Phân nhóm được xác định tự động; Nhóm chuyên môn được gợi ý theo người thực hiện.
+                  {mode === "create"
+                    ? "Các trường có dấu * là bắt buộc. Nhóm và Phân nhóm được xác định tự động; Nhóm chuyên môn được gợi ý theo người thực hiện."
+                    : "Sửa dữ liệu nghiệp vụ của hạng mục. Người thực hiện, người báo cáo, Nhóm và Phân nhóm được quản lý tại chức năng Phân công."}
                 </p>
                 <Field label="Tên công việc *">
                   <Input required onChange={(event) => setTaskName(event.target.value)} value={taskName} />
@@ -352,6 +430,9 @@ export const LeaderTaskManager = ({
                       ))}
                     </Select>
                   </Field>
+                  <Field label="Thời lượng">
+                    <Input onChange={(event) => setDuration(event.target.value)} value={duration} />
+                  </Field>
                   <Field label="Ngày bắt đầu *">
                     <Input required onChange={(event) => setStartDate(event.target.value)} type="date" value={startDate} />
                   </Field>
@@ -375,6 +456,18 @@ export const LeaderTaskManager = ({
                     >
                       <option value="continuous">0–100%</option>
                       <option value="binary">Chỉ 0% hoặc 100%</option>
+                    </Select>
+                  </Field>
+                  <Field label="Nhóm chuyên môn *" hint={mode === "create" ? "Được gợi ý theo WO kế hoạch của người thực hiện; có thể chọn lại." : undefined}>
+                    <Select
+                      required
+                      onChange={(event) => setSpecialtyGroup(event.target.value)}
+                      value={selectedTaskSpecialty}
+                    >
+                      <option disabled value="">Chọn Nhóm chuyên môn</option>
+                      {visibleSpecialtyOptions.map((specialty) => (
+                        <option key={specialty} value={specialty}>{specialty}</option>
+                      ))}
                     </Select>
                   </Field>
                 </div>
@@ -408,20 +501,6 @@ export const LeaderTaskManager = ({
                       ? `Nhóm trưởng: ${assignee.fullName}`
                       : "Chưa có phân nhóm"}
                 />
-                <div className="md:col-span-2">
-                  <Field label="Nhóm chuyên môn *" hint="Được gợi ý theo WO kế hoạch của người thực hiện; có thể chọn lại.">
-                    <Select
-                      required
-                      onChange={(event) => setSpecialtyGroup(event.target.value)}
-                      value={selectedTaskSpecialty}
-                    >
-                      <option disabled value="">Chọn Nhóm chuyên môn</option>
-                      {specialtyOptions.map((specialty) => (
-                        <option key={specialty} value={specialty}>{specialty}</option>
-                      ))}
-                    </Select>
-                  </Field>
-                </div>
               </div>
             ) : null}
 
@@ -551,6 +630,7 @@ const ReadonlyMemberField = ({ label, member }: {
 
 const getTitle = (mode: OpenDialogMode): string => {
   if (mode === "create") return "Tạo task phát sinh";
+  if (mode === "edit") return "Sửa dữ liệu hạng mục";
   if (mode === "reassign") return "Thay người phụ trách";
   if (mode === "report") return "Cập nhật báo cáo thay";
   if (mode === "delete") return "Xóa vĩnh viễn hạng mục";
@@ -559,12 +639,14 @@ const getTitle = (mode: OpenDialogMode): string => {
 
 const getDescription = (mode: OpenDialogMode, row: TaskRow | null): string => {
   if (mode === "create") return "Task mới được đánh dấu là phát sinh và chỉ giao trong phạm vi nhóm phụ trách.";
+  if (mode === "edit") return `${row?.task.tagname || "Hạng mục"} · WO ${row?.task.wo || "N/A"} · thay đổi được lưu lịch sử`;
   if (mode === "delete") return `${row?.task.tagname || "Hạng mục"} · WO ${row?.task.wo || "N/A"} · thao tác không thể hoàn tác`;
   return `${row?.task.tagname || "Task"} · WO ${row?.task.wo || "N/A"}`;
 };
 
 const getSubmitLabel = (mode: OpenDialogMode): string => {
   if (mode === "create") return "Tạo và giao task";
+  if (mode === "edit") return "Lưu thay đổi";
   if (mode === "reassign") return "Lưu phân công";
   if (mode === "report") return "Lưu báo cáo";
   if (mode === "delete") return "Xóa vĩnh viễn";
