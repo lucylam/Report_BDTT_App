@@ -57,10 +57,13 @@ const getResourceNameSuffix = (value: string): string => {
   return normalizeResourceName(parts[parts.length - 1] ?? value);
 };
 
-const createTaskKey = (task: { readonly wo: string | null }): string =>
-  normalizeText(task.wo).toUpperCase();
+const createTaskKey = (task: { readonly wo: string | null; readonly tagname: string | null }): string =>
+  `${normalizeText(task.tagname).toUpperCase()}\u0000${normalizeText(task.wo).toUpperCase()}`;
 
-const describeTaskKey = (key: string): string => `WO ${key || "TRỐNG"}`;
+const describeTaskKey = (key: string): string => {
+  const [tagname, wo] = key.split("\u0000");
+  return `Tagname ${tagname || "TRỐNG"} + WO ${wo || "TRỐNG"}`;
+};
 
 const findAssignedProfileId = (
   profiles: readonly DbProfile[],
@@ -212,7 +215,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
 
     const incomingCountsByKey = new Map<string, number>();
     tasks.forEach((task) => {
-      const key = createTaskKey({ wo: task.wo });
+      const key = createTaskKey({ wo: task.wo, tagname: task.tagname });
       incomingCountsByKey.set(key, (incomingCountsByKey.get(key) ?? 0) + 1);
     });
     const duplicateIncomingKeys = Array.from(incomingCountsByKey.entries())
@@ -222,10 +225,10 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       return NextResponse.json(
         {
           ok: false,
-          error: `File import có WO bị trùng: ${duplicateIncomingKeys
+          error: `File import có cặp Tagname + WO bị trùng: ${duplicateIncomingKeys
             .slice(0, 8)
             .map(describeTaskKey)
-            .join("; ")}. Tagname được phép trùng nhưng WO phải duy nhất.`
+            .join("; ")}.`
         },
         { status: 409 }
       );
@@ -254,7 +257,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       return NextResponse.json(
         {
           ok: false,
-          error: `Database đang có nhiều hạng mục cùng WO: ${duplicateExistingKeys
+          error: `Database đang có nhiều hạng mục cùng cặp Tagname + WO: ${duplicateExistingKeys
             .slice(0, 8)
             .map(describeTaskKey)
             .join("; ")}. Cần làm sạch dữ liệu trước khi import.`
@@ -273,7 +276,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       const reporterId = resolveTaskReporterId(assignedTo, reporterPeople);
       const row = toTaskRow(task, importBatchId, assignedTo, reporterId);
       const existingId = existingByKey.get(
-        createTaskKey({ wo: task.wo })
+        createTaskKey({ wo: task.wo, tagname: task.tagname })
       );
       if (existingId) {
         rowsToUpdate.push({ id: existingId, ...row });

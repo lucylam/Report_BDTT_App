@@ -487,20 +487,21 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       return toErrorResponse("Đơn vị chủ quản và Section phải là một cặp đã có trong dữ liệu.", 400);
     }
 
-    let duplicateWoQuery = supabase
+    let duplicateTaskQuery = supabase
       .from("tasks")
       .select("id")
       .ilike("wo", wo)
+      .ilike("tagname", tagname)
       .limit(1);
-    duplicateWoQuery = trialRunId
-      ? duplicateWoQuery.eq("trial_run_id", trialRunId)
-      : duplicateWoQuery.is("trial_run_id", null);
-    const { data: duplicateWo, error: duplicateWoError } =
-      await duplicateWoQuery.maybeSingle();
-    if (duplicateWoError) return toErrorResponse(duplicateWoError.message, 500);
-    if (duplicateWo) {
+    duplicateTaskQuery = trialRunId
+      ? duplicateTaskQuery.eq("trial_run_id", trialRunId)
+      : duplicateTaskQuery.is("trial_run_id", null);
+    const { data: duplicateTask, error: duplicateTaskError } =
+      await duplicateTaskQuery.maybeSingle();
+    if (duplicateTaskError) return toErrorResponse(duplicateTaskError.message, 500);
+    if (duplicateTask) {
       return toErrorResponse(
-        `WO “${wo}” đã tồn tại. Tagname được phép trùng nhưng WO phải duy nhất.`,
+        `Cặp Tagname + WO “${tagname || "(trống)"} + ${wo}” đã tồn tại.`,
         409
       );
     }
@@ -551,7 +552,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     if (error) {
       if (error.code === "23505") {
         return toErrorResponse(
-          `WO “${wo}” đã tồn tại. Tagname được phép trùng nhưng WO phải duy nhất.`,
+          `Cặp Tagname + WO “${tagname || "(trống)"} + ${wo}” đã tồn tại.`,
           409
         );
       }

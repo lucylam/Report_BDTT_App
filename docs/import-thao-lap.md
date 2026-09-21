@@ -4,7 +4,7 @@ Chức năng nằm tại `/admin/upload`, dành cho DATA admin `vinhlpp`. Excel 
 
 ## Yêu cầu triển khai
 
-Database đích cần áp dụng lần lượt `supabase/migrations/20260907000100_bdtt_thao_lap_import.sql` và `supabase/migrations/20260913000100_bdtt_unique_wo.sql` trước khi sử dụng API mới. Các migration phụ thuộc các migration BDTT hiện có, gồm completion, leader task management, personnel org management và demo mode.
+Database đích cần áp dụng lần lượt `supabase/migrations/20260907000100_bdtt_thao_lap_import.sql`, `supabase/migrations/20260913000100_bdtt_unique_wo.sql` và `supabase/migrations/20260921000100_bdtt_thao_lap_composite_identity.sql` trước khi sử dụng API mới. Migration cuối bỏ ràng buộc WO riêng lẻ và chuyển khóa đối chiếu sang cặp Tagname + WO. Các migration phụ thuộc các migration BDTT hiện có, gồm completion, leader task management, personnel org management và demo mode.
 
 Migration thêm hai loại nhật ký (`group_import`, `sheet_imported`) và các hàm PostgreSQL phục vụ đọc/ghi import. Không thay thế kế hoạch, không sửa phân quyền đăng nhập, không cập nhật dữ liệu nghiệp vụ khi chạy migration.
 
@@ -41,7 +41,7 @@ Mặc định dùng cùng `GOOGLE_SHEETS_SPREADSHEET_ID` và service account c�
 
 ## Quy tắc cập nhật và lịch sử
 
-- Khóa đối chiếu duy nhất là **WO**, bỏ khoảng trắng đầu/cuối và không phân biệt hoa thường. Tagname được phép trùng giữa nhiều WO; khi Tagname của một WO thay đổi, công việc hiện có được cập nhật thay vì tạo mới.
+- Khóa đối chiếu duy nhất là cặp **Tagname + WO**, bỏ khoảng trắng đầu/cuối và không phân biệt hoa thường. WO (kể cả `N/A`) và Tagname riêng lẻ được phép trùng; chỉ cặp giống nhau mới được xem là cùng công việc.
 - WO mới thuộc nhóm được thêm với nguồn `ad_hoc` (phát sinh). Công việc hiện có giữ ID, nguồn kế hoạch/phát sinh, batch kế hoạch gốc và các liên kết.
 - Thông tin công việc hiện có được cập nhật theo A:M, gồm lịch hiện hành, nội dung và phân công. Giá trị trước khi sửa được lưu trong nhật ký import; không tạo lại toàn bộ kế hoạch.
 - Giữ người báo cáo đã được phân công nếu người thực hiện không đổi và người báo cáo vẫn hợp lệ trong nhóm. Khi đổi người thực hiện, xác định người báo cáo theo quy tắc nhóm/phân nhóm của web.

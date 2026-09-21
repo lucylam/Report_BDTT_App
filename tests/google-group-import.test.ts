@@ -83,22 +83,28 @@ describe("Tháo lắp incremental import", () => {
     const result = planGroupImport([headers, row()], { ...state, tasks: [{ ...task, assigned_to: "person-2" }] });
     expect(result.preview.errors.some((issue) => issue.message.includes("nhóm khác"))).toBe(true);
   });
-  it("rejects duplicate WO case-insensitively in Sheet and database", () => {
-    const duplicate = planGroupImport([headers, row(), row({ 2: "wo-01", 3: "ANOTHER-TAG" })], state);
-    expect(duplicate.preview.hasBlockingErrors).toBe(true);
-    expect(duplicate.preview.errors.find((issue) => issue.message.includes("WO bị trùng"))).toMatchObject({
-      row: 4,
-      cells: ["C4"]
-    });
-    expect(planGroupImport([headers, row()], { ...state, tasks: [task, { ...task, id: "duplicate", tagname: "ANOTHER-TAG" }] }).preview.hasBlockingErrors).toBe(true);
+  it("allows the same WO for different Tagnames", () => {
+    const result = planGroupImport([headers, row(), row({ 2: "wo-01", 3: "ANOTHER-TAG" })], state);
+    expect(result.preview.errors).toEqual([]);
+    expect(result.preview.stats.total).toBe(2);
+    expect(result.rows.map((item) => item.id)).toEqual(["task-1", null]);
   });
-  it("allows duplicate Tagname across different WOs and updates Tagname by WO", () => {
+  it("rejects duplicate Tagname + WO pairs case-insensitively in Sheet and database", () => {
+    const duplicate = planGroupImport([headers, row(), row({ 2: "wo-01", 3: "tag-01" })], state);
+    expect(duplicate.preview.hasBlockingErrors).toBe(true);
+    expect(duplicate.preview.errors.find((issue) => issue.message.includes("Tagname + WO bị trùng"))).toMatchObject({
+      row: 4,
+      cells: ["C4", "D4"]
+    });
+    expect(planGroupImport([headers, row()], { ...state, tasks: [task, { ...task, id: "duplicate", wo: " wo-01 ", tagname: "tag-01" }] }).preview.hasBlockingErrors).toBe(true);
+  });
+  it("allows duplicate Tagname across different WOs and treats a changed Tagname as a new identity", () => {
     const separateWo = planGroupImport([headers, row(), row({ 2: "WO-02" })], state);
     expect(separateWo.preview.errors).toEqual([]);
 
     const changedTag = planGroupImport([headers, row({ 3: "TAG-CHANGED" })], state);
     expect(changedTag.preview.errors).toEqual([]);
-    expect(changedTag.rows[0]).toMatchObject({ id: task.id, wo: task.wo, tagname: "TAG-CHANGED" });
+    expect(changedTag.rows[0]).toMatchObject({ id: null, wo: task.wo, tagname: "TAG-CHANGED" });
   });
   it("reports the exact cells for invalid task and progress values", () => {
     const missingTag = planGroupImport([headers, row({ 3: "" })], state).preview.errors;

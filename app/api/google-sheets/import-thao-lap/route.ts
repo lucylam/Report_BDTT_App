@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { forbiddenOriginMessage, isAllowedRequestOrigin } from "@/lib/api/security";
 import { getAuthenticatedDataAdmin } from "@/lib/api/session";
-import { GROUP_IMPORT_MIGRATION, GROUP_IMPORT_SHEET, planGroupImport, resolveGroupImportState, type GroupImportState } from "@/lib/google/groupImport";
+import { GROUP_IMPORT_IDENTITY_VERSION, GROUP_IMPORT_MIGRATION, GROUP_IMPORT_SHEET, planGroupImport, resolveGroupImportState, type GroupImportState } from "@/lib/google/groupImport";
 import { buildGroupImportTemplate } from "@/lib/google/groupImportTemplate";
 import { computeSheetChecksum, readDataSheetValues } from "@/lib/google/sheets";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -17,6 +17,7 @@ export const GET = async (request: Request): Promise<Response> => {
     if (!auth.ok) return errorResponse(auth.error, auth.status);
     const { data, error } = await supabase.rpc("get_bdtt_thao_lap_import_state");
     if (error) return databaseError(error);
+    if ((data as GroupImportState | null)?.identityVersion !== GROUP_IMPORT_IDENTITY_VERSION) return migrationRequiredError();
     const state = resolveGroupImportState(data as GroupImportState);
     if (state.trialActive) return errorResponse("Hãy kết thúc Demo Mode trước khi tải mẫu import nhóm.", 409);
     const XLSX = await import("xlsx");
@@ -35,9 +36,11 @@ export const GET = async (request: Request): Promise<Response> => {
 };
 
 const errorResponse = (error: string, status: number): NextResponse => NextResponse.json({ ok: false, error }, { status });
+const migrationRequiredError = (): NextResponse =>
+  errorResponse(`Database cần áp dụng migration ${GROUP_IMPORT_MIGRATION} trước khi import nhóm.`, 503);
 const databaseError = (error: { readonly code?: string; readonly message: string }): NextResponse => {
   if (["PGRST202", "42883"].includes(error.code ?? "")) {
-    return errorResponse(`Database chưa có chức năng import nhóm. Cần áp dụng migration ${GROUP_IMPORT_MIGRATION} trên môi trường được phép.`, 503);
+    return migrationRequiredError();
   }
   return errorResponse(error.message, error.code === "40001" ? 409 : error.code === "42501" ? 403 : 500);
 };
@@ -57,6 +60,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     const sheetName = process.env.GOOGLE_SHEETS_THAO_LAP_IMPORT_SHEET_NAME?.trim() || GROUP_IMPORT_SHEET;
     const { data: stateData, error: stateError } = await supabase.rpc("get_bdtt_thao_lap_import_state");
     if (stateError) return databaseError(stateError);
+    if ((stateData as GroupImportState | null)?.identityVersion !== GROUP_IMPORT_IDENTITY_VERSION) return migrationRequiredError();
     const state = resolveGroupImportState(stateData as GroupImportState);
     if (state.trialActive) return errorResponse("Hãy kết thúc Demo Mode trước khi import nhóm.", 409);
     const values = await readDataSheetValues("A2:ZZ10003", { sheetName, unformatted: true });

@@ -6,7 +6,8 @@ import type { OrgRole, ProgressMode } from "@/types/domain";
 
 export const GROUP_IMPORT_SHEET = "IMPORT_THAO_LAP";
 export const GROUP_IMPORT_NAME = ORG_GROUPS.thaoLap;
-export const GROUP_IMPORT_MIGRATION = "20260907000100_bdtt_thao_lap_import.sql";
+export const GROUP_IMPORT_MIGRATION = "20260921000100_bdtt_thao_lap_composite_identity.sql";
+export const GROUP_IMPORT_IDENTITY_VERSION = "tagname_wo_v1";
 
 export interface ImportProfile {
   readonly id: string;
@@ -60,6 +61,7 @@ export interface ImportDbProgress {
 
 export interface GroupImportState {
   readonly version: string;
+  readonly identityVersion?: string;
   readonly trialActive: boolean;
   readonly profiles: readonly ImportProfile[];
   readonly tasks: readonly ImportDbTask[];
@@ -126,8 +128,8 @@ const normalize = (value: unknown): string => text(value).normalize("NFD")
   .replace(/[^a-z0-9%]+/g, " ").trim();
 const GROUP_ALIASES = [GROUP_IMPORT_NAME, "Tháo lắp TB HTĐK", "Tháo lắp TB điều khiển"].map(normalize);
 export const isImportGroupName = (value: unknown): boolean => GROUP_ALIASES.includes(normalize(value));
-const woKey = (task: { readonly wo: string }): string =>
-  task.wo.trim().toUpperCase();
+const taskIdentityKey = (task: { readonly wo: string; readonly tagname: string }): string =>
+  `${task.wo.trim().toUpperCase()}\u0000${task.tagname.trim().toUpperCase()}`;
 
 const columnLetter = (zeroBasedIndex: number): string => {
   let value = zeroBasedIndex + 1;
@@ -227,15 +229,18 @@ export const planGroupImport = (
     id: profile.id, orgGroup: profile.org_group ?? "", subgroup: profile.subgroup ?? "", orgRole: profile.org_role ?? "member" as OrgRole
   }));
   const groupProfiles = state.profiles.filter((profile) => profile.is_active && profile.org_group === GROUP_IMPORT_NAME);
-  const dbByWo = new Map<string, ImportDbTask[]>();
-  state.tasks.forEach((task) => dbByWo.set(woKey(task), [...(dbByWo.get(woKey(task)) ?? []), task]));
+  const dbByIdentity = new Map<string, ImportDbTask[]>();
+  state.tasks.forEach((task) => {
+    const key = taskIdentityKey(task);
+    dbByIdentity.set(key, [...(dbByIdentity.get(key) ?? []), task]);
+  });
   const latestReports = new Map<string, ImportDbProgress>();
   state.progress.forEach((report) => {
     const key = `${report.task_id}|${report.report_date}`;
     const previous = latestReports.get(key);
     if (!previous || report.submitted_at > previous.submitted_at || (report.submitted_at === previous.submitted_at && report.id > previous.id)) latestReports.set(key, report);
   });
-  const seenWos = new Set<string>();
+  const seenIdentities = new Set<string>();
   const rows: GroupImportRow[] = [];
   const changes: GroupImportChange[] = [];
   let progressCount = 0;
@@ -246,16 +251,16 @@ export const planGroupImport = (
     const errorCount = errors.length;
     const tagname = text(cells[3]);
     const wo = text(cells[2]);
-    const key = woKey({ wo });
+    const key = taskIdentityKey({ wo, tagname });
     const missingIdentityColumns = [1, 2, 3].filter((index) => !text(cells[index]));
     if (missingIdentityColumns.length > 0) fail(sheetRow, "Thiếu Task Name, WO hoặc Tagname.", missingIdentityColumns);
-    if (seenWos.has(key)) fail(sheetRow, `WO bị trùng: ${wo}. Tagname được phép trùng nhưng WO phải duy nhất.`, [2]);
-    seenWos.add(key);
+    if (seenIdentities.has(key)) fail(sheetRow, `Cặp Tagname + WO bị trùng: ${tagname} + ${wo}.`, [2, 3]);
+    seenIdentities.add(key);
     if (!isImportGroupName(cells[4])) fail(sheetRow, `Nhóm phải là “${GROUP_IMPORT_NAME}”; không được import nhóm khác.`, [4]);
-    const candidates = dbByWo.get(key) ?? [];
-    if (candidates.length > 1) fail(sheetRow, "Database có nhiều công việc cùng WO; cần xử lý trùng trước.", [2]);
+    const candidates = dbByIdentity.get(key) ?? [];
+    if (candidates.length > 1) fail(sheetRow, "Database có nhiều công việc cùng cặp Tagname + WO; cần xử lý trùng trước.", [2, 3]);
     const existing = candidates[0];
-    if (existing && !isImportGroupTask(existing, state.profiles)) fail(sheetRow, "WO đã thuộc nhóm khác hoặc dữ liệu demo.", [2]);
+    if (existing && !isImportGroupTask(existing, state.profiles)) fail(sheetRow, "Cặp Tagname + WO đã thuộc nhóm khác hoặc dữ liệu demo.", [2, 3]);
     const resource = normalize(cells[11]);
     const matches = groupProfiles.filter((profile) => resource && [profile.resource_name, profile.username].some((name) => normalize(name) === resource));
     if (matches.length !== 1) fail(sheetRow, "Resource Names phải khớp duy nhất một nhân sự đang hoạt động của nhóm Tháo/Lắp TB ĐK.", [11]);
@@ -332,14 +337,14 @@ export const planGroupImport = (
       reports: reportChanges, cancelled });
     if (kind !== "unchanged") rows.push({ ...fields, id: existing?.id ?? null, sheetRow, reports });
   });
-  if (!seenWos.size) fail(3, "Sheet không có công việc. Không thay đổi dữ liệu web.", [0]);
-  const missingTasks = state.tasks.filter((task) => isImportGroupTask(task, state.profiles) && !seenWos.has(woKey(task)))
+  if (!seenIdentities.size) fail(3, "Sheet không có công việc. Không thay đổi dữ liệu web.", [0]);
+  const missingTasks = state.tasks.filter((task) => isImportGroupTask(task, state.profiles) && !seenIdentities.has(taskIdentityKey(task)))
     .map((task) => ({ wo: task.wo, tagname: task.tagname, taskName: task.task_name }));
   return {
     rows,
     preview: {
       sheetName, groupName: GROUP_IMPORT_NAME, hasBlockingErrors: errors.length > 0, errors, changes, missingTasks,
-      stats: { total: seenWos.size, added: changes.filter((change) => change.kind === "new").length,
+      stats: { total: seenIdentities.size, added: changes.filter((change) => change.kind === "new").length,
         updated: changes.filter((change) => change.kind === "updated").length,
         unchanged: changes.filter((change) => change.kind === "unchanged").length,
         cancelled: cancelCount, progress: progressCount, missing: missingTasks.length }

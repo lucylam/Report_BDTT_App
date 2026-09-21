@@ -29,7 +29,7 @@ describe("Google Sheet bootstrap", () => {
     });
   });
 
-  it("đọc A:AG, ánh xạ nhân sự và phát hiện WO trùng", () => {
+  it("đọc A:AG, ánh xạ nhân sự và phát hiện cặp Tagname + WO trùng", () => {
     const row = Array.from({ length: 33 }, () => "") as Array<string | number>;
     row[0] = 1;
     row[1] = "Bảo dưỡng";
@@ -52,10 +52,10 @@ describe("Google Sheet bootstrap", () => {
     expect(preview.rowCount).toBe(2);
     expect(preview.tasks[0].assignedTo).toBe("profile-a");
     expect(preview.tasks[0].progressMode).toBe("binary");
-    expect(preview.duplicateKeys).toEqual(["WO-01"]);
+    expect(preview.duplicateKeys).toEqual(["TAG-01 + WO-01"]);
     expect(preview.issues.find((issue) => issue.type === "duplicate_key")).toMatchObject({
       rows: [3, 4],
-      cells: ["C3", "C4"]
+      cells: ["C3", "D3", "C4", "D4"]
     });
     expect(preview.missingColumns).toEqual([]);
     expect(preview.incompleteRows).toEqual([]);
@@ -82,6 +82,30 @@ describe("Google Sheet bootstrap", () => {
     const second = [...first];
     second[1] = "Công việc 2";
     second[2] = "WO-02";
+
+    const preview = parseBootstrapSheet(
+      [headers, first, second],
+      [{ id: "profile-a", username: "a", resourceName: "Nguyễn Văn A" }]
+    );
+
+    expect(preview.duplicateKeys).toEqual([]);
+    expect(preview.issues).toEqual([]);
+  });
+
+  it("cho phép WO trùng khi Tagname khác nhau", () => {
+    const first = Array.from({ length: 33 }, () => "") as Array<string | number>;
+    first[1] = "Công việc 1";
+    first[2] = "N/A";
+    first[3] = "TAG-01";
+    first[4] = "TB Đo lường";
+    first[7] = "8 hours";
+    first[9] = "2026-09-13";
+    first[10] = "2026-09-14";
+    first[11] = "Nguyễn Văn A";
+    first[12] = "Nguyễn Văn B";
+    const second = [...first];
+    second[1] = "Công việc 2";
+    second[3] = "TAG-02";
 
     const preview = parseBootstrapSheet(
       [headers, first, second],

@@ -249,25 +249,28 @@ export const parseBootstrapSheet = (
     });
   }
 
-  const rowsByWo = new Map<string, number[]>();
+  const rowsByIdentity = new Map<string, number[]>();
   taskRows.forEach(({ task, sheetRow }) => {
     const wo = task.wo.trim().toUpperCase();
-    rowsByWo.set(wo, [...(rowsByWo.get(wo) ?? []), sheetRow]);
+    const tagname = task.tagname.trim().toUpperCase();
+    const key = `${tagname}\u0000${wo}`;
+    rowsByIdentity.set(key, [...(rowsByIdentity.get(key) ?? []), sheetRow]);
   });
-  const duplicateEntries = Array.from(rowsByWo.entries()).filter(([, rows]) => rows.length > 1);
-  duplicateEntries.forEach(([wo, rows]) => {
+  const duplicateEntries = Array.from(rowsByIdentity.entries()).filter(([, rows]) => rows.length > 1);
+  duplicateEntries.forEach(([key, rows]) => {
+    const [tagname, wo] = key.split("\u0000");
     issues.push({
       type: "duplicate_key",
       rows,
-      cells: rows.map((row) => cellAddress(2, row)),
-      message: `WO “${wo}” bị trùng. Tagname được phép trùng nhưng WO phải duy nhất.`
+      cells: rows.flatMap((row) => [cellAddress(2, row), cellAddress(3, row)]),
+      message: `Cặp Tagname + WO “${tagname} + ${wo}” bị trùng.`
     });
   });
 
   return {
     tasks,
     rowCount: tasks.length,
-    duplicateKeys: duplicateEntries.map(([key]) => key),
+    duplicateKeys: duplicateEntries.map(([key]) => key.split("\u0000").join(" + ")),
     unmappedResourceNames: Array.from(unmapped).sort((a, b) => a.localeCompare(b, "vi")),
     missingColumns,
     incompleteRows,

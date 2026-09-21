@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DATA_BASE_HEADERS } from "@/lib/excel/exporter";
-import { GROUP_IMPORT_NAME, type GroupImportState } from "@/lib/google/groupImport";
+import { GROUP_IMPORT_IDENTITY_VERSION, GROUP_IMPORT_MIGRATION, GROUP_IMPORT_NAME, type GroupImportState } from "@/lib/google/groupImport";
 import { GET, POST } from "@/app/api/google-sheets/import-thao-lap/route";
 
 const mocks = vi.hoisted(() => ({ auth: vi.fn(), server: vi.fn(), rpc: vi.fn(), sheet: vi.fn() }));
@@ -8,7 +8,7 @@ vi.mock("@/lib/api/session", () => ({ getAuthenticatedDataAdmin: mocks.auth }));
 vi.mock("@/lib/supabase/server", () => ({ createServerSupabaseClient: mocks.server }));
 vi.mock("@/lib/google/sheets", async (original) => ({ ...await original<typeof import("@/lib/google/sheets")>(), readDataSheetValues: mocks.sheet }));
 
-const state: GroupImportState = { version: "v1", trialActive: false, tasks: [], progress: [], profiles: [{
+const state: GroupImportState = { version: "v1", identityVersion: GROUP_IMPORT_IDENTITY_VERSION, trialActive: false, tasks: [], progress: [], profiles: [{
   id: "person", username: "triendv", resource_name: "Đinh Văn Triển", org_group: null, subgroup: null, org_role: null, is_active: true
 }] };
 const sheet = [
@@ -68,7 +68,14 @@ describe("group import API boundaries", () => {
     mocks.rpc.mockResolvedValue({ data: null, error: { code: "PGRST202", message: "missing function" } });
     const response = await POST(request({ action: "preview" }));
     expect(response.status).toBe(503);
-    expect((await response.json()).error).toContain("20260907000100_bdtt_thao_lap_import.sql");
+    expect((await response.json()).error).toContain(GROUP_IMPORT_MIGRATION);
+    expect(mocks.sheet).not.toHaveBeenCalled();
+  });
+  it("blocks preview when the database still uses WO-only identity", async () => {
+    mocks.rpc.mockResolvedValue({ data: { ...state, identityVersion: undefined }, error: null });
+    const response = await POST(request({ action: "preview" }));
+    expect(response.status).toBe(503);
+    expect((await response.json()).error).toContain(GROUP_IMPORT_MIGRATION);
     expect(mocks.sheet).not.toHaveBeenCalled();
   });
   it("blocks Demo Mode on the server", async () => {
