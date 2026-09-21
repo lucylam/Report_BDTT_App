@@ -102,6 +102,19 @@ describe("buildExcelDashboard", () => {
     });
   });
 
+  it("giữ độ chính xác một chữ số thập phân cho phần trăm dashboard", () => {
+    const data = makeData(
+      [makeTask({ id: "full" }), makeTask({ id: "almost" })],
+      [makeProgress("full", 100), makeProgress("almost", 95)]
+    );
+
+    const dashboard = buildExcelDashboard(data);
+
+    expect(dashboard.nominalOverall.percent).toBe(97.5);
+    expect(dashboard.executive.overallPercent).toBe(97.5);
+    expect(dashboard.byOwnerUnit[0]?.percent).toBe(97.5);
+  });
+
   it("lấy tiến độ lũy kế lớn nhất trong toàn bộ các ngày báo cáo", () => {
     const data = makeData(
       [makeTask({ id: "task-1" })],
@@ -396,7 +409,7 @@ describe("buildExcelDashboard", () => {
       done: 1.75,
       remaining: 2.25,
       total: 4,
-      percent: 44
+      percent: 43.8
     });
     expect(dashboard.executive).toMatchObject({
       totalTasks: 4,
@@ -405,9 +418,9 @@ describe("buildExcelDashboard", () => {
       inProgressTasks: 1,
       notStartedTasks: 1,
       cancelledTasks: 1,
-      overallPercent: 44
+      overallPercent: 43.8
     });
-    expect(dashboard.overall).toMatchObject({ total: 3, percent: 42 });
+    expect(dashboard.overall).toMatchObject({ total: 3, percent: 41.7 });
   });
 
   it("tạo đúng summary điều hành từ record progress và worker báo cáo trong ngày", () => {
@@ -629,10 +642,10 @@ describe("buildExcelDashboard", () => {
         percent: 100
       }),
       expect.objectContaining({ threshold: 20, count: 3, total: 3, percent: 100 }),
-      expect.objectContaining({ threshold: 30, count: 2, total: 3, percent: 67 }),
-      expect.objectContaining({ threshold: 50, count: 2, total: 3, percent: 67 }),
-      expect.objectContaining({ threshold: 70, count: 2, total: 3, percent: 67 }),
-      expect.objectContaining({ threshold: 90, count: 1, total: 3, percent: 33 })
+      expect.objectContaining({ threshold: 30, count: 2, total: 3, percent: 66.7 }),
+      expect.objectContaining({ threshold: 50, count: 2, total: 3, percent: 66.7 }),
+      expect.objectContaining({ threshold: 70, count: 2, total: 3, percent: 66.7 }),
+      expect.objectContaining({ threshold: 90, count: 1, total: 3, percent: 33.3 })
     ]);
   });
 

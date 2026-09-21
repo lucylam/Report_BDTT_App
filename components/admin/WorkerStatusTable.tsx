@@ -12,7 +12,7 @@ import {
 } from "@/components/ui";
 import { formatViDate, getAvailableReportDates, getPlanReportDates } from "@/lib/date";
 import { canReportBdttTask } from "@/lib/permissions";
-import { getTaskPercent } from "@/lib/progress";
+import { formatPercent, getTaskPercent, roundPercentToOneDecimal } from "@/lib/progress";
 import { formatSubgroupLabel, getOrgTaskSubgroup } from "@/lib/org2026";
 import {
   getReportablePersonnel,
@@ -138,7 +138,9 @@ const createDayStatuses = (
       }),
       updatedTasks: new Set(records.map((record) => record.taskId)).size,
       percent:
-        activeTasks.length === 0 ? 100 : Math.round(percentSum / activeTasks.length)
+        activeTasks.length === 0
+          ? 100
+          : roundPercentToOneDecimal(percentSum / activeTasks.length)
     };
   });
 };
@@ -193,7 +195,9 @@ const buildRows = (
         done,
         cancelled,
         percent:
-          activeTasks.length === 0 ? 100 : Math.round(percentSum / activeTasks.length),
+          activeTasks.length === 0
+            ? 100
+            : roundPercentToOneDecimal(percentSum / activeTasks.length),
         submitted,
         submittedDays,
         totalDays: reportDates.length,
@@ -291,7 +295,7 @@ export const WorkerStatusTable = ({
   const averagePercent =
     filteredReportingRows.length === 0
       ? 0
-      : Math.round(
+      : roundPercentToOneDecimal(
           filteredReportingRows.reduce<number>((total, row) => total + row.percent, 0) /
             filteredReportingRows.length
         );
@@ -306,7 +310,7 @@ export const WorkerStatusTable = ({
           { icon: "people", key: "personnel", label: "Nhân sự báo cáo", tone: "info", value: filteredReportingRows.length },
           { icon: "check", key: "submitted", label: "Đã gửi", tone: "success", value: submittedCount },
           { icon: "bell", key: "missing", label: "Còn thiếu", shortLabel: "Thiếu", tone: "danger", value: missingCount },
-          { icon: "chart", key: "average", label: "Tiến độ trung bình", shortLabel: "TB", tone: "warning", value: `${averagePercent}%` }
+          { icon: "chart", key: "average", label: "Tiến độ trung bình", shortLabel: "TB", tone: "warning", value: formatPercent(averagePercent) }
         ]}
       />
 
@@ -314,7 +318,7 @@ export const WorkerStatusTable = ({
         <PersonnelMetric icon="people" label="Nhân sự báo cáo" tone="info" value={filteredReportingRows.length} />
         <PersonnelMetric icon="check" label="Đã gửi" tone="success" value={submittedCount} />
         <PersonnelMetric icon="bell" label="Còn thiếu" tone="danger" value={missingCount} />
-        <PersonnelMetric icon="chart" label="Tiến độ TB" suffix="%" tone="warning" value={averagePercent} />
+        <PersonnelMetric icon="chart" label="Tiến độ TB" tone="warning" value={formatPercent(averagePercent)} />
       </section>
 
       <Widget className="p-4">
@@ -427,7 +431,7 @@ const PersonnelMetric = ({
   readonly label: string;
   readonly suffix?: string;
   readonly tone: "danger" | "info" | "success" | "warning";
-  readonly value: number;
+  readonly value: number | string;
 }): React.ReactElement => (
   <article className={`metric-card min-h-24 rounded-[var(--radius-card)] p-4 ${toneText(tone)}`}>
     <div className="flex min-w-0 items-center gap-2 pr-6">
@@ -456,7 +460,7 @@ const WorkerStatusRow = ({
 }): React.ReactElement => (
   <button
     aria-haspopup="dialog"
-    aria-label={`${row.profile.fullName}, ${row.submittedDays}/${row.totalDays} ngày có báo cáo, tiến độ ${row.percent}%, ${getSubmissionLabel(row)}. Bấm để xem chi tiết.`}
+    aria-label={`${row.profile.fullName}, ${row.submittedDays}/${row.totalDays} ngày có báo cáo, tiến độ ${formatPercent(row.percent)}, ${getSubmissionLabel(row)}. Bấm để xem chi tiết.`}
     className={`focus-ring pressable flex min-h-14 min-w-0 flex-wrap items-center gap-2 border-x-0 border-t-0 border-b px-3 py-2 text-left lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.75fr)_minmax(0,1.8fr)_minmax(0,1fr)] lg:gap-3 lg:px-4 lg:py-2.5 ${
       active
         ? "border-l-2 border-b-[var(--line)] border-l-[var(--primary)] bg-[var(--primary-soft)]"
@@ -499,7 +503,7 @@ const WorkerStatusRow = ({
       {row.submittedDays}/{row.totalDays}
     </span>
     <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--foreground)] lg:hidden">
-      {row.percent}%
+      {formatPercent(row.percent)}
     </span>
     <span className="shrink-0 lg:hidden">
       <Badge solid tone={getSubmissionTone(row)}>{getSubmissionLabel(row, true)}</Badge>
@@ -587,7 +591,7 @@ const WorkerDetailPanel = ({ profiles, row }: {
                     {item.task.taskName || "N/A"}
                   </p>
                 </div>
-                <span className="text-sm font-semibold tabular-nums">{item.percent}%</span>
+                <span className="text-sm font-semibold tabular-nums">{formatPercent(item.percent)}</span>
               </div>
               <div className="mt-2">
                 <ProgressInline percent={item.percent} />
@@ -814,7 +818,7 @@ const MobileWorkerTaskList = ({
             </p>
           </div>
           <span className="rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] px-3 py-1 text-sm font-semibold tabular-nums">
-            {item.percent}%
+            {formatPercent(item.percent)}
           </span>
         </div>
         <div className="mt-3">
@@ -841,7 +845,7 @@ const ProgressInline = ({ percent }: { readonly percent: number }): React.ReactE
           style={{ width: `${Math.min(percent, 100)}%` }}
         />
       </div>
-      <span className="w-10 shrink-0 text-right text-xs font-semibold tabular-nums">{percent}%</span>
+      <span className="w-12 shrink-0 text-right text-xs font-semibold tabular-nums">{formatPercent(percent)}</span>
     </div>
   );
 };

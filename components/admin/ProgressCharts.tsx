@@ -15,6 +15,7 @@ import type {
   UnitLeadRow,
   UnitSectionLeadRow
 } from "@/lib/dashboard";
+import { formatPercent, roundPercentToOneDecimal } from "@/lib/progress";
 import { cn } from "@/lib/ui";
 
 const statusColors = {
@@ -54,7 +55,9 @@ const excelTooltip = (valueLabel = "Giá trị"): NonNullable<EChartsOption["too
   extraCssText: "box-shadow: var(--shadow-floating); border-radius: var(--radius-field);",
   textStyle: chartTextStyle,
   trigger: "item",
-  valueFormatter: (value) => `${formatNumber(Number(value))} ${valueLabel}`
+  valueFormatter: (value) => valueLabel === "%"
+    ? formatPercent(Number(value))
+    : `${formatNumber(Number(value))} ${valueLabel}`
 });
 
 const percentAxis = {
@@ -225,7 +228,7 @@ const ExecutiveBoard = ({
           label="Tiến độ tổng"
           note={`${formatNumber(nominalOverall.done)}/${formatNumber(executive.totalTasks)} WO quy đổi`}
           tone="progress"
-          value={`${executive.overallPercent}%`}
+          value={formatPercent(executive.overallPercent)}
         />
         <Metric
           label="Đã nhập tiến độ"
@@ -285,7 +288,7 @@ const ExecutiveInsight = ({
 }): React.ReactElement => {
   const hasUpdates = executive.updatedTasks > 0;
   const message = hasUpdates
-    ? `${formatNumber(executive.updatedTasks)} WO đã cập nhật · Hoàn thành danh nghĩa ${overall.percent}%.`
+    ? `${formatNumber(executive.updatedTasks)} WO đã cập nhật · Hoàn thành danh nghĩa ${formatPercent(overall.percent)}.`
     : `${formatNumber(executive.totalTasks)} WO chưa có cập nhật tiến độ.`;
 
   return (
@@ -373,6 +376,127 @@ const SectionTitle = ({
   </div>
 );
 
+interface MobileProgressBarRow {
+  readonly key: string;
+  readonly label: string;
+  readonly note: string;
+  readonly percent: number;
+}
+
+const MobileCompletionLegend = (): React.ReactElement => (
+  <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-[var(--foreground)] lg:hidden">
+    <span className="inline-flex items-center gap-1.5">
+      <span className="h-2.5 w-2.5 rounded-sm bg-[var(--chart-done-strong)]" />
+      Đã thực hiện
+    </span>
+    <span className="inline-flex items-center gap-1.5">
+      <span className="h-2.5 w-2.5 rounded-sm bg-[var(--chart-remaining-strong)]" />
+      Còn lại
+    </span>
+  </div>
+);
+
+const MobileProgressBars = ({
+  ariaLabel,
+  rows,
+  showLegend = true
+}: {
+  readonly ariaLabel: string;
+  readonly rows: readonly MobileProgressBarRow[];
+  readonly showLegend?: boolean;
+}): React.ReactElement => (
+  <div aria-label={ariaLabel} className="mt-4 grid min-w-0 gap-3 lg:hidden" role="group">
+    {showLegend ? <MobileCompletionLegend /> : null}
+    {rows.map((row) => {
+      const percent = clampPercent(row.percent);
+      return (
+        <div className="min-w-0" key={row.key}>
+          <div className="flex min-w-0 items-start justify-between gap-3">
+            <p className="min-w-0 break-words text-[13px] font-semibold leading-[18px] text-[var(--foreground)] [overflow-wrap:anywhere]">
+              {row.label}
+            </p>
+            <p className="shrink-0 text-[13px] font-bold tabular-nums text-[var(--primary-strong)]">
+              {formatPercent(percent)}
+            </p>
+          </div>
+          <div className="mt-1.5 h-3 overflow-hidden rounded-full bg-[var(--chart-remaining-strong)] ring-1 ring-[var(--chart-grid)]">
+            <div
+              className="h-full rounded-full bg-[var(--chart-done-strong)]"
+              style={{ minWidth: percent > 0 ? 3 : 0, width: `${percent}%` }}
+            />
+          </div>
+          <p className="mt-1 break-words text-xs font-medium leading-4 text-[var(--text-muted)] [overflow-wrap:anywhere]">
+            {row.note}
+          </p>
+        </div>
+      );
+    })}
+  </div>
+);
+
+const MobileStatusBars = ({
+  rows
+}: {
+  readonly rows: readonly LeadStatusRow[];
+}): React.ReactElement => {
+  const statuses = [
+    { colorClass: "bg-[var(--chart-done-strong)]", key: "completed" as const, label: "Hoàn thành" },
+    { colorClass: "bg-[var(--chart-info)]", key: "inProgress" as const, label: "Đang làm" },
+    { colorClass: "bg-[var(--chart-danger)]", key: "cancelled" as const, label: "Đã hủy" },
+    { colorClass: "bg-[var(--chart-warning)]", key: "notStarted" as const, label: "Chưa làm" }
+  ];
+
+  return (
+    <div
+      aria-label="Trạng thái hạng mục theo bốn Nhóm"
+      className="mt-4 grid min-w-0 gap-4 lg:hidden"
+      role="group"
+    >
+      <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs font-semibold text-[var(--foreground)]">
+        {statuses.map((status) => (
+          <span className="inline-flex min-w-0 items-center gap-1.5" key={status.key}>
+            <span className={cn("h-2.5 w-2.5 shrink-0 rounded-sm", status.colorClass)} />
+            <span className="break-words">{status.label}</span>
+          </span>
+        ))}
+      </div>
+      {rows.map((row) => (
+        <div className="min-w-0" key={row.name}>
+          <div className="flex min-w-0 items-start justify-between gap-3">
+            <p className="min-w-0 break-words text-[13px] font-semibold leading-[18px] [overflow-wrap:anywhere]">
+              {normalizeChartLabel(row.name)}
+            </p>
+            <p className="shrink-0 text-xs font-semibold tabular-nums text-[var(--text-muted)]">
+              {formatNumber(row.total)} WO
+            </p>
+          </div>
+          <div className="mt-1.5 flex h-3 overflow-hidden rounded-full bg-[var(--surface-muted)] ring-1 ring-[var(--chart-grid)]">
+            {statuses.map((status) => {
+              const width = row.total > 0 ? (row[status.key] / row.total) * 100 : 0;
+              return width > 0 ? (
+                <span
+                  aria-label={`${status.label}: ${row[status.key]}`}
+                  className={status.colorClass}
+                  key={status.key}
+                  style={{ minWidth: 2, width: `${width}%` }}
+                />
+              ) : null;
+            })}
+          </div>
+          <div className="mt-1.5 flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs font-medium text-[var(--text-muted)]">
+            {statuses.map((status) => (
+              <span className="inline-flex items-center gap-1 tabular-nums" key={status.key}>
+                <span className={cn("h-2 w-2 rounded-full", status.colorClass)} />
+                {status.label}: {row[status.key]}
+              </span>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
 const OverallPie = ({
   chartNumber,
   executive,
@@ -434,13 +558,13 @@ const OverallPie = ({
       <div className="grid content-center gap-5 pt-3 sm:grid-cols-[minmax(17rem,1fr)_minmax(18rem,1fr)] sm:items-center">
         <div className="relative mx-auto w-full max-w-[390px]">
           <ExcelLikeChart
-            ariaLabel={`Hoàn thành danh nghĩa ${row.percent}% trên ${executive.totalTasks} WO`}
+            ariaLabel={`Hoàn thành danh nghĩa ${formatPercent(row.percent)} trên ${executive.totalTasks} WO`}
             className="min-h-[320px]"
             height={320}
             option={option}
           />
           <div className="pointer-events-none absolute inset-x-0 top-[45%] flex -translate-y-1/2 flex-col items-center justify-center px-2 text-center">
-            <p className="text-4xl font-semibold tabular-nums text-[var(--primary-strong)] sm:text-5xl">{row.percent}%</p>
+            <p className="text-4xl font-semibold tabular-nums text-[var(--primary-strong)] sm:text-5xl">{formatPercent(row.percent)}</p>
             <p className="mt-1 text-center text-sm font-semibold leading-tight text-[var(--text-muted)] sm:text-base">Hoàn thành</p>
           </div>
         </div>
@@ -489,7 +613,7 @@ const OwnerUnitProgressChart = ({
         itemStyle: { borderRadius: [4, 0, 0, 4], color: doneFill },
         label: {
           color: doneText,
-          formatter: (params) => Number(params.value) >= 12 ? `${params.value}%` : "",
+          formatter: (params) => Number(params.value) >= 12 ? formatPercent(Number(params.value)) : "",
           fontFamily: "var(--font-sans)",
           fontSize: 13,
           fontWeight: 700,
@@ -508,7 +632,7 @@ const OwnerUnitProgressChart = ({
           color: "var(--foreground)",
           formatter: (params) => {
             const row = rows[params.dataIndex];
-            return row && row.percent < 12 ? `${row.percent}%` : "";
+            return row && row.percent < 12 ? formatPercent(row.percent) : "";
           },
           fontFamily: "var(--font-sans)",
           fontSize: 13,
@@ -539,9 +663,18 @@ const OwnerUnitProgressChart = ({
       chartNumber={chartNumber}
       title="Tiến độ theo Đơn vị chủ quản"
     >
+      <MobileProgressBars
+        ariaLabel="Tiến độ theo Đơn vị chủ quản"
+        rows={rows.map((row) => ({
+          key: row.name,
+          label: normalizeChartLabel(row.name),
+          note: `${formatNumber(row.done)}/${formatNumber(row.total)} WO quy đổi`,
+          percent: row.percent
+        }))}
+      />
       <ExcelLikeChart
         ariaLabel="Biểu đồ thanh ngang tiến độ theo Đơn vị chủ quản"
-        className="mt-4"
+        className="mt-4 hidden lg:block"
         height={Math.max(290, rows.length * 42 + 82)}
         option={option}
       />
@@ -581,7 +714,7 @@ const SubgroupProgressChart = ({
         itemStyle: { borderRadius: [4, 0, 0, 4], color: doneFill },
         label: {
           color: doneText,
-          formatter: (params) => Number(params.value) >= 12 ? `${params.value}%` : "",
+          formatter: (params) => Number(params.value) >= 12 ? formatPercent(Number(params.value)) : "",
           fontFamily: "var(--font-sans)",
           fontSize: 13,
           fontWeight: 700,
@@ -640,7 +773,7 @@ const SubgroupProgressChart = ({
             <button
               aria-pressed={active}
               className={cn(
-                "inline-flex min-h-11 items-center justify-center rounded-[var(--radius-field)] border px-3 py-1.5 text-sm font-semibold leading-5 transition-colors [overflow-wrap:anywhere]",
+                "inline-flex min-h-11 flex-[1_1_calc(50%-0.5rem)] items-center justify-center rounded-[var(--radius-field)] border px-2.5 py-1.5 text-center text-xs font-semibold leading-4 transition-colors [overflow-wrap:anywhere] sm:flex-none sm:px-3 sm:text-sm sm:leading-5",
                 active
                   ? "border-[var(--primary-strong)] bg-[var(--primary-strong)] text-[var(--on-success)]"
                   : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
@@ -655,12 +788,23 @@ const SubgroupProgressChart = ({
         })}
       </div>
       {rows.length > 0 ? (
-        <ExcelLikeChart
-          ariaLabel={`Biểu đồ thanh tiến độ các PN thuộc ${selectedDefinition.name}`}
-          className="mt-3"
-          height={Math.max(260, rows.length * 44 + 88)}
-          option={option}
-        />
+        <>
+          <MobileProgressBars
+            ariaLabel={`Tiến độ các PN thuộc ${selectedDefinition.name}`}
+            rows={rows.map((row, index) => ({
+              key: row.name,
+              label: normalizeChartLabel(rowLabels[index] ?? row.name),
+              note: `${formatNumber(row.done)}/${formatNumber(row.total)} WO quy đổi`,
+              percent: row.percent
+            }))}
+          />
+          <ExcelLikeChart
+            ariaLabel={`Biểu đồ thanh tiến độ các PN thuộc ${selectedDefinition.name}`}
+            className="mt-3 hidden lg:block"
+            height={Math.max(260, rows.length * 44 + 88)}
+            option={option}
+          />
+        </>
       ) : (
         <div className="mt-4 flex min-h-52 items-center justify-center rounded-[var(--radius-card)] border border-dashed border-[var(--line)] bg-[var(--surface-muted)] p-4 text-center text-sm font-medium text-[var(--text-muted)]">
           Chưa có dữ liệu PN thuộc Nhóm {selectedDefinition.name}.
@@ -708,11 +852,13 @@ const LeadStatusColumns = ({
     },
     series: statusSeries.map((status) => ({
       barMaxWidth: 64,
-      data: rows.map((row) => row.total > 0 ? Math.round((row[status.key] / row.total) * 100) : 0),
+      data: rows.map((row) => row.total > 0
+        ? roundPercentToOneDecimal((row[status.key] / row.total) * 100)
+        : 0),
       itemStyle: { color: status.color },
       label: {
         color: status.text,
-        formatter: (params) => Number(params.value) >= 8 ? `${params.value}%` : "",
+        formatter: (params) => Number(params.value) >= 8 ? formatPercent(Number(params.value)) : "",
         fontFamily: "var(--font-sans)",
         fontSize: 13,
         fontWeight: 700,
@@ -733,9 +879,10 @@ const LeadStatusColumns = ({
       chartNumber={chartNumber}
       title="Thống kê trạng thái theo bốn Nhóm"
     >
+      <MobileStatusBars rows={rows} />
       <ExcelLikeChart
         ariaLabel="Biểu đồ cột chồng 100% trạng thái theo bốn Nhóm"
-        className="mt-4"
+        className="mt-4 hidden lg:block"
         height={350}
         option={option}
       />
@@ -798,7 +945,7 @@ const UnitSectionLeadChart = ({
         },
         label: {
           color: "var(--foreground)",
-          formatter: "{c}%",
+          formatter: (params) => formatPercent(Number(params.value)),
           fontFamily: "var(--font-sans)",
           fontSize: 14,
           fontWeight: 700,
@@ -851,12 +998,23 @@ const UnitSectionLeadChart = ({
         </label>
       </div>
       {hasData && selectedRow ? (
-        <ExcelLikeChart
-          ariaLabel={`Biểu đồ cột tiến độ ${normalizeChartLabel(selectedUnit)} ${selectedSection || "tất cả Section"}`}
-          className="mt-4"
-          height={330}
-          option={option}
-        />
+        <>
+          <MobileProgressBars
+            ariaLabel={`Tiến độ ${normalizeChartLabel(selectedUnit)} ${selectedSection || "tất cả Section"}`}
+            rows={visibleLeads.map((lead) => ({
+              key: lead,
+              label: normalizeChartLabel(lead),
+              note: `${formatNumber(selectedRow.totals[lead] ?? 0)} WO`,
+              percent: selectedRow.values[lead] ?? 0
+            }))}
+          />
+          <ExcelLikeChart
+            ariaLabel={`Biểu đồ cột tiến độ ${normalizeChartLabel(selectedUnit)} ${selectedSection || "tất cả Section"}`}
+            className="mt-4 hidden lg:block"
+            height={330}
+            option={option}
+          />
+        </>
       ) : (
         <div className="mt-4 flex min-h-48 items-center justify-center rounded-[var(--radius-card)] border border-dashed border-[var(--line)] bg-[var(--surface-muted)] p-4 text-center text-sm font-medium text-[var(--text-muted)]">
           Không có WO phù hợp với Đơn vị và Section đã chọn.
@@ -903,7 +1061,7 @@ const OperationalGroupChart = ({
         itemStyle: { color: doneFill },
         label: {
           color: doneText,
-          formatter: (params) => Number(params.value) >= 10 ? `${params.value}%` : "",
+          formatter: (params) => Number(params.value) >= 10 ? formatPercent(Number(params.value)) : "",
           fontFamily: "var(--font-sans)",
           fontSize: 13,
           fontWeight: 700,
@@ -937,9 +1095,18 @@ const OperationalGroupChart = ({
       subtitle={`${formatNumber(total)} WO · ${formatNumber(done)} đã thực hiện`}
       title={group.title}
     >
+      <MobileProgressBars
+        ariaLabel={`Tiến độ ${group.title}`}
+        rows={rows.map((row) => ({
+          key: row.name,
+          label: normalizeChartLabel(row.name),
+          note: `${formatNumber(row.done)}/${formatNumber(row.total)} WO quy đổi`,
+          percent: row.percent
+        }))}
+      />
       <ExcelLikeChart
         ariaLabel={`Biểu đồ cột chồng 100% ${group.title}`}
-        className="mt-4"
+        className="mt-4 hidden lg:block"
         height={rows.length > 5 ? 380 : 330}
         option={option}
       />
@@ -979,7 +1146,9 @@ const ValveMilestoneChart = ({
           color: "var(--foreground)",
           formatter: (params) => {
             const row = rows[params.dataIndex];
-            return row ? `${row.percent}% · ${row.count}/${row.total} WO` : `${params.value}%`;
+            return row
+              ? `${formatPercent(row.percent)} · ${row.count}/${row.total} WO`
+              : formatPercent(Number(params.value));
           },
           fontFamily: "var(--font-sans)",
           fontSize: 13,
@@ -1012,9 +1181,19 @@ const ValveMilestoneChart = ({
       subtitle="Các mốc được tính lũy kế."
       title="Phân nhóm BDSC cùng Cơ khí và giám sát Van"
     >
+      <MobileProgressBars
+        ariaLabel="Tiến độ các mốc BDSC van"
+        rows={rows.map((row, index) => ({
+          key: `${row.threshold}-${row.label}`,
+          label: `${index + 1}. ${row.label}`,
+          note: `${row.count}/${row.total} WO đạt mốc`,
+          percent: row.percent
+        }))}
+        showLegend={false}
+      />
       <ExcelLikeChart
         ariaLabel="Biểu đồ thanh pipeline lũy kế BDSC van"
-        className="mt-4"
+        className="mt-4 hidden lg:block"
         height={340}
         option={option}
       />

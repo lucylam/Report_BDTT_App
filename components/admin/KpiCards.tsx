@@ -1,11 +1,10 @@
 import { Icon, type IconName } from "@/components/ui";
+import { formatPercent } from "@/lib/progress";
 import type { DashboardMetrics } from "@/types/domain";
 
 interface KpiCardsProps {
   readonly metrics: DashboardMetrics;
 }
-
-const formatPercent = (value: number): string => `${value}%`;
 
 export const KpiCards = ({ metrics }: KpiCardsProps): React.ReactElement => {
   const cards = [

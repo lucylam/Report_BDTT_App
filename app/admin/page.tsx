@@ -16,7 +16,9 @@ import {
 } from "@/lib/permissions";
 import {
   calculateCumulativeMetrics,
-  getTaskCumulativePercent
+  formatPercent,
+  getTaskCumulativePercent,
+  roundPercentToOneDecimal
 } from "@/lib/progress";
 import {
   getActiveTasksByReporter,
@@ -269,7 +271,7 @@ const RecentUpdateList = ({
                           {row.workerName}
                         </span>
                         <span className={`rounded-full border border-current px-2 py-0.5 text-[11px] font-semibold tabular-nums ${recentPercentPillClass(row.percent)}`}>
-                          {row.percent}%
+                          {formatPercent(row.percent)}
                         </span>
                         {row.hasPhoto ? (
                           <span className="rounded-full border border-[var(--info)] bg-[var(--info-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--info-strong)]">
@@ -368,7 +370,7 @@ const ManagementKpiStrip = ({
       icon: "check",
       label: "Đáp ứng kế hoạch",
       value: formatNumber(onTrackCount),
-      helper: `Mốc đạt ${PLAN_TARGET_PERCENT}%`,
+      helper: `Mốc đạt ${formatPercent(PLAN_TARGET_PERCENT)}`,
       tone: "success"
     },
     {
@@ -388,7 +390,7 @@ const ManagementKpiStrip = ({
     {
       icon: "chart",
       label: "Tỷ lệ đạt TB",
-      value: `${metrics.overallPercent}%`,
+      value: formatPercent(metrics.overallPercent),
       helper: `${metrics.completed}/${metrics.totalTasks} hạng mục hoàn thành`,
       tone: metrics.overallPercent >= PLAN_TARGET_PERCENT ? "success" : "warning"
     }
@@ -471,12 +473,12 @@ const ProgressOverview = ({ rows }: { readonly rows: readonly OrgUnitRow[] }): R
                   </p>
                 </div>
                 <span className={`shrink-0 text-sm font-semibold tabular-nums ${toneText(tone)}`}>
-                  {row.percent}%
+                  {formatPercent(row.percent)}
                 </span>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <div
-                  aria-label={`${row.shortName}: ${row.percent}% hoàn thành`}
+                  aria-label={`${row.shortName}: ${formatPercent(row.percent)} hoàn thành`}
                   className="progress-track min-w-24 flex-1"
                   role="img"
                 >
@@ -504,7 +506,9 @@ const ReportCoverage = ({
 }): React.ReactElement => {
   const members = rows.reduce((total, row) => total + row.members, 0);
   const submitted = rows.reduce((total, row) => total + row.submitted, 0);
-  const coveragePercent = members === 0 ? 0 : Math.round((submitted / members) * 100);
+  const coveragePercent = members === 0
+    ? 0
+    : roundPercentToOneDecimal((submitted / members) * 100);
 
   return (
     <Widget>
@@ -521,7 +525,7 @@ const ReportCoverage = ({
           icon="people"
           label="Tỷ lệ đã gửi báo cáo"
           tone="info"
-          value={`${coveragePercent}%`}
+          value={formatPercent(coveragePercent)}
         />
         <DashboardMetricCard icon="check" label="Hoàn thành" tone="success" value={formatNumber(metrics.completed)} />
         <DashboardMetricCard icon="chart" label="Đang làm" tone="info" value={formatNumber(metrics.inProgress)} />
@@ -617,7 +621,7 @@ const ManagementRow = ({
             />
           </div>
           <span className={`w-12 text-right text-sm font-semibold tabular-nums ${toneText(tone)}`}>
-            {row.percent}%
+            {formatPercent(row.percent)}
           </span>
         </div>
         <p className="mt-2 text-xs font-medium text-[var(--text-muted)]">
@@ -826,7 +830,9 @@ const buildOrgUnitRows = (
         notStarted,
         overdue,
         cancelled: unit.tasks.length - activeTasks.length,
-        percent: activeTasks.length === 0 ? 0 : Math.round(totalPercent / activeTasks.length)
+        percent: activeTasks.length === 0
+          ? 0
+          : roundPercentToOneDecimal(totalPercent / activeTasks.length)
       };
     })
     .sort((left, right) => {

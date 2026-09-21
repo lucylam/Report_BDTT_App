@@ -14,6 +14,14 @@ import {
 
 export const percentOptions: readonly ProgressPercent[] = [0, 25, 50, 75, 100];
 
+export const roundPercentToOneDecimal = (value: number): number => {
+  if (!Number.isFinite(value)) return 0;
+  return Math.round(value * 10) / 10;
+};
+
+export const formatPercent = (value: number): string =>
+  `${roundPercentToOneDecimal(value).toFixed(1)}%`;
+
 export const normalizePercent = (value: unknown): ProgressPercent => {
   const numberValue = Number(value);
   if (!Number.isFinite(numberValue)) return 0;
@@ -107,7 +115,7 @@ export const calculateMetrics = (
     priorityOpen,
     overdue,
     overallPercent:
-      activeTasks.length === 0 ? 0 : Math.round(totalPercent / activeTasks.length)
+      activeTasks.length === 0 ? 0 : roundPercentToOneDecimal(totalPercent / activeTasks.length)
   };
 };
 
@@ -156,7 +164,7 @@ export const calculateCumulativeMetrics = (
     priorityOpen,
     overdue,
     overallPercent:
-      activeTasks.length === 0 ? 0 : Math.round(totalPercent / activeTasks.length)
+      activeTasks.length === 0 ? 0 : roundPercentToOneDecimal(totalPercent / activeTasks.length)
   };
 };
 
@@ -183,7 +191,7 @@ export const groupCompletion = (
     .map(([name, value]) => ({
       name,
       total: value.total,
-      percent: value.total === 0 ? 0 : Math.round(value.percentSum / value.total)
+      percent: value.total === 0 ? 0 : roundPercentToOneDecimal(value.percentSum / value.total)
     }))
     .sort((left, right) => right.total - left.total);
 };

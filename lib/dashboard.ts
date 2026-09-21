@@ -10,7 +10,7 @@ import {
   hasSubmittedAnyReport
 } from "@/lib/reportingPersonnel";
 import { ORG_GROUPS, getOrgTaskSubgroup } from "@/lib/org2026";
-import { getTaskCumulativePercent } from "@/lib/progress";
+import { getTaskCumulativePercent, roundPercentToOneDecimal } from "@/lib/progress";
 
 export interface CompletionRow {
   readonly name: string;
@@ -245,7 +245,7 @@ const addCompletion = (row: CompletionRow, percent: ProgressPercent): Completion
     done: round(done),
     remaining: round(remaining),
     total,
-    percent: total === 0 ? 0 : Math.round((done / total) * 100)
+    percent: total === 0 ? 0 : roundPercentToOneDecimal((done / total) * 100)
   };
 };
 
@@ -258,7 +258,7 @@ const mergeCompletionRows = (name: string, rows: readonly CompletionRow[]): Comp
     done: round(done),
     remaining: round(remaining),
     total,
-    percent: total === 0 ? 0 : Math.round((done / total) * 100)
+    percent: total === 0 ? 0 : roundPercentToOneDecimal((done / total) * 100)
   };
 };
 
@@ -445,7 +445,9 @@ export const buildExcelDashboard = (
       ...milestone,
       count,
       total: valveTasks.length,
-      percent: valveTasks.length === 0 ? 0 : Math.round((count / valveTasks.length) * 100)
+      percent: valveTasks.length === 0
+        ? 0
+        : roundPercentToOneDecimal((count / valveTasks.length) * 100)
     };
   });
 
@@ -668,7 +670,9 @@ const buildGroupedLeadRows = (
       const totals: Record<string, number> = {};
       leadNames.forEach((lead) => {
         const item = group.leads.get(getDashboardKey(lead));
-        values[lead] = item && item.total > 0 ? Math.round(item.percentSum / item.total) : 0;
+        values[lead] = item && item.total > 0
+          ? roundPercentToOneDecimal(item.percentSum / item.total)
+          : 0;
         totals[lead] = item?.total ?? 0;
       });
       return { name: group.name, values, totals };
@@ -725,7 +729,7 @@ const buildUnitSectionLeadRows = (
       leadNames.forEach((lead) => {
         const item = group.leads.get(getDashboardKey(lead));
         values[lead] = item && item.total > 0
-          ? Math.round(item.percentSum / item.total)
+          ? roundPercentToOneDecimal(item.percentSum / item.total)
           : 0;
         totals[lead] = item?.total ?? 0;
       });

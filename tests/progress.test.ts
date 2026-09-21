@@ -1,13 +1,21 @@
 import { describe, expect, it } from "vitest";
 import {
   calculateCumulativeMetrics,
+  formatPercent,
   getTaskCumulativePercent,
   getTaskPercent,
-  normalizePercent
+  normalizePercent,
+  roundPercentToOneDecimal
 } from "@/lib/progress";
 import type { AppData, ProgressRecord, Task } from "@/types/domain";
 
 describe("normalizePercent", () => {
+  it("định dạng phần trăm dashboard với một chữ số thập phân", () => {
+    expect(roundPercentToOneDecimal(97.45)).toBe(97.5);
+    expect(formatPercent(97.45)).toBe("97.5%");
+    expect(formatPercent(100)).toBe("100.0%");
+  });
+
   it("normalizes to an integer from 0 to 100", () => {
     expect(normalizePercent(0)).toBe(0);
     expect(normalizePercent(12)).toBe(12);

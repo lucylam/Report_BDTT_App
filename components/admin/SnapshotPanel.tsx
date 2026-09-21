@@ -1,4 +1,5 @@
 import { Icon } from "@/components/ui";
+import { formatPercent } from "@/lib/progress";
 import type { DailySnapshot } from "@/types/domain";
 
 interface SnapshotPanelProps {
@@ -30,7 +31,7 @@ export const SnapshotPanel = ({
         <SnapshotMetric label="Ngày" value={latest.snapshotDate} />
         <SnapshotMetric label="Tổng" value={String(latest.totalTasks)} />
         <SnapshotMetric label="Hoàn thành" value={String(latest.completed)} />
-        <SnapshotMetric label="Overall" value={`${latest.overallPercent}%`} />
+        <SnapshotMetric label="Overall" value={formatPercent(latest.overallPercent)} />
       </div>
     </section>
   );
