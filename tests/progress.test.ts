@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   calculateCumulativeMetrics,
   formatPercent,
+  getTaskCumulativeProgress,
   getTaskCumulativePercent,
   getTaskPercent,
+  getTaskReportingProgress,
   normalizePercent,
   roundPercentToOneDecimal
 } from "@/lib/progress";
@@ -114,6 +116,50 @@ describe("cumulative progress", () => {
   it("lấy mức cao nhất của task mà không giới hạn ngày", () => {
     expect(getTaskCumulativePercent(progress, "task-1")).toBe(100);
     expect(getTaskCumulativePercent(progress, "task-2")).toBe(50);
+  });
+
+  it("giữ tiến độ lũy kế khi ngày báo cáo chuyển sang ngày mới", () => {
+    expect(getTaskCumulativePercent(progress, "task-1", "2025-08-22")).toBe(25);
+    expect(getTaskCumulativePercent(progress, "task-1", "2025-08-23")).toBe(100);
+
+    expect(getTaskReportingProgress(progress, "task-1", "2025-08-22")).toMatchObject({
+      reportDate: "2025-08-22",
+      percent: 25,
+      note: ""
+    });
+    expect(getTaskCumulativeProgress(progress, "task-1", "2025-08-19")).toBeNull();
+  });
+
+  it("dùng nội dung báo cáo của ngày hiện tại nhưng không làm giảm tiến độ cũ", () => {
+    const records: ProgressRecord[] = [
+      {
+        taskId: "task-1",
+        userId: "user-1",
+        reportDate: "2025-08-21",
+        percent: 100,
+        note: "Đã hoàn thành",
+        photoPath: "old-photo.jpg"
+      },
+      {
+        taskId: "task-1",
+        userId: "user-1",
+        reportDate: "2025-08-22",
+        percent: 0,
+        note: "Kiểm tra lại hiện trường"
+      }
+    ];
+
+    expect(getTaskReportingProgress(records, "task-1", "2025-08-22")).toEqual({
+      taskId: "task-1",
+      userId: "user-1",
+      reportDate: "2025-08-22",
+      percent: 100,
+      note: "Kiểm tra lại hiện trường",
+      photoPath: undefined,
+      photoPaths: undefined,
+      submittedAt: undefined,
+      submittedBy: undefined
+    });
   });
 
   it("tính KPI Tổng quan từ toàn bộ lịch sử và chỉ dùng ngày hiện tại cho trễ hạn", () => {

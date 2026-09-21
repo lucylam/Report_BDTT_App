@@ -2,7 +2,7 @@ import { useState } from "react";
 import { EmptyState, Icon } from "@/components/ui";
 import { TaskCard } from "@/components/worker/TaskCard";
 import type { SaveState, WorkerProgressUpdate } from "@/components/worker/types";
-import { getTaskProgress } from "@/lib/progress";
+import { getTaskReportingProgress } from "@/lib/progress";
 import type { ProgressRecord, Task } from "@/types/domain";
 import type { WorkerTaskGroup } from "@/components/worker/taskView";
 
@@ -111,7 +111,7 @@ const TaskGroupItems = ({
           key={task.id}
           onCancel={() => onCancel(task.id)}
           onChange={(update) => onChange(task.id, update)}
-          progress={getTaskProgress(progress, task.id, reportDate)}
+          progress={getTaskReportingProgress(progress, task.id, reportDate)}
           saveState={saveStates[task.id] ?? "idle"}
           task={task}
         />

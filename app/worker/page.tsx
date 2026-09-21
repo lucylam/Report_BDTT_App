@@ -35,7 +35,10 @@ import {
   removeOfflinePhotos,
   storeOfflinePhoto
 } from "@/lib/offlinePhotoStore";
-import { getTaskPercent, getTaskProgress } from "@/lib/progress";
+import {
+  getTaskCumulativePercent,
+  getTaskReportingProgress
+} from "@/lib/progress";
 import { canReportBdttTask, isZoneViewerAccount } from "@/lib/permissions";
 import { useAppData } from "@/hooks/useAppData";
 import type { ProgressPercent, Task } from "@/types/domain";
@@ -417,7 +420,7 @@ const WorkerPage = (): React.ReactElement => {
     if (!data) return [];
     return sortWorkerTasks(
       allWorkerTasks.filter((task) => {
-        const percent = getTaskPercent(data.progress, task.id, reportDate);
+        const percent = getTaskCumulativePercent(data.progress, task.id, reportDate);
         const filterDate = selectedTaskDate || reportDate;
         return (
           matchesFilter(task, percent, filter, filterDate) &&
@@ -460,7 +463,7 @@ const WorkerPage = (): React.ReactElement => {
     const task = data.tasks.find((item) => item.id === taskId);
     if (!task || task.isCancelled || isSubmittingUpdates) return;
 
-    const committedProgress = getTaskProgress(
+    const committedProgress = getTaskReportingProgress(
       data.progress,
       taskId,
       reportDate

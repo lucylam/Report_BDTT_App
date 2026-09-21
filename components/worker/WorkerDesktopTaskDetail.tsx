@@ -5,7 +5,7 @@ import type {
   SaveState,
   WorkerProgressUpdate
 } from "@/components/worker/types";
-import { getTaskProgress } from "@/lib/progress";
+import { getTaskReportingProgress } from "@/lib/progress";
 import type { ProgressRecord, Task } from "@/types/domain";
 
 interface WorkerDesktopTaskDetailProps {
@@ -34,7 +34,7 @@ export const WorkerDesktopTaskDetail = ({
     );
   }
 
-  const currentProgress = getTaskProgress(progress, task.id, reportDate);
+  const currentProgress = getTaskReportingProgress(progress, task.id, reportDate);
 
   return (
     <>

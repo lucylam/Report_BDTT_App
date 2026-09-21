@@ -1,5 +1,5 @@
 import { DEFAULT_REPORT_DATE } from "@/lib/date";
-import { getTaskPercent } from "@/lib/progress";
+import { getTaskCumulativePercent } from "@/lib/progress";
 import type { ProgressPercent, ProgressRecord, Task } from "@/types/domain";
 
 export type WorkerGroupMode = "unit" | "section";
@@ -89,8 +89,8 @@ export const sortWorkerTasks = (
   reportDate = DEFAULT_REPORT_DATE
 ): readonly Task[] => {
   return [...tasks].sort((first, second) => {
-    const firstPercent = getTaskPercent(progress, first.id, reportDate);
-    const secondPercent = getTaskPercent(progress, second.id, reportDate);
+    const firstPercent = getTaskCumulativePercent(progress, first.id, reportDate);
+    const secondPercent = getTaskCumulativePercent(progress, second.id, reportDate);
     const statusDelta =
       getWorkerTaskStatusWeight(first, firstPercent) -
       getWorkerTaskStatusWeight(second, secondPercent);

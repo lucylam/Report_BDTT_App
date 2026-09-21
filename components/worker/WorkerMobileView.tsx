@@ -26,7 +26,11 @@ import type {
   WorkerProgressUpdate
 } from "@/components/worker/types";
 import { formatViDate, getPlanReportDates, getReportHistoryDates } from "@/lib/date";
-import { getTaskPercent, getTaskProgress } from "@/lib/progress";
+import {
+  getTaskCumulativePercent,
+  getTaskPercent,
+  getTaskProgress
+} from "@/lib/progress";
 import type { AuthAccount, ProgressRecord, Task } from "@/types/domain";
 
 interface WorkerMobileViewProps {
@@ -120,7 +124,7 @@ export const WorkerMobileView = ({
 
   const activeTasks = allTasks.filter((task) => !task.isCancelled);
   const percents = activeTasks.map((task) =>
-    getTaskPercent(progress, task.id, reportDate)
+    getTaskCumulativePercent(progress, task.id, reportDate)
   );
   const completedCount = percents.filter((percent) => percent === 100).length;
   const inProgressCount = percents.filter(
@@ -138,7 +142,7 @@ export const WorkerMobileView = ({
     (task) =>
       !task.isCancelled &&
       task.priority === 1 &&
-      getTaskPercent(progress, task.id, reportDate) < 100
+      getTaskCumulativePercent(progress, task.id, reportDate) < 100
   ).length;
   const taskGroups = groupWorkerTasks(filteredTasks, groupMode);
   const taskDateOptions = getPlanReportDates(allTasks);

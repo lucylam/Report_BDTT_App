@@ -50,23 +50,51 @@ export const getTaskPercent = (
 
 export const getTaskCumulativePercent = (
   progress: readonly ProgressRecord[],
-  taskId: string
+  taskId: string,
+  throughReportDate?: string
 ): ProgressPercent => {
-  return getTaskCumulativeProgress(progress, taskId)?.percent ?? 0;
+  return getTaskCumulativeProgress(progress, taskId, throughReportDate)?.percent ?? 0;
 };
 
 export const getTaskCumulativeProgress = (
   progress: readonly ProgressRecord[],
-  taskId: string
+  taskId: string,
+  throughReportDate?: string
 ): ProgressRecord | null => {
   return progress
-    .filter((record) => record.taskId === taskId)
+    .filter(
+      (record) =>
+        record.taskId === taskId &&
+        (!throughReportDate || record.reportDate <= throughReportDate)
+    )
     .sort((left, right) => {
       if (right.percent !== left.percent) return right.percent - left.percent;
       const submittedDelta = (right.submittedAt ?? "").localeCompare(left.submittedAt ?? "");
       if (submittedDelta !== 0) return submittedDelta;
       return right.reportDate.localeCompare(left.reportDate);
     })[0] ?? null;
+};
+
+export const getTaskReportingProgress = (
+  progress: readonly ProgressRecord[],
+  taskId: string,
+  reportDate: string
+): ProgressRecord | null => {
+  const cumulative = getTaskCumulativeProgress(progress, taskId, reportDate);
+  if (!cumulative) return null;
+
+  const current = getTaskProgress(progress, taskId, reportDate);
+  return {
+    taskId,
+    userId: current?.userId ?? cumulative.userId,
+    reportDate,
+    percent: cumulative.percent,
+    note: current?.note ?? "",
+    photoPath: current?.photoPath,
+    photoPaths: current?.photoPaths,
+    submittedAt: current?.submittedAt,
+    submittedBy: current?.submittedBy
+  };
 };
 
 export const calculateMetrics = (

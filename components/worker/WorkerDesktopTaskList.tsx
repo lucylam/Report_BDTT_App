@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Badge, EmptyState } from "@/components/ui";
-import { getTaskPercent } from "@/lib/progress";
+import { getTaskCumulativePercent } from "@/lib/progress";
 import type { ProgressRecord, Task } from "@/types/domain";
 import type { WorkerTaskGroup } from "@/components/worker/taskView";
 
@@ -97,7 +97,7 @@ export const WorkerDesktopTaskList = ({
             {isCollapsed ? null : (
               <div className="space-y-2">
                 {group.tasks.map((task) => {
-                  const percent = getTaskPercent(progress, task.id, reportDate);
+                  const percent = getTaskCumulativePercent(progress, task.id, reportDate);
                   const selected = selectedTask?.id === task.id;
                   return (
                     <button
