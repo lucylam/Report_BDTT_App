@@ -17,6 +17,8 @@ import {
   getOrgScopeLabel,
   getScopedAppData,
   isDataAdminAccount,
+  isGlobalReadOnlyAccount,
+  isReadOnlyBdttAccount,
   isZoneViewerAccount
 } from "@/lib/permissions";
 
@@ -49,6 +51,8 @@ const AdminTasksContent = (): React.ReactElement => {
   }
 
   const readOnlyZoneViewer = isZoneViewerAccount(currentAccount);
+  const globalReadOnlyAccount = isGlobalReadOnlyAccount(currentAccount);
+  const readOnlyAccount = isReadOnlyBdttAccount(currentAccount);
   const activeTab = readOnlyZoneViewer
     ? "tasks"
     : requestedTab && validTabs.includes(requestedTab)
@@ -73,24 +77,36 @@ const AdminTasksContent = (): React.ReactElement => {
         ) : (
           <WorkOrderTabs active={activeTab} />
         )}
-        <a
-          className="focus-ring pressable inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--foreground)] no-underline shadow-[var(--shadow-soft-sm)] hover:bg-[var(--surface-muted)]"
-          href="/api/exports/tasks"
-        >
-          <Icon name="download" /> Xuất Excel theo phạm vi
-        </a>
+        {!globalReadOnlyAccount ? (
+          <a
+            className="focus-ring pressable inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--foreground)] no-underline shadow-[var(--shadow-soft-sm)] hover:bg-[var(--surface-muted)]"
+            href="/api/exports/tasks"
+          >
+            <Icon name="download" /> Xuất Excel theo phạm vi
+          </a>
+        ) : null}
       </div>
+      {globalReadOnlyAccount ? (
+        <p className="rounded-[var(--radius-field)] bg-[var(--primary-soft)] px-3 py-2 text-sm font-semibold text-[var(--primary-strong)] ring-1 ring-[var(--border-strong)]">
+          Tài khoản guest chỉ được xem toàn bộ dữ liệu; các thao tác chỉnh sửa và xuất dữ liệu đã bị khóa.
+        </p>
+      ) : null}
       {!scopedData ? (
         <p className="text-sm text-[var(--text-muted)]">Đang tải dữ liệu...</p>
       ) : activeTab === "personnel" ? (
         <WorkerStatusTable data={scopedData} />
       ) : activeTab === "abnormalities" ? (
-        <AbnormalityBoard canManage={canManage} data={scopedData} />
+        <AbnormalityBoard canManage={canManage} data={scopedData} readOnly={readOnlyAccount} />
       ) : activeTab === "issues" ? (
-        canManage ? <DataIssueQueue data={scopedData} /> : <p className="text-sm text-[var(--text-muted)]">Bạn không có quyền xử lý báo sai dữ liệu.</p>
+        canManage || globalReadOnlyAccount ? (
+          <DataIssueQueue canManage={canManage} data={scopedData} />
+        ) : (
+          <p className="text-sm text-[var(--text-muted)]">Bạn không có quyền xử lý báo sai dữ liệu.</p>
+        )
       ) : activeTab === "adHoc" ? (
         <TasksTable
           canDelete={canDelete}
+          canDownloadPhotos={!globalReadOnlyAccount}
           canManage={canManage}
           data={scopedData}
           initialQuery={initialQuery}
@@ -102,6 +118,7 @@ const AdminTasksContent = (): React.ReactElement => {
       ) : (
         <TasksTable
           canDelete={canDelete}
+          canDownloadPhotos={!globalReadOnlyAccount}
           canManage={canManage}
           data={scopedData}
           initialQuery={initialQuery}

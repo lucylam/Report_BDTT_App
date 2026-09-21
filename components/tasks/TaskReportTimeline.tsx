@@ -17,6 +17,7 @@ interface TaskReportTimelineProps {
   readonly taskId: string;
   readonly refreshKey?: string;
   readonly className?: string;
+  readonly canDownloadPhotos?: boolean;
 }
 
 interface TimelineState {
@@ -44,7 +45,8 @@ const formatDateTime = (value: string): string => {
 export const TaskReportTimeline = ({
   taskId,
   refreshKey,
-  className
+  className,
+  canDownloadPhotos = true
 }: TaskReportTimelineProps): React.ReactElement => {
   const requestKey = `${taskId}:${refreshKey ?? ""}`;
   const [state, setState] = useState<TimelineState>({
@@ -221,6 +223,7 @@ export const TaskReportTimeline = ({
         </ol>
       )}
       <PhotoLightbox
+        allowDownload={canDownloadPhotos}
         key={previewPhoto?.src ?? "closed"}
         photo={previewPhoto}
         onClose={() => setPreviewPhoto(null)}

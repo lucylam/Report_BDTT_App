@@ -15,7 +15,7 @@ import {
   type IconName
 } from "@/components/ui";
 import { useAppData } from "@/hooks/useAppData";
-import { canManagePersonnelOrg } from "@/lib/permissions";
+import { canManagePersonnelOrg, canViewPersonnelOrg } from "@/lib/permissions";
 import type { Profile } from "@/types/domain";
 
 const AdminPersonnelPage = (): React.ReactElement => {
@@ -61,7 +61,7 @@ const AdminPersonnelPage = (): React.ReactElement => {
     );
   }
 
-  if (!canManagePersonnelOrg(currentAccount)) {
+  if (!canViewPersonnelOrg(currentAccount)) {
     return (
       <main className="flex min-h-dvh items-center justify-center p-4">
         <section className="glass-card max-w-md rounded-[var(--radius-card)] p-6">
@@ -76,6 +76,8 @@ const AdminPersonnelPage = (): React.ReactElement => {
       </main>
     );
   }
+
+  const canEditPersonnel = canManagePersonnelOrg(currentAccount);
 
   const allProfiles = data.profiles.filter((profile) => !profile.isPlaceholder);
   const leaders = allProfiles.filter((profile) =>
@@ -129,9 +131,9 @@ const AdminPersonnelPage = (): React.ReactElement => {
         </p>
       </section>
 
-      <PersonnelOrgChart onEdit={setSelectedProfile} profiles={profiles} />
+      <PersonnelOrgChart canEdit={canEditPersonnel} onEdit={setSelectedProfile} profiles={profiles} />
 
-      {selectedProfile ? (
+      {canEditPersonnel && selectedProfile ? (
         <PersonnelEditorDialog
           canResetPassword={currentAccount.role === "admin"}
           key={selectedProfile.id}

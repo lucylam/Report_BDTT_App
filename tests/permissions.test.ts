@@ -4,12 +4,16 @@ import {
   canGenerateDemoProgress,
   canManageBdttTasks,
   canManagePersonnelOrg,
+  canOpenBdttWorkOrders,
   canReportBdttTask,
+  canViewPersonnelOrg,
   canViewProfile,
   canViewTask,
   getScopedAppData,
   hasFullOrgScope,
-  isDataAdminAccount
+  isDataAdminAccount,
+  isGlobalReadOnlyAccount,
+  isReadOnlyBdttAccount
 } from "@/lib/permissions";
 import type {
   AppData,
@@ -615,5 +619,67 @@ describe("zone viewer accounts", () => {
     expect(scoped.profiles.map((profile) => profile.id).sort()).toEqual(
       [zoneViewer.id, responsible.id].sort()
     );
+  });
+});
+
+describe("global guest account", () => {
+  const guest = makeAccount({
+    id: "user-guest",
+    username: "guest",
+    role: "worker",
+    orgGroup: "Toàn tổ"
+  });
+  const profileA = makeProfile({ id: "user-a", orgGroup: "Nhóm A" });
+  const profileB = makeProfile({ id: "user-b", orgGroup: "Nhóm B" });
+  const taskA: Task = {
+    id: "task-a",
+    stt: 1,
+    wo: "WO-A",
+    tagname: "TAG-A",
+    taskName: "Task A",
+    nhom: "DK-A",
+    donVi: "AMONIA",
+    section: "1000",
+    duration: "1d",
+    priority: 1,
+    startDate: "",
+    finishDate: "",
+    resourceName: "A",
+    nhomTruong: "",
+    assignedTo: profileA.id,
+    reporterId: profileA.id,
+    isCancelled: false,
+    cancelReason: ""
+  };
+  const taskB = { ...taskA, id: "task-b", donVi: "UREA", assignedTo: profileB.id };
+
+  it("được xem toàn tổ nhưng không có quyền quản lý hoặc báo cáo", () => {
+    expect(isGlobalReadOnlyAccount(guest)).toBe(true);
+    expect(isReadOnlyBdttAccount(guest)).toBe(true);
+    expect(canOpenBdttWorkOrders(guest)).toBe(true);
+    expect(canViewPersonnelOrg(guest)).toBe(true);
+    expect(hasFullOrgScope(guest)).toBe(true);
+    expect(canManageBdttTasks(guest)).toBe(false);
+    expect(canManagePersonnelOrg(guest)).toBe(false);
+    expect(canViewTask(guest, taskA, [profileA, profileB])).toBe(true);
+    expect(canViewTask(guest, taskB, [profileA, profileB])).toBe(true);
+    expect(canReportBdttTask(guest, taskA, [profileA, profileB])).toBe(false);
+  });
+
+  it("nhận đủ task, tiến độ và hồ sơ của toàn tổ", () => {
+    const data: AppData = {
+      accounts: [guest],
+      profiles: [profileA, profileB],
+      tasks: [taskA, taskB],
+      progress: [
+        { taskId: taskA.id, userId: profileA.id, reportDate: "2026-09-21", percent: 25, note: "" },
+        { taskId: taskB.id, userId: profileB.id, reportDate: "2026-09-21", percent: 50, note: "" }
+      ],
+      dailySnapshots: [],
+      offlineQueue: [],
+      activeUserId: guest.id
+    };
+
+    expect(getScopedAppData(data, guest)).toBe(data);
   });
 });

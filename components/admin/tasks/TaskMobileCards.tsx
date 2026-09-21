@@ -18,6 +18,7 @@ interface TaskMobileCardsProps {
   readonly data: AppData;
   readonly canManage: boolean;
   readonly canDelete: boolean;
+  readonly canDownloadPhotos: boolean;
   readonly onDataChanged: () => Promise<void>;
 }
 
@@ -26,6 +27,7 @@ export const TaskMobileCards = ({
   data,
   canManage,
   canDelete,
+  canDownloadPhotos,
   onDataChanged
 }: TaskMobileCardsProps): React.ReactElement => {
   const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null);
@@ -78,6 +80,7 @@ export const TaskMobileCards = ({
               ) : null}
 
               <TaskReportTimeline
+                canDownloadPhotos={canDownloadPhotos}
                 refreshKey={progress?.submittedAt}
                 taskId={task.id}
               />

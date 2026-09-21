@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { findReportableTask, getAuthenticatedProfile } from "@/lib/api/session";
+import { findReportableTask, getAuthenticatedAccount } from "@/lib/api/session";
 import {
   canAccessPhotoPath,
   getTaskIdFromPhotoPath,
@@ -10,6 +10,7 @@ import {
 } from "@/lib/api/photoStorage";
 import { forbiddenOriginMessage, isAllowedRequestOrigin } from "@/lib/api/security";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { isGlobalReadOnlyAccount } from "@/lib/permissions";
 
 export const runtime = "nodejs";
 
@@ -32,7 +33,7 @@ export const GET = async (request: Request): Promise<NextResponse> => {
     );
   }
 
-  const auth = await getAuthenticatedProfile(request, supabase);
+  const auth = await getAuthenticatedAccount(request, supabase);
   if (!auth.ok) return toErrorResponse(auth.error, auth.status);
 
   const { searchParams } = new URL(request.url);
@@ -40,7 +41,10 @@ export const GET = async (request: Request): Promise<NextResponse> => {
   if (!photoPath || isInlinePhotoDataUrl(photoPath) || isAbsolutePhotoUrl(photoPath)) {
     return toErrorResponse("Duong dan anh storage khong hop le.", 400);
   }
-  if (!canAccessPhotoPath(auth.profile, photoPath)) {
+  if (
+    !isGlobalReadOnlyAccount(auth.account) &&
+    !canAccessPhotoPath(auth.profile, photoPath)
+  ) {
     const taskId = getTaskIdFromPhotoPath(photoPath);
     if (!taskId) return toErrorResponse("Duong dan anh storage khong hop le.", 400);
     const taskResult = await findReportableTask(supabase, auth.profile.id, {

@@ -21,7 +21,7 @@ const selectedUsernames = new Set(
     .filter(Boolean)
 );
 const seedPassword = process.env.BDTT_SEED_PASSWORD?.trim() || DEFAULT_PASSWORD;
-const zoneViewerUsernames = new Set(["zoneamo", "zoneure", "zoneuti"]);
+const protectedViewerUsernames = new Set(["zoneamo", "zoneure", "zoneuti", "guest"]);
 
 const supabaseUrl = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceRoleKey =
@@ -97,6 +97,25 @@ const parseZoneViewerRows = (source) => {
   return rows;
 };
 
+const parseGlobalViewerRows = (source) => {
+  const rows = [];
+  const rowPattern = /globalViewer\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\)/g;
+
+  for (const match of source.matchAll(rowPattern)) {
+    rows.push({
+      fullName: match[1],
+      employeeCode: match[2].toUpperCase(),
+      sourceEmail: `${match[2]}@bdtt.local`,
+      explicitRole: "worker",
+      username: match[2],
+      canLogin: true,
+      mustChangePassword: false
+    });
+  }
+
+  return rows;
+};
+
 const parsePlaceholderRows = (source) => {
   const rows = [];
   const rowPattern = /placeholder\(\s*"([^"]+)"\s*,\s*"([^"]+)"/g;
@@ -121,6 +140,7 @@ const loadAccounts = async () => {
   const seeds = [
     ...parsePersonRows(source),
     ...parseZoneViewerRows(source),
+    ...parseGlobalViewerRows(source),
     ...parsePlaceholderRows(source)
   ];
 
@@ -279,10 +299,10 @@ const main = async () => {
   }
   if (
     !isDryRun &&
-    accounts.some((account) => zoneViewerUsernames.has(account.username)) &&
+    accounts.some((account) => protectedViewerUsernames.has(account.username)) &&
     !process.env.BDTT_SEED_PASSWORD?.trim()
   ) {
-    throw new Error("Set BDTT_SEED_PASSWORD before creating zone viewer accounts.");
+    throw new Error("Set BDTT_SEED_PASSWORD before creating read-only viewer accounts.");
   }
   const duplicateUsernames = accounts
     .map((account) => account.username)

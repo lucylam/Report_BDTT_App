@@ -57,6 +57,14 @@ describe("sơ đồ tổ chức chính thức", () => {
     });
     expect(profilesByUsername.get("zoneure")?.subgroup).toBe("UREA");
     expect(profilesByUsername.get("zoneuti")?.subgroup).toBe("UTILITY");
+    expect(profilesByUsername.get("guest")).toMatchObject({
+      role: "worker",
+      orgGroup: "Toàn tổ",
+      subgroup: "",
+      isPlaceholder: true,
+      canLogin: true,
+      mustChangePassword: false
+    });
     expect(profilesByUsername.get("hautv")).toMatchObject({
       role: "admin",
       orgRole: "nhomPho",

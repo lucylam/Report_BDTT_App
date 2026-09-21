@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAuthenticatedProfile } from "@/lib/api/session";
+import { getAuthenticatedAccount } from "@/lib/api/session";
 import {
   createDueBdttReminderNotifications,
   getFirstBdttTaskStartDate,
@@ -9,6 +9,7 @@ import { getActiveBdttTrialRun } from "@/lib/api/demoMode";
 import { forbiddenOriginMessage, isAllowedRequestOrigin } from "@/lib/api/security";
 import type { AppNotification } from "@/lib/notifications";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { isGlobalReadOnlyAccount } from "@/lib/permissions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,11 +42,11 @@ const getContext = async (request: Request) => {
   if (!supabase) {
     return { ok: false as const, response: toErrorResponse("Chua cau hinh Supabase server env cho thong bao.", 503) };
   }
-  const auth = await getAuthenticatedProfile(request, supabase);
+  const auth = await getAuthenticatedAccount(request, supabase);
   if (!auth.ok) {
     return { ok: false as const, response: toErrorResponse(auth.error, auth.status) };
   }
-  return { ok: true as const, supabase, profile: auth.profile };
+  return { ok: true as const, supabase, profile: auth.profile, account: auth.account };
 };
 
 export const GET = async (request: Request): Promise<NextResponse> => {
@@ -58,12 +59,14 @@ export const GET = async (request: Request): Promise<NextResponse> => {
       context.supabase,
       trialRun?.id ?? null
     );
-    await createDueBdttReminderNotifications(
-      context.supabase,
-      context.profile,
-      trialRun,
-      firstTaskStartDate
-    );
+    if (!isGlobalReadOnlyAccount(context.account)) {
+      await createDueBdttReminderNotifications(
+        context.supabase,
+        context.profile,
+        trialRun,
+        firstTaskStartDate
+      );
+    }
   } catch (error) {
     console.error(
       "[api/notifications.bdtt-reminders]",

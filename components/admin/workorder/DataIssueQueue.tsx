@@ -31,7 +31,13 @@ const typeLabel: Record<DataIssueType, string> = {
   other: "Khác"
 };
 
-export const DataIssueQueue = ({ data }: { readonly data: AppData }): React.ReactElement => {
+export const DataIssueQueue = ({
+  data,
+  canManage = true
+}: {
+  readonly data: AppData;
+  readonly canManage?: boolean;
+}): React.ReactElement => {
   const [items, setItems] = useState<RawIssue[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
@@ -123,7 +129,7 @@ export const DataIssueQueue = ({ data }: { readonly data: AppData }): React.Reac
                   {item.resolution_note ? <p className="mt-2 rounded-[var(--radius-field)] bg-[var(--success-soft)] px-3 py-2 text-[var(--success)] ring-1 ring-[var(--success)]">{item.resolution_note}</p> : null}
                 </div>
                 <div className="min-w-0">
-                  {!terminal ? (
+                  {canManage && !terminal ? (
                     <>
                       <Input
                         aria-label={`Kết luận xử lý ${task?.tagname || "báo sai"}`}

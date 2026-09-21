@@ -142,9 +142,11 @@ const metricIcons: Record<MetricTone, IconName> = {
 } as const;
 
 export const ProgressCharts = ({
+  canExport = true,
   dashboard,
   reportYear
 }: {
+  readonly canExport?: boolean;
   readonly dashboard: ExcelDashboardData;
   readonly reportYear: string;
 }): React.ReactElement => {
@@ -166,9 +168,11 @@ export const ProgressCharts = ({
               Dữ liệu lũy kế · Mức tiến độ cao nhất của từng hạng mục.
             </p>
           </div>
-          <DashboardExportButton
-            className="min-h-9 justify-self-start px-3 py-2 text-xs"
-          />
+          {canExport ? (
+            <DashboardExportButton
+              className="min-h-9 justify-self-start px-3 py-2 text-xs"
+            />
+          ) : null}
         </div>
         <ExecutiveBoard dashboard={dashboard} />
       </header>

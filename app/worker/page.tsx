@@ -39,7 +39,11 @@ import {
   getTaskCumulativePercent,
   getTaskReportingProgress
 } from "@/lib/progress";
-import { canReportBdttTask, isZoneViewerAccount } from "@/lib/permissions";
+import {
+  canReportBdttTask,
+  isGlobalReadOnlyAccount,
+  isReadOnlyBdttAccount
+} from "@/lib/permissions";
 import { useAppData } from "@/hooks/useAppData";
 import type { ProgressPercent, Task } from "@/types/domain";
 
@@ -266,7 +270,9 @@ const WorkerPage = (): React.ReactElement => {
     if (!data) return;
     if (!currentAccount) router.replace("/login");
     if (currentAccount?.mustChangePassword) router.replace("/change-password");
-    if (isZoneViewerAccount(currentAccount)) router.replace("/admin/tasks");
+    if (isReadOnlyBdttAccount(currentAccount)) {
+      router.replace(isGlobalReadOnlyAccount(currentAccount) ? "/admin" : "/admin/tasks");
+    }
   }, [currentAccount, data, router]);
 
   const syncOfflineQueue = useCallback(async (): Promise<void> => {
@@ -446,7 +452,7 @@ const WorkerPage = (): React.ReactElement => {
     selectedUnit
   ]);
 
-  if (!data || !currentAccount || !worker || currentAccount.mustChangePassword || isZoneViewerAccount(currentAccount)) {
+  if (!data || !currentAccount || !worker || currentAccount.mustChangePassword || isReadOnlyBdttAccount(currentAccount)) {
     return (
       <AppLoadingState
         description="Đang đồng bộ danh sách công việc và tiến độ gần nhất của bạn."

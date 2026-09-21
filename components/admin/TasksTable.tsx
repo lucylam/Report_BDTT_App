@@ -29,6 +29,7 @@ interface TasksTableProps {
   readonly limit?: number;
   readonly canManage?: boolean;
   readonly canDelete?: boolean;
+  readonly canDownloadPhotos?: boolean;
   readonly onDataChanged?: () => Promise<void>;
   readonly initialQuery?: string;
   readonly listTitle?: string;
@@ -50,6 +51,7 @@ export const TasksTable = ({
   limit = 50,
   canManage = false,
   canDelete = false,
+  canDownloadPhotos = true,
   onDataChanged = async () => undefined,
   initialQuery = "",
   listTitle = "Danh sách hạng mục",
@@ -227,6 +229,7 @@ export const TasksTable = ({
         <div className="mt-2 lg:mt-4">
           <TaskDesktopWorkspace
             canDelete={canDelete}
+            canDownloadPhotos={canDownloadPhotos}
             canManage={canManage}
             data={data}
             onDataChanged={onDataChanged}
@@ -236,6 +239,7 @@ export const TasksTable = ({
           />
           <TaskMobileCards
             canDelete={canDelete}
+            canDownloadPhotos={canDownloadPhotos}
             canManage={canManage}
             data={data}
             onDataChanged={onDataChanged}

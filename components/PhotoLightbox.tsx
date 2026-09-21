@@ -11,6 +11,7 @@ export interface LightboxPhoto {
 interface PhotoLightboxProps {
   readonly photo: LightboxPhoto | null;
   readonly onClose: () => void;
+  readonly allowDownload?: boolean;
 }
 
 const MIN_ZOOM = 1;
@@ -29,7 +30,8 @@ const safeFileName = (title: string): string => {
 
 export const PhotoLightbox = ({
   photo,
-  onClose
+  onClose,
+  allowDownload = true
 }: PhotoLightboxProps): React.ReactElement | null => {
   const [zoom, setZoom] = useState(MIN_ZOOM);
 
@@ -115,14 +117,16 @@ export const PhotoLightbox = ({
           >
             +
           </button>
-          <button
-            className="focus-ring inline-flex min-h-10 items-center gap-2 rounded-full border border-[var(--border-strong)] px-3 text-sm font-semibold"
-            onClick={() => void downloadPhoto()}
-            type="button"
-          >
-            <Icon className="h-4 w-4" name="download" />
-            <span>Tải ảnh</span>
-          </button>
+          {allowDownload ? (
+            <button
+              className="focus-ring inline-flex min-h-10 items-center gap-2 rounded-full border border-[var(--border-strong)] px-3 text-sm font-semibold"
+              onClick={() => void downloadPhoto()}
+              type="button"
+            >
+              <Icon className="h-4 w-4" name="download" />
+              <span>Tải ảnh</span>
+            </button>
+          ) : null}
           <button
             aria-label="Đóng trình xem ảnh"
             className="focus-ring inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--foreground)] text-[var(--surface)]"

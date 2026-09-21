@@ -69,10 +69,12 @@ const PhotoStrip = ({ paths }: { readonly paths: readonly string[] }): React.Rea
 
 export const AbnormalityBoard = ({
   data,
-  canManage
+  canManage,
+  readOnly = false
 }: {
   readonly data: AppData;
   readonly canManage: boolean;
+  readonly readOnly?: boolean;
 }): React.ReactElement => {
   const [items, setItems] = useState<RawAbnormality[]>([]);
   const [message, setMessage] = useState("");
@@ -178,7 +180,7 @@ export const AbnormalityBoard = ({
 
   return (
     <div className="grid gap-3">
-      <Widget>
+      {!readOnly ? <Widget>
         <WidgetHeader icon="bell" tone="danger" subtitle="Ghi nhận độc lập với báo cáo tiến độ; có thể liên kết một WorkOrder" title="Ghi nhận bất thường" />
         <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <Input aria-label="Tiêu đề bất thường" onChange={(event) => setTitle(event.target.value)} placeholder="Tiêu đề bất thường" value={title} />
@@ -197,7 +199,7 @@ export const AbnormalityBoard = ({
             {busyId === "create" ? "Đang ghi nhận..." : "Ghi nhận bất thường"}
           </Button>
         </div>
-      </Widget>
+      </Widget> : null}
 
       <Widget>
         <WidgetHeader icon="list" tone="danger" subtitle={`${activeCount} mục chưa đóng`} title="Danh sách bất thường" />
@@ -243,7 +245,7 @@ export const AbnormalityBoard = ({
                         </div>
                       </>
                     ) : null}
-                    {item.photo_paths.length < 5 && item.status !== "closed" ? (
+                    {!readOnly && item.photo_paths.length < 5 && item.status !== "closed" ? (
                       <label className="focus-ring mt-2 inline-flex min-h-11 cursor-pointer items-center border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold">
                         Thêm ảnh ({item.photo_paths.length}/5)
                         <input accept="image/*" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(item, file); event.currentTarget.value = ""; }} type="file" />

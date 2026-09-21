@@ -13,6 +13,7 @@ import type { OrgRole, Profile } from "@/types/domain";
 interface PersonnelOrgChartProps {
   readonly profiles: readonly Profile[];
   readonly onEdit: (profile: Profile) => void;
+  readonly canEdit?: boolean;
 }
 
 const roleOrder: Record<OrgRole, number> = {
@@ -50,7 +51,8 @@ const sortProfiles = (profiles: readonly Profile[]): Profile[] =>
 
 export const PersonnelOrgChart = ({
   profiles,
-  onEdit
+  onEdit,
+  canEdit = true
 }: PersonnelOrgChartProps): React.ReactElement => {
   const leadership = sortProfiles(
     profiles.filter(
@@ -85,7 +87,7 @@ export const PersonnelOrgChart = ({
       <WidgetHeader
         className="mb-2"
         icon="people"
-        subtitle="Chọn một node để chỉnh nhóm, phân nhóm hoặc vai trò."
+        subtitle={canEdit ? "Chọn một node để chỉnh nhóm, phân nhóm hoặc vai trò." : "Sơ đồ nhân sự ở chế độ chỉ xem."}
         title="Sơ đồ tổ chức BDTT"
       />
 
@@ -103,6 +105,7 @@ export const PersonnelOrgChart = ({
                     key={profile.id}
                   >
                     <PersonNode
+                      canEdit={canEdit}
                       onEdit={onEdit}
                       profile={profile}
                       prominent={profile.orgRole === "toTruong"}
@@ -114,7 +117,7 @@ export const PersonnelOrgChart = ({
             {directPersonnel.length > 0 ? (
               <div className="mt-2 grid gap-1.5 md:grid-cols-2">
                 {directPersonnel.map((profile) => (
-                  <PersonNode key={profile.id} onEdit={onEdit} profile={profile} />
+                  <PersonNode canEdit={canEdit} key={profile.id} onEdit={onEdit} profile={profile} />
                 ))}
               </div>
             ) : null}
@@ -146,6 +149,7 @@ export const PersonnelOrgChart = ({
               key={group}
             >
               <GroupBranch
+                canEdit={canEdit}
                 group={group}
                 onEdit={onEdit}
                 profiles={groupProfiles}
@@ -165,10 +169,12 @@ export const PersonnelOrgChart = ({
 };
 
 const GroupBranch = ({
+  canEdit,
   group,
   profiles,
   onEdit
 }: {
+  readonly canEdit: boolean;
   readonly group: string;
   readonly profiles: readonly Profile[];
   readonly onEdit: (profile: Profile) => void;
@@ -218,7 +224,7 @@ const GroupBranch = ({
         </div>
         <div className="grid gap-1">
           {subgroupProfiles.map((profile) => (
-            <PersonNode key={profile.id} onEdit={onEdit} profile={profile} />
+            <PersonNode canEdit={canEdit} key={profile.id} onEdit={onEdit} profile={profile} />
           ))}
         </div>
       </section>
@@ -242,7 +248,7 @@ const GroupBranch = ({
           <div aria-hidden="true" className="mx-auto h-2 w-0 border-l-2 border-[var(--border-strong)]" />
           <div className="grid gap-1.5">
             {(useDeputyBranches ? groupLeaders : leaders).map((profile) => (
-              <PersonNode key={profile.id} onEdit={onEdit} profile={profile} showAssignment />
+              <PersonNode canEdit={canEdit} key={profile.id} onEdit={onEdit} profile={profile} showAssignment />
             ))}
           </div>
         </>
@@ -263,7 +269,7 @@ const GroupBranch = ({
                 className="rounded-[var(--radius-field)] border border-[var(--info)] bg-[var(--info-soft)] p-1.5"
                 key={deputy.id}
               >
-                <PersonNode onEdit={onEdit} profile={deputy} showAssignment />
+                <PersonNode canEdit={canEdit} onEdit={onEdit} profile={deputy} showAssignment />
                 <div className="relative mt-1.5 grid gap-1.5 pl-3 before:absolute before:bottom-4 before:left-1 before:top-4 before:border-l-2 before:border-[var(--border-strong)]">
                   {assignedSubgroups.map(renderSubgroup)}
                 </div>
@@ -291,24 +297,28 @@ const GroupBranch = ({
 };
 
 const PersonNode = ({
+  canEdit,
   profile,
   onEdit,
   prominent = false,
   showAssignment = false
 }: {
+  readonly canEdit: boolean;
   readonly profile: Profile;
   readonly onEdit: (profile: Profile) => void;
   readonly prominent?: boolean;
   readonly showAssignment?: boolean;
 }): React.ReactElement => (
   <button
-    aria-label={`Chỉnh vai trò của ${profile.fullName}`}
-    className={`focus-ring pressable flex min-h-12 w-full min-w-0 items-center gap-2 rounded-[var(--radius-field)] border bg-[var(--surface)] px-2.5 py-2 text-left shadow-[var(--shadow-soft-sm)] hover:border-[var(--primary)] hover:bg-[var(--primary-soft)] ${
+    aria-label={canEdit ? `Chỉnh vai trò của ${profile.fullName}` : `Xem ${profile.fullName}`}
+    className={`focus-ring flex min-h-12 w-full min-w-0 items-center gap-2 rounded-[var(--radius-field)] border bg-[var(--surface)] px-2.5 py-2 text-left shadow-[var(--shadow-soft-sm)] ${canEdit ? "pressable hover:border-[var(--primary)] hover:bg-[var(--primary-soft)]" : "cursor-default"} ${
       prominent
         ? "border-2 border-[var(--primary-strong)] bg-[var(--primary-pale)] px-3 py-2.5 shadow-[var(--shadow-floating)] ring-4 ring-[var(--primary-soft)]"
         : "border-[var(--line)]"
     }`}
-    onClick={() => onEdit(profile)}
+    onClick={() => {
+      if (canEdit) onEdit(profile);
+    }}
     type="button"
   >
     <span
@@ -328,6 +338,6 @@ const PersonNode = ({
         </span>
       ) : null}
     </span>
-    <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--text-soft)]" name="settings" />
+    {canEdit ? <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--text-soft)]" name="settings" /> : null}
   </button>
 );

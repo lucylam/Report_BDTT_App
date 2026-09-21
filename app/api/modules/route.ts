@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAuthenticatedProfile } from "@/lib/api/session";
+import { getAuthenticatedAccount } from "@/lib/api/session";
 import {
   PORTAL_MODULES,
   getPortalModuleHref,
@@ -8,6 +8,7 @@ import {
 } from "@/lib/portalModules";
 import { isIconName } from "@/components/ui/Icon";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { isGlobalReadOnlyAccount } from "@/lib/permissions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -47,7 +48,7 @@ export const GET = async (request: Request): Promise<NextResponse> => {
   if (!supabase) {
     return toErrorResponse("Chua cau hinh Supabase server env cho cong tac.", 503);
   }
-  const auth = await getAuthenticatedProfile(request, supabase);
+  const auth = await getAuthenticatedAccount(request, supabase);
   if (!auth.ok) return toErrorResponse(auth.error, auth.status);
 
   const [moduleResult, membershipResult] = await Promise.all([
@@ -89,7 +90,10 @@ export const GET = async (request: Request): Promise<NextResponse> => {
     .filter((module) => module.defaultAccess || roleByModule.has(module.key))
     .map((module) => ({
       ...module,
-      href: getPortalModuleHref(module, auth.profile.role),
+      href:
+        module.key === "bdtt" && isGlobalReadOnlyAccount(auth.account)
+          ? "/admin"
+          : getPortalModuleHref(module, auth.profile.role),
       role: roleByModule.get(module.key)
     }));
 

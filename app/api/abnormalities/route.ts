@@ -4,7 +4,13 @@ import { getActiveBdttTrialRun } from "@/lib/api/demoMode";
 import { getScopedBdttManagerIds } from "@/lib/api/bdttRecipients";
 import { getAuthenticatedAccount, findReportableTask, isUuid } from "@/lib/api/session";
 import { forbiddenOriginMessage, isAllowedRequestOrigin } from "@/lib/api/security";
-import { canManageBdttTasks, canViewProfile, canViewTask, isZoneViewerAccount } from "@/lib/permissions";
+import {
+  canManageBdttTasks,
+  canViewProfile,
+  canViewTask,
+  isGlobalReadOnlyAccount,
+  isReadOnlyBdttAccount
+} from "@/lib/permissions";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { AbnormalitySeverity, AbnormalityStatus, Task } from "@/types/domain";
 import { canTransitionAbnormality } from "@/lib/abnormalityWorkflow";
@@ -64,8 +70,12 @@ export const GET = async (request: Request): Promise<NextResponse> => {
       photosByParent.set(parentId, [...(photosByParent.get(parentId) ?? []), String(photo.storage_path)]);
     });
     const items = (abnormalityResult.data ?? []).filter((item) => {
+      if (isGlobalReadOnlyAccount(scopedAccount)) return true;
       if (item.reported_by === auth.profile.id || item.assigned_to === auth.profile.id) return true;
-      if (!canManageBdttTasks(scopedAccount)) return false;
+      if (
+        !canManageBdttTasks(scopedAccount) &&
+        !isGlobalReadOnlyAccount(scopedAccount)
+      ) return false;
       const task = item.task_id ? taskById.get(String(item.task_id)) : null;
       if (task) return canViewTask(scopedAccount, task, snapshot.profiles);
       const responsible = profileById.get(String(item.assigned_to || item.reported_by));
@@ -83,8 +93,8 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   if (!supabase) return errorResponse("Chưa cấu hình Supabase cho bất thường.", 503);
   const auth = await getAuthenticatedAccount(request, supabase);
   if (!auth.ok) return errorResponse(auth.error, auth.status);
-  if (isZoneViewerAccount(auth.account)) {
-    return errorResponse("Tài khoản vận hành chỉ có quyền xem dữ liệu.", 403);
+  if (isReadOnlyBdttAccount(auth.account)) {
+    return errorResponse("Tài khoản này chỉ có quyền xem dữ liệu.", 403);
   }
   const trialRun = await getActiveBdttTrialRun(supabase);
   const body = (await request.json()) as AbnormalityBody;

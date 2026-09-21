@@ -10,7 +10,7 @@ import { TaskInformationView } from "@/components/task-info/TaskInformationView"
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AppLoadingState, PageHeader } from "@/components/ui";
 import { useAppData } from "@/hooks/useAppData";
-import { isZoneViewerAccount } from "@/lib/permissions";
+import { isReadOnlyBdttAccount, isZoneViewerAccount } from "@/lib/permissions";
 
 const TaskInfoPage = (): React.ReactElement => {
   const router = useRouter();
@@ -27,7 +27,9 @@ const TaskInfoPage = (): React.ReactElement => {
   }
 
   const readOnlyZoneViewer = isZoneViewerAccount(currentAccount);
-  const showSupervision = currentAccount.role === "admin" || readOnlyZoneViewer;
+  const readOnlyAccount = isReadOnlyBdttAccount(currentAccount);
+  const showSupervision = currentAccount.role === "admin" || readOnlyAccount;
+  const supervisionHref = readOnlyZoneViewer ? "/admin/tasks" : "/admin";
 
   return (
     <main className="mobile-native-page min-h-dvh w-full max-w-[100vw] overflow-x-hidden px-2 pb-2 pt-2 sm:px-3 sm:pt-3 lg:p-3 2xl:p-4">
@@ -42,8 +44,8 @@ const TaskInfoPage = (): React.ReactElement => {
               activeMode="taskInfo"
               className="w-full max-w-none text-[11px]"
               showSupervision={showSupervision}
-              showWorkspace={!readOnlyZoneViewer}
-              supervisionHref={readOnlyZoneViewer ? "/admin/tasks" : "/admin"}
+              showWorkspace={!readOnlyAccount}
+              supervisionHref={supervisionHref}
               supervisionLabel={readOnlyZoneViewer ? "WorkOrder" : "Giám sát"}
             />
           }
@@ -66,8 +68,8 @@ const TaskInfoPage = (): React.ReactElement => {
               <ModeSwitch
                 activeMode="taskInfo"
                 showSupervision={showSupervision}
-                showWorkspace={!readOnlyZoneViewer}
-                supervisionHref={readOnlyZoneViewer ? "/admin/tasks" : "/admin"}
+                showWorkspace={!readOnlyAccount}
+                supervisionHref={supervisionHref}
                 supervisionLabel={readOnlyZoneViewer ? "WorkOrder" : "Giám sát"}
               />
               <AccountMenu

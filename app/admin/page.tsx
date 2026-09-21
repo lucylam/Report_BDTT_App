@@ -12,7 +12,8 @@ import {
   getOrgScopeLabel,
   getScopedAppData,
   hasFullOrgScope,
-  isDataAdminAccount
+  isDataAdminAccount,
+  isGlobalReadOnlyAccount
 } from "@/lib/permissions";
 import {
   calculateCumulativeMetrics,
@@ -88,7 +89,9 @@ const AdminPage = (): React.ReactElement => {
     );
   }
 
-  if (currentAccount.role !== "admin") {
+  const globalReadOnlyAccount = isGlobalReadOnlyAccount(currentAccount);
+
+  if (currentAccount.role !== "admin" && !globalReadOnlyAccount) {
     return (
       <main className="min-h-dvh px-4 py-8">
         <section className="glass-card mx-auto max-w-md rounded-[var(--radius-card)] p-6">
@@ -122,7 +125,8 @@ const AdminPage = (): React.ReactElement => {
       title={isFullScope ? "Dashboard giám sát" : "Dashboard nhóm"}
     >
       <ManagementDashboard
-        canReviewUpdateHistory={isDataAdminAccount(currentAccount)}
+        canExport={!globalReadOnlyAccount}
+        canReviewUpdateHistory={isDataAdminAccount(currentAccount) || globalReadOnlyAccount}
         data={scopedData}
         isFullScope={isFullScope}
         metrics={metrics}
@@ -134,6 +138,7 @@ const AdminPage = (): React.ReactElement => {
 };
 
 const ManagementDashboard = ({
+  canExport,
   canReviewUpdateHistory,
   data,
   isFullScope,
@@ -141,6 +146,7 @@ const ManagementDashboard = ({
   overdueDate,
   reportYear
 }: {
+  readonly canExport: boolean;
   readonly canReviewUpdateHistory: boolean;
   readonly data: AppData;
   readonly isFullScope: boolean;
@@ -176,6 +182,7 @@ const ManagementDashboard = ({
 
       {dashboardView === "excel" ? (
         <ProgressCharts
+          canExport={canExport}
           dashboard={excelDashboard}
           reportYear={reportYear}
         />

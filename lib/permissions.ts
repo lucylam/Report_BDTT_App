@@ -3,6 +3,7 @@ import type { AppData, AuthAccount, Profile, Task } from "@/types/domain";
 
 export const DATA_ADMIN_USERNAME = "vinhlpp";
 export const TOP_MANAGER_USERNAME = "kiaq";
+export const GLOBAL_READ_ONLY_USERNAME = "guest";
 export const PERSONNEL_ADMIN_USERNAMES = [
   DATA_ADMIN_USERNAME,
   TOP_MANAGER_USERNAME
@@ -50,6 +51,17 @@ export const isZoneViewerAccount = (
   account: Pick<AuthAccount, "username"> | null
 ): boolean => Boolean(getZoneViewerUnit(account));
 
+export const isGlobalReadOnlyAccount = (
+  account: Pick<AuthAccount, "username"> | null
+): boolean =>
+  Boolean(
+    account && normalizeUsername(account.username) === GLOBAL_READ_ONLY_USERNAME
+  );
+
+export const isReadOnlyBdttAccount = (
+  account: Pick<AuthAccount, "username"> | null
+): boolean => isZoneViewerAccount(account) || isGlobalReadOnlyAccount(account);
+
 export const canViewBdttUnit = (
   account: Pick<AuthAccount, "username"> | null,
   unit: string
@@ -59,7 +71,7 @@ export const canViewBdttUnit = (
 };
 
 export const canOpenBdttWorkOrders = (account: ScopeAccount | null): boolean =>
-  Boolean(account && (account.role === "admin" || isZoneViewerAccount(account)));
+  Boolean(account && (account.role === "admin" || isReadOnlyBdttAccount(account)));
 
 const getPrimarySharedTaskScope = (
   person: TaskCollaborationPerson
@@ -83,12 +95,18 @@ export const canManagePersonnelOrg = (
   );
 };
 
+export const canViewPersonnelOrg = (
+  account: Pick<AuthAccount, "username"> | null
+): boolean =>
+  canManagePersonnelOrg(account) || isGlobalReadOnlyAccount(account);
+
 export const hasFullOrgScope = (account: ScopeAccount | null): boolean => {
   if (!account) return false;
   const username = account.username.trim().toLowerCase();
   return (
     username === DATA_ADMIN_USERNAME ||
     username === TOP_MANAGER_USERNAME ||
+    username === GLOBAL_READ_ONLY_USERNAME ||
     account.orgRole === "toTruong" ||
     account.orgRole === "supervisor"
   );
@@ -143,7 +161,7 @@ export const canReportBdttTask = (
   task: Pick<Task, "assignedTo" | "reporterId">,
   profiles: readonly TaskCollaborationPerson[]
 ): boolean => {
-  if (isZoneViewerAccount(person)) return false;
+  if (isReadOnlyBdttAccount(person)) return false;
   if (isTaskParticipant(task, person.id)) return true;
   const collaborationScopes = new Set(getTaskCollaborationScopes(person));
   if (collaborationScopes.size === 0) return false;
@@ -203,6 +221,7 @@ export const getScopedAppData = (
 
 export const getOrgScopeLabel = (account: ScopeAccount | null): string => {
   if (!account) return "Phạm vi: chưa đăng nhập";
+  if (isGlobalReadOnlyAccount(account)) return "Phạm vi chỉ xem: toàn bộ tổ";
   const viewerUnit = getZoneViewerUnit(account);
   if (viewerUnit) return `Phạm vi chỉ xem: ${viewerUnit}`;
   if (hasFullOrgScope(account)) return "Phạm vi: toàn bộ tổ";

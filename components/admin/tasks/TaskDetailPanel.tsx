@@ -21,6 +21,7 @@ interface TaskDetailPanelProps {
   readonly data: AppData;
   readonly canManage: boolean;
   readonly canDelete: boolean;
+  readonly canDownloadPhotos: boolean;
   readonly onDataChanged: () => Promise<void>;
 }
 
@@ -29,6 +30,7 @@ export const TaskDetailPanel = ({
   data,
   canManage,
   canDelete,
+  canDownloadPhotos,
   onDataChanged
 }: TaskDetailPanelProps): React.ReactElement => {
   const [photoPreviews, setPhotoPreviews] = useState<
@@ -161,6 +163,7 @@ export const TaskDetailPanel = ({
       ) : null}
 
       <TaskReportTimeline
+        canDownloadPhotos={canDownloadPhotos}
         className="mt-4"
         refreshKey={progress?.submittedAt}
         taskId={task.id}
@@ -198,6 +201,7 @@ export const TaskDetailPanel = ({
         </div>
       ) : null}
       <PhotoLightbox
+        allowDownload={canDownloadPhotos}
         key={previewPhoto?.src ?? "closed"}
         photo={previewPhoto}
         onClose={() => setPreviewPhoto(null)}
