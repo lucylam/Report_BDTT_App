@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { ProgressCharts } from "@/components/admin/ProgressCharts";
 import { AppLoadingState, Badge, Icon, Widget, WidgetHeader, type IconName } from "@/components/ui";
-import { buildExcelDashboard } from "@/lib/dashboard";
+import { buildExcelDashboard, type FunctionalGroupCompletionRow } from "@/lib/dashboard";
 import { formatViDate, getOperationalReportDate, getPlanReportDate } from "@/lib/date";
 import {
   getOrgScopeLabel,
@@ -187,6 +187,8 @@ const ManagementDashboard = ({
         onTrackCount={onTrackRows.length}
         rows={rows}
       />
+
+      <FunctionalGroupProgressTable rows={excelDashboard.byFunctionalGroup} />
 
       <section className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.75fr)]">
         <ProgressOverview rows={rows} />
@@ -441,6 +443,59 @@ const DashboardMetricCard = ({
       </p>
     ) : null}
   </article>
+);
+
+const FunctionalGroupProgressTable = ({
+  rows
+}: {
+  readonly rows: readonly FunctionalGroupCompletionRow[];
+}): React.ReactElement => (
+  <Widget>
+    <WidgetHeader
+      icon="chart"
+      tone="success"
+      subtitle="Tiến độ lũy kế trên toàn bộ WO, gồm cả hạng mục đã hủy"
+      title="Tiến độ theo nhóm"
+    />
+    <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {rows.map((row) => {
+        const tone: Tone = row.percent >= PLAN_TARGET_PERCENT ? "success" : "warning";
+        return (
+          <article
+            className="metric-card min-w-0 rounded-[var(--radius-card)] p-4"
+            key={row.key}
+          >
+            <div className="flex min-w-0 items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--primary-strong)]">
+                  {row.shortName}
+                </p>
+                <p className="mt-1 break-words text-sm font-semibold leading-5 text-[var(--foreground)]">
+                  {row.name}
+                </p>
+              </div>
+              <span className={`shrink-0 text-2xl font-semibold leading-none tabular-nums ${toneText(tone)}`}>
+                {formatPercent(row.percent)}
+              </span>
+            </div>
+            <p className="mt-3 text-sm font-medium tabular-nums text-[var(--text-muted)]">
+              {formatNumber(row.done)}/{formatNumber(row.total)} WO quy đổi
+            </p>
+            <div
+              aria-label={`${row.name}: ${formatPercent(row.percent)} hoàn thành`}
+              className="progress-track mt-3"
+              role="img"
+            >
+              <div
+                className={`progress-fill progress-stripe-${tone}`}
+                style={{ width: `${Math.min(row.percent, 100)}%` }}
+              />
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </Widget>
 );
 
 const ProgressOverview = ({ rows }: { readonly rows: readonly OrgUnitRow[] }): React.ReactElement => {

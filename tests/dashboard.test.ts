@@ -115,6 +115,41 @@ describe("buildExcelDashboard", () => {
     expect(dashboard.byOwnerUnit[0]?.percent).toBe(97.5);
   });
 
+  it("tổng hợp tiến độ danh nghĩa riêng cho bốn nhóm chức năng", () => {
+    const data = makeData(
+      [
+        makeTask({ id: "tbch", nhomTruong: "TBCH_LÝ NGỌC LĨNH" }),
+        makeTask({ id: "tbdl", nhomTruong: "TB ĐO_NGUYỄN THANH HẢI" }),
+        makeTask({ id: "htdk", nhomTruong: "HTĐK_VÕ QUANG MINH" }),
+        makeTask({
+          id: "thao-lap",
+          nhomTruong: "TLTBĐK_PHẠM QUYẾT CHIẾN",
+          isCancelled: true
+        })
+      ],
+      [
+        makeProgress("tbch", 50),
+        makeProgress("tbdl", 100),
+        makeProgress("htdk", 25)
+      ]
+    );
+
+    const dashboard = buildExcelDashboard(data);
+
+    expect(dashboard.byFunctionalGroup.map((row) => row.shortName)).toEqual([
+      "TBCH",
+      "TBĐL",
+      "HTĐK",
+      "Tháo/Lắp"
+    ]);
+    expect(dashboard.byFunctionalGroup).toEqual([
+      expect.objectContaining({ key: "tbch", done: 0.5, total: 1, percent: 50 }),
+      expect.objectContaining({ key: "tbdl", done: 1, total: 1, percent: 100 }),
+      expect.objectContaining({ key: "htdk", done: 0.25, total: 1, percent: 25 }),
+      expect.objectContaining({ key: "thao-lap", done: 0, total: 1, percent: 0 })
+    ]);
+  });
+
   it("lấy tiến độ lũy kế lớn nhất trong toàn bộ các ngày báo cáo", () => {
     const data = makeData(
       [makeTask({ id: "task-1" })],

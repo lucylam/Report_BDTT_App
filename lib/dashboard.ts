@@ -65,6 +65,11 @@ export interface CompletionBreakdownGroup {
   readonly rows: CompletionRow[];
 }
 
+export interface FunctionalGroupCompletionRow extends CompletionRow {
+  readonly key: string;
+  readonly shortName: string;
+}
+
 export interface ExecutiveDashboardSummary {
   readonly activeTasks: number;
   readonly totalTasks: number;
@@ -84,6 +89,7 @@ export interface ExcelDashboardData {
   readonly nominalOverall: CompletionRow;
   readonly executive: ExecutiveDashboardSummary;
   readonly byLead: CompletionRow[];
+  readonly byFunctionalGroup: FunctionalGroupCompletionRow[];
   readonly bySubgroup: CompletionRow[];
   readonly subgroupsByLead: CompletionBreakdownGroup[];
   readonly bySpecialtyGroup: CompletionRow[];
@@ -153,6 +159,37 @@ const preferredLeadOrgGroups = [
   ORG_GROUPS.doLuong,
   ORG_GROUPS.chapHanh,
   ORG_GROUPS.thaoLap
+] as const;
+
+const functionalGroupDefinitions = [
+  {
+    key: "tbch",
+    shortName: "TBCH",
+    label: "TB Chấp hành",
+    lead: preferredLeadOrder[2],
+    orgGroup: preferredLeadOrgGroups[2]
+  },
+  {
+    key: "tbdl",
+    shortName: "TBĐL",
+    label: "TB Đo lường",
+    lead: preferredLeadOrder[1],
+    orgGroup: preferredLeadOrgGroups[1]
+  },
+  {
+    key: "htdk",
+    shortName: "HTĐK",
+    label: "Hệ thống điều khiển",
+    lead: preferredLeadOrder[0],
+    orgGroup: preferredLeadOrgGroups[0]
+  },
+  {
+    key: "thao-lap",
+    shortName: "Tháo/Lắp",
+    label: "Tháo/Lắp TBĐK",
+    lead: preferredLeadOrder[3],
+    orgGroup: preferredLeadOrgGroups[3]
+  }
 ] as const;
 
 const operationalGroupDefinitions = [
@@ -309,6 +346,36 @@ export const buildExcelDashboard = (
     (task) => getDashboardLead(task.nhomTruong) ?? unclassified,
     preferredLeadOrder
   );
+  const byFunctionalGroup = functionalGroupDefinitions.map((definition) => {
+    const matchingTasks = data.tasks.filter((task) => {
+      const candidateProfiles = [task.assignedTo, task.reporterId]
+        .filter((profileId): profileId is string => Boolean(profileId))
+        .map((profileId) => profileById.get(profileId));
+      const profile = candidateProfiles.find((candidate) => Boolean(candidate?.orgGroup))
+        ?? profileByResource.get(getDashboardKey(task.resourceName));
+      const profileGroup = profile
+        ? functionalGroupDefinitions.find(
+            (candidate) =>
+              getDashboardKey(candidate.orgGroup) === getDashboardKey(profile.orgGroup)
+          )
+        : undefined;
+      if (profileGroup) return profileGroup.key === definition.key;
+      const taskLead = getDashboardLead(task.nhomTruong);
+      return taskLead
+        ? getDashboardKey(taskLead) === getDashboardKey(definition.lead)
+        : false;
+    });
+    const completion = createCompletionRows(
+      matchingTasks,
+      data.progress,
+      () => definition.label
+    )[0] ?? emptyCompletion(definition.label);
+    return {
+      ...completion,
+      key: definition.key,
+      shortName: definition.shortName
+    };
+  });
   const bySubgroup = createCompletionRows(
     activeTasks,
     data.progress,
@@ -456,6 +523,7 @@ export const buildExcelDashboard = (
     nominalOverall,
     executive: buildExecutiveSummary(data, activeTasks, nominalOverall),
     byLead,
+    byFunctionalGroup,
     bySubgroup,
     subgroupsByLead,
     bySpecialtyGroup,
