@@ -47,6 +47,7 @@ const statusLabels: Record<Exclude<StatusFilter, "all">, string> = {
 };
 
 const quickFilterLabels: Record<Exclude<QuickFilter, "all">, string> = {
+  adHoc: "Hạng mục phát sinh",
   p1Open: "P1 chưa xong",
   cancelled: "Cancel",
   notStarted: "Chưa thực hiện",
@@ -259,6 +260,7 @@ export const TaskFilterToolbar = ({
                 value={quickFilter}
               >
                 <option value="all">Tất cả · {kpis.total}</option>
+                <option value="adHoc">Hạng mục phát sinh · {kpis.adHoc}</option>
                 <option value="p1Open">P1 chưa xong · {kpis.p1Open}</option>
                 <option value="cancelled">Cancel · {kpis.cancelled}</option>
                 <option value="notStarted">Chưa thực hiện · {kpis.notStarted}</option>

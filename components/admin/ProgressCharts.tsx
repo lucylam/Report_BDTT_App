@@ -702,7 +702,7 @@ const SubgroupProgressChart = ({
   const option: EChartsOption = {
     animationDuration: 450,
     aria: { enabled: true },
-    grid: { bottom: 32, containLabel: true, left: 10, right: 108, top: 44 },
+    grid: { bottom: 32, containLabel: true, left: 10, right: 150, top: 44 },
     legend: {
       icon: "square",
       itemHeight: 12,
@@ -717,12 +717,17 @@ const SubgroupProgressChart = ({
         data: rows.map((row) => clampPercent(row.percent)),
         itemStyle: { borderRadius: [4, 0, 0, 4], color: doneFill },
         label: {
-          color: doneText,
-          formatter: (params) => Number(params.value) >= 12 ? formatPercent(Number(params.value)) : "",
+          color: "var(--foreground)",
+          formatter: (params) => {
+            const row = rows[params.dataIndex];
+            return row
+              ? `${formatPercent(row.percent)} · ${formatNumber(row.done)}/${formatNumber(row.total)} WO`
+              : formatPercent(Number(params.value));
+          },
           fontFamily: "var(--font-sans)",
           fontSize: 13,
           fontWeight: 700,
-          position: "insideRight",
+          position: "right",
           show: true
         },
         name: "Đã thực hiện",
@@ -733,18 +738,7 @@ const SubgroupProgressChart = ({
         barMaxWidth: 26,
         data: rows.map((row) => 100 - clampPercent(row.percent)),
         itemStyle: { borderRadius: [0, 4, 4, 0], color: "var(--chart-remaining-strong)" },
-        label: {
-          color: "var(--foreground)",
-          formatter: (params) => {
-            const row = rows[params.dataIndex];
-            return row ? `${formatNumber(row.done)}/${formatNumber(row.total)} WO` : "";
-          },
-          fontFamily: "var(--font-sans)",
-          fontSize: 13,
-          fontWeight: 700,
-          position: "right",
-          show: true
-        },
+        label: { show: false },
         name: "Còn lại",
         stack: "progress",
         type: "bar"

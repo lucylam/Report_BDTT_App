@@ -3,7 +3,7 @@ import { getTaskCumulativeProgress } from "@/lib/progress";
 import type { AppData, Profile, ProgressPercent, ProgressRecord, Task } from "@/types/domain";
 
 export type StatusFilter = "all" | "completed" | "inProgress" | "notStarted" | "cancelled";
-export type QuickFilter = "all" | "p1Open" | "cancelled" | "notStarted" | "inProgress";
+export type QuickFilter = "all" | "adHoc" | "p1Open" | "cancelled" | "notStarted" | "inProgress";
 export type BadgeTone = "success" | "warning" | "accent" | "danger" | "info" | "neutral";
 
 export interface TaskRow {
@@ -15,6 +15,7 @@ export interface TaskRow {
 
 export interface TaskKpis {
   readonly total: number;
+  readonly adHoc: number;
   readonly completed: number;
   readonly inProgress: number;
   readonly notStarted: number;
@@ -122,6 +123,7 @@ export const buildTaskRows = (data: AppData): TaskRow[] => {
 export const buildTaskKpis = (rows: readonly TaskRow[]): TaskKpis => {
   return {
     total: rows.length,
+    adHoc: rows.filter((row) => row.task.taskSource === "ad_hoc").length,
     completed: rows.filter((row) => row.status === "completed").length,
     inProgress: rows.filter((row) => row.status === "inProgress").length,
     notStarted: rows.filter((row) => row.status === "notStarted").length,

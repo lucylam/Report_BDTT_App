@@ -37,6 +37,7 @@ interface TasksTableProps {
 }
 
 const matchesQuickFilter = (row: TaskRow, quickFilter: QuickFilter): boolean => {
+  if (quickFilter === "adHoc") return row.task.taskSource === "ad_hoc";
   if (quickFilter === "p1Open") {
     return row.task.priority === 1 && !row.task.isCancelled && row.percent < 100;
   }
@@ -143,6 +144,7 @@ export const TasksTable = ({
   const selectKpi = (key: keyof typeof kpis): void => {
     setStatus("all");
     setQuickFilter("all");
+    if (key === "adHoc") setQuickFilter("adHoc");
     if (key === "completed") setStatus("completed");
     if (key === "inProgress") setStatus("inProgress");
     if (key === "notStarted") setStatus("notStarted");

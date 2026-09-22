@@ -15,6 +15,7 @@ const kpiItems: ReadonlyArray<{
   readonly className: string;
 }> = [
   { key: "total", icon: "workorder", label: "Tổng hạng mục", shortLabel: "Tổng", className: "text-[var(--foreground)]" },
+  { key: "adHoc", icon: "workorder", label: "Hạng mục phát sinh", shortLabel: "Phát sinh", className: "text-[var(--accent-strong)]" },
   { key: "p1Open", icon: "bell", label: "P1 chưa xong", shortLabel: "P1", className: "text-[var(--danger-strong)]" },
   { key: "notStarted", icon: "list", label: "Chưa thực hiện", shortLabel: "Chưa làm", className: "text-[var(--warning-strong)]" },
   { key: "inProgress", icon: "chart", label: "Đang thực hiện", shortLabel: "Đang làm", className: "text-[var(--info-strong)]" },
@@ -41,21 +42,23 @@ export const TaskKpiStrip = ({ kpis, onSelect }: TaskKpiStripProps): React.React
           label: item.label,
           shortLabel: item.shortLabel,
           tone:
-            item.key === "p1Open" || item.key === "cancelled"
-              ? "danger"
-              : item.key === "notStarted"
-                ? "warning"
-                : item.key === "inProgress"
-                  ? "info"
-                  : item.key === "completed"
-                    ? "success"
-                    : "neutral",
+            item.key === "adHoc"
+              ? "accent"
+              : item.key === "p1Open" || item.key === "cancelled"
+                ? "danger"
+                : item.key === "notStarted"
+                  ? "warning"
+                  : item.key === "inProgress"
+                    ? "info"
+                    : item.key === "completed"
+                      ? "success"
+                      : "neutral",
           value: kpis[item.key]
         }))}
         onSelect={(key) => onSelect?.(key as keyof TaskKpis)}
       />
 
-      <section className="hidden grid-cols-3 gap-3 lg:grid xl:grid-cols-6">
+      <section className="hidden grid-cols-3 gap-3 lg:grid xl:grid-cols-7">
         {kpiItems.map((item) => {
           const percentage = getKpiPercentage(kpis, item.key);
           return (
