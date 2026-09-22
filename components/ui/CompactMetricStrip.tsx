@@ -11,6 +11,7 @@ export type CompactMetricTone =
   | "warning";
 
 export interface CompactMetricItem {
+  readonly detail?: string;
   readonly icon: IconName;
   readonly key: string;
   readonly label: string;
@@ -46,6 +47,11 @@ const MetricContent = ({ item }: { readonly item: CompactMetricItem }): React.Re
     <span className="mt-1 block min-w-0 break-words text-center text-xs font-semibold leading-4 text-current opacity-80">
       {item.label}
     </span>
+    {item.detail ? (
+      <span className="mt-1 block text-center text-xs font-semibold tabular-nums text-current opacity-80">
+        {item.detail}
+      </span>
+    ) : null}
   </>
 );
 
@@ -71,7 +77,7 @@ export const CompactMetricStrip = ({
       {items.map((item) =>
         onSelect ? (
           <button
-            aria-label={`${item.label}: ${item.value}`}
+            aria-label={`${item.label}: ${item.value}${item.detail ? `, ${item.detail}` : ""}`}
             className={cn(
               itemClass,
               "focus-ring pressable transition-colors hover:border-[var(--primary)]",

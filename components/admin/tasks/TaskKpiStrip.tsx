@@ -1,5 +1,6 @@
 import type { TaskKpis } from "@/components/admin/tasks/taskTableModel";
 import { CompactMetricStrip, Icon, type IconName } from "@/components/ui";
+import { formatPercent } from "@/lib/progress";
 
 interface TaskKpiStripProps {
   readonly kpis: TaskKpis;
@@ -21,6 +22,12 @@ const kpiItems: ReadonlyArray<{
   { key: "completed", icon: "check", label: "Hoàn thành", shortLabel: "Xong", className: "text-[var(--success-strong)]" }
 ];
 
+const getKpiPercentage = (kpis: TaskKpis, key: keyof TaskKpis): string | undefined => {
+  if (key === "total") return undefined;
+  const percentage = kpis.total === 0 ? 0 : (kpis[key] / kpis.total) * 100;
+  return formatPercent(percentage);
+};
+
 export const TaskKpiStrip = ({ kpis, onSelect }: TaskKpiStripProps): React.ReactElement => {
   return (
     <>
@@ -28,6 +35,7 @@ export const TaskKpiStrip = ({ kpis, onSelect }: TaskKpiStripProps): React.React
         ariaLabel="Số liệu và bộ lọc nhanh công việc"
         className="lg:hidden"
         items={kpiItems.map((item) => ({
+          detail: getKpiPercentage(kpis, item.key),
           icon: item.icon,
           key: item.key,
           label: item.label,
@@ -48,25 +56,35 @@ export const TaskKpiStrip = ({ kpis, onSelect }: TaskKpiStripProps): React.React
       />
 
       <section className="hidden grid-cols-3 gap-3 lg:grid xl:grid-cols-6">
-        {kpiItems.map((item) => (
-          <button
-            aria-label={`Lọc theo ${item.label}: ${kpis[item.key]}`}
-            className={`metric-card focus-ring pressable min-h-11 rounded-[var(--radius-card)] p-4 text-left transition-colors hover:border-[var(--primary)] ${item.className}`}
-            key={item.key}
-            onClick={() => onSelect?.(item.key)}
-            type="button"
-          >
-            <div className="flex items-center gap-2">
-              <Icon name={item.icon} />
-              <p className="text-xs font-semibold uppercase text-current opacity-80">
-                {item.label}
-              </p>
-            </div>
-            <p className="mt-2 text-2xl font-semibold tabular-nums">
-              {kpis[item.key]}
-            </p>
-          </button>
-        ))}
+        {kpiItems.map((item) => {
+          const percentage = getKpiPercentage(kpis, item.key);
+          return (
+            <button
+              aria-label={`Lọc theo ${item.label}: ${kpis[item.key]}${percentage ? `, ${percentage}` : ""}`}
+              className={`metric-card focus-ring pressable min-h-11 rounded-[var(--radius-card)] p-4 text-left transition-colors hover:border-[var(--primary)] ${item.className}`}
+              key={item.key}
+              onClick={() => onSelect?.(item.key)}
+              type="button"
+            >
+              <div className="flex items-center gap-2">
+                <Icon name={item.icon} />
+                <p className="text-xs font-semibold uppercase text-current opacity-80">
+                  {item.label}
+                </p>
+              </div>
+              <div className="mt-2 flex min-w-0 items-end justify-between gap-3">
+                <span className="block text-2xl font-semibold tabular-nums">
+                  {kpis[item.key]}
+                </span>
+                {percentage ? (
+                  <span className="shrink-0 text-sm font-semibold tabular-nums text-current opacity-80">
+                    {percentage}
+                  </span>
+                ) : null}
+              </div>
+            </button>
+          );
+        })}
       </section>
     </>
   );
