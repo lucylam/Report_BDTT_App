@@ -697,6 +697,13 @@ describe("buildExcelDashboard", () => {
       expect.objectContaining({ threshold: 20, count: 3, total: 3, percent: 100 }),
       expect.objectContaining({ threshold: 30, count: 2, total: 3, percent: 66.7 }),
       expect.objectContaining({ threshold: 50, count: 2, total: 3, percent: 66.7 }),
+      expect.objectContaining({
+        label: "Đã sơn xong",
+        threshold: 60,
+        count: 2,
+        total: 3,
+        percent: 66.7
+      }),
       expect.objectContaining({ threshold: 70, count: 2, total: 3, percent: 66.7 }),
       expect.objectContaining({ threshold: 90, count: 1, total: 3, percent: 33.3 })
     ]);

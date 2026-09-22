@@ -244,6 +244,7 @@ const valveMilestoneDefinitions = [
   { key: "workshop", label: "Đã mang về Workshop", threshold: 20 },
   { key: "separated", label: "Đã tách Actuator và Body", threshold: 30 },
   { key: "overhauled", label: "Đã thực hiện xong BDSC", threshold: 50 },
+  { key: "painted", label: "Đã sơn xong", threshold: 60 },
   { key: "site", label: "Đã mang ra Site", threshold: 70 },
   { key: "connected", label: "Đã đấu điện, khí", threshold: 90 }
 ] as const;

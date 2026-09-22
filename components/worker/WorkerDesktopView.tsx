@@ -39,6 +39,7 @@ import type {
 } from "@/components/worker/types";
 import { formatViDate, getPlanReportDates, getReportHistoryDates } from "@/lib/date";
 import {
+  formatPercent,
   getTaskCumulativePercent,
   getTaskPercent,
   getTaskProgress
@@ -470,6 +471,9 @@ const TasksWorkspace = ({
   readonly reportDateOptions: readonly string[];
   readonly unitOptions: readonly string[];
 }): React.ReactElement => {
+  const getTaskShare = (count: number): number =>
+    allTasks.length === 0 ? 0 : (count / allTasks.length) * 100;
+
   return (
     <section className="grid min-w-0 gap-3">
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
@@ -487,6 +491,7 @@ const TasksWorkspace = ({
           icon="list"
           label="Chưa làm"
           onFilterChange={onFilterChange}
+          percentage={getTaskShare(notStartedCount)}
           selected={filter === "todo"}
           tone="warning"
           value={notStartedCount}
@@ -496,6 +501,7 @@ const TasksWorkspace = ({
           icon="chart"
           label="Đang làm"
           onFilterChange={onFilterChange}
+          percentage={getTaskShare(inProgressCount)}
           selected={filter === "progress"}
           tone="info"
           value={inProgressCount}
@@ -505,6 +511,7 @@ const TasksWorkspace = ({
           icon="check"
           label="Hoàn thành"
           onFilterChange={onFilterChange}
+          percentage={getTaskShare(completedCount)}
           selected={filter === "done"}
           tone="success"
           value={completedCount}
@@ -514,6 +521,7 @@ const TasksWorkspace = ({
           icon="bell"
           label="P1 chưa xong"
           onFilterChange={onFilterChange}
+          percentage={getTaskShare(p1Open)}
           selected={filter === "p1"}
           tone="danger"
           value={p1Open}
@@ -735,6 +743,7 @@ const WorkspaceMetric = ({
   icon,
   label,
   onFilterChange,
+  percentage,
   selected = false,
   tone,
   value
@@ -743,6 +752,7 @@ const WorkspaceMetric = ({
   readonly icon: IconName;
   readonly label: string;
   readonly onFilterChange?: (filter: WorkerFilter) => void;
+  readonly percentage?: number;
   readonly selected?: boolean;
   readonly tone: "neutral" | "info" | "success" | "warning" | "danger";
   readonly value: number | string;
@@ -769,7 +779,14 @@ const WorkspaceMetric = ({
           {label}
         </span>
       </div>
-      <span className="mt-2 block text-2xl font-semibold tabular-nums text-current">{value}</span>
+      <div className="mt-2 flex min-w-0 items-end justify-between gap-3">
+        <span className="block text-2xl font-semibold tabular-nums text-current">{value}</span>
+        {percentage !== undefined ? (
+          <span className="shrink-0 text-sm font-semibold tabular-nums text-current opacity-80">
+            {formatPercent(percentage)}
+          </span>
+        ) : null}
+      </div>
       {selected ? <span className="sr-only">Bộ lọc đang được chọn</span> : null}
     </>
   );
@@ -777,7 +794,7 @@ const WorkspaceMetric = ({
   if (filter && onFilterChange) {
     return (
       <button
-        aria-label={`Lọc theo ${label}: ${value} hạng mục`}
+        aria-label={`Lọc theo ${label}: ${value} hạng mục${percentage !== undefined ? `, ${formatPercent(percentage)}` : ""}`}
         aria-pressed={selected}
         className={`focus-ring pressable metric-card min-w-0 cursor-pointer rounded-[var(--radius-card)] p-4 text-left transition-colors motion-reduce:transition-none ${colorClass[tone]} ${
           selected
