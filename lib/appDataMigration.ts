@@ -139,6 +139,12 @@ export const normalizeOfflineQueue = (
 
       const reportDate = normalizeText(candidate.reportDate);
       if (!reportDate || !isProgressPercent(candidate.percent)) return null;
+      const modifiedFields = Array.isArray(candidate.modifiedFields)
+        ? candidate.modifiedFields.filter(
+            (field): field is "percent" | "note" | "photos" =>
+              field === "percent" || field === "note" || field === "photos"
+          )
+        : [];
       return {
         kind,
         id,
@@ -149,6 +155,7 @@ export const normalizeOfflineQueue = (
         note: normalizeText(candidate.note),
         photoPath: normalizeText(candidate.photoPath) || undefined,
         photoPaths: normalizePhotoPaths(candidate.photoPaths, candidate.photoPath),
+        ...(modifiedFields.length > 0 ? { modifiedFields } : {}),
         ...(trialRunId ? { trialRunId } : {}),
         queuedAt
       };

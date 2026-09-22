@@ -1,6 +1,7 @@
 import type {
   AppData,
   DashboardMetrics,
+  ProgressModifiedField,
   ProgressPercent,
   ProgressRecord,
   Task
@@ -26,6 +27,25 @@ export const normalizePercent = (value: unknown): ProgressPercent => {
   const numberValue = Number(value);
   if (!Number.isFinite(numberValue)) return 0;
   return Math.max(0, Math.min(100, Math.round(numberValue)));
+};
+
+export interface ProgressEditableFields {
+  readonly percent: ProgressPercent;
+  readonly note: string;
+  readonly photoPaths: readonly string[];
+}
+
+export const mergeProgressFields = (
+  previous: ProgressEditableFields,
+  update: ProgressEditableFields,
+  modifiedFields: readonly ProgressModifiedField[]
+): ProgressEditableFields => {
+  const modified = new Set(modifiedFields);
+  return {
+    percent: modified.has("percent") ? update.percent : previous.percent,
+    note: modified.has("note") ? update.note : previous.note,
+    photoPaths: modified.has("photos") ? update.photoPaths : previous.photoPaths
+  };
 };
 
 export const getTaskProgress = (
@@ -68,10 +88,11 @@ export const getTaskCumulativeProgress = (
         (!throughReportDate || record.reportDate <= throughReportDate)
     )
     .sort((left, right) => {
-      if (right.percent !== left.percent) return right.percent - left.percent;
+      const reportDateDelta = right.reportDate.localeCompare(left.reportDate);
+      if (reportDateDelta !== 0) return reportDateDelta;
       const submittedDelta = (right.submittedAt ?? "").localeCompare(left.submittedAt ?? "");
       if (submittedDelta !== 0) return submittedDelta;
-      return right.reportDate.localeCompare(left.reportDate);
+      return 0;
     })[0] ?? null;
 };
 
@@ -83,17 +104,9 @@ export const getTaskReportingProgress = (
   const cumulative = getTaskCumulativeProgress(progress, taskId, reportDate);
   if (!cumulative) return null;
 
-  const current = getTaskProgress(progress, taskId, reportDate);
   return {
-    taskId,
-    userId: current?.userId ?? cumulative.userId,
+    ...cumulative,
     reportDate,
-    percent: cumulative.percent,
-    note: current?.note ?? "",
-    photoPath: current?.photoPath,
-    photoPaths: current?.photoPaths,
-    submittedAt: current?.submittedAt,
-    submittedBy: current?.submittedBy
   };
 };
 

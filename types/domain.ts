@@ -1,5 +1,6 @@
 export type ProgressPercent = number;
 export type ProgressMode = "continuous" | "binary";
+export type ProgressModifiedField = "percent" | "note" | "photos";
 
 export type UserRole = "admin" | "worker";
 
@@ -198,6 +199,7 @@ export interface QueuedProgressUpdate {
   readonly note: string;
   readonly photoPath?: string;
   readonly photoPaths?: readonly string[];
+  readonly modifiedFields?: readonly ProgressModifiedField[];
   readonly queuedAt: string;
   readonly trialRunId?: string | null;
 }

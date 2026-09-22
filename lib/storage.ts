@@ -8,6 +8,7 @@ import type {
   AuthAccount,
   DailySnapshot,
   OfflineQueueItem,
+  ProgressModifiedField,
   ProgressPercent,
   ProgressRecord,
   QueuedCancelTaskUpdate,
@@ -27,6 +28,7 @@ interface ProgressUpdateInput {
   readonly note: string;
   readonly photoPath?: string;
   readonly photoPaths?: readonly string[];
+  readonly modifiedFields?: readonly ProgressModifiedField[];
   readonly trialRunId?: string | null;
 }
 
@@ -277,7 +279,13 @@ export const upsertProgress = (
   update: ProgressUpdateInput
 ): AppData => {
   const nextRecord: ProgressRecord = {
-    ...update,
+    taskId: update.taskId,
+    userId: update.userId,
+    reportDate: update.reportDate,
+    percent: update.percent,
+    note: update.note,
+    photoPath: update.photoPath,
+    photoPaths: update.photoPaths,
     submittedAt: new Date().toISOString()
   };
   const progress = data.progress.filter(
@@ -300,8 +308,24 @@ export const queueProgressUpdate = (
   data: AppData,
   update: ProgressUpdateInput
 ): AppData => {
+  const previousQueuedUpdate = data.offlineQueue.find(
+    (item): item is QueuedProgressUpdate =>
+      item.kind === "progress" &&
+      item.taskId === update.taskId &&
+      item.userId === update.userId &&
+      item.reportDate === update.reportDate
+  );
+  const allFields: readonly ProgressModifiedField[] = ["percent", "note", "photos"];
   const queuedUpdate: QueuedProgressUpdate = {
     ...update,
+    modifiedFields: Array.from(
+      new Set([
+        ...(previousQueuedUpdate
+          ? previousQueuedUpdate.modifiedFields ?? allFields
+          : []),
+        ...(update.modifiedFields ?? allFields)
+      ])
+    ),
     kind: "progress",
     id: `${update.taskId}-${update.userId}-${update.reportDate}-${Date.now()}`,
     queuedAt: new Date().toISOString()

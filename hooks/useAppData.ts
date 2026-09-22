@@ -21,6 +21,7 @@ import type {
   AppData,
   AuthAccount,
   Profile,
+  ProgressModifiedField,
   ProgressPercent,
   Task
 } from "@/types/domain";
@@ -33,6 +34,7 @@ interface ProgressUpdate {
   readonly note: string;
   readonly photoPath?: string;
   readonly photoPaths?: readonly string[];
+  readonly modifiedFields?: readonly ProgressModifiedField[];
   readonly trialRunId?: string | null;
 }
 

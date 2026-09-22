@@ -1,5 +1,6 @@
 import type {
   WorkerProgressDraftMap,
+  WorkerProgressField,
   WorkerProgressUpdate
 } from "@/components/worker/types";
 import type { ProgressRecord } from "@/types/domain";
@@ -9,6 +10,20 @@ const normalizePhotoPath = (value: string | undefined): string => value ?? "";
 const normalizePhotoPaths = (value: readonly string[] | undefined): string =>
   (value ?? []).join("\n");
 
+const normalizeModifiedFields = (
+  fields: readonly WorkerProgressField[]
+): string => [...new Set(fields)].sort().join("\n");
+
+export const mergeWorkerProgressUpdates = (
+  current: WorkerProgressUpdate | undefined,
+  update: WorkerProgressUpdate
+): WorkerProgressUpdate => ({
+  ...update,
+  modifiedFields: Array.from(
+    new Set([...(current?.modifiedFields ?? []), ...update.modifiedFields])
+  )
+});
+
 export const isSameWorkerProgressUpdate = (
   left: WorkerProgressUpdate,
   right: WorkerProgressUpdate
@@ -17,7 +32,9 @@ export const isSameWorkerProgressUpdate = (
     left.percent === right.percent &&
     left.note === right.note &&
     normalizePhotoPath(left.photoPath) === normalizePhotoPath(right.photoPath) &&
-    normalizePhotoPaths(left.photoPaths) === normalizePhotoPaths(right.photoPaths)
+    normalizePhotoPaths(left.photoPaths) === normalizePhotoPaths(right.photoPaths) &&
+    normalizeModifiedFields(left.modifiedFields) ===
+      normalizeModifiedFields(right.modifiedFields)
   );
 };
 

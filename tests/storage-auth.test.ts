@@ -158,6 +158,34 @@ describe("offline queue persistence", () => {
     });
   });
 
+  it("gộp các trường đã sửa qua nhiều lần cập nhật offline", () => {
+    installBrowserStorage();
+    const { account, data } = buildAppData();
+    const first = queueProgressUpdate(data, {
+      taskId: "task-1",
+      userId: account.id,
+      reportDate: "2026-07-13",
+      percent: 25,
+      note: "Ghi chú A",
+      modifiedFields: ["percent"]
+    });
+    const second = queueProgressUpdate(first, {
+      taskId: "task-1",
+      userId: account.id,
+      reportDate: "2026-07-13",
+      percent: 25,
+      note: "Ghi chú B",
+      modifiedFields: ["note"]
+    });
+
+    expect(second.offlineQueue).toHaveLength(1);
+    expect(second.offlineQueue[0]).toMatchObject({
+      percent: 25,
+      note: "Ghi chú B",
+      modifiedFields: ["percent", "note"]
+    });
+  });
+
   it("replaces pending cancel for the same task/user", () => {
     installBrowserStorage();
     const { account, data } = buildAppData();

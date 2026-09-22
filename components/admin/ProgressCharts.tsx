@@ -165,7 +165,7 @@ export const ProgressCharts = ({
               Báo cáo ngắn tiến độ BDTT {reportYear} · Tổ TB ĐL&ĐK
             </h2>
             <p className="mt-1 text-xs font-medium text-[var(--text-muted)] [overflow-wrap:anywhere] lg:text-sm">
-              Dữ liệu lũy kế · Mức tiến độ cao nhất của từng hạng mục.
+              Dữ liệu lũy kế · Mức cập nhật mới nhất của từng hạng mục.
             </p>
           </div>
           {canExport ? (

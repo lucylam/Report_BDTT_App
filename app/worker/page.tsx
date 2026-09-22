@@ -9,6 +9,7 @@ import { AppLoadingState } from "@/components/ui";
 import {
   isSameProgressUpdate,
   isSameWorkerProgressUpdate,
+  mergeWorkerProgressUpdates,
   mergeProgressWithDrafts
 } from "@/components/worker/progressDrafts";
 import {
@@ -45,7 +46,11 @@ import {
   isReadOnlyBdttAccount
 } from "@/lib/permissions";
 import { useAppData } from "@/hooks/useAppData";
-import type { ProgressPercent, Task } from "@/types/domain";
+import type {
+  ProgressModifiedField,
+  ProgressPercent,
+  Task
+} from "@/types/domain";
 
 const matchesFilter = (
   task: Task,
@@ -74,7 +79,16 @@ interface WorkerProgressPayload {
   readonly note: string;
   readonly photoPath?: string;
   readonly photoPaths?: readonly string[];
+  readonly modifiedFields: readonly ProgressModifiedField[];
   readonly trialRunId?: string | null;
+}
+
+interface SubmittedProgressResult {
+  readonly reportDate: string;
+  readonly progress: Pick<
+    WorkerProgressPayload,
+    "percent" | "note" | "photoPath" | "photoPaths"
+  >;
 }
 
 const readWorkerApiError = async (
@@ -99,7 +113,7 @@ const submitProgressToDatabase = async ({
     readonly fullName: string;
     readonly resourceName: string;
   };
-}): Promise<string> => {
+}): Promise<SubmittedProgressResult> => {
   const response = await fetch("/api/progress/submit", {
     method: "POST",
     headers: {
@@ -122,9 +136,25 @@ const submitProgressToDatabase = async ({
   }
 
   const result = (await response.json().catch(() => null)) as
-    | { readonly reportDate?: string }
+    | {
+        readonly reportDate?: string;
+        readonly progress?: {
+          readonly percent?: ProgressPercent;
+          readonly note?: string;
+          readonly photoPath?: string;
+          readonly photoPaths?: readonly string[];
+        };
+      }
     | null;
-  return result?.reportDate || update.reportDate;
+  return {
+    reportDate: result?.reportDate || update.reportDate,
+    progress: {
+      percent: result?.progress?.percent ?? update.percent,
+      note: result?.progress?.note ?? update.note,
+      photoPath: result?.progress?.photoPath ?? update.photoPath,
+      photoPaths: result?.progress?.photoPaths ?? update.photoPaths
+    }
+  };
 };
 
 const uploadProgressPhotos = async ({
@@ -330,10 +360,11 @@ const WorkerPage = (): React.ReactElement => {
             note: queued.note,
             photoPath: photoPaths[0],
             photoPaths,
+            modifiedFields: queued.modifiedFields ?? ["percent", "note", "photos"],
             trialRunId: queued.trialRunId ?? null
           };
 
-          const effectiveReportDate = await submitProgressToDatabase({
+          const submitted = await submitProgressToDatabase({
             task,
             update: payload,
             worker: {
@@ -342,7 +373,11 @@ const WorkerPage = (): React.ReactElement => {
               resourceName: profile.resourceName
             }
           });
-          applyProgress({ ...payload, reportDate: effectiveReportDate });
+          applyProgress({
+            ...payload,
+            ...submitted.progress,
+            reportDate: submitted.reportDate
+          });
           await removeOfflinePhotos(queuedPhotoPaths);
           syncedItemIds.push(queued.id);
         } catch (error) {
@@ -474,14 +509,18 @@ const WorkerPage = (): React.ReactElement => {
       taskId,
       reportDate
     );
-    const matchesCommitted = isSameProgressUpdate(committedProgress, update);
+    const mergedUpdate = mergeWorkerProgressUpdates(
+      draftUpdates[taskId],
+      update
+    );
+    const matchesCommitted = isSameProgressUpdate(committedProgress, mergedUpdate);
 
     setDraftUpdates((current) => {
       const next = { ...current };
       if (matchesCommitted) {
         delete next[taskId];
       } else {
-        next[taskId] = update;
+        next[taskId] = mergedUpdate;
       }
       return next;
     });
@@ -578,6 +617,7 @@ const WorkerPage = (): React.ReactElement => {
           note: update.note,
           photoPath: update.photoPath,
           photoPaths: update.photoPaths,
+          modifiedFields: update.modifiedFields,
           trialRunId: data.trialRun?.id ?? null
         };
 
@@ -596,7 +636,7 @@ const WorkerPage = (): React.ReactElement => {
               photoPaths: uploadedPhotoPaths
             };
             payloadForOfflineRetry = persistedPayload;
-            const effectiveReportDate = await submitProgressToDatabase({
+            const submitted = await submitProgressToDatabase({
               task,
               update: persistedPayload,
               worker: {
@@ -607,7 +647,8 @@ const WorkerPage = (): React.ReactElement => {
             });
             updateProgress({
               ...persistedPayload,
-              reportDate: effectiveReportDate
+              ...submitted.progress,
+              reportDate: submitted.reportDate
             });
             setSaveStates((current) => ({ ...current, [taskId]: "saved" }));
           } else {

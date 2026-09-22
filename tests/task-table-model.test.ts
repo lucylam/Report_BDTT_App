@@ -65,7 +65,7 @@ describe("WorkOrder cumulative progress", () => {
     expect(matchesTaskPlanDate(rangedTask, "2026-09-28")).toBe(false);
   });
 
-  it("đọc mức tiến độ cao nhất trong toàn bộ ngày giống dashboard", () => {
+  it("đọc mức tiến độ của ngày mới nhất giống dashboard", () => {
     const rows = buildTaskRows(makeData([
       progress("2026-09-20", 0, "2026-09-20T01:00:00.000Z"),
       progress("2026-09-22", 100, "2026-09-20T01:09:00.000Z")
@@ -80,12 +80,13 @@ describe("WorkOrder cumulative progress", () => {
     });
   });
 
-  it("ưu tiên bản ghi mới nhất khi nhiều ngày có cùng mức cao nhất", () => {
+  it("ưu tiên bản ghi của ngày mới nhất khi tiến độ bị giảm", () => {
     const rows = buildTaskRows(makeData([
       progress("2026-09-21", 75, "2026-09-20T01:00:00.000Z"),
-      progress("2026-09-22", 75, "2026-09-20T02:00:00.000Z")
+      progress("2026-09-22", 0, "2026-09-20T02:00:00.000Z")
     ]));
 
     expect(rows[0].progress?.reportDate).toBe("2026-09-22");
+    expect(rows[0]).toMatchObject({ percent: 0, status: "notStarted" });
   });
 });

@@ -150,7 +150,7 @@ describe("buildExcelDashboard", () => {
     ]);
   });
 
-  it("lấy tiến độ lũy kế lớn nhất trong toàn bộ các ngày báo cáo", () => {
+  it("lấy tiến độ của ngày báo cáo mới nhất trong toàn bộ kỳ", () => {
     const data = makeData(
       [makeTask({ id: "task-1" })],
       [
@@ -165,6 +165,24 @@ describe("buildExcelDashboard", () => {
     expect(dashboard.overall.done).toBe(1);
     expect(dashboard.overall.remaining).toBe(0);
     expect(dashboard.overall.percent).toBe(100);
+  });
+
+  it("phản ánh bản sửa tiến độ từ 10% về 0% trên dashboard", () => {
+    const data = makeData(
+      [makeTask({ id: "task-1" })],
+      [
+        makeProgress("task-1", 10, "2025-08-21"),
+        makeProgress("task-1", 0, "2025-08-22")
+      ]
+    );
+
+    const dashboard = buildExcelDashboard(data);
+
+    expect(dashboard.overall).toMatchObject({
+      done: 0,
+      remaining: 1,
+      percent: 0
+    });
   });
 
   it("group đúng theo đơn vị chủ quản, nhóm trưởng và cột E của Google Sheet", () => {

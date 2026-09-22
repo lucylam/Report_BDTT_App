@@ -6,6 +6,7 @@ import {
   getTaskCumulativePercent,
   getTaskPercent,
   getTaskReportingProgress,
+  mergeProgressFields,
   normalizePercent,
   roundPercentToOneDecimal
 } from "@/lib/progress";
@@ -34,6 +35,42 @@ describe("normalizePercent", () => {
     expect(normalizePercent(null)).toBe(0);
     expect(normalizePercent(undefined)).toBe(0);
     expect(normalizePercent("abc")).toBe(0);
+  });
+});
+
+describe("mergeProgressFields", () => {
+  const previous = {
+    percent: 10,
+    note: "Ghi chú A",
+    photoPaths: ["photo-a.jpg"]
+  } as const;
+
+  it("chỉ thay ghi chú và giữ nguyên tiến độ, ảnh", () => {
+    expect(
+      mergeProgressFields(
+        previous,
+        { percent: 0, note: "Ghi chú B", photoPaths: [] },
+        ["note"]
+      )
+    ).toEqual({
+      percent: 10,
+      note: "Ghi chú B",
+      photoPaths: ["photo-a.jpg"]
+    });
+  });
+
+  it("chỉ thay tiến độ và giữ nguyên ghi chú, ảnh", () => {
+    expect(
+      mergeProgressFields(
+        previous,
+        { percent: 25, note: "", photoPaths: [] },
+        ["percent"]
+      )
+    ).toEqual({
+      percent: 25,
+      note: "Ghi chú A",
+      photoPaths: ["photo-a.jpg"]
+    });
   });
 });
 
@@ -113,7 +150,7 @@ describe("cumulative progress", () => {
     }
   ];
 
-  it("lấy mức cao nhất của task mà không giới hạn ngày", () => {
+  it("lấy mức của ngày báo cáo mới nhất mà không giới hạn ngày", () => {
     expect(getTaskCumulativePercent(progress, "task-1")).toBe(100);
     expect(getTaskCumulativePercent(progress, "task-2")).toBe(50);
   });
@@ -130,7 +167,7 @@ describe("cumulative progress", () => {
     expect(getTaskCumulativeProgress(progress, "task-1", "2025-08-19")).toBeNull();
   });
 
-  it("dùng nội dung báo cáo của ngày hiện tại nhưng không làm giảm tiến độ cũ", () => {
+  it("ghi nhận bản sửa giảm tiến độ về 0%", () => {
     const records: ProgressRecord[] = [
       {
         taskId: "task-1",
@@ -153,12 +190,39 @@ describe("cumulative progress", () => {
       taskId: "task-1",
       userId: "user-1",
       reportDate: "2025-08-22",
-      percent: 100,
+      percent: 0,
       note: "Kiểm tra lại hiện trường",
       photoPath: undefined,
       photoPaths: undefined,
       submittedAt: undefined,
       submittedBy: undefined
+    });
+    expect(getTaskCumulativePercent(records, "task-1")).toBe(0);
+  });
+
+  it("dùng lần gửi mới nhất khi cùng ngày có nhiều bản ghi", () => {
+    const records: ProgressRecord[] = [
+      {
+        taskId: "task-1",
+        userId: "user-1",
+        reportDate: "2025-08-22",
+        percent: 10,
+        note: "Số liệu sai",
+        submittedAt: "2025-08-22T05:00:00.000Z"
+      },
+      {
+        taskId: "task-1",
+        userId: "user-1",
+        reportDate: "2025-08-22",
+        percent: 0,
+        note: "Đã sửa về 0%",
+        submittedAt: "2025-08-22T06:00:00.000Z"
+      }
+    ];
+
+    expect(getTaskCumulativeProgress(records, "task-1")).toMatchObject({
+      percent: 0,
+      note: "Đã sửa về 0%"
     });
   });
 

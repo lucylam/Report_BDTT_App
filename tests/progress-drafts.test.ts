@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isSameProgressUpdate,
   isSameWorkerProgressUpdate,
+  mergeWorkerProgressUpdates,
   mergeProgressWithDrafts
 } from "@/components/worker/progressDrafts";
 import type { ProgressRecord } from "@/types/domain";
@@ -33,7 +34,8 @@ describe("progress drafts", () => {
         "task-1": {
           percent: 75,
           note: "draft note",
-          photoPath: undefined
+          photoPath: undefined,
+          modifiedFields: ["percent", "note"]
         }
       },
       "worker-1",
@@ -56,7 +58,8 @@ describe("progress drafts", () => {
       isSameProgressUpdate(committedProgress[0] ?? null, {
         percent: 25,
         note: "old note",
-        photoPath: "old-photo"
+        photoPath: "old-photo",
+        modifiedFields: ["percent"]
       })
     ).toBe(true);
 
@@ -64,7 +67,8 @@ describe("progress drafts", () => {
       isSameProgressUpdate(committedProgress[0] ?? null, {
         percent: 50,
         note: "old note",
-        photoPath: "old-photo"
+        photoPath: "old-photo",
+        modifiedFields: ["percent"]
       })
     ).toBe(false);
   });
@@ -72,16 +76,34 @@ describe("progress drafts", () => {
   it("so sánh hai bản nháp để không xóa nhầm thay đổi mới", () => {
     expect(
       isSameWorkerProgressUpdate(
-        { percent: 50, note: "A" },
-        { percent: 50, note: "A", photoPath: undefined }
+        { percent: 50, note: "A", modifiedFields: ["percent"] },
+        {
+          percent: 50,
+          note: "A",
+          photoPath: undefined,
+          modifiedFields: ["percent"]
+        }
       )
     ).toBe(true);
 
     expect(
       isSameWorkerProgressUpdate(
-        { percent: 50, note: "A" },
-        { percent: 50, note: "B" }
+        { percent: 50, note: "A", modifiedFields: ["percent"] },
+        { percent: 50, note: "B", modifiedFields: ["note"] }
       )
     ).toBe(false);
+  });
+
+  it("gộp các trường đã sửa qua nhiều thao tác mà không đánh dấu trường khác", () => {
+    expect(
+      mergeWorkerProgressUpdates(
+        { percent: 50, note: "A", modifiedFields: ["percent"] },
+        { percent: 50, note: "B", modifiedFields: ["note"] }
+      )
+    ).toEqual({
+      percent: 50,
+      note: "B",
+      modifiedFields: ["percent", "note"]
+    });
   });
 });

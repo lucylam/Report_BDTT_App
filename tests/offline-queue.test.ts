@@ -56,6 +56,31 @@ describe("normalizeOfflineQueue", () => {
     ]);
   });
 
+  it("giữ danh sách trường đã sửa của cập nhật tiến độ offline", () => {
+    expect(
+      normalizeOfflineQueue([
+        {
+          kind: "progress",
+          id: "progress-note-1",
+          taskId: "task-1",
+          userId: "user-worker",
+          reportDate: "2026-09-22",
+          percent: 10,
+          note: "Ghi chú mới",
+          modifiedFields: ["note"],
+          queuedAt: "2026-09-22T01:00:00.000Z"
+        }
+      ])
+    ).toEqual([
+      expect.objectContaining({
+        id: "progress-note-1",
+        percent: 10,
+        note: "Ghi chú mới",
+        modifiedFields: ["note"]
+      })
+    ]);
+  });
+
   it("drops invalid queue items", () => {
     expect(
       normalizeOfflineQueue([

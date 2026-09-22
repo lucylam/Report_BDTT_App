@@ -12,9 +12,10 @@ import { getActiveBdttTrialRun, isTrialRunContextCurrent } from "@/lib/api/demoM
 import { writeBdttTaskEvent } from "@/lib/api/taskEvents";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { resolveReportDateAtSubmission } from "@/lib/date";
+import { mergeProgressFields } from "@/lib/progress";
 import { isPercentAllowedForMode } from "@/lib/progressMode";
 import { isReadOnlyBdttAccount } from "@/lib/permissions";
-import type { Task } from "@/types/domain";
+import type { ProgressModifiedField, Task } from "@/types/domain";
 
 export const runtime = "nodejs";
 
@@ -28,6 +29,7 @@ interface SubmitProgressBody {
     readonly note?: string;
     readonly photoPath?: string;
     readonly photoPaths?: string[];
+    readonly modifiedFields?: ProgressModifiedField[];
   };
   readonly task?: Task;
   readonly worker?: {
@@ -39,6 +41,17 @@ interface SubmitProgressBody {
 
 const normalizeText = (value: unknown): string =>
   typeof value === "string" ? value.trim() : "";
+
+const progressModifiedFields: readonly ProgressModifiedField[] = [
+  "percent",
+  "note",
+  "photos"
+];
+
+const isProgressModifiedField = (
+  value: unknown
+): value is ProgressModifiedField =>
+  value === "percent" || value === "note" || value === "photos";
 
 const toErrorResponse = (error: string, status: number): NextResponse =>
   NextResponse.json({ ok: false, error }, { status });
@@ -88,23 +101,43 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   }
 
   const requestedReportDate = normalizeText(update.reportDate);
-  if (!requestedReportDate || typeof update.percent !== "number") {
+  if (!requestedReportDate) {
     return toErrorResponse("Dữ liệu tiến độ không hợp lệ.", 400);
   }
   const reportDate = resolveReportDateAtSubmission(requestedReportDate);
+  if (
+    update.modifiedFields !== undefined &&
+    (!Array.isArray(update.modifiedFields) ||
+      update.modifiedFields.length === 0 ||
+      !update.modifiedFields.every(isProgressModifiedField))
+  ) {
+    return toErrorResponse("Danh sách nội dung cập nhật không hợp lệ.", 400);
+  }
+  const modifiedFields = new Set<ProgressModifiedField>(
+    update.modifiedFields ?? progressModifiedFields
+  );
+  if (modifiedFields.has("percent") && typeof update.percent !== "number") {
+    return toErrorResponse("Dữ liệu tiến độ không hợp lệ.", 400);
+  }
 
-  const photoPath = normalizeText(update.photoPath);
-  const photoPaths = Array.from(
+  const requestedPhotoPath = normalizeText(update.photoPath);
+  const requestedPhotoPaths = Array.from(
     new Set(
-      [...(Array.isArray(update.photoPaths) ? update.photoPaths : []), photoPath]
+      [
+        ...(Array.isArray(update.photoPaths) ? update.photoPaths : []),
+        requestedPhotoPath
+      ]
         .map(normalizeText)
         .filter(Boolean)
     )
   );
-  if (photoPaths.length > 5) {
+  if (modifiedFields.has("photos") && requestedPhotoPaths.length > 5) {
     return toErrorResponse("Moi bao cao chi duoc toi da 5 anh.", 400);
   }
-  if (photoPaths.some(isInlinePhotoDataUrl)) {
+  if (
+    modifiedFields.has("photos") &&
+    requestedPhotoPaths.some(isInlinePhotoDataUrl)
+  ) {
     return toErrorResponse("Anh can duoc upload len storage truoc khi submit.", 400);
   }
 
@@ -115,29 +148,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   }
   const progressMode =
     taskResult.task.progress_mode === "binary" ? "binary" : "continuous";
-  if (!isPercentAllowedForMode(update.percent, progressMode)) {
-    return toErrorResponse(
-      progressMode === "binary"
-        ? "Hạng mục này chỉ cho phép tiến độ 0% hoặc 100%."
-        : "Phần trăm tiến độ phải là số nguyên từ 0 đến 100.",
-      400
-    );
-  }
-
-  const now = new Date().toISOString();
   const reportOwnerId = getTaskReportOwnerId(taskResult.task, profile.id);
-  const baseRow = {
-    task_id: taskResult.task.id,
-    user_id: reportOwnerId,
-    report_date: reportDate,
-    percent: update.percent,
-    note: normalizeText(update.note),
-    photo_path: photoPaths[0] || null,
-    submitted_by: profile.id,
-    submitted_at: now,
-    updated_at: now,
-    trial_run_id: trialRun?.id ?? null
-  };
 
   let previousProgressQuery = supabase
     .from("progress")
@@ -145,8 +156,10 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       "user_id, submitted_by, report_date, percent, note, photo_path, photo_paths, submitted_at"
     )
     .eq("task_id", taskResult.task.id)
-    .eq("user_id", reportOwnerId)
-    .eq("report_date", reportDate);
+    .lte("report_date", reportDate)
+    .order("report_date", { ascending: false })
+    .order("submitted_at", { ascending: false })
+    .limit(1);
   previousProgressQuery = trialRun?.id
     ? previousProgressQuery.eq("trial_run_id", trialRun.id)
     : previousProgressQuery.is("trial_run_id", null);
@@ -158,6 +171,54 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       previousProgressError.message
     );
   }
+
+  const previousPhotoPaths = Array.from(
+    new Set(
+      [
+        ...(Array.isArray(previousProgress?.photo_paths)
+          ? previousProgress.photo_paths
+          : []),
+        previousProgress?.photo_path
+      ]
+        .map(normalizeText)
+        .filter(Boolean)
+    )
+  );
+  const mergedProgress = mergeProgressFields(
+    {
+      percent: previousProgress?.percent ?? 0,
+      note: normalizeText(previousProgress?.note),
+      photoPaths: previousPhotoPaths
+    },
+    {
+      percent: typeof update.percent === "number" ? update.percent : 0,
+      note: normalizeText(update.note),
+      photoPaths: requestedPhotoPaths
+    },
+    [...modifiedFields]
+  );
+  const { percent, note, photoPaths } = mergedProgress;
+  if (!isPercentAllowedForMode(percent, progressMode)) {
+    return toErrorResponse(
+      progressMode === "binary"
+        ? "Hạng mục này chỉ cho phép tiến độ 0% hoặc 100%."
+        : "Phần trăm tiến độ phải là số nguyên từ 0 đến 100.",
+      400
+    );
+  }
+  const now = new Date().toISOString();
+  const baseRow = {
+    task_id: taskResult.task.id,
+    user_id: reportOwnerId,
+    report_date: reportDate,
+    percent,
+    note,
+    photo_path: photoPaths[0] || null,
+    submitted_by: profile.id,
+    submitted_at: now,
+    updated_at: now,
+    trial_run_id: trialRun?.id ?? null
+  };
 
   let { error: progressError } = await supabase.from("progress").upsert(
     { ...baseRow, photo_paths: photoPaths },
@@ -183,9 +244,10 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       reporter_id: reportOwnerId,
       submitted_by: profile.id,
       report_date: reportDate,
-      percent: update.percent,
-      note: normalizeText(update.note),
+      percent,
+      note,
       photo_paths: photoPaths,
+      modified_fields: [...modifiedFields],
       previous_report: previousProgress ?? null
     },
     trialRunId: trialRun?.id ?? null
@@ -194,5 +256,10 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     console.error("[api/progress/submit.writeEvent]", eventError);
   }
 
-  return NextResponse.json({ ok: true, taskId: taskResult.task.id, reportDate });
+  return NextResponse.json({
+    ok: true,
+    taskId: taskResult.task.id,
+    reportDate,
+    progress: { percent, note, photoPath: photoPaths[0], photoPaths }
+  });
 };

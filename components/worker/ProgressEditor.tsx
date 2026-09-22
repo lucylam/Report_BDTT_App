@@ -5,7 +5,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { PhotoLightbox, type LightboxPhoto } from "@/components/PhotoLightbox";
 import { Alert, Button, Dialog, Field, Icon, Input, Select, Textarea } from "@/components/ui";
 import { SaveStatus } from "@/components/worker/SaveStatus";
-import type { SaveState, WorkerProgressUpdate } from "@/components/worker/types";
+import type {
+  SaveState,
+  WorkerProgressField,
+  WorkerProgressUpdate
+} from "@/components/worker/types";
 import {
   compressPhotoToDataUrl,
   getProgressPhotoPaths,
@@ -61,10 +65,7 @@ export const ProgressEditor = ({
   }>({ taskId: task.id, value: String(percent) });
   const manualPercent =
     manualState.taskId === task.id ? manualState.value : String(percent);
-  const note =
-    saveState === "draft" || saveState === "saving" || saveState === "error"
-      ? progress?.note ?? ""
-      : "";
+  const note = progress?.note ?? "";
   const photoPaths = useMemo(
     () => getProgressPhotoPaths(progress),
     [progress]
@@ -109,6 +110,7 @@ export const ProgressEditor = ({
   }, [photoPaths]);
 
   const stageChange = (
+    modifiedField: WorkerProgressField,
     nextPercent: ProgressPercent,
     nextNote = note,
     nextPhotoPaths = photoPaths
@@ -117,7 +119,8 @@ export const ProgressEditor = ({
       percent: nextPercent,
       note: nextNote,
       photoPath: nextPhotoPaths[0],
-      photoPaths: nextPhotoPaths
+      photoPaths: nextPhotoPaths,
+      modifiedFields: [modifiedField]
     });
   };
 
@@ -128,7 +131,7 @@ export const ProgressEditor = ({
     if (!Number.isFinite(nextPercent)) return;
     const normalized = Math.max(0, Math.min(100, Math.round(nextPercent)));
     if (!isPercentAllowedForMode(normalized, task.progressMode)) return;
-    stageChange(normalized);
+    stageChange("percent", normalized);
   };
 
   const handlePhotos = (files: readonly File[]): void => {
@@ -148,7 +151,7 @@ export const ProgressEditor = ({
       return dataUrls;
     })()
       .then((dataUrls) => {
-        stageChange(percent, note, [...photoPaths, ...dataUrls]);
+        stageChange("photos", percent, note, [...photoPaths, ...dataUrls]);
         if (files.length > acceptedFiles.length) {
           setPhotoError(`Chỉ thêm ${acceptedFiles.length} ảnh để không vượt giới hạn ${MAX_PHOTOS_PER_REPORT} ảnh.`);
         }
@@ -171,7 +174,7 @@ export const ProgressEditor = ({
   };
 
   const removePhoto = (photoPath: string): void => {
-    stageChange(percent, note, photoPaths.filter((item) => item !== photoPath));
+    stageChange("photos", percent, note, photoPaths.filter((item) => item !== photoPath));
   };
 
   const closeAbnormalityDialog = useCallback((): void => {
@@ -280,7 +283,7 @@ export const ProgressEditor = ({
                 key={option}
                 onClick={() => {
                   setManualState({ taskId: task.id, value: String(option) });
-                  stageChange(option);
+                  stageChange("percent", option);
                 }}
                 type="button"
               >
@@ -333,7 +336,7 @@ export const ProgressEditor = ({
             className="mt-2"
             onChange={(event) => {
               const nextNote = event.target.value;
-              stageChange(percent, nextNote);
+              stageChange("note", percent, nextNote);
             }}
             placeholder="Nhập nội dung mới..."
             value={note}
