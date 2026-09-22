@@ -54,6 +54,40 @@ export const matchesWorkerTaskDate = (
   return true;
 };
 
+export const matchesWorkerTaskReportDate = (
+  taskId: string,
+  progress: readonly ProgressRecord[],
+  selectedReportDate: string
+): boolean => {
+  if (!selectedReportDate) return true;
+  const latestReportDate = progress
+    .filter((record) => record.taskId === taskId)
+    .reduce<string>(
+      (latest, record) =>
+        record.reportDate > latest ? record.reportDate : latest,
+      ""
+    );
+  return latestReportDate === selectedReportDate;
+};
+
+export const getWorkerReportDateOptions = (
+  tasks: readonly Task[],
+  progress: readonly ProgressRecord[]
+): readonly string[] => {
+  const taskIds = new Set(tasks.map((task) => task.id));
+  const latestDateByTask = new Map<string, string>();
+  progress.forEach((record) => {
+    if (!taskIds.has(record.taskId)) return;
+    const current = latestDateByTask.get(record.taskId) ?? "";
+    if (record.reportDate > current) {
+      latestDateByTask.set(record.taskId, record.reportDate);
+    }
+  });
+  return Array.from(new Set(latestDateByTask.values())).sort((left, right) =>
+    right.localeCompare(left)
+  );
+};
+
 export const matchesWorkerTaskPriority = (
   task: Task,
   selectedPriority: WorkerPriorityFilter

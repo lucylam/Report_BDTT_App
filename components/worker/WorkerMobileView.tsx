@@ -15,6 +15,7 @@ import { WorkerSearchControls } from "@/components/worker/WorkerSearchControls";
 import {
   getTaskAssigneeOptions,
   getTaskUnitOptions,
+  getWorkerReportDateOptions,
   groupWorkerTasks,
   type WorkerGroupMode,
   type WorkerPriorityFilter
@@ -43,6 +44,7 @@ interface WorkerMobileViewProps {
   readonly filter: WorkerFilter;
   readonly searchQuery: string;
   readonly selectedTaskDate: string;
+  readonly selectedReportDate: string;
   readonly selectedPriority: WorkerPriorityFilter;
   readonly selectedAssignee: string;
   readonly selectedUnit: string;
@@ -57,6 +59,7 @@ interface WorkerMobileViewProps {
   readonly onSearchChange: (query: string) => void;
   readonly onAssigneeChange: (assignee: string) => void;
   readonly onTaskDateChange: (date: string) => void;
+  readonly onReportDateChange: (date: string) => void;
   readonly onPriorityChange: (priority: WorkerPriorityFilter) => void;
   readonly onUnitChange: (unit: string) => void;
   readonly onChange: (taskId: string, update: WorkerProgressUpdate) => void;
@@ -95,6 +98,7 @@ export const WorkerMobileView = ({
   filter,
   searchQuery,
   selectedTaskDate,
+  selectedReportDate,
   selectedPriority,
   selectedAssignee,
   selectedUnit,
@@ -109,6 +113,7 @@ export const WorkerMobileView = ({
   onSearchChange,
   onAssigneeChange,
   onTaskDateChange,
+  onReportDateChange,
   onPriorityChange,
   onUnitChange,
   onChange,
@@ -146,6 +151,7 @@ export const WorkerMobileView = ({
   ).length;
   const taskGroups = groupWorkerTasks(filteredTasks, groupMode);
   const taskDateOptions = getPlanReportDates(allTasks);
+  const reportDateOptions = getWorkerReportDateOptions(allTasks, progress);
   const assigneeOptions = getTaskAssigneeOptions(allTasks);
   const unitOptions = getTaskUnitOptions(allTasks);
   const reportDates = getReportHistoryDates(
@@ -219,13 +225,16 @@ export const WorkerMobileView = ({
               onSearchChange={onSearchChange}
               onAssigneeChange={onAssigneeChange}
               onPriorityChange={onPriorityChange}
+              onReportDateChange={onReportDateChange}
               onTaskDateChange={onTaskDateChange}
               onUnitChange={onUnitChange}
               resultLabel={`${filteredTasks.length}/${allTasks.length} hạng mục`}
               searchQuery={searchQuery}
               selectedAssignee={selectedAssignee}
               selectedPriority={selectedPriority}
+              selectedReportDate={selectedReportDate}
               selectedTaskDate={selectedTaskDate}
+              reportDateOptions={reportDateOptions}
               taskDateOptions={taskDateOptions}
               selectedUnit={selectedUnit}
               unitOptions={unitOptions}

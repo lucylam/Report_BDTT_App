@@ -26,6 +26,7 @@ import { WorkerSearchControls } from "@/components/worker/WorkerSearchControls";
 import {
   getTaskAssigneeOptions,
   getTaskUnitOptions,
+  getWorkerReportDateOptions,
   groupWorkerTasks,
   type WorkerGroupMode,
   type WorkerPriorityFilter
@@ -55,6 +56,7 @@ interface WorkerDesktopViewProps {
   readonly filter: WorkerFilter;
   readonly searchQuery: string;
   readonly selectedTaskDate: string;
+  readonly selectedReportDate: string;
   readonly selectedPriority: WorkerPriorityFilter;
   readonly selectedAssignee: string;
   readonly selectedUnit: string;
@@ -70,6 +72,7 @@ interface WorkerDesktopViewProps {
   readonly onSearchChange: (query: string) => void;
   readonly onAssigneeChange: (assignee: string) => void;
   readonly onTaskDateChange: (date: string) => void;
+  readonly onReportDateChange: (date: string) => void;
   readonly onPriorityChange: (priority: WorkerPriorityFilter) => void;
   readonly onUnitChange: (unit: string) => void;
   readonly onChange: (taskId: string, update: WorkerProgressUpdate) => void;
@@ -111,6 +114,7 @@ export const WorkerDesktopView = ({
   filter,
   searchQuery,
   selectedTaskDate,
+  selectedReportDate,
   selectedPriority,
   selectedAssignee,
   selectedUnit,
@@ -126,6 +130,7 @@ export const WorkerDesktopView = ({
   onSearchChange,
   onAssigneeChange,
   onTaskDateChange,
+  onReportDateChange,
   onPriorityChange,
   onUnitChange,
   onChange,
@@ -184,6 +189,7 @@ export const WorkerDesktopView = ({
   ).length;
   const taskGroups = groupWorkerTasks(filteredTasks, groupMode);
   const taskDateOptions = getPlanReportDates(allTasks);
+  const reportDateOptions = getWorkerReportDateOptions(allTasks, progress);
   const assigneeOptions = getTaskAssigneeOptions(allTasks);
   const unitOptions = getTaskUnitOptions(allTasks);
   const reportDates = getReportHistoryDates(
@@ -322,8 +328,9 @@ export const WorkerDesktopView = ({
                   onGroupModeChange={setGroupMode}
                   onSearchChange={onSearchChange}
                   onAssigneeChange={onAssigneeChange}
-                  onPriorityChange={onPriorityChange}
-                  onTaskDateChange={onTaskDateChange}
+                   onPriorityChange={onPriorityChange}
+                   onReportDateChange={onReportDateChange}
+                   onTaskDateChange={onTaskDateChange}
                   onUnitChange={onUnitChange}
                   onSelectTask={setSelectedTaskId}
                   onSubmitUpdates={onSubmitUpdates}
@@ -335,12 +342,14 @@ export const WorkerDesktopView = ({
                   saveStates={saveStates}
                   searchQuery={searchQuery}
                   selectedAssignee={selectedAssignee}
-                  selectedPriority={selectedPriority}
-                  selectedTaskDate={selectedTaskDate}
+                   selectedPriority={selectedPriority}
+                   selectedReportDate={selectedReportDate}
+                   selectedTaskDate={selectedTaskDate}
                   selectedUnit={selectedUnit}
                   selectedTask={selectedTask}
                   taskGroups={taskGroups}
-                  taskDateOptions={taskDateOptions}
+                   taskDateOptions={taskDateOptions}
+                   reportDateOptions={reportDateOptions}
                   unitOptions={unitOptions}
                 />
               ) : null}
@@ -395,6 +404,7 @@ const TasksWorkspace = ({
   onSearchChange,
   onAssigneeChange,
   onPriorityChange,
+  onReportDateChange,
   onTaskDateChange,
   onUnitChange,
   onSelectTask,
@@ -408,11 +418,13 @@ const TasksWorkspace = ({
   searchQuery,
   selectedAssignee,
   selectedPriority,
+  selectedReportDate,
   selectedTaskDate,
   selectedUnit,
   selectedTask,
   taskGroups,
   taskDateOptions,
+  reportDateOptions,
   unitOptions
 }: {
   readonly allTasks: readonly Task[];
@@ -435,6 +447,7 @@ const TasksWorkspace = ({
   readonly onSearchChange: (query: string) => void;
   readonly onAssigneeChange: (assignee: string) => void;
   readonly onPriorityChange: (priority: WorkerPriorityFilter) => void;
+  readonly onReportDateChange: (date: string) => void;
   readonly onTaskDateChange: (date: string) => void;
   readonly onUnitChange: (unit: string) => void;
   readonly onSelectTask: (taskId: string) => void;
@@ -448,11 +461,13 @@ const TasksWorkspace = ({
   readonly searchQuery: string;
   readonly selectedAssignee: string;
   readonly selectedPriority: WorkerPriorityFilter;
+  readonly selectedReportDate: string;
   readonly selectedTaskDate: string;
   readonly selectedUnit: string;
   readonly selectedTask: Task | null;
   readonly taskGroups: ReturnType<typeof groupWorkerTasks>;
   readonly taskDateOptions: readonly string[];
+  readonly reportDateOptions: readonly string[];
   readonly unitOptions: readonly string[];
 }): React.ReactElement => {
   return (
@@ -532,14 +547,17 @@ const TasksWorkspace = ({
           onSearchChange={onSearchChange}
           onAssigneeChange={onAssigneeChange}
           onPriorityChange={onPriorityChange}
+          onReportDateChange={onReportDateChange}
           onTaskDateChange={onTaskDateChange}
           onUnitChange={onUnitChange}
           resultLabel={`${filteredTasks.length}/${allTasks.length} hạng mục, nhấn / để tìm`}
           searchQuery={searchQuery}
           selectedAssignee={selectedAssignee}
           selectedPriority={selectedPriority}
+          selectedReportDate={selectedReportDate}
           selectedTaskDate={selectedTaskDate}
           taskDateOptions={taskDateOptions}
+          reportDateOptions={reportDateOptions}
           selectedUnit={selectedUnit}
           unitOptions={unitOptions}
         />

@@ -17,6 +17,7 @@ import {
   matchesWorkerTaskDate,
   matchesWorkerTaskPriority,
   matchesWorkerTaskQuery,
+  matchesWorkerTaskReportDate,
   sortWorkerTasks,
   type WorkerPriorityFilter
 } from "@/components/worker/taskView";
@@ -251,6 +252,7 @@ const WorkerPage = (): React.ReactElement => {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [selectedUnit, setSelectedUnit] = useState<string>("");
   const [selectedTaskDate, setSelectedTaskDate] = useState<string>("");
+  const [selectedReportDate, setSelectedReportDate] = useState<string>("");
   const [selectedPriority, setSelectedPriority] = useState<WorkerPriorityFilter>("");
   const [selectedAssignee, setSelectedAssignee] = useState<string>("");
   const [cancelTaskId, setCancelTaskId] = useState<string | null>(null);
@@ -467,6 +469,7 @@ const WorkerPage = (): React.ReactElement => {
           matchesFilter(task, percent, filter, filterDate) &&
           matchesWorkerTaskAssignee(task, selectedAssignee) &&
           matchesWorkerTaskDate(task, selectedTaskDate) &&
+          matchesWorkerTaskReportDate(task.id, data.progress, selectedReportDate) &&
           matchesWorkerTaskPriority(task, selectedPriority) &&
           (!selectedUnit || task.donVi === selectedUnit) &&
           matchesWorkerTaskQuery(task, searchQuery)
@@ -483,6 +486,7 @@ const WorkerPage = (): React.ReactElement => {
     searchQuery,
     selectedAssignee,
     selectedPriority,
+    selectedReportDate,
     selectedTaskDate,
     selectedUnit
   ]);
@@ -740,6 +744,11 @@ const WorkerPage = (): React.ReactElement => {
     if (date) setFilter("all");
   };
 
+  const handleReportDateChange = (date: string): void => {
+    setSelectedReportDate(date);
+    if (date) setFilter("all");
+  };
+
   return (
     <>
       <WorkerMobileView
@@ -759,6 +768,7 @@ const WorkerPage = (): React.ReactElement => {
         onSearchChange={setSearchQuery}
         onAssigneeChange={setSelectedAssignee}
         onPriorityChange={setSelectedPriority}
+        onReportDateChange={handleReportDateChange}
         onTaskDateChange={handleTaskDateChange}
         onUnitChange={setSelectedUnit}
         onSubmitUpdates={() => {
@@ -773,6 +783,7 @@ const WorkerPage = (): React.ReactElement => {
         searchQuery={searchQuery}
         selectedAssignee={selectedAssignee}
         selectedPriority={selectedPriority}
+        selectedReportDate={selectedReportDate}
         selectedTaskDate={selectedTaskDate}
         selectedUnit={selectedUnit}
       />
@@ -793,6 +804,7 @@ const WorkerPage = (): React.ReactElement => {
         onSearchChange={setSearchQuery}
         onAssigneeChange={setSelectedAssignee}
         onPriorityChange={setSelectedPriority}
+        onReportDateChange={handleReportDateChange}
         onTaskDateChange={handleTaskDateChange}
         onUnitChange={setSelectedUnit}
         onSubmitUpdates={() => {
@@ -808,6 +820,7 @@ const WorkerPage = (): React.ReactElement => {
         searchQuery={searchQuery}
         selectedAssignee={selectedAssignee}
         selectedPriority={selectedPriority}
+        selectedReportDate={selectedReportDate}
         selectedTaskDate={selectedTaskDate}
         selectedUnit={selectedUnit}
         worker={worker}

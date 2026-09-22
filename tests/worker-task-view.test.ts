@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   getTaskAssigneeOptions,
+  getWorkerReportDateOptions,
   matchesWorkerTaskAssignee,
   matchesWorkerTaskDate,
-  matchesWorkerTaskPriority
+  matchesWorkerTaskPriority,
+  matchesWorkerTaskReportDate
 } from "@/components/worker/taskView";
-import type { Task } from "@/types/domain";
+import type { ProgressRecord, Task } from "@/types/domain";
 
 const createTask = (startDate: string, finishDate: string): Task => ({
   id: "task-1",
@@ -39,6 +41,51 @@ describe("Worker task date filter", () => {
 
   it("không giới hạn task khi chọn Tất cả ngày", () => {
     expect(matchesWorkerTaskDate(createTask("2026-09-15", "2026-09-16"), "")).toBe(true);
+  });
+});
+
+describe("Worker report date filter", () => {
+  const tasks = [
+    createTask("2026-09-15", "2026-09-16"),
+    { ...createTask("2026-09-15", "2026-09-16"), id: "task-2" }
+  ];
+  const progress: ProgressRecord[] = [
+    {
+      taskId: "task-1",
+      userId: "worker-1",
+      reportDate: "2026-09-20",
+      percent: 10,
+      note: ""
+    },
+    {
+      taskId: "task-1",
+      userId: "worker-1",
+      reportDate: "2026-09-21",
+      percent: 25,
+      note: "Báo cáo tiếp"
+    },
+    {
+      taskId: "task-2",
+      userId: "worker-1",
+      reportDate: "2026-09-20",
+      percent: 0,
+      note: "Kiểm tra lại"
+    }
+  ];
+
+  it("chỉ lọc theo ngày của bản ghi cuối cùng, kể cả bản ghi 0%", () => {
+    expect(matchesWorkerTaskReportDate("task-1", progress, "2026-09-20")).toBe(false);
+    expect(matchesWorkerTaskReportDate("task-1", progress, "2026-09-21")).toBe(true);
+    expect(matchesWorkerTaskReportDate("task-2", progress, "2026-09-20")).toBe(true);
+    expect(matchesWorkerTaskReportDate("task-2", progress, "")).toBe(true);
+  });
+
+  it("tạo danh sách ngày từ bản ghi cuối cùng của các task trong phạm vi", () => {
+    expect(getWorkerReportDateOptions([tasks[0]], progress)).toEqual(["2026-09-21"]);
+    expect(getWorkerReportDateOptions(tasks, progress)).toEqual([
+      "2026-09-21",
+      "2026-09-20"
+    ]);
   });
 });
 

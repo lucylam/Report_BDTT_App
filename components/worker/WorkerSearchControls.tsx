@@ -29,14 +29,17 @@ interface WorkerSearchControlsProps {
   readonly selectedAssignee: string;
   readonly selectedUnit: string;
   readonly selectedTaskDate: string;
+  readonly selectedReportDate: string;
   readonly selectedPriority: WorkerPriorityFilter;
   readonly taskDateOptions: readonly string[];
+  readonly reportDateOptions: readonly string[];
   readonly filter: WorkerFilter;
   readonly groupMode: WorkerGroupMode;
   readonly onFilterChange: (value: WorkerFilter) => void;
   readonly onAssigneeChange: (value: string) => void;
   readonly onSearchChange: (value: string) => void;
   readonly onTaskDateChange: (value: string) => void;
+  readonly onReportDateChange: (value: string) => void;
   readonly onPriorityChange: (value: WorkerPriorityFilter) => void;
   readonly onUnitChange: (value: string) => void;
   readonly onGroupModeChange: (value: WorkerGroupMode) => void;
@@ -51,14 +54,17 @@ export const WorkerSearchControls = ({
   selectedAssignee,
   selectedUnit,
   selectedTaskDate,
+  selectedReportDate,
   selectedPriority,
   taskDateOptions,
+  reportDateOptions,
   filter,
   groupMode,
   onFilterChange,
   onAssigneeChange,
   onSearchChange,
   onTaskDateChange,
+  onReportDateChange,
   onPriorityChange,
   onUnitChange,
   onGroupModeChange
@@ -66,7 +72,16 @@ export const WorkerSearchControls = ({
   const [filtersExpanded, setFiltersExpanded] = useState<boolean>(false);
   const activeFilters = [
     selectedTaskDate
-      ? { label: `Ngày: ${formatViDate(selectedTaskDate)}`, clear: () => onTaskDateChange("") }
+      ? {
+          label: `Ngày kế hoạch: ${formatViDate(selectedTaskDate)}`,
+          clear: () => onTaskDateChange("")
+        }
+      : null,
+    selectedReportDate
+      ? {
+          label: `Ngày báo cáo: ${formatViDate(selectedReportDate)}`,
+          clear: () => onReportDateChange("")
+        }
       : null,
     filter !== "all"
       ? {
@@ -92,6 +107,7 @@ export const WorkerSearchControls = ({
   const resetFilters = (): void => {
     onSearchChange("");
     onTaskDateChange("");
+    onReportDateChange("");
     onPriorityChange("");
     onAssigneeChange("");
     onUnitChange("");
@@ -155,10 +171,10 @@ export const WorkerSearchControls = ({
           className="mt-3 rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface-muted)] p-3"
           id={`${inputId}-filters`}
         >
-          <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3 min-[1800px]:grid-cols-6">
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3 min-[1800px]:grid-cols-4">
             <label className="min-w-0">
               <span className="mb-1 block text-xs font-medium text-[var(--text-muted)]">
-                Ngày thực hiện
+                Ngày kế hoạch
               </span>
               <Select
                 className="min-h-11 lg:min-h-11"
@@ -172,6 +188,27 @@ export const WorkerSearchControls = ({
                   </option>
                 ))}
               </Select>
+            </label>
+
+            <label className="min-w-0">
+              <span className="mb-1 block text-xs font-medium text-[var(--text-muted)]">
+                Ngày báo cáo
+              </span>
+              <Select
+                className="min-h-11 lg:min-h-11"
+                onChange={(event) => onReportDateChange(event.target.value)}
+                value={selectedReportDate}
+              >
+                <option value="">Tất cả ngày báo cáo</option>
+                {reportDateOptions.map((date) => (
+                  <option key={date} value={date}>
+                    {formatViDate(date)}
+                  </option>
+                ))}
+              </Select>
+              <span className="mt-1 block text-[11px] leading-4 text-[var(--text-soft)]">
+                Theo bản ghi mới nhất của hạng mục
+              </span>
             </label>
 
             <label className="min-w-0">
