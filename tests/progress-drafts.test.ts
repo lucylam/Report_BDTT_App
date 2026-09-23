@@ -1,11 +1,33 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildWorkerProgressReviewItems,
+  getChangedWorkerProgressFields,
   isSameProgressUpdate,
   isSameWorkerProgressUpdate,
   mergeWorkerProgressUpdates,
   mergeProgressWithDrafts
 } from "@/components/worker/progressDrafts";
-import type { ProgressRecord } from "@/types/domain";
+import type { ProgressRecord, Task } from "@/types/domain";
+
+const task: Task = {
+  id: "task-1",
+  stt: 1,
+  taskName: "Bảo dưỡng van",
+  wo: "10001",
+  tagname: "04FV-1001",
+  nhom: "DK-VALVE",
+  donVi: "AMONIA",
+  section: "4100",
+  duration: "2 hrs",
+  priority: 1,
+  startDate: "2025-08-22",
+  finishDate: "2025-08-22",
+  resourceName: "NGUYỄN VĂN A",
+  nhomTruong: "NGUYỄN VĂN B",
+  assignedTo: "worker-1",
+  isCancelled: false,
+  cancelReason: ""
+};
 
 const committedProgress: readonly ProgressRecord[] = [
   {
@@ -104,6 +126,41 @@ describe("progress drafts", () => {
       percent: 50,
       note: "B",
       modifiedFields: ["percent", "note"]
+    });
+  });
+
+  it("loại trường đã sửa rồi trả về giá trị cũ khỏi payload", () => {
+    expect(
+      getChangedWorkerProgressFields(committedProgress[0] ?? null, {
+        percent: 25,
+        note: "ghi chú mới",
+        photoPath: "old-photo",
+        modifiedFields: ["percent", "note"]
+      })
+    ).toEqual(["note"]);
+  });
+
+  it("tạo danh sách kiểm tra đúng các trường thực sự sẽ cập nhật", () => {
+    const items = buildWorkerProgressReviewItems(
+      [task],
+      committedProgress,
+      {
+        "task-1": {
+          percent: 50,
+          note: "old note",
+          photoPath: "old-photo",
+          modifiedFields: ["percent"]
+        }
+      },
+      "2025-08-22"
+    );
+
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      task: { id: "task-1", tagname: "04FV-1001" },
+      previous: { percent: 25 },
+      update: { percent: 50 },
+      modifiedFields: ["percent"]
     });
   });
 });

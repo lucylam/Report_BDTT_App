@@ -66,8 +66,8 @@ export const WorkerPendingUpdateBar = ({
               Hủy thay đổi
             </Button>
             <Button disabled={isSubmitting} onClick={onSubmit} size="sm">
-              <Icon className={isSubmitting ? "animate-spin" : undefined} name={isSubmitting ? "loading" : "check"} />
-              Cập nhật
+              <Icon name="search" />
+              Xem lại
             </Button>
           </div>
         ) : syncState === "syncing" ? (
@@ -100,14 +100,14 @@ export const WorkerPendingUpdateBar = ({
             <Icon name="close" />
           </button>
           <button
-            aria-label={`Gửi ${pendingCount} thay đổi`}
+            aria-label={`Xem lại ${pendingCount} thay đổi`}
             className="focus-ring pressable inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--primary-strong)] text-[var(--primary-contrast)] shadow-sm hover:bg-[var(--success-strong)] disabled:cursor-not-allowed disabled:opacity-50"
             disabled={isSubmitting}
             onClick={onSubmit}
-            title="Cập nhật"
+            title="Xem lại thay đổi"
             type="button"
           >
-            <Icon className={isSubmitting ? "animate-spin" : undefined} name={isSubmitting ? "loading" : "check"} />
+            <Icon name="search" />
           </button>
         </>
       ) : (

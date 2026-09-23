@@ -5,10 +5,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CancelReasonDialog } from "@/components/worker/CancelReasonDialog";
 import { WorkerDesktopView } from "@/components/worker/WorkerDesktopView";
 import { WorkerMobileView } from "@/components/worker/WorkerMobileView";
+import { WorkerUpdateReviewDialog } from "@/components/worker/WorkerUpdateReviewDialog";
 import { AppLoadingState } from "@/components/ui";
 import {
-  isSameProgressUpdate,
   isSameWorkerProgressUpdate,
+  buildWorkerProgressReviewItems,
+  getChangedWorkerProgressFields,
   mergeWorkerProgressUpdates,
   mergeProgressWithDrafts
 } from "@/components/worker/progressDrafts";
@@ -257,6 +259,7 @@ const WorkerPage = (): React.ReactElement => {
   const [selectedAssignee, setSelectedAssignee] = useState<string>("");
   const [cancelTaskId, setCancelTaskId] = useState<string | null>(null);
   const [draftUpdates, setDraftUpdates] = useState<WorkerProgressDraftMap>({});
+  const [isReviewOpen, setIsReviewOpen] = useState<boolean>(false);
   const [isSubmittingUpdates, setIsSubmittingUpdates] = useState<boolean>(false);
   const [saveStates, setSaveStates] = useState<Record<string, SaveState>>({});
   const [isOnline, setIsOnline] = useState<boolean>(() =>
@@ -442,6 +445,15 @@ const WorkerPage = (): React.ReactElement => {
 
   const worker = currentProfile;
   const pendingUpdateCount = Object.keys(draftUpdates).length;
+  const reviewItems = useMemo(() => {
+    if (!data) return [];
+    return buildWorkerProgressReviewItems(
+      data.tasks,
+      data.progress,
+      draftUpdates,
+      reportDate
+    );
+  }, [data, draftUpdates, reportDate]);
   const displayProgress = useMemo(() => {
     if (!data || !worker) return [];
     return mergeProgressWithDrafts(
@@ -517,14 +529,21 @@ const WorkerPage = (): React.ReactElement => {
       draftUpdates[taskId],
       update
     );
-    const matchesCommitted = isSameProgressUpdate(committedProgress, mergedUpdate);
+    const normalizedUpdate = {
+      ...mergedUpdate,
+      modifiedFields: getChangedWorkerProgressFields(
+        committedProgress,
+        mergedUpdate
+      )
+    };
+    const matchesCommitted = normalizedUpdate.modifiedFields.length === 0;
 
     setDraftUpdates((current) => {
       const next = { ...current };
       if (matchesCommitted) {
         delete next[taskId];
       } else {
-        next[taskId] = mergedUpdate;
+        next[taskId] = normalizedUpdate;
       }
       return next;
     });
@@ -539,6 +558,7 @@ const WorkerPage = (): React.ReactElement => {
     if (taskIds.length === 0 || isSubmittingUpdates) return;
 
     setDraftUpdates({});
+    setIsReviewOpen(false);
     setSaveStates((current) => {
       const next = { ...current };
       taskIds.forEach((taskId) => {
@@ -692,6 +712,7 @@ const WorkerPage = (): React.ReactElement => {
       }
     } finally {
       setIsSubmittingUpdates(false);
+      setIsReviewOpen(false);
     }
   };
 
@@ -771,9 +792,7 @@ const WorkerPage = (): React.ReactElement => {
         onReportDateChange={handleReportDateChange}
         onTaskDateChange={handleTaskDateChange}
         onUnitChange={setSelectedUnit}
-        onSubmitUpdates={() => {
-          void submitDraftUpdates();
-        }}
+        onSubmitUpdates={() => setIsReviewOpen(true)}
         pendingUpdateCount={pendingUpdateCount}
         queuedUpdateCount={queueLength}
         queueSyncState={queueSyncState}
@@ -807,9 +826,7 @@ const WorkerPage = (): React.ReactElement => {
         onReportDateChange={handleReportDateChange}
         onTaskDateChange={handleTaskDateChange}
         onUnitChange={setSelectedUnit}
-        onSubmitUpdates={() => {
-          void submitDraftUpdates();
-        }}
+        onSubmitUpdates={() => setIsReviewOpen(true)}
         pendingUpdateCount={pendingUpdateCount}
         planVersion={data.planVersion}
         queuedUpdateCount={queueLength}
@@ -830,6 +847,18 @@ const WorkerPage = (): React.ReactElement => {
           onClose={() => setCancelTaskId(null)}
           onConfirm={confirmCancel}
           task={cancelCandidate}
+        />
+      ) : null}
+      {isReviewOpen && reviewItems.length > 0 ? (
+        <WorkerUpdateReviewDialog
+          isOnline={isOnline}
+          isSubmitting={isSubmittingUpdates}
+          items={reviewItems}
+          onClose={() => setIsReviewOpen(false)}
+          onConfirm={() => {
+            void submitDraftUpdates();
+          }}
+          reportDate={reportDate}
         />
       ) : null}
     </>
