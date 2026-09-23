@@ -4,8 +4,7 @@ import type {
   WorkerProgressUpdate
 } from "@/components/worker/types";
 import { getProgressPhotoPaths } from "@/lib/photo";
-import { getTaskReportingProgress } from "@/lib/progress";
-import type { ProgressRecord, Task } from "@/types/domain";
+import type { ProgressRecord } from "@/types/domain";
 
 const normalizePhotoPath = (value: string | undefined): string => value ?? "";
 
@@ -15,6 +14,12 @@ const normalizePhotoPaths = (value: readonly string[] | undefined): string =>
 const normalizeModifiedFields = (
   fields: readonly WorkerProgressField[]
 ): string => [...new Set(fields)].sort().join("\n");
+
+export const matchesWorkerProgressReview = (
+  taskId: string,
+  drafts: WorkerProgressDraftMap,
+  isReviewing: boolean
+): boolean => !isReviewing || Boolean(drafts[taskId]);
 
 const haveSamePhotoPaths = (
   left: Pick<ProgressRecord, "photoPath" | "photoPaths"> | null,
@@ -98,32 +103,4 @@ export const mergeProgressWithDrafts = (
       photoPaths: draft.photoPaths
     }))
   ];
-};
-
-export interface WorkerProgressReviewItem {
-  readonly task: Task;
-  readonly previous: Pick<
-    ProgressRecord,
-    "percent" | "note" | "photoPath" | "photoPaths"
-  > | null;
-  readonly update: WorkerProgressUpdate;
-  readonly modifiedFields: readonly WorkerProgressField[];
-}
-
-export const buildWorkerProgressReviewItems = (
-  tasks: readonly Task[],
-  progress: readonly ProgressRecord[],
-  drafts: WorkerProgressDraftMap,
-  reportDate: string
-): WorkerProgressReviewItem[] => {
-  const taskById = new Map(tasks.map((task) => [task.id, task]));
-
-  return Object.entries(drafts).flatMap(([taskId, update]) => {
-    const task = taskById.get(taskId);
-    if (!task || task.isCancelled) return [];
-    const previous = getTaskReportingProgress(progress, taskId, reportDate);
-    const modifiedFields = getChangedWorkerProgressFields(previous, update);
-    if (modifiedFields.length === 0) return [];
-    return [{ task, previous, update, modifiedFields }];
-  });
 };

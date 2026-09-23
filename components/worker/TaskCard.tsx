@@ -6,7 +6,11 @@ import { TaskReportTimeline } from "@/components/tasks/TaskReportTimeline";
 import { Alert, Badge, Icon, ProgressBar, type BadgeTone } from "@/components/ui";
 import type { ProgressTone } from "@/components/ui";
 import { ProgressEditor } from "@/components/worker/ProgressEditor";
-import type { SaveState, WorkerProgressUpdate } from "@/components/worker/types";
+import type {
+  SaveState,
+  WorkerProgressField,
+  WorkerProgressUpdate
+} from "@/components/worker/types";
 import { getProgressPhotoPaths } from "@/lib/photo";
 import type { ProgressRecord, Task } from "@/types/domain";
 
@@ -14,6 +18,7 @@ interface TaskCardProps {
   readonly task: Task;
   readonly progress: ProgressRecord | null;
   readonly saveState: SaveState;
+  readonly highlightedFields?: readonly WorkerProgressField[];
   readonly onChange: (update: WorkerProgressUpdate) => void;
   readonly onCancel: () => void;
 }
@@ -41,16 +46,24 @@ export const TaskCard = ({
   task,
   progress,
   saveState,
+  highlightedFields = [],
   onChange,
   onCancel
 }: TaskCardProps): React.ReactElement => {
   const [isExpanded, setIsExpanded] = useState(false);
   const percent = progress?.percent ?? 0;
   const hasDetail = Boolean(progress?.note || getProgressPhotoPaths(progress).length);
+  const isHighlighted = highlightedFields.length > 0;
+  const highlightedLabel = highlightedFields
+    .map((field) =>
+      field === "percent" ? "tiến độ" : field === "note" ? "ghi chú" : "ảnh"
+    )
+    .join(", ");
 
   return (
     <CompactTaskDisclosure
-      expanded={isExpanded}
+      className={isHighlighted ? "border-[var(--warning)] ring-2 ring-[var(--warning-soft)]" : undefined}
+      expanded={isHighlighted || isExpanded}
       onToggle={() => setIsExpanded((current) => !current)}
       status={task.isCancelled ? "NA" : `${percent}%`}
       statusTone={progressBadgeTone(task.isCancelled, percent)}
@@ -58,6 +71,11 @@ export const TaskCard = ({
       title={task.tagname || "N/A"}
     >
       <div className="space-y-3">
+        {isHighlighted ? (
+          <Alert tone="warning">
+            Thay đổi chưa gửi: <strong>{highlightedLabel}</strong>.
+          </Alert>
+        ) : null}
         <div>
           <p className="break-words text-sm font-semibold leading-5 text-[var(--foreground)]">
             {task.taskName || "N/A"}
@@ -105,6 +123,7 @@ export const TaskCard = ({
             />
             <ProgressEditor
               density="compact"
+              highlightedFields={highlightedFields}
               onChange={onChange}
               progress={progress}
               saveState={saveState}

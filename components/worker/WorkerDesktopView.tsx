@@ -35,6 +35,7 @@ import type {
   QueueSyncState,
   SaveState,
   WorkerFilter,
+  WorkerProgressDraftMap,
   WorkerProgressUpdate
 } from "@/components/worker/types";
 import { formatViDate, getPlanReportDates, getReportHistoryDates } from "@/lib/date";
@@ -62,6 +63,7 @@ interface WorkerDesktopViewProps {
   readonly selectedAssignee: string;
   readonly selectedUnit: string;
   readonly isOnline: boolean;
+  readonly isReviewingUpdates: boolean;
   readonly lastSyncedAt: string | null;
   readonly pendingUpdateCount: number;
   readonly planVersion?: PlanVersion;
@@ -69,6 +71,7 @@ interface WorkerDesktopViewProps {
   readonly queueSyncState: QueueSyncState;
   readonly isSubmittingUpdates: boolean;
   readonly saveStates: Readonly<Record<string, SaveState>>;
+  readonly reviewDrafts: WorkerProgressDraftMap;
   readonly onFilterChange: (filter: WorkerFilter) => void;
   readonly onSearchChange: (query: string) => void;
   readonly onAssigneeChange: (assignee: string) => void;
@@ -79,6 +82,8 @@ interface WorkerDesktopViewProps {
   readonly onChange: (taskId: string, update: WorkerProgressUpdate) => void;
   readonly onCancel: (taskId: string) => void;
   readonly onDiscardUpdates: () => void;
+  readonly onExitReview: () => void;
+  readonly onReviewUpdates: () => void;
   readonly onSubmitUpdates: () => void;
   readonly onLogout: () => void;
 }
@@ -120,6 +125,7 @@ export const WorkerDesktopView = ({
   selectedAssignee,
   selectedUnit,
   isOnline,
+  isReviewingUpdates,
   lastSyncedAt,
   pendingUpdateCount,
   planVersion,
@@ -127,6 +133,7 @@ export const WorkerDesktopView = ({
   queueSyncState,
   isSubmittingUpdates,
   saveStates,
+  reviewDrafts,
   onFilterChange,
   onSearchChange,
   onAssigneeChange,
@@ -137,6 +144,8 @@ export const WorkerDesktopView = ({
   onChange,
   onCancel,
   onDiscardUpdates,
+  onExitReview,
+  onReviewUpdates,
   onSubmitUpdates,
   onLogout
 }: WorkerDesktopViewProps): React.ReactElement => {
@@ -147,6 +156,10 @@ export const WorkerDesktopView = ({
   const [groupMode, setGroupMode] = useState<WorkerGroupMode>("unit");
   const [tab, setTab] = useState<DesktopTab>("tasks");
   const [selectedHistoryDate, setSelectedHistoryDate] = useState<string | null>(null);
+  const reviewUpdates = (): void => {
+    setTab("tasks");
+    onReviewUpdates();
+  };
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -319,12 +332,14 @@ export const WorkerDesktopView = ({
                   groupMode={groupMode}
                   inProgressCount={inProgressCount}
                   isOnline={isOnline}
+                  isReviewingUpdates={isReviewingUpdates}
                   isSubmittingUpdates={isSubmittingUpdates}
                   lastSyncedAt={lastSyncedAt}
                   notStartedCount={notStartedCount}
                   onCancel={onCancel}
                   onChange={onChange}
                   onDiscardUpdates={onDiscardUpdates}
+                  onExitReview={onExitReview}
                   onFilterChange={onFilterChange}
                   onGroupModeChange={setGroupMode}
                   onSearchChange={onSearchChange}
@@ -334,12 +349,14 @@ export const WorkerDesktopView = ({
                    onTaskDateChange={onTaskDateChange}
                   onUnitChange={onUnitChange}
                   onSelectTask={setSelectedTaskId}
+                  onReviewUpdates={reviewUpdates}
                   onSubmitUpdates={onSubmitUpdates}
                   p1Open={p1Open}
                   pendingUpdateCount={pendingUpdateCount}
                   queuedUpdateCount={queuedUpdateCount}
                   queueSyncState={queueSyncState}
                   reportDate={reportDate}
+                  reviewDrafts={reviewDrafts}
                   saveStates={saveStates}
                   searchQuery={searchQuery}
                   selectedAssignee={selectedAssignee}
@@ -394,12 +411,14 @@ const TasksWorkspace = ({
   groupMode,
   inProgressCount,
   isOnline,
+  isReviewingUpdates,
   isSubmittingUpdates,
   lastSyncedAt,
   notStartedCount,
   onCancel,
   onChange,
   onDiscardUpdates,
+  onExitReview,
   onFilterChange,
   onGroupModeChange,
   onSearchChange,
@@ -409,12 +428,14 @@ const TasksWorkspace = ({
   onTaskDateChange,
   onUnitChange,
   onSelectTask,
+  onReviewUpdates,
   onSubmitUpdates,
   p1Open,
   pendingUpdateCount,
   queuedUpdateCount,
   queueSyncState,
   reportDate,
+  reviewDrafts,
   saveStates,
   searchQuery,
   selectedAssignee,
@@ -437,12 +458,14 @@ const TasksWorkspace = ({
   readonly groupMode: WorkerGroupMode;
   readonly inProgressCount: number;
   readonly isOnline: boolean;
+  readonly isReviewingUpdates: boolean;
   readonly isSubmittingUpdates: boolean;
   readonly lastSyncedAt: string | null;
   readonly notStartedCount: number;
   readonly onCancel: (taskId: string) => void;
   readonly onChange: (taskId: string, update: WorkerProgressUpdate) => void;
   readonly onDiscardUpdates: () => void;
+  readonly onExitReview: () => void;
   readonly onFilterChange: (filter: WorkerFilter) => void;
   readonly onGroupModeChange: (groupMode: WorkerGroupMode) => void;
   readonly onSearchChange: (query: string) => void;
@@ -452,12 +475,14 @@ const TasksWorkspace = ({
   readonly onTaskDateChange: (date: string) => void;
   readonly onUnitChange: (unit: string) => void;
   readonly onSelectTask: (taskId: string) => void;
+  readonly onReviewUpdates: () => void;
   readonly onSubmitUpdates: () => void;
   readonly p1Open: number;
   readonly pendingUpdateCount: number;
   readonly queuedUpdateCount: number;
   readonly queueSyncState: QueueSyncState;
   readonly reportDate: string;
+  readonly reviewDrafts: WorkerProgressDraftMap;
   readonly saveStates: Readonly<Record<string, SaveState>>;
   readonly searchQuery: string;
   readonly selectedAssignee: string;
@@ -530,14 +555,23 @@ const TasksWorkspace = ({
 
       <WorkerPendingUpdateBar
         isOnline={isOnline}
+        isReviewing={isReviewingUpdates}
         isSubmitting={isSubmittingUpdates}
         lastSyncedAt={lastSyncedAt}
         onDiscard={onDiscardUpdates}
+        onExitReview={onExitReview}
+        onReview={onReviewUpdates}
         onSubmit={onSubmitUpdates}
         pendingCount={pendingUpdateCount}
         queuedCount={queuedUpdateCount}
         syncState={queueSyncState}
       />
+
+      {isReviewingUpdates ? (
+        <Alert tone="warning">
+          <strong>Bộ lọc xem lại:</strong> đang hiển thị {pendingUpdateCount} hạng mục có thay đổi chưa gửi. Các trường có nền vàng là nội dung sẽ được cập nhật.
+        </Alert>
+      ) : null}
 
       <Widget>
         <WidgetHeader
@@ -583,6 +617,7 @@ const TasksWorkspace = ({
               onSelectTask={onSelectTask}
               progress={displayProgress}
               reportDate={reportDate}
+              reviewDrafts={isReviewingUpdates ? reviewDrafts : {}}
               selectedTask={selectedTask}
               taskGroups={taskGroups}
             />
@@ -595,6 +630,7 @@ const TasksWorkspace = ({
             onChange={onChange}
             progress={displayProgress}
             reportDate={reportDate}
+            reviewFields={isReviewingUpdates && selectedTask ? reviewDrafts[selectedTask.id]?.modifiedFields ?? [] : []}
             saveStates={saveStates}
             task={selectedTask}
           />

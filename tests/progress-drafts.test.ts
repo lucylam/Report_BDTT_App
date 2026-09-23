@@ -1,33 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildWorkerProgressReviewItems,
   getChangedWorkerProgressFields,
   isSameProgressUpdate,
   isSameWorkerProgressUpdate,
+  matchesWorkerProgressReview,
   mergeWorkerProgressUpdates,
   mergeProgressWithDrafts
 } from "@/components/worker/progressDrafts";
-import type { ProgressRecord, Task } from "@/types/domain";
-
-const task: Task = {
-  id: "task-1",
-  stt: 1,
-  taskName: "Bảo dưỡng van",
-  wo: "10001",
-  tagname: "04FV-1001",
-  nhom: "DK-VALVE",
-  donVi: "AMONIA",
-  section: "4100",
-  duration: "2 hrs",
-  priority: 1,
-  startDate: "2025-08-22",
-  finishDate: "2025-08-22",
-  resourceName: "NGUYỄN VĂN A",
-  nhomTruong: "NGUYỄN VĂN B",
-  assignedTo: "worker-1",
-  isCancelled: false,
-  cancelReason: ""
-};
+import type { ProgressRecord } from "@/types/domain";
 
 const committedProgress: readonly ProgressRecord[] = [
   {
@@ -140,27 +120,18 @@ describe("progress drafts", () => {
     ).toEqual(["note"]);
   });
 
-  it("tạo danh sách kiểm tra đúng các trường thực sự sẽ cập nhật", () => {
-    const items = buildWorkerProgressReviewItems(
-      [task],
-      committedProgress,
-      {
-        "task-1": {
-          percent: 50,
-          note: "old note",
-          photoPath: "old-photo",
-          modifiedFields: ["percent"]
-        }
-      },
-      "2025-08-22"
-    );
+  it("lọc đúng các hạng mục có thay đổi khi bật chế độ xem lại", () => {
+    const drafts = {
+      "task-1": {
+        percent: 50,
+        note: "",
+        modifiedFields: ["percent"] as const
+      }
+    };
 
-    expect(items).toHaveLength(1);
-    expect(items[0]).toMatchObject({
-      task: { id: "task-1", tagname: "04FV-1001" },
-      previous: { percent: 25 },
-      update: { percent: 50 },
-      modifiedFields: ["percent"]
-    });
+    expect(matchesWorkerProgressReview("task-1", drafts, true)).toBe(true);
+    expect(matchesWorkerProgressReview("task-2", drafts, true)).toBe(false);
+    expect(matchesWorkerProgressReview("task-2", drafts, false)).toBe(true);
   });
+
 });

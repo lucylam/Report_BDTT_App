@@ -24,6 +24,7 @@ import type {
   QueueSyncState,
   SaveState,
   WorkerFilter,
+  WorkerProgressDraftMap,
   WorkerProgressUpdate
 } from "@/components/worker/types";
 import { formatViDate, getPlanReportDates, getReportHistoryDates } from "@/lib/date";
@@ -49,12 +50,14 @@ interface WorkerMobileViewProps {
   readonly selectedAssignee: string;
   readonly selectedUnit: string;
   readonly isOnline: boolean;
+  readonly isReviewingUpdates: boolean;
   readonly lastSyncedAt: string | null;
   readonly pendingUpdateCount: number;
   readonly queuedUpdateCount: number;
   readonly queueSyncState: QueueSyncState;
   readonly isSubmittingUpdates: boolean;
   readonly saveStates: Readonly<Record<string, SaveState>>;
+  readonly reviewDrafts: WorkerProgressDraftMap;
   readonly onFilterChange: (filter: WorkerFilter) => void;
   readonly onSearchChange: (query: string) => void;
   readonly onAssigneeChange: (assignee: string) => void;
@@ -65,6 +68,8 @@ interface WorkerMobileViewProps {
   readonly onChange: (taskId: string, update: WorkerProgressUpdate) => void;
   readonly onCancel: (taskId: string) => void;
   readonly onDiscardUpdates: () => void;
+  readonly onExitReview: () => void;
+  readonly onReviewUpdates: () => void;
   readonly onSubmitUpdates: () => void;
   readonly onLogout: () => void;
 }
@@ -103,12 +108,14 @@ export const WorkerMobileView = ({
   selectedAssignee,
   selectedUnit,
   isOnline,
+  isReviewingUpdates,
   lastSyncedAt,
   pendingUpdateCount,
   queuedUpdateCount,
   queueSyncState,
   isSubmittingUpdates,
   saveStates,
+  reviewDrafts,
   onFilterChange,
   onSearchChange,
   onAssigneeChange,
@@ -119,6 +126,8 @@ export const WorkerMobileView = ({
   onChange,
   onCancel,
   onDiscardUpdates,
+  onExitReview,
+  onReviewUpdates,
   onSubmitUpdates,
   onLogout
 }: WorkerMobileViewProps): React.ReactElement => {
@@ -126,6 +135,10 @@ export const WorkerMobileView = ({
   const [tab, setTab] = useState<MobileTab>("tasks");
   const [groupMode, setGroupMode] = useState<WorkerGroupMode>("unit");
   const [selectedHistoryDate, setSelectedHistoryDate] = useState<string | null>(null);
+  const reviewUpdates = (): void => {
+    setTab("tasks");
+    onReviewUpdates();
+  };
 
   const activeTasks = allTasks.filter((task) => !task.isCancelled);
   const percents = activeTasks.map((task) =>
@@ -215,6 +228,16 @@ export const WorkerMobileView = ({
 
           <section className="space-y-2 border-b border-[var(--line)] bg-[var(--surface)] px-3 py-2">
             <SummaryPills percents={percents} />
+            {isReviewingUpdates ? (
+              <div className="rounded-[var(--radius-field)] border border-[var(--warning)] bg-[var(--warning-soft)] px-3 py-2">
+                <p className="text-sm font-semibold text-[var(--warning-strong)]">
+                  Bộ lọc: {pendingUpdateCount} hạng mục có thay đổi chưa gửi
+                </p>
+                <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
+                  Các trường có nền vàng là nội dung sẽ được cập nhật.
+                </p>
+              </div>
+            ) : null}
             <WorkerSearchControls
               assigneeOptions={assigneeOptions}
               filter={filter}
@@ -247,6 +270,7 @@ export const WorkerMobileView = ({
               onChange={onChange}
               progress={displayProgress}
               reportDate={reportDate}
+              reviewDrafts={isReviewingUpdates ? reviewDrafts : {}}
               saveStates={saveStates}
               taskGroups={taskGroups}
             />
@@ -332,9 +356,12 @@ export const WorkerMobileView = ({
         className="fixed right-3 bottom-[calc(var(--mobile-bottom-nav-height)+var(--safe-bottom)+0.5rem)] z-50"
         compact
         isOnline={isOnline}
+        isReviewing={isReviewingUpdates}
         isSubmitting={isSubmittingUpdates}
         lastSyncedAt={lastSyncedAt}
         onDiscard={onDiscardUpdates}
+        onExitReview={onExitReview}
+        onReview={reviewUpdates}
         onSubmit={onSubmitUpdates}
         pendingCount={pendingUpdateCount}
         queuedCount={queuedUpdateCount}

@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { EmptyState, Icon } from "@/components/ui";
 import { TaskCard } from "@/components/worker/TaskCard";
-import type { SaveState, WorkerProgressUpdate } from "@/components/worker/types";
+import type {
+  SaveState,
+  WorkerProgressDraftMap,
+  WorkerProgressUpdate
+} from "@/components/worker/types";
 import { getTaskReportingProgress } from "@/lib/progress";
 import type { ProgressRecord, Task } from "@/types/domain";
 import type { WorkerTaskGroup } from "@/components/worker/taskView";
@@ -11,6 +15,7 @@ interface WorkerGroupedTaskListProps {
   readonly progress: readonly ProgressRecord[];
   readonly reportDate: string;
   readonly saveStates: Readonly<Record<string, SaveState>>;
+  readonly reviewDrafts: WorkerProgressDraftMap;
   readonly onChange: (taskId: string, update: WorkerProgressUpdate) => void;
   readonly onCancel: (taskId: string) => void;
 }
@@ -20,9 +25,11 @@ export const WorkerGroupedTaskList = ({
   progress,
   reportDate,
   saveStates,
+  reviewDrafts,
   onChange,
   onCancel
 }: WorkerGroupedTaskListProps): React.ReactElement => {
+  const isReviewing = Object.keys(reviewDrafts).length > 0;
   const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(
     () => new Set(taskGroups.slice(1).map((group) => group.key))
   );
@@ -48,7 +55,7 @@ export const WorkerGroupedTaskList = ({
   return (
     <>
       {taskGroups.map((group) => {
-        const isCollapsed = collapsedGroups.has(group.key);
+        const isCollapsed = !isReviewing && collapsedGroups.has(group.key);
         return (
           <div className="space-y-1.5" key={group.key}>
             <button
@@ -78,6 +85,7 @@ export const WorkerGroupedTaskList = ({
                 onChange={onChange}
                 progress={progress}
                 reportDate={reportDate}
+                reviewDrafts={reviewDrafts}
                 saveStates={saveStates}
                 tasks={group.tasks}
               />
@@ -94,6 +102,7 @@ const TaskGroupItems = ({
   progress,
   reportDate,
   saveStates,
+  reviewDrafts,
   onChange,
   onCancel
 }: {
@@ -101,6 +110,7 @@ const TaskGroupItems = ({
   readonly progress: readonly ProgressRecord[];
   readonly reportDate: string;
   readonly saveStates: Readonly<Record<string, SaveState>>;
+  readonly reviewDrafts: WorkerProgressDraftMap;
   readonly onChange: (taskId: string, update: WorkerProgressUpdate) => void;
   readonly onCancel: (taskId: string) => void;
 }): React.ReactElement => {
@@ -112,6 +122,7 @@ const TaskGroupItems = ({
           onCancel={() => onCancel(task.id)}
           onChange={(update) => onChange(task.id, update)}
           progress={getTaskReportingProgress(progress, task.id, reportDate)}
+          highlightedFields={reviewDrafts[task.id]?.modifiedFields ?? []}
           saveState={saveStates[task.id] ?? "idle"}
           task={task}
         />

@@ -19,12 +19,14 @@ import {
 } from "@/lib/photo";
 import { percentOptions } from "@/lib/progress";
 import { isPercentAllowedForMode } from "@/lib/progressMode";
+import { cn } from "@/lib/ui";
 import type { ProgressPercent, ProgressRecord, Task } from "@/types/domain";
 
 interface ProgressEditorProps {
   readonly task: Task;
   readonly progress: ProgressRecord | null;
   readonly saveState: SaveState;
+  readonly highlightedFields?: readonly WorkerProgressField[];
   readonly onChange: (update: WorkerProgressUpdate) => void;
   readonly density?: "compact" | "comfortable";
   readonly showDetails?: boolean;
@@ -34,6 +36,7 @@ export const ProgressEditor = ({
   task,
   progress,
   saveState,
+  highlightedFields = [],
   onChange,
   density = "comfortable",
   showDetails = true
@@ -78,6 +81,11 @@ export const ProgressEditor = ({
     task.progressMode === "binary" ? ([0, 100] as const) : percentOptions;
   const photoHint = `Tối đa ${MAX_PHOTOS_PER_REPORT} ảnh, mỗi ảnh nguồn tối đa ${MAX_SOURCE_PHOTO_MEGABYTES}MB. Ảnh được thu về khoảng 1600px và nén JPEG trước khi gửi.`;
   const photoHintId = `photo-hint-${task.id}`;
+  const isPercentHighlighted = highlightedFields.includes("percent");
+  const isNoteHighlighted = highlightedFields.includes("note");
+  const arePhotosHighlighted = highlightedFields.includes("photos");
+  const highlightClass =
+    "rounded-[var(--radius-field)] border border-[var(--warning)] bg-[var(--warning-soft)] p-3 ring-2 ring-[var(--warning-soft)]";
 
   useEffect(() => {
     let cancelled = false;
@@ -259,10 +267,15 @@ export const ProgressEditor = ({
 
   return (
     <div className={density === "compact" ? "space-y-3" : "space-y-4"}>
-      <div>
+      <div className={cn(isPercentHighlighted && highlightClass)}>
         <div className="mb-2 flex items-center justify-between gap-3">
-          <span className="text-sm font-semibold text-[var(--primary-strong)]">
+          <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-[var(--primary-strong)]">
             Chọn tiến độ
+            {isPercentHighlighted ? (
+              <span className="rounded-full border border-[var(--warning)] bg-[var(--surface)] px-2 py-0.5 text-xs text-[var(--warning-strong)]">
+                Đã thay đổi
+              </span>
+            ) : null}
           </span>
           <SaveStatus state={saveState} />
         </div>
@@ -328,9 +341,14 @@ export const ProgressEditor = ({
       </div>
 
       {showDetails ? (
-        <label className="block">
-          <span className="text-sm font-semibold text-[var(--foreground)]">
+        <label className={cn("block", isNoteHighlighted && highlightClass)}>
+          <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-[var(--foreground)]">
             Ghi chú lần cập nhật này
+            {isNoteHighlighted ? (
+              <span className="rounded-full border border-[var(--warning)] bg-[var(--surface)] px-2 py-0.5 text-xs text-[var(--warning-strong)]">
+                Đã thay đổi
+              </span>
+            ) : null}
           </span>
           <Textarea
             className="mt-2"
@@ -533,7 +551,15 @@ export const ProgressEditor = ({
       ) : null}
 
       {showDetails ? (
-        <div>
+        <div className={cn(arePhotosHighlighted && highlightClass)}>
+          {arePhotosHighlighted ? (
+            <p className="mb-2 flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-[var(--foreground)]">
+              Ảnh báo cáo
+              <span className="rounded-full border border-[var(--warning)] bg-[var(--surface)] px-2 py-0.5 text-xs text-[var(--warning-strong)]">
+                Đã thay đổi
+              </span>
+            </p>
+          ) : null}
           <div className="group/photo-actions relative">
             <div className="mobile-action-grid grid grid-cols-2 gap-2">
             <label

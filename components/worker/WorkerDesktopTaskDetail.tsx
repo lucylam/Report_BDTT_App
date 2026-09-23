@@ -3,6 +3,7 @@ import { TaskReportTimeline } from "@/components/tasks/TaskReportTimeline";
 import { ProgressEditor } from "@/components/worker/ProgressEditor";
 import type {
   SaveState,
+  WorkerProgressField,
   WorkerProgressUpdate
 } from "@/components/worker/types";
 import { getTaskReportingProgress } from "@/lib/progress";
@@ -13,6 +14,7 @@ interface WorkerDesktopTaskDetailProps {
   readonly progress: readonly ProgressRecord[];
   readonly reportDate: string;
   readonly saveStates: Readonly<Record<string, SaveState>>;
+  readonly reviewFields: readonly WorkerProgressField[];
   readonly onChange: (taskId: string, update: WorkerProgressUpdate) => void;
   readonly onCancel: (taskId: string) => void;
 }
@@ -22,6 +24,7 @@ export const WorkerDesktopTaskDetail = ({
   progress,
   reportDate,
   saveStates,
+  reviewFields,
   onChange,
   onCancel
 }: WorkerDesktopTaskDetailProps): React.ReactElement => {
@@ -69,6 +72,7 @@ export const WorkerDesktopTaskDetail = ({
               taskId={task.id}
             />
             <ProgressEditor
+              highlightedFields={reviewFields}
               key={task.id}
               onChange={(update) => onChange(task.id, update)}
               progress={currentProgress}

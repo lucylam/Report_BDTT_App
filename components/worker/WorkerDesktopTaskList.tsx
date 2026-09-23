@@ -3,12 +3,14 @@ import { Badge, EmptyState } from "@/components/ui";
 import { getTaskCumulativePercent } from "@/lib/progress";
 import type { ProgressRecord, Task } from "@/types/domain";
 import type { WorkerTaskGroup } from "@/components/worker/taskView";
+import type { WorkerProgressDraftMap } from "@/components/worker/types";
 
 interface WorkerDesktopTaskListProps {
   readonly taskGroups: readonly WorkerTaskGroup[];
   readonly progress: readonly ProgressRecord[];
   readonly reportDate: string;
   readonly selectedTask: Task | null;
+  readonly reviewDrafts: WorkerProgressDraftMap;
   readonly onSelectTask: (taskId: string) => void;
 }
 
@@ -23,6 +25,7 @@ export const WorkerDesktopTaskList = ({
   progress,
   reportDate,
   selectedTask,
+  reviewDrafts,
   onSelectTask
 }: WorkerDesktopTaskListProps): React.ReactElement => {
   const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(
@@ -99,12 +102,19 @@ export const WorkerDesktopTaskList = ({
                 {group.tasks.map((task) => {
                   const percent = getTaskCumulativePercent(progress, task.id, reportDate);
                   const selected = selectedTask?.id === task.id;
+                  const reviewFields = reviewDrafts[task.id]?.modifiedFields ?? [];
+                  const isHighlighted = reviewFields.length > 0;
+                  const reviewLabel = reviewFields
+                    .map((field) => field === "percent" ? "Tiến độ" : field === "note" ? "Ghi chú" : "Ảnh")
+                    .join(" · ");
                   return (
                     <button
                       aria-pressed={selected}
                       className={`focus-ring pressable w-full rounded-[var(--radius-card)] border bg-[var(--surface)] p-3 text-left shadow-[var(--shadow-soft-sm)] transition ${
                         selected
                           ? "border-[var(--primary)] ring-4 ring-[var(--primary-soft)]"
+                          : isHighlighted
+                            ? "border-[var(--warning)] bg-[var(--warning-soft)] ring-2 ring-[var(--warning-soft)]"
                           : "border-[var(--border-strong)] hover:border-[var(--primary)] hover:bg-[var(--primary-soft)]"
                       }`}
                       key={task.id}
@@ -119,6 +129,11 @@ export const WorkerDesktopTaskList = ({
                           <p className="mt-1 text-xs font-medium text-[var(--text-muted)]">
                             WO {task.wo || "N/A"}
                           </p>
+                          {isHighlighted ? (
+                            <Badge className="mt-2 whitespace-normal" tone="warning">
+                              Đã sửa: {reviewLabel}
+                            </Badge>
+                          ) : null}
                         </div>
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-[var(--foreground)]">

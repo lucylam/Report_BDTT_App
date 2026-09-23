@@ -5,11 +5,14 @@ import { cn } from "@/lib/ui";
 interface WorkerPendingUpdateBarProps {
   readonly pendingCount: number;
   readonly isOnline: boolean;
+  readonly isReviewing: boolean;
   readonly isSubmitting: boolean;
   readonly lastSyncedAt: string | null;
   readonly queuedCount: number;
   readonly syncState: QueueSyncState;
   readonly onDiscard: () => void;
+  readonly onExitReview: () => void;
+  readonly onReview: () => void;
   readonly onSubmit: () => void;
   readonly className?: string;
   readonly compact?: boolean;
@@ -18,11 +21,14 @@ interface WorkerPendingUpdateBarProps {
 export const WorkerPendingUpdateBar = ({
   pendingCount,
   isOnline,
+  isReviewing,
   isSubmitting,
   lastSyncedAt,
   queuedCount,
   syncState,
   onDiscard,
+  onExitReview,
+  onReview,
   onSubmit,
   className,
   compact = false
@@ -38,7 +44,9 @@ export const WorkerPendingUpdateBar = ({
 
   const statusText =
     pendingCount > 0
-      ? `${pendingCount} thay đổi chưa gửi`
+      ? isReviewing
+        ? `Đang xem ${pendingCount} thay đổi chưa gửi`
+        : `${pendingCount} thay đổi chưa gửi`
       : syncState === "syncing"
         ? `Đang đồng bộ ${queuedCount} cập nhật`
         : `${queuedCount} cập nhật đang chờ đồng bộ`;
@@ -62,13 +70,27 @@ export const WorkerPendingUpdateBar = ({
         </p>
         {pendingCount > 0 ? (
           <div className="flex gap-2">
-            <Button disabled={isSubmitting} onClick={onDiscard} size="sm" variant="secondary">
-              Hủy thay đổi
-            </Button>
-            <Button disabled={isSubmitting} onClick={onSubmit} size="sm">
-              <Icon name="search" />
-              Xem lại
-            </Button>
+            {isReviewing ? (
+              <>
+                <Button disabled={isSubmitting} onClick={onExitReview} size="sm" variant="secondary">
+                  Quay lại
+                </Button>
+                <Button disabled={isSubmitting} onClick={onSubmit} size="sm">
+                  <Icon className={isSubmitting ? "animate-spin" : undefined} name={isSubmitting ? "loading" : "check"} />
+                  Cập nhật {pendingCount}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button disabled={isSubmitting} onClick={onDiscard} size="sm" variant="secondary">
+                  Hủy thay đổi
+                </Button>
+                <Button disabled={isSubmitting} onClick={onReview} size="sm">
+                  <Icon name="search" />
+                  Xem lại
+                </Button>
+              </>
+            )}
           </div>
         ) : syncState === "syncing" ? (
           <Icon className="animate-spin text-[var(--primary-strong)]" name="loading" />
@@ -90,24 +112,28 @@ export const WorkerPendingUpdateBar = ({
       {pendingCount > 0 ? (
         <>
           <button
-            aria-label={`Hủy ${pendingCount} thay đổi`}
-            className="focus-ring pressable inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--danger)] hover:bg-[var(--danger-soft)] disabled:cursor-not-allowed disabled:opacity-50"
+            aria-label={isReviewing ? "Thoát chế độ xem lại" : `Hủy ${pendingCount} thay đổi`}
+            className={`focus-ring pressable inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--surface)] disabled:cursor-not-allowed disabled:opacity-50 ${
+              isReviewing
+                ? "text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+                : "text-[var(--danger)] hover:bg-[var(--danger-soft)]"
+            }`}
             disabled={isSubmitting}
-            onClick={onDiscard}
-            title="Hủy thay đổi"
+            onClick={isReviewing ? onExitReview : onDiscard}
+            title={isReviewing ? "Quay lại danh sách" : "Hủy thay đổi"}
             type="button"
           >
-            <Icon name="close" />
+            <Icon name={isReviewing ? "filter" : "close"} />
           </button>
           <button
-            aria-label={`Xem lại ${pendingCount} thay đổi`}
+            aria-label={isReviewing ? `Cập nhật ${pendingCount} hạng mục` : `Xem lại ${pendingCount} thay đổi`}
             className="focus-ring pressable inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--primary-strong)] text-[var(--primary-contrast)] shadow-sm hover:bg-[var(--success-strong)] disabled:cursor-not-allowed disabled:opacity-50"
             disabled={isSubmitting}
-            onClick={onSubmit}
-            title="Xem lại thay đổi"
+            onClick={isReviewing ? onSubmit : onReview}
+            title={isReviewing ? "Cập nhật" : "Xem lại thay đổi"}
             type="button"
           >
-            <Icon name="search" />
+            <Icon className={isSubmitting ? "animate-spin" : undefined} name={isSubmitting ? "loading" : isReviewing ? "check" : "search"} />
           </button>
         </>
       ) : (
