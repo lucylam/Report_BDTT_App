@@ -469,7 +469,7 @@ export const buildExcelDashboard = (
   const dashboardData = progress === data.progress ? data : { ...data, progress };
   const activeTasks = dashboardData.tasks.filter((task) => !task.isCancelled);
   const activeLeadTasks = activeTasks.filter(hasDashboardLead);
-  const leadTasks = dashboardData.tasks.filter(hasDashboardLead);
+  const leadTasks = activeTasks.filter(hasDashboardLead);
   const profileById = new Map(dashboardData.profiles.map((profile) => [profile.id, profile]));
   const profileByResource = new Map(
     dashboardData.profiles.map((profile) => [getDashboardKey(profile.resourceName), profile])
@@ -482,7 +482,7 @@ export const buildExcelDashboard = (
     preferredLeadOrder
   );
   const byFunctionalGroup = functionalGroupDefinitions.map((definition) => {
-    const matchingTasks = dashboardData.tasks.filter(
+    const matchingTasks = activeTasks.filter(
       (task) => getTaskFunctionalGroupKey(task, profileById, profileByResource) === definition.key
     );
     const completion = createCompletionRows(
@@ -562,7 +562,7 @@ export const buildExcelDashboard = (
   });
   const overall = mergeCompletionRows("Tiến độ BDTT", byOwnerUnit);
   const nominalOverall = createCompletionRows(
-    dashboardData.tasks,
+    activeTasks,
     dashboardData.progress,
     () => "Tiến độ danh nghĩa"
   )[0] ?? emptyCompletion("Tiến độ danh nghĩa");
@@ -638,7 +638,7 @@ export const buildExcelDashboard = (
     };
   });
   const planActualGroups = buildPlanActualGroups({
-    tasks: dashboardData.tasks,
+    tasks: activeTasks,
     progress: dashboardData.progress,
     profileById,
     profileByResource,
@@ -707,7 +707,7 @@ const buildExecutiveSummary = (
 
   return {
     activeTasks: activeTasks.length,
-    totalTasks: data.tasks.length,
+    totalTasks: activeTasks.length,
     cancelledTasks: data.tasks.length - activeTasks.length,
     completedTasks: statuses.filter((status) => status === "completed").length,
     inProgressTasks: statuses.filter((status) => status === "inProgress").length,

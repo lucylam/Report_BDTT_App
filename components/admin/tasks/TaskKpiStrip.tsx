@@ -24,7 +24,7 @@ const kpiItems: ReadonlyArray<{
 ];
 
 const getKpiPercentage = (kpis: TaskKpis, key: keyof TaskKpis): string | undefined => {
-  if (key === "total") return undefined;
+  if (key === "total" || key === "cancelled") return undefined;
   const percentage = kpis.total === 0 ? 0 : (kpis[key] / kpis.total) * 100;
   return formatPercent(percentage);
 };

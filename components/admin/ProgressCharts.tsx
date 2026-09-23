@@ -23,7 +23,6 @@ import { cn } from "@/lib/ui";
 const statusColors = {
   completed: "var(--chart-done-strong)",
   inProgress: "var(--chart-info)",
-  cancelled: "var(--chart-danger)",
   notStarted: "var(--chart-warning)"
 } as const;
 const doneFill = "var(--chart-done-strong)";
@@ -488,7 +487,6 @@ const MobileStatusBars = ({
   const statuses = [
     { colorClass: "bg-[var(--chart-done-strong)]", key: "completed" as const, label: "Hoàn thành" },
     { colorClass: "bg-[var(--chart-info)]", key: "inProgress" as const, label: "Đang làm" },
-    { colorClass: "bg-[var(--chart-danger)]", key: "cancelled" as const, label: "Đã hủy" },
     { colorClass: "bg-[var(--chart-warning)]", key: "notStarted" as const, label: "Chưa làm" }
   ];
 
@@ -875,7 +873,6 @@ const LeadStatusColumns = ({
   const statusSeries = [
     { color: statusColors.completed, key: "completed" as const, label: "Hoàn thành", text: doneText },
     { color: statusColors.inProgress, key: "inProgress" as const, label: "Đang làm", text: "var(--on-info)" },
-    { color: statusColors.cancelled, key: "cancelled" as const, label: "Đã hủy", text: "var(--on-danger)" },
     { color: statusColors.notStarted, key: "notStarted" as const, label: "Chưa làm", text: "var(--on-warning)" }
   ];
   const option: EChartsOption = {

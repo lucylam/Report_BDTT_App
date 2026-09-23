@@ -121,14 +121,15 @@ export const buildTaskRows = (data: AppData): TaskRow[] => {
 };
 
 export const buildTaskKpis = (rows: readonly TaskRow[]): TaskKpis => {
+  const activeRows = rows.filter((row) => row.status !== "cancelled");
   return {
-    total: rows.length,
-    adHoc: rows.filter((row) => row.task.taskSource === "ad_hoc").length,
-    completed: rows.filter((row) => row.status === "completed").length,
-    inProgress: rows.filter((row) => row.status === "inProgress").length,
-    notStarted: rows.filter((row) => row.status === "notStarted").length,
+    total: activeRows.length,
+    adHoc: activeRows.filter((row) => row.task.taskSource === "ad_hoc").length,
+    completed: activeRows.filter((row) => row.status === "completed").length,
+    inProgress: activeRows.filter((row) => row.status === "inProgress").length,
+    notStarted: activeRows.filter((row) => row.status === "notStarted").length,
     cancelled: rows.filter((row) => row.status === "cancelled").length,
-    p1Open: rows.filter(
+    p1Open: activeRows.filter(
       (row) => row.task.priority === 1 && !row.task.isCancelled && row.percent < 100
     ).length
   };

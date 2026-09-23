@@ -146,7 +146,7 @@ describe("buildExcelDashboard", () => {
       expect.objectContaining({ key: "tbch", done: 0.5, total: 1, percent: 50 }),
       expect.objectContaining({ key: "tbdl", done: 1, total: 1, percent: 100 }),
       expect.objectContaining({ key: "htdk", done: 0.25, total: 1, percent: 25 }),
-      expect.objectContaining({ key: "thao-lap", done: 0, total: 1, percent: 0 })
+      expect.objectContaining({ key: "thao-lap", done: 0, total: 0, percent: 0 })
     ]);
   });
 
@@ -469,7 +469,7 @@ describe("buildExcelDashboard", () => {
     ]));
   });
 
-  it("task hủy xuất hiện trong status nhưng không làm lệch completion totals", () => {
+  it("loại task hủy khỏi tổng và tỷ lệ trạng thái", () => {
     const lead = "TB ĐO_NGUYỄN THANH HẢI";
     const data = makeData(
       [
@@ -484,10 +484,10 @@ describe("buildExcelDashboard", () => {
 
     expect(dashboard.overall.total).toBe(1);
     expect(dashboard.overall.percent).toBe(100);
-    expect(leadStatus).toMatchObject({ completed: 1, cancelled: 1, total: 2 });
+    expect(leadStatus).toMatchObject({ completed: 1, cancelled: 0, total: 1 });
   });
 
-  it("Biểu đồ 01 tính tiến độ danh nghĩa trên tất cả WO và đếm trạng thái riêng", () => {
+  it("loại WO hủy khỏi tổng và phần trăm của Biểu đồ 01 và 14", () => {
     const data = makeData(
       [
         makeTask({ id: "done" }),
@@ -505,21 +505,22 @@ describe("buildExcelDashboard", () => {
     const dashboard = buildExcelDashboard(data);
 
     expect(dashboard.nominalOverall).toMatchObject({
-      done: 1.75,
-      remaining: 2.25,
-      total: 4,
-      percent: 43.8
+      done: 1.25,
+      remaining: 1.75,
+      total: 3,
+      percent: 41.7
     });
     expect(dashboard.executive).toMatchObject({
-      totalTasks: 4,
+      totalTasks: 3,
       activeTasks: 3,
       completedTasks: 1,
       inProgressTasks: 1,
       notStartedTasks: 1,
       cancelledTasks: 1,
-      overallPercent: 43.8
+      overallPercent: 41.7
     });
     expect(dashboard.overall).toMatchObject({ total: 3, percent: 41.7 });
+    expect(dashboard.planActualGroups.find((group) => group.key === "all")?.total).toBe(3);
   });
 
   it("tạo đúng summary điều hành từ record progress và worker báo cáo trong ngày", () => {

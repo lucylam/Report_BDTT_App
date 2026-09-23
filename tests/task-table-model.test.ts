@@ -89,6 +89,19 @@ describe("WorkOrder cumulative progress", () => {
     expect(buildTaskKpis(rows)).toMatchObject({ total: 2, adHoc: 1 });
   });
 
+  it("loại hạng mục hủy khỏi tổng và tỷ lệ KPI", () => {
+    const rows = buildTaskRows({
+      ...makeData([]),
+      tasks: [task, { ...task, id: "task-cancelled", isCancelled: true }]
+    });
+
+    expect(buildTaskKpis(rows)).toMatchObject({
+      total: 1,
+      notStarted: 1,
+      cancelled: 1
+    });
+  });
+
   it("ưu tiên bản ghi của ngày mới nhất khi tiến độ bị giảm", () => {
     const rows = buildTaskRows(makeData([
       progress("2026-09-21", 75, "2026-09-20T01:00:00.000Z"),
