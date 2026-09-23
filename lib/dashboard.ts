@@ -9,6 +9,7 @@ import {
   getReportablePersonnel,
   hasSubmittedAnyReport
 } from "@/lib/reportingPersonnel";
+import { getPlanReportDates } from "@/lib/date";
 import { ORG_GROUPS, getOrgTaskSubgroup } from "@/lib/org2026";
 import { getTaskCumulativePercent, roundPercentToOneDecimal } from "@/lib/progress";
 
@@ -70,6 +71,25 @@ export interface FunctionalGroupCompletionRow extends CompletionRow {
   readonly shortName: string;
 }
 
+export type PlanActualScopeKey = "all" | "tbch" | "tbdl" | "htdk" | "thao-lap";
+
+export interface PlanActualProgressRow {
+  readonly date: string;
+  readonly plannedPercent: number;
+  readonly actualPercent: number | null;
+}
+
+export interface PlanActualProgressGroup {
+  readonly key: PlanActualScopeKey;
+  readonly label: string;
+  readonly total: number;
+  readonly rows: readonly PlanActualProgressRow[];
+}
+
+export interface ExcelDashboardOptions {
+  readonly throughReportDate?: string;
+}
+
 export interface ExecutiveDashboardSummary {
   readonly activeTasks: number;
   readonly totalTasks: number;
@@ -106,6 +126,7 @@ export interface ExcelDashboardData {
   readonly operationalGroups: ResourceGroupDashboard[];
   readonly votingValveRows: CompletionRow[];
   readonly valveMilestones: MilestoneProgressRow[];
+  readonly planActualGroups: readonly PlanActualProgressGroup[];
 
   /*
    * Compatibility aliases for older dashboard calls. They point to the
@@ -192,6 +213,19 @@ const functionalGroupDefinitions = [
   }
 ] as const;
 
+type FunctionalGroupKey = (typeof functionalGroupDefinitions)[number]["key"];
+
+const planActualScopeDefinitions: ReadonlyArray<{
+  readonly key: PlanActualScopeKey;
+  readonly label: string;
+}> = [
+  { key: "all", label: "Toàn Tổ" },
+  { key: "tbch", label: "Nhóm TBCH" },
+  { key: "tbdl", label: "Nhóm TBĐL" },
+  { key: "htdk", label: "Nhóm TBHTĐK" },
+  { key: "thao-lap", label: "Nhóm Tháo lắp ĐK" }
+];
+
 const operationalGroupDefinitions = [
   {
     key: "htdk",
@@ -251,9 +285,10 @@ const valveMilestoneDefinitions = [
 
 export const getCumulativePercent = (
   progress: readonly ProgressRecord[],
-  taskId: string
+  taskId: string,
+  throughReportDate?: string
 ): ProgressPercent => {
-  return getTaskCumulativePercent(progress, taskId);
+  return getTaskCumulativePercent(progress, taskId, throughReportDate);
 };
 
 const getStatus = (
@@ -330,45 +365,129 @@ const createCompletionRows = (
   );
 };
 
+const getTaskFunctionalGroupKey = (
+  task: Task,
+  profileById: ReadonlyMap<string, AppData["profiles"][number]>,
+  profileByResource: ReadonlyMap<string, AppData["profiles"][number]>
+): FunctionalGroupKey | null => {
+  const candidateProfiles = [task.assignedTo, task.reporterId]
+    .filter((profileId): profileId is string => Boolean(profileId))
+    .map((profileId) => profileById.get(profileId));
+  const profile = candidateProfiles.find((candidate) => Boolean(candidate?.orgGroup))
+    ?? profileByResource.get(getDashboardKey(task.resourceName));
+  const profileGroup = profile
+    ? functionalGroupDefinitions.find(
+        (definition) =>
+          getDashboardKey(definition.orgGroup) === getDashboardKey(profile.orgGroup)
+      )
+    : undefined;
+  if (profileGroup) return profileGroup.key;
+
+  const taskLead = getDashboardLead(task.nhomTruong);
+  return functionalGroupDefinitions.find(
+    (definition) =>
+      taskLead && getDashboardKey(taskLead) === getDashboardKey(definition.lead)
+  )?.key ?? null;
+};
+
+const buildPlanActualGroups = ({
+  tasks,
+  progress,
+  profileById,
+  profileByResource,
+  throughReportDate
+}: {
+  readonly tasks: readonly Task[];
+  readonly progress: readonly ProgressRecord[];
+  readonly profileById: ReadonlyMap<string, AppData["profiles"][number]>;
+  readonly profileByResource: ReadonlyMap<string, AppData["profiles"][number]>;
+  readonly throughReportDate?: string;
+}): readonly PlanActualProgressGroup[] => {
+  const progressByTask = new Map<string, ProgressRecord[]>();
+  progress.forEach((record) => {
+    const records = progressByTask.get(record.taskId) ?? [];
+    records.push(record);
+    progressByTask.set(record.taskId, records);
+  });
+  const latestProgressDate = progress.reduce(
+    (latest, record) => record.reportDate > latest ? record.reportDate : latest,
+    ""
+  );
+  const actualThroughDate = throughReportDate || latestProgressDate;
+  const functionalGroupByTaskId = new Map(
+    tasks.map((task) => [
+      task.id,
+      getTaskFunctionalGroupKey(task, profileById, profileByResource)
+    ] as const)
+  );
+
+  return planActualScopeDefinitions.map((scope) => {
+    const matchingTasks = scope.key === "all"
+      ? tasks
+      : tasks.filter((task) => functionalGroupByTaskId.get(task.id) === scope.key);
+    const dates = getPlanReportDates(matchingTasks);
+    const total = matchingTasks.length;
+    return {
+      ...scope,
+      total,
+      rows: dates.map((date) => {
+        const plannedTasks = matchingTasks.filter(
+          (task) => task.finishDate && task.finishDate <= date
+        ).length;
+        const actualSum = actualThroughDate && date <= actualThroughDate
+          ? matchingTasks.reduce(
+              (sum, task) => sum + getCumulativePercent(
+                progressByTask.get(task.id) ?? [],
+                task.id,
+                date
+              ),
+              0
+            )
+          : null;
+        return {
+          date,
+          plannedPercent: total === 0
+            ? 0
+            : roundPercentToOneDecimal((plannedTasks / total) * 100),
+          actualPercent: actualSum === null || total === 0
+            ? null
+            : roundPercentToOneDecimal(actualSum / total)
+        };
+      })
+    };
+  });
+};
+
 export const buildExcelDashboard = (
-  data: AppData
+  data: AppData,
+  options: ExcelDashboardOptions = {}
 ): ExcelDashboardData => {
-  const activeTasks = data.tasks.filter((task) => !task.isCancelled);
+  const throughReportDate = options.throughReportDate;
+  const progress = throughReportDate
+    ? data.progress.filter((record) => record.reportDate <= throughReportDate)
+    : data.progress;
+  const dashboardData = progress === data.progress ? data : { ...data, progress };
+  const activeTasks = dashboardData.tasks.filter((task) => !task.isCancelled);
   const activeLeadTasks = activeTasks.filter(hasDashboardLead);
-  const leadTasks = data.tasks.filter(hasDashboardLead);
-  const profileById = new Map(data.profiles.map((profile) => [profile.id, profile]));
+  const leadTasks = dashboardData.tasks.filter(hasDashboardLead);
+  const profileById = new Map(dashboardData.profiles.map((profile) => [profile.id, profile]));
   const profileByResource = new Map(
-    data.profiles.map((profile) => [getDashboardKey(profile.resourceName), profile])
+    dashboardData.profiles.map((profile) => [getDashboardKey(profile.resourceName), profile])
   );
   const leadNames = getLeadNames(leadTasks);
   const byLead = createCompletionRows(
     activeLeadTasks,
-    data.progress,
+    dashboardData.progress,
     (task) => getDashboardLead(task.nhomTruong) ?? unclassified,
     preferredLeadOrder
   );
   const byFunctionalGroup = functionalGroupDefinitions.map((definition) => {
-    const matchingTasks = data.tasks.filter((task) => {
-      const candidateProfiles = [task.assignedTo, task.reporterId]
-        .filter((profileId): profileId is string => Boolean(profileId))
-        .map((profileId) => profileById.get(profileId));
-      const profile = candidateProfiles.find((candidate) => Boolean(candidate?.orgGroup))
-        ?? profileByResource.get(getDashboardKey(task.resourceName));
-      const profileGroup = profile
-        ? functionalGroupDefinitions.find(
-            (candidate) =>
-              getDashboardKey(candidate.orgGroup) === getDashboardKey(profile.orgGroup)
-          )
-        : undefined;
-      if (profileGroup) return profileGroup.key === definition.key;
-      const taskLead = getDashboardLead(task.nhomTruong);
-      return taskLead
-        ? getDashboardKey(taskLead) === getDashboardKey(definition.lead)
-        : false;
-    });
+    const matchingTasks = dashboardData.tasks.filter(
+      (task) => getTaskFunctionalGroupKey(task, profileById, profileByResource) === definition.key
+    );
     const completion = createCompletionRows(
       matchingTasks,
-      data.progress,
+      dashboardData.progress,
       () => definition.label
     )[0] ?? emptyCompletion(definition.label);
     return {
@@ -379,7 +498,7 @@ export const buildExcelDashboard = (
   });
   const bySubgroup = createCompletionRows(
     activeTasks,
-    data.progress,
+    dashboardData.progress,
     (task) => getTaskSubgroupName(task, profileById, profileByResource)
   );
   const subgroupsByLead = leadNames.flatMap((lead): CompletionBreakdownGroup[] => {
@@ -389,12 +508,12 @@ export const buildExcelDashboard = (
     if (matchingLeadTasks.length === 0) return [];
     const rows = createCompletionRows(
       matchingLeadTasks,
-      data.progress,
+      dashboardData.progress,
       (task) => getTaskSubgroupName(task, profileById, profileByResource, false)
     );
     const leadOrgGroup = getLeadOrgGroup(lead);
     const subgroupLeaderByName = new Map(
-      data.profiles
+      dashboardData.profiles
         .filter((profile) =>
           profile.orgRole === "pnt" &&
           Boolean(profile.subgroup) &&
@@ -415,18 +534,18 @@ export const buildExcelDashboard = (
   });
   const bySpecialtyGroup = createCompletionRows(
     activeTasks,
-    data.progress,
+    dashboardData.progress,
     (task) => task.nhom
   );
   const byOwnerUnit = createCompletionRows(
     activeTasks,
-    data.progress,
+    dashboardData.progress,
     (task) => task.donVi,
     preferredOwnerUnitOrder
   );
   const bySection = createCompletionRows(
     activeTasks,
-    data.progress,
+    dashboardData.progress,
     (task) => task.section
   );
   const sectionsByOwnerUnit = byOwnerUnit.flatMap((unit): CompletionBreakdownGroup[] => {
@@ -438,34 +557,34 @@ export const buildExcelDashboard = (
       key: getDashboardKey(unit.name),
       name: unit.name,
       context: `${unitTasks.length} WO đang hoạt động`,
-      rows: createCompletionRows(unitTasks, data.progress, (task) => task.section)
+      rows: createCompletionRows(unitTasks, dashboardData.progress, (task) => task.section)
     }];
   });
   const overall = mergeCompletionRows("Tiến độ BDTT", byOwnerUnit);
   const nominalOverall = createCompletionRows(
-    data.tasks,
-    data.progress,
+    dashboardData.tasks,
+    dashboardData.progress,
     () => "Tiến độ danh nghĩa"
   )[0] ?? emptyCompletion("Tiến độ danh nghĩa");
   const byOwnerUnitAndLead = buildGroupedLeadRows(
     activeLeadTasks,
-    data.progress,
+    dashboardData.progress,
     leadNames,
     (task) => task.donVi,
     preferredOwnerUnitOrder
   );
   const bySectionAndLead = buildGroupedLeadRows(
     activeLeadTasks,
-    data.progress,
+    dashboardData.progress,
     leadNames,
     (task) => task.section
   );
   const byUnitSectionAndLead = buildUnitSectionLeadRows(
     activeLeadTasks,
-    data.progress,
+    dashboardData.progress,
     leadNames
   );
-  const leadStatus = buildLeadStatusRows(leadTasks, data.progress, leadNames);
+  const leadStatus = buildLeadStatusRows(leadTasks, dashboardData.progress, leadNames);
   const resourceGroups = bySpecialtyGroup.map((group) => ({
     key: getDashboardKey(group.name),
     title: group.name,
@@ -473,7 +592,7 @@ export const buildExcelDashboard = (
       activeTasks.filter(
         (task) => getDashboardKey(task.nhom) === getDashboardKey(group.name)
       ),
-      data.progress,
+      dashboardData.progress,
       (task) => task.resourceName
     )
   }));
@@ -484,7 +603,7 @@ export const buildExcelDashboard = (
       title: definition.title,
       rows: createCompletionRows(
         activeTasks.filter((task) => allowedGroups.has(getDashboardKey(task.nhom))),
-        data.progress,
+        dashboardData.progress,
         (task) => task.resourceName
       )
     };
@@ -494,7 +613,7 @@ export const buildExcelDashboard = (
       activeTasks.filter((task) =>
         votingValveTags.some((tag) => getDashboardKey(tag) === getDashboardKey(task.tagname))
       ),
-      data.progress,
+      dashboardData.progress,
       (task) => task.tagname,
       votingValveTags
     ).map((row) => [getDashboardKey(row.name), row])
@@ -507,7 +626,7 @@ export const buildExcelDashboard = (
   );
   const valveMilestones = valveMilestoneDefinitions.map((milestone) => {
     const count = valveTasks.filter(
-      (task) => getCumulativePercent(data.progress, task.id) >= milestone.threshold
+      (task) => getCumulativePercent(dashboardData.progress, task.id) >= milestone.threshold
     ).length;
     return {
       ...milestone,
@@ -518,11 +637,18 @@ export const buildExcelDashboard = (
         : roundPercentToOneDecimal((count / valveTasks.length) * 100)
     };
   });
+  const planActualGroups = buildPlanActualGroups({
+    tasks: dashboardData.tasks,
+    progress: dashboardData.progress,
+    profileById,
+    profileByResource,
+    throughReportDate
+  });
 
   return {
     overall,
     nominalOverall,
-    executive: buildExecutiveSummary(data, activeTasks, nominalOverall),
+    executive: buildExecutiveSummary(dashboardData, activeTasks, nominalOverall),
     byLead,
     byFunctionalGroup,
     bySubgroup,
@@ -541,6 +667,7 @@ export const buildExcelDashboard = (
     operationalGroups,
     votingValveRows,
     valveMilestones,
+    planActualGroups,
     byUnit: byOwnerUnit,
     byUnitAndLead: byOwnerUnitAndLead,
     bySectionAndLead,

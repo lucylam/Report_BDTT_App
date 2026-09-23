@@ -167,6 +167,52 @@ describe("buildExcelDashboard", () => {
     expect(dashboard.overall.percent).toBe(100);
   });
 
+  it("tính dashboard và chart kế hoạch thực tế theo mốc ngày báo cáo", () => {
+    const data = makeData(
+      [
+        makeTask({
+          id: "tbch-early",
+          finishDate: "2025-08-20",
+          nhomTruong: "TBCH_LÝ NGỌC LĨNH"
+        }),
+        makeTask({
+          id: "tbdl-late",
+          finishDate: "2025-08-22",
+          nhomTruong: "TB ĐO_NGUYỄN THANH HẢI"
+        })
+      ],
+      [
+        makeProgress("tbch-early", 50, "2025-08-20"),
+        makeProgress("tbch-early", 100, "2025-08-22"),
+        makeProgress("tbdl-late", 50, "2025-08-21"),
+        makeProgress("tbdl-late", 100, "2025-08-23")
+      ]
+    );
+
+    const dashboard = buildExcelDashboard(data, { throughReportDate: "2025-08-21" });
+    const wholeTeam = dashboard.planActualGroups.find((group) => group.key === "all");
+    const tbch = dashboard.planActualGroups.find((group) => group.key === "tbch");
+
+    expect(dashboard.nominalOverall).toMatchObject({ done: 1, total: 2, percent: 50 });
+    expect(wholeTeam?.rows.find((row) => row.date === "2025-08-20")).toMatchObject({
+      plannedPercent: 50,
+      actualPercent: 25
+    });
+    expect(wholeTeam?.rows.find((row) => row.date === "2025-08-21")).toMatchObject({
+      plannedPercent: 50,
+      actualPercent: 50
+    });
+    expect(wholeTeam?.rows.find((row) => row.date === "2025-08-22")).toMatchObject({
+      plannedPercent: 100,
+      actualPercent: null
+    });
+    expect(tbch).toMatchObject({ label: "Nhóm TBCH", total: 1 });
+    expect(tbch?.rows.find((row) => row.date === "2025-08-20")).toMatchObject({
+      plannedPercent: 100,
+      actualPercent: 50
+    });
+  });
+
   it("phản ánh bản sửa tiến độ từ 10% về 0% trên dashboard", () => {
     const data = makeData(
       [makeTask({ id: "task-1" })],

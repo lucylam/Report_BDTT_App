@@ -155,9 +155,21 @@ const ManagementDashboard = ({
   readonly reportYear: string;
 }): React.ReactElement => {
   const [dashboardView, setDashboardView] = useState<DashboardView>("excel");
+  const [excelReportCutoff, setExcelReportCutoff] = useState<string>("current");
+  const reportCutoffDates = useMemo(
+    () => [...new Set(
+      data.progress
+        .map((record) => record.reportDate)
+        .filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date) && date < overdueDate)
+    )].sort().reverse(),
+    [data.progress, overdueDate]
+  );
+  const selectedReportDate = excelReportCutoff === "current"
+    ? overdueDate
+    : excelReportCutoff;
   const excelDashboard = useMemo(
-    () => buildExcelDashboard(data),
-    [data]
+    () => buildExcelDashboard(data, { throughReportDate: selectedReportDate }),
+    [data, selectedReportDate]
   );
   const updateHistoryRows = useMemo(
     () => (canReviewUpdateHistory ? buildRecentUpdateRows(data) : []),
@@ -182,8 +194,11 @@ const ManagementDashboard = ({
 
       {dashboardView === "excel" ? (
         <ProgressCharts
+          availableReportDates={reportCutoffDates}
           canExport={canExport}
           dashboard={excelDashboard}
+          onReportCutoffChange={setExcelReportCutoff}
+          reportCutoff={excelReportCutoff}
           reportYear={reportYear}
         />
       ) : (

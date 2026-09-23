@@ -4,13 +4,15 @@ import { useState } from "react";
 import type { EChartsOption } from "echarts";
 import { DashboardExportButton } from "@/components/admin/DashboardExportButton";
 import { ExcelLikeChart } from "@/components/admin/ExcelLikeChart";
-import { Icon, type IconName } from "@/components/ui";
+import { Icon, Select, type IconName } from "@/components/ui";
 import type {
   CompletionRow,
   CompletionBreakdownGroup,
   ExcelDashboardData,
   LeadStatusRow,
   MilestoneProgressRow,
+  PlanActualProgressGroup,
+  PlanActualScopeKey,
   ResourceGroupDashboard,
   UnitLeadRow,
   UnitSectionLeadRow
@@ -38,6 +40,16 @@ const normalizeChartLabel = (value: unknown): string =>
     .replace(/_+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+
+const formatReportCutoffDate = (dateText: string): string => {
+  const [year, month, day] = dateText.split("-");
+  return year && month && day ? `${day}/${month}/${year}` : dateText;
+};
+
+const formatChartDate = (dateText: string): string => {
+  const [, month, day] = dateText.split("-");
+  return month && day ? `${day}-${month}` : dateText;
+};
 
 const chartTextStyle = {
   color: "var(--foreground)",
@@ -142,14 +154,23 @@ const metricIcons: Record<MetricTone, IconName> = {
 } as const;
 
 export const ProgressCharts = ({
+  availableReportDates,
   canExport = true,
   dashboard,
+  onReportCutoffChange,
+  reportCutoff,
   reportYear
 }: {
+  readonly availableReportDates: readonly string[];
   readonly canExport?: boolean;
   readonly dashboard: ExcelDashboardData;
+  readonly onReportCutoffChange: (value: string) => void;
+  readonly reportCutoff: string;
   readonly reportYear: string;
 }): React.ReactElement => {
+  const cutoffLabel = reportCutoff === "current"
+    ? "Dữ liệu lũy kế đến hiện tại"
+    : `Dữ liệu lũy kế đến 14:00 ngày ${formatReportCutoffDate(reportCutoff)}`;
   return (
     <section
       className="mx-auto grid w-full max-w-[1680px] min-w-0 gap-3"
@@ -165,14 +186,33 @@ export const ProgressCharts = ({
               Báo cáo ngắn tiến độ BDTT {reportYear} · Tổ TB ĐL&ĐK
             </h2>
             <p className="mt-1 text-xs font-medium text-[var(--text-muted)] [overflow-wrap:anywhere] lg:text-sm">
-              Dữ liệu lũy kế · Mức cập nhật mới nhất của từng hạng mục.
+              {cutoffLabel} · Mức cập nhật mới nhất của từng hạng mục.
             </p>
           </div>
-          {canExport ? (
-            <DashboardExportButton
-              className="min-h-9 justify-self-start px-3 py-2 text-xs"
-            />
-          ) : null}
+          <div className="flex min-w-0 flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:items-end lg:justify-end">
+            <label className="min-w-0 sm:min-w-64" data-export-hidden="true">
+              <span className="mb-1 block text-xs font-semibold text-[var(--text-muted)]">
+                Mốc dữ liệu
+              </span>
+              <Select
+                className="min-h-10 text-sm"
+                onChange={(event) => onReportCutoffChange(event.target.value)}
+                value={reportCutoff}
+              >
+                <option value="current">Lũy kế đến hiện tại</option>
+                {availableReportDates.map((date) => (
+                  <option key={date} value={date}>
+                    Lũy kế đến 14:00 ngày {formatReportCutoffDate(date)}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            {canExport ? (
+              <DashboardExportButton
+                className="min-h-10 justify-self-start px-3 py-2 text-xs"
+              />
+            ) : null}
+          </div>
         </div>
         <ExecutiveBoard dashboard={dashboard} />
       </header>
@@ -214,6 +254,8 @@ export const ProgressCharts = ({
       </section>
 
       <ValveMilestoneChart chartNumber={13} rows={dashboard.valveMilestones} />
+
+      <PlanActualProgressChart chartNumber={14} groups={dashboard.planActualGroups} />
 
     </section>
   );
@@ -1193,6 +1235,138 @@ const ValveMilestoneChart = ({
         ariaLabel="Biểu đồ thanh pipeline lũy kế BDSC van"
         className="mt-4 hidden lg:block"
         height={340}
+        option={option}
+      />
+    </ChartShell>
+  );
+};
+
+const PlanActualProgressChart = ({
+  chartNumber,
+  groups
+}: {
+  readonly chartNumber: number;
+  readonly groups: readonly PlanActualProgressGroup[];
+}): React.ReactElement => {
+  const [selectedKey, setSelectedKey] = useState<PlanActualScopeKey>("all");
+  const selectedGroup = groups.find((group) => group.key === selectedKey) ?? groups[0];
+
+  if (!selectedGroup || selectedGroup.rows.length === 0) {
+    return (
+      <EmptyChart
+        chartNumber={chartNumber}
+        subtitle="Chưa có ngày Start/Finish hợp lệ để lập tiến độ kế hoạch."
+        title="Kế hoạch và thực tế tiến độ"
+      />
+    );
+  }
+
+  const rows = selectedGroup.rows;
+  const option: EChartsOption = {
+    animationDuration: 450,
+    aria: { enabled: true },
+    grid: { bottom: 62, containLabel: true, left: 14, right: 18, top: 66 },
+    legend: {
+      icon: "square",
+      itemHeight: 12,
+      itemWidth: 12,
+      left: "center",
+      textStyle: chartTextStyle,
+      top: 0
+    },
+    series: [
+      {
+        barMaxWidth: 22,
+        data: rows.map((row) => row.plannedPercent),
+        itemStyle: { borderRadius: [3, 3, 0, 0], color: "var(--chart-done-strong)" },
+        label: {
+          color: "var(--foreground)",
+          formatter: (params) => formatPercent(Number(params.value)),
+          fontFamily: "var(--font-sans)",
+          fontSize: 10,
+          position: "top",
+          show: true
+        },
+        name: "Kế hoạch",
+        type: "bar"
+      },
+      {
+        barMaxWidth: 22,
+        data: rows.map((row) => row.actualPercent),
+        itemStyle: { borderRadius: [3, 3, 0, 0], color: "var(--chart-warning)" },
+        label: {
+          color: "var(--foreground)",
+          formatter: (params) => {
+            const row = rows[params.dataIndex];
+            return row?.actualPercent === null ? "" : formatPercent(Number(params.value));
+          },
+          fontFamily: "var(--font-sans)",
+          fontSize: 10,
+          position: "top",
+          show: true
+        },
+        name: "Thực tế",
+        type: "bar"
+      }
+    ],
+    tooltip: { ...excelTooltip("%"), trigger: "axis" },
+    xAxis: {
+      ...categoryAxis(rows.map((row) => formatChartDate(row.date)), 45),
+      axisLabel: {
+        ...categoryAxis(rows.map((row) => formatChartDate(row.date)), 45).axisLabel,
+        fontSize: 11,
+        formatter: (value: string) => value,
+        lineHeight: 14
+      }
+    },
+    yAxis: percentAxis
+  };
+  const mobileChartWidth = Math.min(6400, Math.max(720, rows.length * 62));
+
+  return (
+    <ChartShell
+      chartNumber={chartNumber}
+      subtitle={`Kế hoạch tính theo ngày Finish · ${formatNumber(selectedGroup.total)} WO`}
+      title="Kế hoạch và thực tế tiến độ"
+    >
+      <div
+        aria-label="Chọn phạm vi cho biểu đồ kế hoạch và thực tế"
+        className="mt-4 flex min-w-0 flex-wrap gap-2"
+        role="group"
+      >
+        {groups.map((group) => {
+          const active = group.key === selectedGroup.key;
+          return (
+            <button
+              aria-pressed={active}
+              className={cn(
+                "focus-ring pressable inline-flex min-h-11 flex-[1_1_calc(50%-0.5rem)] items-center justify-center rounded-[var(--radius-field)] border px-3 py-2 text-center text-xs font-semibold leading-4 transition-colors [overflow-wrap:anywhere] sm:flex-none sm:text-sm sm:leading-5",
+                active
+                  ? "border-[var(--primary-strong)] bg-[var(--primary-strong)] text-[var(--on-success)]"
+                  : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+              )}
+              key={group.key}
+              onClick={() => setSelectedKey(group.key)}
+              type="button"
+            >
+              {group.label}
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-3 min-w-0 overflow-x-auto pb-2 lg:hidden">
+        <div style={{ width: mobileChartWidth }}>
+          <ExcelLikeChart
+            ariaLabel={`Kế hoạch và thực tế tiến độ ${selectedGroup.label}`}
+            height={350}
+            option={option}
+          />
+        </div>
+      </div>
+      <ExcelLikeChart
+        ariaLabel={`Kế hoạch và thực tế tiến độ ${selectedGroup.label}`}
+        className="mt-3 hidden lg:block"
+        height={390}
         option={option}
       />
     </ChartShell>
