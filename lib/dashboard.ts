@@ -9,7 +9,6 @@ import {
   getReportablePersonnel,
   hasSubmittedAnyReport
 } from "@/lib/reportingPersonnel";
-import { getPlanReportDates } from "@/lib/date";
 import { ORG_GROUPS, getOrgTaskSubgroup } from "@/lib/org2026";
 import { getTaskCumulativePercent, roundPercentToOneDecimal } from "@/lib/progress";
 
@@ -226,6 +225,22 @@ const planActualScopeDefinitions: ReadonlyArray<{
   { key: "thao-lap", label: "Nhóm Tháo lắp ĐK" }
 ];
 
+const planActualSchedule: readonly Pick<
+  PlanActualProgressRow,
+  "date" | "plannedPercent"
+>[] = [
+  { date: "2026-09-20", plannedPercent: 0 },
+  { date: "2026-09-21", plannedPercent: 5 },
+  { date: "2026-09-22", plannedPercent: 18.5 },
+  { date: "2026-09-23", plannedPercent: 32 },
+  { date: "2026-09-24", plannedPercent: 45.5 },
+  { date: "2026-09-25", plannedPercent: 59 },
+  { date: "2026-09-26", plannedPercent: 72.5 },
+  { date: "2026-09-27", plannedPercent: 86 },
+  { date: "2026-09-28", plannedPercent: 99.5 },
+  { date: "2026-09-29", plannedPercent: 100 }
+];
+
 const operationalGroupDefinitions = [
   {
     key: "htdk",
@@ -425,15 +440,11 @@ const buildPlanActualGroups = ({
     const matchingTasks = scope.key === "all"
       ? tasks
       : tasks.filter((task) => functionalGroupByTaskId.get(task.id) === scope.key);
-    const dates = getPlanReportDates(matchingTasks);
     const total = matchingTasks.length;
     return {
       ...scope,
       total,
-      rows: dates.map((date) => {
-        const plannedTasks = matchingTasks.filter(
-          (task) => task.finishDate && task.finishDate <= date
-        ).length;
+      rows: planActualSchedule.map(({ date, plannedPercent }) => {
         const actualSum = actualThroughDate && date <= actualThroughDate
           ? matchingTasks.reduce(
               (sum, task) => sum + getCumulativePercent(
@@ -446,9 +457,7 @@ const buildPlanActualGroups = ({
           : null;
         return {
           date,
-          plannedPercent: total === 0
-            ? 0
-            : roundPercentToOneDecimal((plannedTasks / total) * 100),
+          plannedPercent,
           actualPercent: actualSum === null || total === 0
             ? null
             : roundPercentToOneDecimal(actualSum / total)

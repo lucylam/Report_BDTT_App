@@ -1323,7 +1323,7 @@ const PlanActualProgressChart = ({
   return (
     <ChartShell
       chartNumber={chartNumber}
-      subtitle={`Kế hoạch tính theo ngày Finish · ${formatNumber(selectedGroup.total)} WO`}
+      subtitle={`Kế hoạch chuẩn 20–29/09/2026 · ${formatNumber(selectedGroup.total)} WO`}
       title="Kế hoạch và thực tế tiến độ"
     >
       <div
