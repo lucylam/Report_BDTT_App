@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import type { ExportCellValue } from "@/lib/excel/exporter";
+import { ABNORMALITY_SHEET_HEADERS, ABNORMALITY_SHEET_NAME } from "@/lib/google/abnormalities";
 import {
   readGoogleServiceAccountFromJson,
   readGoogleServiceAccountFromPath,
@@ -12,6 +13,7 @@ const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets";
 const PROGRESS_CLEAR_RANGE_PATTERN = /^N3:AF(\d+)$/;
 const FULL_CLEAR_RANGE_PATTERN = /^A3:AG(\d+)$/;
+const ABNORMALITY_CLEAR_RANGE_PATTERN = /^A1:P(\d+)$/;
 
 const base64UrlEncode = (value: string): string =>
   Buffer.from(value)
@@ -108,7 +110,11 @@ const getSpreadsheetId = (): string =>
 const getSheetName = (): string =>
   process.env.GOOGLE_SHEETS_DATA_SHEET_NAME || DEFAULT_SHEET_NAME;
 
-const sheetRange = (range: string): string => `${getSheetName()}!${range}`;
+export const getAbnormalitySheetName = (): string =>
+  process.env.GOOGLE_SHEETS_ABNORMALITY_SHEET_NAME || ABNORMALITY_SHEET_NAME;
+
+const sheetRange = (range: string, sheetName = getSheetName()): string =>
+  `'${sheetName.replaceAll("'", "''")}'!${range}`;
 
 export const computeSheetChecksum = (
   values: readonly (readonly ExportCellValue[])[]
@@ -117,15 +123,17 @@ export const computeSheetChecksum = (
 
 export const readDataSheetValues = async (
   range = "A2:AG",
-  options?: { readonly sheetName: string; readonly unformatted?: boolean }
+  options?: {
+    readonly sheetName: string;
+    readonly unformatted?: boolean;
+    readonly allowMissingSheet?: boolean;
+  }
 ): Promise<readonly (readonly ExportCellValue[])[]> => {
   if (!/^[A-Z]+\d+:[A-Z]+(?:\d+)?$/.test(range)) {
     throw new Error("Phạm vi đọc Google Sheet không hợp lệ.");
   }
   const accessToken = await getAccessToken();
-  const target = encodeURIComponent(options
-    ? `'${options.sheetName.replaceAll("'", "''")}'!${range}`
-    : sheetRange(range));
+  const target = encodeURIComponent(sheetRange(range, options?.sheetName));
   const renderOptions = options?.unformatted
     ? "&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER"
     : "";
@@ -138,7 +146,8 @@ export const readDataSheetValues = async (
     error?: { message?: string };
   };
   if (!response.ok) {
-    throw new Error(payload.error?.message || "Không đọc được Google Sheet DATA.");
+    if (options?.allowMissingSheet && response.status === 400) return [];
+    throw new Error(payload.error?.message || `Không đọc được tab Google Sheet “${options?.sheetName || getSheetName()}”.`);
   }
   return payload.values ?? [];
 };
@@ -146,14 +155,15 @@ export const readDataSheetValues = async (
 const writeValues = async (
   values: readonly (readonly ExportCellValue[])[],
   clearRange: string,
-  updateRange: string
+  updateRange: string,
+  sheetName = getSheetName()
 ): Promise<{ readonly updatedRows: number; readonly updatedColumns: number }> => {
   const accessToken = await getAccessToken();
   const headers = {
     authorization: `Bearer ${accessToken}`,
     "content-type": "application/json"
   };
-  const encodedUpdateRange = encodeURIComponent(sheetRange(updateRange));
+  const encodedUpdateRange = encodeURIComponent(sheetRange(updateRange, sheetName));
   const updateResponse = await fetch(
     `https://sheets.googleapis.com/v4/spreadsheets/${getSpreadsheetId()}/values/${encodedUpdateRange}?valueInputOption=USER_ENTERED`,
     {
@@ -168,15 +178,16 @@ const writeValues = async (
     error?: { message?: string };
   };
   if (!updateResponse.ok) {
-    throw new Error(payload.error?.message || "Không ghi được Google Sheet DATA.");
+    throw new Error(payload.error?.message || `Không ghi được tab Google Sheet “${sheetName}”.`);
   }
 
-  const clearMatch = clearRange.match(/^([A-Z]+)3:([A-Z]+)(\d+)$/);
-  const oldLastRow = clearMatch ? Number(clearMatch[3]) : 0;
-  const newLastRow = values.length + 2;
+  const clearMatch = clearRange.match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/);
+  const startRow = clearMatch ? Number(clearMatch[2]) : 0;
+  const oldLastRow = clearMatch ? Number(clearMatch[4]) : 0;
+  const newLastRow = startRow + values.length - 1;
   if (clearMatch && oldLastRow > newLastRow) {
-    const trailingRange = `${clearMatch[1]}${newLastRow + 1}:${clearMatch[2]}${oldLastRow}`;
-    const encodedTrailingRange = encodeURIComponent(sheetRange(trailingRange));
+    const trailingRange = `${clearMatch[1]}${newLastRow + 1}:${clearMatch[3]}${oldLastRow}`;
+    const encodedTrailingRange = encodeURIComponent(sheetRange(trailingRange, sheetName));
     const clearResponse = await fetch(
       `https://sheets.googleapis.com/v4/spreadsheets/${getSpreadsheetId()}/values/${encodedTrailingRange}:clear`,
       { method: "POST", headers, body: "{}" }
@@ -191,6 +202,38 @@ const writeValues = async (
     updatedRows: payload.updatedRows ?? values.length,
     updatedColumns: payload.updatedColumns ?? values[0]?.length ?? 0
   };
+};
+
+const ensureSheetExists = async (sheetName: string): Promise<void> => {
+  const accessToken = await getAccessToken();
+  const headers = {
+    authorization: `Bearer ${accessToken}`,
+    "content-type": "application/json"
+  };
+  const metadataResponse = await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${getSpreadsheetId()}?fields=sheets.properties.title`,
+    { headers, cache: "no-store" }
+  );
+  const metadata = (await metadataResponse.json()) as {
+    sheets?: { properties?: { title?: string } }[];
+    error?: { message?: string };
+  };
+  if (!metadataResponse.ok) {
+    throw new Error(metadata.error?.message || "Không đọc được danh sách tab Google Sheet.");
+  }
+  if (metadata.sheets?.some((sheet) => sheet.properties?.title === sheetName)) return;
+  const response = await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${getSpreadsheetId()}:batchUpdate`,
+    {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ requests: [{ addSheet: { properties: { title: sheetName } } }] })
+    }
+  );
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => ({}))) as { error?: { message?: string } };
+    throw new Error(payload.error?.message || `Không tạo được tab “${sheetName}”.`);
+  }
 };
 
 const writeProgressModeHeader = async (): Promise<void> => {
@@ -241,4 +284,21 @@ export const syncFullDataSheetValues = async (
   }
   await writeProgressModeHeader();
   return writeValues(values, clearRange, "A3");
+};
+
+export const syncAbnormalitySheetValues = async (
+  values: readonly (readonly ExportCellValue[])[],
+  options: { readonly clearRange?: string; readonly updateRange?: string; readonly sheetName?: string }
+): Promise<{ readonly updatedRows: number; readonly updatedColumns: number }> => {
+  if (values.length === 0 || values.some((row) => row.length !== ABNORMALITY_SHEET_HEADERS.length)) {
+    throw new Error(`Snapshot bất thường phải có đúng ${ABNORMALITY_SHEET_HEADERS.length} cột A:P.`);
+  }
+  const clearRange = options.clearRange ?? "";
+  const match = clearRange.match(ABNORMALITY_CLEAR_RANGE_PATTERN);
+  if (!match || Number(match[1]) < 1 || options.updateRange !== "A1") {
+    throw new Error("Google Sheet sync bị chặn: dữ liệu bất thường chỉ được ghi trong A1:P.");
+  }
+  const sheetName = options.sheetName || getAbnormalitySheetName();
+  await ensureSheetExists(sheetName);
+  return writeValues(values, clearRange, "A1", sheetName);
 };

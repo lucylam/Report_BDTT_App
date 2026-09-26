@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import { forbiddenOriginMessage, isAllowedRequestOrigin } from "@/lib/api/security";
-import { loadBdttSnapshot } from "@/lib/api/bdttSnapshot";
+import { loadBdttAbnormalities, loadBdttSnapshot } from "@/lib/api/bdttSnapshot";
 import { getAuthenticatedDataAdmin } from "@/lib/api/session";
 import { isTrialRunContextCurrent } from "@/lib/api/demoMode";
 import { buildFullDataSheetRangeValues } from "@/lib/excel/exporter";
+import { buildAbnormalitySheetValues, compareAbnormalitySheet } from "@/lib/google/abnormalities";
 import {
   computeSheetChecksum,
+  getAbnormalitySheetName,
   readDataSheetValues,
+  syncAbnormalitySheetValues,
   syncFullDataSheetValues
 } from "@/lib/google/sheets";
 import { compareSheetSnapshot } from "@/lib/google/snapshot";
@@ -66,6 +69,14 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     }
     const trialRunId = data.trialRun?.id ?? null;
     const trialRunName = data.trialRun?.name ?? null;
+    const abnormalitySheetName = getAbnormalitySheetName();
+    const [abnormalities, abnormalitySheetRows] = await Promise.all([
+      loadBdttAbnormalities(supabase, trialRunId),
+      readDataSheetValues("A1:P", {
+        sheetName: abnormalitySheetName,
+        allowMissingSheet: true
+      })
+    ]);
     if (
       action === "apply" &&
       !isTrialRunContextCurrent(body.expectedTrialRunId, trialRunId)
@@ -77,12 +88,30 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     }
 
     const rangeValues = buildFullDataSheetRangeValues(data, sheetRows.length);
-    const checksum = computeSheetChecksum(rangeValues.values);
-    const stats = compareSheetSnapshot(
-      rangeValues.values,
-      sheetRows,
-      data.tasks.filter((task) => task.taskSource === "ad_hoc").length
+    const abnormalityValues = buildAbnormalitySheetValues(
+      abnormalities,
+      data.tasks,
+      data.profiles
     );
+    const checksum = computeSheetChecksum([
+      ["# DATA"],
+      ...rangeValues.values,
+      [`# ${abnormalitySheetName}`],
+      ...abnormalityValues
+    ]);
+    const stats = {
+      ...compareSheetSnapshot(
+        rangeValues.values,
+        sheetRows,
+        data.tasks.filter((task) => task.taskSource === "ad_hoc").length
+      ),
+      abnormalities: compareAbnormalitySheet(abnormalityValues, abnormalitySheetRows)
+    };
+    const abnormalityClearRange = `A1:P${Math.max(
+      abnormalityValues.length,
+      abnormalitySheetRows.length,
+      1
+    )}`;
     const lastSuccess = latestSuccessResult.data as {
       checksum?: string;
       completed_at?: string;
@@ -116,6 +145,8 @@ export const POST = async (request: Request): Promise<NextResponse> => {
         checksum,
         stats,
         range: rangeValues.clearRange,
+        abnormalityRange: abnormalityClearRange,
+        abnormalitySheetName,
         status,
         trialRunId,
         trialRunName,
@@ -132,7 +163,12 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     }
 
     try {
-      const result = await syncFullDataSheetValues(rangeValues.values, {
+      const abnormalityResult = await syncAbnormalitySheetValues(abnormalityValues, {
+        clearRange: abnormalityClearRange,
+        updateRange: "A1",
+        sheetName: abnormalitySheetName
+      });
+      const dataResult = await syncFullDataSheetValues(rangeValues.values, {
         clearRange: rangeValues.clearRange,
         updateRange: rangeValues.range
       });
@@ -142,7 +178,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
         status: "success",
         checksum,
         actor_id: auth.profile.id,
-        row_count: rangeValues.values.length,
+        row_count: rangeValues.values.length + abnormalities.length,
         stats: auditStats,
         completed_at: completedAt
       });
@@ -153,10 +189,13 @@ export const POST = async (request: Request): Promise<NextResponse> => {
         checksum,
         stats,
         range: rangeValues.clearRange,
+        abnormalityRange: abnormalityClearRange,
+        abnormalitySheetName,
         trialRunId,
         trialRunName,
         completedAt,
-        ...result
+        ...dataResult,
+        abnormalityUpdatedRows: abnormalityResult.updatedRows
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Không đồng bộ được Google Sheet.";
@@ -165,7 +204,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
         status: "failed",
         checksum,
         actor_id: auth.profile.id,
-        row_count: rangeValues.values.length,
+        row_count: rangeValues.values.length + abnormalities.length,
         stats: auditStats,
         error_message: message,
         completed_at: new Date().toISOString()

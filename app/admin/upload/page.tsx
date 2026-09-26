@@ -44,6 +44,8 @@ interface SyncPreview {
   readonly lastSyncedAt?: string;
   readonly lastError?: string;
   readonly range: string;
+  readonly abnormalityRange: string;
+  readonly abnormalitySheetName: string;
   readonly trialRunId?: string | null;
   readonly trialRunName?: string | null;
   readonly stats: {
@@ -54,6 +56,12 @@ interface SyncPreview {
     readonly changedReports: number;
     readonly cancelledTasks: number;
     readonly adHocTasks: number;
+    readonly abnormalities: {
+      readonly total: number;
+      readonly added: number;
+      readonly changed: number;
+      readonly removed: number;
+    };
   };
 }
 
@@ -157,7 +165,7 @@ const AdminUploadPage = (): React.ReactElement => {
         expectedChecksum: sync.checksum,
         expectedTrialRunId: sync.trialRunId ?? null
       });
-      setMessage(`Đã đồng bộ ${result.updatedRows ?? result.stats.totalTasks} dòng A:AG sang Google Sheet.`);
+      setMessage(`Đã đồng bộ ${result.updatedRows ?? result.stats.totalTasks} hạng mục vào tab DATA và ${result.stats.abnormalities.total} báo cáo vào tab “${result.abnormalitySheetName}”.`);
       await loadSync();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Không đồng bộ được Google Sheet.");
@@ -209,7 +217,7 @@ const AdminUploadPage = (): React.ReactElement => {
         </Widget>
 
         <Widget>
-          <WidgetHeader icon="spreadsheet" tone="info" subtitle="Server tạo snapshot A:AG từ database; không nhận dữ liệu từ trình duyệt" title="2. Đồng bộ đầu ra" />
+          <WidgetHeader icon="spreadsheet" tone="info" subtitle="Server tạo snapshot từ database cho tab DATA và Bất thường; không nhận dữ liệu từ trình duyệt" title="2. Đồng bộ đầu ra" />
           {data.trialRun ? (
             <Alert className="mt-3" tone="warning">
               Demo Mode đang hoạt động. Snapshot sẽ gồm dữ liệu dùng thử của đợt “{data.trialRun.name}”. Google Sheet không tự phục hồi khi kết thúc dùng thử; hãy đồng bộ lại sau khi xóa dữ liệu demo.
@@ -296,7 +304,7 @@ const BootstrapPanel = ({ preview }: { readonly preview: BootstrapPreview }): Re
 
 const SyncPanel = ({ preview }: { readonly preview: SyncPreview }): React.ReactElement => (
   <div className="mt-3 border-t border-[var(--line)] pt-3">
-    <div className="flex flex-wrap items-center gap-2"><Badge tone={preview.status === "synced" ? "success" : preview.status === "failed" ? "danger" : "warning"}>{syncStatusLabel(preview.status)}</Badge><span className="font-mono text-sm">{preview.range}</span></div>
+    <div className="flex flex-wrap items-center gap-2"><Badge tone={preview.status === "synced" ? "success" : preview.status === "failed" ? "danger" : "warning"}>{syncStatusLabel(preview.status)}</Badge><span className="font-mono text-sm">DATA!{preview.range}</span><span className="font-mono text-sm">{preview.abnormalitySheetName}!{preview.abnormalityRange}</span></div>
     {preview.trialRunId ? (
       <p className="mt-2 text-sm font-semibold text-[var(--warning-strong)]">
         Snapshot Demo Mode: {preview.trialRunName || preview.trialRunId}
@@ -310,6 +318,10 @@ const SyncPanel = ({ preview }: { readonly preview: SyncPreview }): React.ReactE
       <Metric label="Task phát sinh" value={String(preview.stats.adHocTasks)} />
       <Metric label="Task đã hủy" value={String(preview.stats.cancelledTasks)} />
       <Metric label="Tổng task" value={String(preview.stats.totalTasks)} />
+      <Metric label="Tổng bất thường" value={String(preview.stats.abnormalities.total)} />
+      <Metric label="Bất thường mới trên Sheet" value={String(preview.stats.abnormalities.added)} />
+      <Metric label="Bất thường thay đổi" value={String(preview.stats.abnormalities.changed)} />
+      <Metric label="Bất thường sẽ xóa khỏi Sheet" value={String(preview.stats.abnormalities.removed)} />
       <Metric label="Checksum" value={preview.checksum.slice(0, 10)} />
     </div>
     {preview.lastError ? <Alert className="mt-3" tone="danger">{preview.lastError}</Alert> : null}

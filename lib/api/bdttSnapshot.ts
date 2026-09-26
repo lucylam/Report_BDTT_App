@@ -6,7 +6,7 @@ import {
   createSeedAccounts,
   getLoginUsername
 } from "@/lib/accounts";
-import type { AppData, Profile, ProgressRecord, Task } from "@/types/domain";
+import type { AppData, BdttAbnormality, Profile, ProgressRecord, Task } from "@/types/domain";
 
 const PAGE_SIZE = 1000;
 
@@ -60,6 +60,24 @@ interface DbProgress {
   readonly photo_paths: string[] | null;
   readonly submitted_at: string | null;
   readonly submitted_by: string | null;
+  readonly trial_run_id: string | null;
+}
+
+interface DbAbnormality {
+  readonly id: string;
+  readonly task_id: string | null;
+  readonly title: string;
+  readonly description: string | null;
+  readonly location: string | null;
+  readonly severity: BdttAbnormality["severity"];
+  readonly status: BdttAbnormality["status"];
+  readonly reported_by: string;
+  readonly assigned_to: string | null;
+  readonly resolution_note: string | null;
+  readonly resolved_at: string | null;
+  readonly closed_at: string | null;
+  readonly created_at: string;
+  readonly updated_at: string;
   readonly trial_run_id: string | null;
 }
 
@@ -153,6 +171,37 @@ const buildProfiles = (rows: readonly DbProfile[]): Profile[] => {
 
 const toPriority = (value: number | null): 1 | 2 | 3 =>
   value === 1 || value === 3 ? value : 2;
+
+export const loadBdttAbnormalities = async (
+  supabase: SupabaseClient,
+  trialRunId: string | null
+): Promise<BdttAbnormality[]> => {
+  const rows = await listAll<DbAbnormality>(
+    supabase,
+    "bdtt_abnormalities",
+    "id, task_id, title, description, location, severity, status, reported_by, assigned_to, resolution_note, resolved_at, closed_at, created_at, updated_at, trial_run_id",
+    "created_at"
+  );
+  return rows
+    .filter((row) => trialRunId ? row.trial_run_id === trialRunId : !row.trial_run_id)
+    .map((row) => ({
+      id: row.id,
+      taskId: row.task_id ?? undefined,
+      title: text(row.title),
+      description: text(row.description),
+      location: text(row.location),
+      severity: row.severity,
+      status: row.status,
+      reportedBy: row.reported_by,
+      assignedTo: row.assigned_to ?? undefined,
+      resolutionNote: text(row.resolution_note),
+      photoPaths: [],
+      resolvedAt: row.resolved_at ?? undefined,
+      closedAt: row.closed_at ?? undefined,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at
+    }));
+};
 
 export const loadBdttSnapshot = async (supabase: SupabaseClient): Promise<AppData> => {
   const trialRun = await getActiveBdttTrialRun(supabase);
