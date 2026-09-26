@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { forbiddenOriginMessage, isAllowedRequestOrigin } from "@/lib/api/security";
 import { getAuthenticatedDataAdmin } from "@/lib/api/session";
+import { getOperationalReportDate } from "@/lib/date";
 import { GROUP_IMPORT_IDENTITY_VERSION, GROUP_IMPORT_MIGRATION, GROUP_IMPORT_SHEET, planGroupImport, resolveGroupImportState, type GroupImportState } from "@/lib/google/groupImport";
 import { buildGroupImportTemplate } from "@/lib/google/groupImportTemplate";
 import { computeSheetChecksum, readDataSheetValues } from "@/lib/google/sheets";
@@ -64,8 +65,9 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     const state = resolveGroupImportState(stateData as GroupImportState);
     if (state.trialActive) return errorResponse("Hãy kết thúc Demo Mode trước khi import nhóm.", 409);
     const values = await readDataSheetValues("A2:ZZ10003", { sheetName, unformatted: true });
-    const { preview, rows } = planGroupImport(values, state, sheetName);
-    const checksum = computeSheetChecksum([[sheetName, state.version], ...values]);
+    const reportDate = getOperationalReportDate();
+    const { preview, rows } = planGroupImport(values, state, sheetName, reportDate);
+    const checksum = computeSheetChecksum([[sheetName, state.version, reportDate], ...values]);
     if (action === "preview") return NextResponse.json({ ok: true, ...preview, checksum });
     if (!("expectedChecksum" in body) || body.expectedChecksum !== checksum) {
       return errorResponse("Sheet hoặc dữ liệu web đã thay đổi. Hãy đọc và xem trước lại trước khi import.", 409);

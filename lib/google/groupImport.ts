@@ -1,4 +1,4 @@
-import { excelSerialToDate } from "@/lib/date";
+import { excelSerialToDate, getOperationalReportDate } from "@/lib/date";
 import type { ExportCellValue } from "@/lib/excel/exporter";
 import { ORG_GROUPS } from "@/lib/org2026";
 import { createTaskReporterPeople, resolveTaskReporterId } from "@/lib/taskReporter";
@@ -107,6 +107,7 @@ export interface GroupImportPreview {
   readonly checksum?: string;
   readonly sheetName: string;
   readonly groupName: string;
+  readonly reportDate: string;
   readonly hasBlockingErrors: boolean;
   readonly errors: readonly { readonly row: number; readonly cells: readonly string[]; readonly message: string }[];
   readonly stats: {
@@ -190,7 +191,8 @@ const FIELD_LABELS: Record<keyof ImportTaskFields, string> = {
 export const planGroupImport = (
   values: readonly (readonly ExportCellValue[])[],
   state: GroupImportState,
-  sheetName = GROUP_IMPORT_SHEET
+  sheetName = GROUP_IMPORT_SHEET,
+  reportDate = getOperationalReportDate()
 ): { readonly preview: GroupImportPreview; readonly rows: readonly GroupImportRow[] } => {
   const headers = values[0] ?? [];
   const errors: { row: number; cells: string[]; message: string }[] = [];
@@ -291,10 +293,14 @@ export const planGroupImport = (
     const note = text(cells[noteColumn]);
     const reason = text(cells[reasonColumn]) || (cancel ? note : "") || existing?.cancel_reason || "";
     if (cancel && reason.length < 3) fail(sheetRow, "WO hủy phải có Lý do hủy hoặc Ghi chú từ 3 ký tự.", [cancelColumn, reasonColumn, noteColumn]);
+    // Each import is one operational snapshot. The latest filled progress cell
+    // supplies its value, while the 14:00 cutoff determines the report date.
     // Empty dated cells are not zero and must never erase a previous report.
     const reports: ImportedReport[] = [];
     const reportChanges: GroupImportChange["reports"][number][] = [];
-    const lastFilledDate = dates.filter(({ index }) => text(cells[index])).map(({ date }) => date).sort().at(-1);
+    const filledDates = dates.filter(({ index }) => text(cells[index]));
+    const lastFilledDate = filledDates.map(({ date }) => date).sort().at(-1);
+    let latestPercent: number | null = null;
     dates.forEach(({ index, date }) => {
       if (!text(cells[index])) return;
       const percent = parseImportPercent(cells[index]);
@@ -302,12 +308,15 @@ export const planGroupImport = (
         fail(sheetRow, `Tiến độ ${date} không hợp lệ (${mode === "binary" ? "chỉ 0% hoặc 100%" : "số nguyên 0–100%"}).`, [index]);
         return;
       }
-      const previous = existing ? latestReports.get(`${existing.id}|${date}`) : undefined;
-      const reportNote = date === lastFilledDate ? note : "";
-      if (previous?.percent === percent && (!reportNote || reportNote === text(previous.note))) return;
-      reports.push({ report_date: date, percent, note: reportNote || null });
-      reportChanges.push({ date, before: previous?.percent ?? null, after: percent, ...(reportNote ? { note: reportNote } : {}) });
+      if (date === lastFilledDate) latestPercent = percent;
     });
+    if (latestPercent !== null) {
+      const previous = existing ? latestReports.get(`${existing.id}|${reportDate}`) : undefined;
+      if (previous?.percent !== latestPercent || (note && note !== text(previous?.note))) {
+        reports.push({ report_date: reportDate, percent: latestPercent, note: note || null });
+        reportChanges.push({ date: reportDate, before: previous?.percent ?? null, after: latestPercent, ...(note ? { note } : {}) });
+      }
+    }
     cells.forEach((value, index) => {
       if (index >= 13 && text(value) && !text(headers[index])) fail(sheetRow, `Cột ${index + 1} có dữ liệu nhưng thiếu tiêu đề.`, [index]);
     });
@@ -343,7 +352,7 @@ export const planGroupImport = (
   return {
     rows,
     preview: {
-      sheetName, groupName: GROUP_IMPORT_NAME, hasBlockingErrors: errors.length > 0, errors, changes, missingTasks,
+      sheetName, groupName: GROUP_IMPORT_NAME, reportDate, hasBlockingErrors: errors.length > 0, errors, changes, missingTasks,
       stats: { total: seenIdentities.size, added: changes.filter((change) => change.kind === "new").length,
         updated: changes.filter((change) => change.kind === "updated").length,
         unchanged: changes.filter((change) => change.kind === "unchanged").length,

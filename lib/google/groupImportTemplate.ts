@@ -14,7 +14,7 @@ export const buildGroupImportTemplate = (state: GroupImportState): ExportCellVal
     if (!previous || report.submitted_at > previous.submitted_at || (report.submitted_at === previous.submitted_at && report.id > previous.id)) latest.set(key, report);
   });
   return [
-    ["Dòng 2 là tiêu đề. Tiến độ: 50% hoặc 50; ô trống giữ nguyên. Cancel = X phải kèm Lý do hủy. WO vắng khỏi Sheet giữ nguyên."],
+    ["Dòng 2 là tiêu đề. Hệ thống lấy cột ngày mới nhất có dữ liệu và ghi snapshot theo mốc 14:00. Tiến độ: 50% hoặc 50; ô trống giữ nguyên. Cancel = X phải kèm Lý do hủy. WO vắng khỏi Sheet giữ nguyên."],
     [...DATA_BASE_HEADERS, ...dates, "Cancel", "Ghi chú", "Lý do hủy", "Chế độ tiến độ"],
     ...tasks.map((task, index) => [
       index + 1, task.task_name, task.wo, task.tagname, GROUP_IMPORT_NAME, task.don_vi ?? "", task.section ?? "", task.duration,

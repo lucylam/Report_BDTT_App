@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DATA_BASE_HEADERS } from "@/lib/excel/exporter";
-import { GROUP_IMPORT_NAME, parseImportDate, parseImportPercent, planGroupImport, type GroupImportState, type ImportDbTask } from "@/lib/google/groupImport";
+import { DATA_BASE_HEADERS, type ExportCellValue } from "@/lib/excel/exporter";
+import { GROUP_IMPORT_NAME, GROUP_IMPORT_SHEET, parseImportDate, parseImportPercent, planGroupImport, type GroupImportState, type ImportDbTask } from "@/lib/google/groupImport";
 import { buildGroupImportTemplate } from "@/lib/google/groupImportTemplate";
 
 const headers = [...DATA_BASE_HEADERS, "07/09/2026", "08/09/2026", "Cancel", "Ghi chú", "Lý do hủy", "Chế độ tiến độ"];
@@ -21,21 +21,32 @@ const state: GroupImportState = {
     { id: "person-2", username: "other", resource_name: "Người nhóm khác", org_group: "TB Đo lường", subgroup: "PN1", org_role: "pnt", is_active: true }]
 };
 const previousReport = { id: "report-1", task_id: task.id, user_id: "person-1", report_date: "2026-09-07", percent: 50, note: "Ghi chú cũ", submitted_at: "2026-09-07T02:00:00Z" };
+const plan = (values: readonly (readonly ExportCellValue[])[], importState: GroupImportState, reportDate = "2026-09-08") =>
+  planGroupImport(values, importState, GROUP_IMPORT_SHEET, reportDate);
 
 describe("Tháo lắp incremental import", () => {
   it("updates existing progress and adds independent new WO as separate rows", () => {
-    const result = planGroupImport([headers, row(), row({ 2: "WO-02" })], state);
+    const result = plan([headers, row(), row({ 2: "WO-02" })], state);
     expect(result.preview.errors).toEqual([]);
     expect(result.preview.stats).toMatchObject({ added: 1, updated: 1, progress: 2 });
     expect(result.rows.map((item) => item.id)).toEqual(["task-1", null]);
   });
   it("repeated imports do not write tasks or reports again", () => {
-    const result = planGroupImport([headers, row()], { ...state, progress: [previousReport] });
+    const result = plan([headers, row()], { ...state, progress: [{ ...previousReport, report_date: "2026-09-08" }] });
     expect(result.rows).toEqual([]);
     expect(result.preview.stats).toMatchObject({ unchanged: 1, progress: 0 });
   });
+  it("records the latest Sheet value on the operational report date", () => {
+    const result = plan([headers, row({ 14: "75%" })], { ...state, progress: [previousReport] }, "2026-09-09");
+    expect(result.preview.reportDate).toBe("2026-09-09");
+    expect(result.rows[0].reports).toEqual([{ report_date: "2026-09-09", percent: 75, note: null }]);
+  });
+  it("creates a new daily snapshot even when progress is unchanged from the previous day", () => {
+    const result = plan([headers, row()], { ...state, progress: [{ ...previousReport, report_date: "2026-09-08" }] }, "2026-09-09");
+    expect(result.rows[0].reports).toEqual([{ report_date: "2026-09-09", percent: 50, note: null }]);
+  });
   it("does not erase absent WO or blank progress and notes", () => {
-    const result = planGroupImport([headers, row({ 13: "" })], {
+    const result = plan([headers, row({ 13: "" })], {
       ...state, tasks: [task, { ...task, id: "task-2", wo: "WO-02" }], progress: [previousReport]
     });
     expect(result.rows).toEqual([]);
@@ -43,22 +54,22 @@ describe("Tháo lắp incremental import", () => {
     expect(result.preview.missingTasks[0].wo).toBe("WO-02");
   });
   it("accepts explicit zero as a correction, preserving blank notes", () => {
-    const result = planGroupImport([headers, row({ 13: 0 })], { ...state, progress: [previousReport] });
-    expect(result.rows[0].reports).toEqual([{ report_date: "2026-09-07", percent: 0, note: null }]);
+    const result = plan([headers, row({ 13: 0 })], { ...state, progress: [{ ...previousReport, report_date: "2026-09-08" }] });
+    expect(result.rows[0].reports).toEqual([{ report_date: "2026-09-08", percent: 0, note: null }]);
     expect(result.preview.changes[0].reports[0]).toMatchObject({ before: 50, after: 0 });
   });
-  it("adds today's note only to the last filled date and retains older notes", () => {
-    const result = planGroupImport([headers, row({ 14: "75%", 16: "Cập nhật hôm nay" })], { ...state, progress: [previousReport] });
+  it("adds today's note to the operational snapshot", () => {
+    const result = plan([headers, row({ 14: "75%", 16: "Cập nhật hôm nay" })], { ...state, progress: [previousReport] });
     expect(result.rows[0].reports).toEqual([{ report_date: "2026-09-08", percent: 75, note: "Cập nhật hôm nay" }]);
   });
   it("cancels only explicitly flagged tasks and requires a reason", () => {
-    expect(planGroupImport([headers, row({ 15: "X" })], state).preview.hasBlockingErrors).toBe(true);
-    const result = planGroupImport([headers, row({ 15: "X", 17: "Không còn thực hiện" })], state);
+    expect(plan([headers, row({ 15: "X" })], state).preview.hasBlockingErrors).toBe(true);
+    const result = plan([headers, row({ 15: "X", 17: "Không còn thực hiện" })], state);
     expect(result.rows[0]).toMatchObject({ is_cancelled: true, cancel_reason: "Không còn thực hiện" });
     expect(result.preview.stats.cancelled).toBe(1);
   });
   it("does not reopen a cancelled WO when Cancel is blank", () => {
-    const result = planGroupImport([headers, row({ 13: "" })], { ...state, tasks: [{ ...task, is_cancelled: true, cancel_reason: "Bỏ công việc" }] });
+    const result = plan([headers, row({ 13: "" })], { ...state, tasks: [{ ...task, is_cancelled: true, cancel_reason: "Bỏ công việc" }] });
     expect(result.preview.errors).toEqual([]);
     expect(result.rows).toEqual([]);
   });
@@ -75,40 +86,40 @@ describe("Tháo lắp incremental import", () => {
     ["an unknown cancel flag", { 15: "yes" }],
     ["binary intermediate progress", { 18: "0/100" }]
   ])("blocks %s without applying a partial row", (_name, overrides) => {
-    const result = planGroupImport([headers, row(overrides)], state);
+    const result = plan([headers, row(overrides)], state);
     expect(result.preview.hasBlockingErrors).toBe(true);
     expect(result.rows).toEqual([]);
   });
   it("rejects key collisions with another group even if Sheet claims this group", () => {
-    const result = planGroupImport([headers, row()], { ...state, tasks: [{ ...task, assigned_to: "person-2" }] });
+    const result = plan([headers, row()], { ...state, tasks: [{ ...task, assigned_to: "person-2" }] });
     expect(result.preview.errors.some((issue) => issue.message.includes("nhóm khác"))).toBe(true);
   });
   it("allows the same WO for different Tagnames", () => {
-    const result = planGroupImport([headers, row(), row({ 2: "wo-01", 3: "ANOTHER-TAG" })], state);
+    const result = plan([headers, row(), row({ 2: "wo-01", 3: "ANOTHER-TAG" })], state);
     expect(result.preview.errors).toEqual([]);
     expect(result.preview.stats.total).toBe(2);
     expect(result.rows.map((item) => item.id)).toEqual(["task-1", null]);
   });
   it("rejects duplicate Tagname + WO pairs case-insensitively in Sheet and database", () => {
-    const duplicate = planGroupImport([headers, row(), row({ 2: "wo-01", 3: "tag-01" })], state);
+    const duplicate = plan([headers, row(), row({ 2: "wo-01", 3: "tag-01" })], state);
     expect(duplicate.preview.hasBlockingErrors).toBe(true);
     expect(duplicate.preview.errors.find((issue) => issue.message.includes("Tagname + WO bị trùng"))).toMatchObject({
       row: 4,
       cells: ["C4", "D4"]
     });
-    expect(planGroupImport([headers, row()], { ...state, tasks: [task, { ...task, id: "duplicate", wo: " wo-01 ", tagname: "tag-01" }] }).preview.hasBlockingErrors).toBe(true);
+    expect(plan([headers, row()], { ...state, tasks: [task, { ...task, id: "duplicate", wo: " wo-01 ", tagname: "tag-01" }] }).preview.hasBlockingErrors).toBe(true);
   });
   it("allows duplicate Tagname across different WOs and treats a changed Tagname as a new identity", () => {
-    const separateWo = planGroupImport([headers, row(), row({ 2: "WO-02" })], state);
+    const separateWo = plan([headers, row(), row({ 2: "WO-02" })], state);
     expect(separateWo.preview.errors).toEqual([]);
 
-    const changedTag = planGroupImport([headers, row({ 3: "TAG-CHANGED" })], state);
+    const changedTag = plan([headers, row({ 3: "TAG-CHANGED" })], state);
     expect(changedTag.preview.errors).toEqual([]);
     expect(changedTag.rows[0]).toMatchObject({ id: null, wo: task.wo, tagname: "TAG-CHANGED" });
   });
   it("reports the exact cells for invalid task and progress values", () => {
-    const missingTag = planGroupImport([headers, row({ 3: "" })], state).preview.errors;
-    const invalidPercent = planGroupImport([headers, row({ 13: "#REF!" })], state).preview.errors;
+    const missingTag = plan([headers, row({ 3: "" })], state).preview.errors;
+    const invalidPercent = plan([headers, row({ 13: "#REF!" })], state).preview.errors;
 
     expect(missingTag.find((issue) => issue.message.includes("Thiếu Task Name"))).toMatchObject({
       row: 3,
@@ -120,33 +131,33 @@ describe("Tháo lắp incremental import", () => {
     });
   });
   it("rejects empty Sheets, shifted headers, undated totals, and duplicate date columns", () => {
-    expect(planGroupImport([headers], state).preview.hasBlockingErrors).toBe(true);
-    expect(planGroupImport([headers.slice(1), row()], state).preview.hasBlockingErrors).toBe(true);
-    expect(planGroupImport([[...DATA_BASE_HEADERS, "Total", "Cancel"], row()], state).preview.hasBlockingErrors).toBe(true);
+    expect(plan([headers], state).preview.hasBlockingErrors).toBe(true);
+    expect(plan([headers.slice(1), row()], state).preview.hasBlockingErrors).toBe(true);
+    expect(plan([[...DATA_BASE_HEADERS, "Total", "Cancel"], row()], state).preview.hasBlockingErrors).toBe(true);
     const duplicateDates = [...headers]; duplicateDates[14] = "2026-09-07";
-    expect(planGroupImport([duplicateDates, row()], state).preview.hasBlockingErrors).toBe(true);
+    expect(plan([duplicateDates, row()], state).preview.hasBlockingErrors).toBe(true);
   });
   it("maps progress by date headers even when reordered and ignores summary formulas", () => {
     const extended = [...headers, "Total", "%Complete", "Còn lại"];
-    const result = planGroupImport([extended, [...row(), 0.5, 0.5, 0.5]], state);
+    const result = plan([extended, [...row(), 0.5, 0.5, 0.5]], state);
     expect(result.preview.errors).toEqual([]);
     expect(result.rows[0].reports).toHaveLength(1);
   });
   it("uses the latest report across authors when determining changes", () => {
-    const result = planGroupImport([headers, row()], { ...state, progress: [
-      { ...previousReport, id: "old", percent: 20, user_id: "another" },
-      { ...previousReport, submitted_at: "2026-09-07T03:00:00Z" }
+    const result = plan([headers, row()], { ...state, progress: [
+      { ...previousReport, id: "old", report_date: "2026-09-08", percent: 20, user_id: "another" },
+      { ...previousReport, report_date: "2026-09-08", submitted_at: "2026-09-07T03:00:00Z" }
     ] });
     expect(result.rows).toEqual([]);
   });
   it("keeps existing delegated reporter and supports resource usernames", () => {
-    const result = planGroupImport([headers, row({ 11: "triendv" })], state);
+    const result = plan([headers, row({ 11: "triendv" })], state);
     expect(result.rows[0].reporter_id).toBe("person-1");
   });
   it("exports a template that round-trips without changing existing data", () => {
     const templateState = { ...state, progress: [previousReport] };
     const template = buildGroupImportTemplate(templateState);
-    const result = planGroupImport(template.slice(1), templateState);
+    const result = plan(template.slice(1), templateState, "2026-09-07");
     expect(result.preview.errors).toEqual([]);
     expect(result.rows).toEqual([]);
     expect(template[2][4]).toBe(GROUP_IMPORT_NAME);

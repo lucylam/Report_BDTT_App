@@ -90,11 +90,11 @@ export const ThaoLapImportPanel = ({ busy, demoMode, onBusyChange, onImported }:
         <summary className="focus-ring cursor-pointer font-semibold">Cấu trúc Sheet và quy tắc cập nhật</summary>
         <ul className="mt-2 list-disc space-y-2 pl-5">
           <li>A:M giữ cấu trúc mẫu ban đầu: Stt, Task Name, WO, Tagname, Nhóm, Đơn vị chủ quản, Section, Duration, Priority, Start, Finish, Resource Names, Nhóm trưởng.</li>
-          <li>Từ N trở đi: cột ngày tiến độ (ví dụ 07/09/2026), Cancel, Ghi chú; có thể thêm Lý do hủy và Chế độ tiến độ. Total, %Complete, Còn lại không dùng để ghi tiến độ.</li>
+          <li>Từ N trở đi: cột ngày tiến độ (ví dụ 07/09/2026), Cancel, Ghi chú; có thể thêm Lý do hủy và Chế độ tiến độ. Hệ thống lấy giá trị ở cột ngày mới nhất có dữ liệu và ghi thành một snapshot theo mốc 14:00. Total, %Complete, Còn lại không dùng để ghi tiến độ.</li>
           <li>Nhóm điền “Tháo/Lắp TB ĐK”. Resource Names phải khớp tên nhân sự của nhóm trên web. Cặp Tagname + WO là khóa đối chiếu; từng giá trị riêng lẻ được phép trùng. Cặp mới được ghi nhận là phát sinh.</li>
           <li>Tiến độ nhận 50%, 0,5 hoặc 50; số 1 được hiểu là 100%, muốn nhập một phần trăm hãy điền 1%. Ô trống giữ nguyên; nhập 0 để ghi nhận 0%.</li>
           <li>Cancel = X hoặc Hủy phải có Lý do hủy hoặc Ghi chú. Để trống Cancel không mở lại WO đã hủy. WO không có trong Sheet được giữ nguyên.</li>
-          <li>Ghi chú được cập nhật cho ngày tiến độ mới nhất có dữ liệu trên mỗi dòng; ghi chú trống và ảnh cũ được giữ nguyên. Các ngày có số liệu được đối chiếu và cập nhật, có lưu lịch sử chỉnh sửa.</li>
+          <li>Import trước 14:00 được tính cho ngày hiện tại; từ 14:00 trở đi được tính cho ngày hôm sau. Ghi chú trống và ảnh cũ của cùng ngày báo cáo được giữ nguyên; mọi chỉnh sửa đều có lịch sử.</li>
         </ul>
       </details>
       {demoMode ? <Alert className="mt-3" tone="warning">Hãy kết thúc Demo Mode trước khi import dữ liệu nhóm.</Alert> : null}
@@ -118,6 +118,7 @@ export const ThaoLapImportPanel = ({ busy, demoMode, onBusyChange, onImported }:
           <Badge tone={preview.hasBlockingErrors ? "danger" : hasChanges ? "warning" : "success"}>
             {preview.hasBlockingErrors ? "Cần sửa Sheet trước khi import" : hasChanges ? "Sẵn sàng kiểm tra và import" : "Dữ liệu đã khớp, không cần import lại"}
           </Badge>
+          <p className="text-sm font-semibold text-[var(--text-muted)]">Ngày báo cáo áp dụng theo mốc 14:00: <span className="text-[var(--foreground)]">{preview.reportDate}</span></p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {([
               ["Công việc trong Sheet", preview.stats.total], ["Công việc mới", preview.stats.added],
@@ -173,7 +174,7 @@ export const ThaoLapImportPanel = ({ busy, demoMode, onBusyChange, onImported }:
                     <dd>Sau: {detail.after || "Trống"}</dd>
                   </div>)}</dl>
                 </details> : null}
-                {change.reports.length ? <details className="mt-1"><summary className="focus-ring cursor-pointer font-semibold">{change.reports.length} ngày tiến độ cập nhật</summary>
+                {change.reports.length ? <details className="mt-1"><summary className="focus-ring cursor-pointer font-semibold">Tiến độ sẽ cập nhật</summary>
                   <ul className="mt-1 list-disc pl-5">{change.reports.map((report) => <li className="break-words" key={report.date}>{report.date}: {report.before === null ? "Chưa báo cáo" : `${report.before}%`} → {report.after}%{report.note ? <p>Ghi chú: {report.note}</p> : null}</li>)}</ul>
                 </details> : null}
               </article>
