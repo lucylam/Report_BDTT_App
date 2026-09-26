@@ -32,6 +32,9 @@ type TaskCollaborationPerson = Pick<
   "id" | "username" | "orgGroup" | "subgroup"
 >;
 
+type TaskWorkspacePerson = TaskCollaborationPerson &
+  Partial<Pick<Profile, "managedSubgroups">>;
+
 const SHARED_TBCH_PN1_SCOPE = getOrgScopeKey(ORG_GROUPS.chapHanh, "PN1");
 const ADDITIONAL_TASK_SCOPES_BY_USERNAME: Readonly<Record<string, readonly string[]>> = {
   vinhlpp: [SHARED_TBCH_PN1_SCOPE]
@@ -154,6 +157,16 @@ const getTaskCollaborationScopes = (
   const primaryScope = getPrimarySharedTaskScope(person);
   if (primaryScope) scopes.add(primaryScope);
   return [...scopes];
+};
+
+export const canUseTbchPn1ValveFilters = (
+  person: TaskWorkspacePerson | null
+): boolean => {
+  if (!person) return false;
+  return (
+    getTaskCollaborationScopes(person).includes(SHARED_TBCH_PN1_SCOPE) ||
+    (person.managedSubgroups ?? []).includes(SHARED_TBCH_PN1_SCOPE)
+  );
 };
 
 export const canReportBdttTask = (

@@ -32,7 +32,6 @@ import type {
   WorkerProgressUpdate
 } from "@/components/worker/types";
 import { getOperationalReportDate, getPlanReportDate } from "@/lib/date";
-import { getOrgTaskSubgroup, ORG_GROUPS } from "@/lib/org2026";
 import { getProgressPhotoPaths, isInlinePhotoPath } from "@/lib/photo";
 import {
   createOfflinePhotoReference,
@@ -47,6 +46,7 @@ import {
 } from "@/lib/progress";
 import {
   canReportBdttTask,
+  canUseTbchPn1ValveFilters,
   isGlobalReadOnlyAccount,
   isReadOnlyBdttAccount
 } from "@/lib/permissions";
@@ -449,18 +449,7 @@ const WorkerPage = (): React.ReactElement => {
   }, [isOnline, queueLength, syncOfflineQueue]);
 
   const worker = currentProfile;
-  const workerSubgroup = worker
-    ? getOrgTaskSubgroup(worker.username, worker.subgroup)
-    : "";
-  const showValveMilestoneFilters = Boolean(
-    worker &&
-    worker.orgGroup === ORG_GROUPS.chapHanh &&
-    (
-      workerSubgroup === "PN1" ||
-      worker.username.trim().toLowerCase() === "cunghv" ||
-      worker.managedSubgroups.some((subgroup) => subgroup.endsWith("::PN1"))
-    )
-  );
+  const showValveMilestoneFilters = canUseTbchPn1ValveFilters(worker);
   const pendingUpdateCount = Object.keys(draftUpdates).length;
   const displayProgress = useMemo(() => {
     if (!data || !worker) return [];

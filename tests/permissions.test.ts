@@ -6,6 +6,7 @@ import {
   canManagePersonnelOrg,
   canOpenBdttWorkOrders,
   canReportBdttTask,
+  canUseTbchPn1ValveFilters,
   canViewPersonnelOrg,
   canViewProfile,
   canViewTask,
@@ -357,6 +358,7 @@ describe("shared reporting scope for TB Chấp hành PN1", () => {
 
     expect(canReportBdttTask(member, sharedTask, [pnt])).toBe(true);
     expect(canViewTask(member, sharedTask, [pnt])).toBe(true);
+    expect(canUseTbchPn1ValveFilters(member)).toBe(true);
   });
 
   it("cho vinhlpp quyền thành viên kiêm nhiệm PN1 nhưng không mở sang PN khác", () => {
@@ -381,6 +383,7 @@ describe("shared reporting scope for TB Chấp hành PN1", () => {
         [pn2Lead]
       )
     ).toBe(false);
+    expect(canUseTbchPn1ValveFilters(vinh)).toBe(true);
   });
 
   it("không cấp quyền cho PN1 của nhóm khác", () => {
@@ -390,6 +393,7 @@ describe("shared reporting scope for TB Chấp hành PN1", () => {
       subgroup: "PN1"
     });
     expect(canReportBdttTask(outsider, sharedTask, [pnt])).toBe(false);
+    expect(canUseTbchPn1ValveFilters(outsider)).toBe(false);
   });
 
   it("không biến task Hậu cần đứng tên vinhlpp thành task dùng chung của PN1", () => {
