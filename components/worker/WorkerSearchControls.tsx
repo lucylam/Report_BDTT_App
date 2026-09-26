@@ -20,6 +20,20 @@ const filterOptions: readonly {
   { key: "cancelled", label: "Đã hủy" }
 ];
 
+const valveMilestoneFilterOptions: readonly {
+  readonly key: WorkerFilter;
+  readonly label: string;
+}[] = [
+  { key: "valve-pending", label: "BDSC van · Chưa tháo nguồn, tháo khí" },
+  { key: "valve-isolated", label: "BDSC van · Đã tháo nguồn, tháo khí" },
+  { key: "valve-workshop", label: "BDSC van · Đã mang về Workshop" },
+  { key: "valve-separated", label: "BDSC van · Đã tách Actuator và Body" },
+  { key: "valve-overhauled", label: "BDSC van · Đã thực hiện xong BDSC" },
+  { key: "valve-painted", label: "BDSC van · Đã sơn xong" },
+  { key: "valve-site", label: "BDSC van · Đã mang ra Site" },
+  { key: "valve-connected", label: "BDSC van · Đã đấu điện, khí" }
+];
+
 interface WorkerSearchControlsProps {
   readonly inputId: string;
   readonly searchQuery: string;
@@ -35,6 +49,7 @@ interface WorkerSearchControlsProps {
   readonly reportDateOptions: readonly string[];
   readonly filter: WorkerFilter;
   readonly groupMode: WorkerGroupMode;
+  readonly showValveMilestoneFilters: boolean;
   readonly onFilterChange: (value: WorkerFilter) => void;
   readonly onAssigneeChange: (value: string) => void;
   readonly onSearchChange: (value: string) => void;
@@ -60,6 +75,7 @@ export const WorkerSearchControls = ({
   reportDateOptions,
   filter,
   groupMode,
+  showValveMilestoneFilters,
   onFilterChange,
   onAssigneeChange,
   onSearchChange,
@@ -70,6 +86,9 @@ export const WorkerSearchControls = ({
   onGroupModeChange
 }: WorkerSearchControlsProps): React.ReactElement => {
   const [filtersExpanded, setFiltersExpanded] = useState<boolean>(false);
+  const visibleFilterOptions = showValveMilestoneFilters
+    ? [...filterOptions, ...valveMilestoneFilterOptions]
+    : filterOptions;
   const activeFilters = [
     selectedTaskDate
       ? {
@@ -85,7 +104,7 @@ export const WorkerSearchControls = ({
       : null,
     filter !== "all"
       ? {
-          label: `Trạng thái: ${filterOptions.find((option) => option.key === filter)?.label ?? filter}`,
+          label: `Trạng thái: ${visibleFilterOptions.find((option) => option.key === filter)?.label ?? filter}`,
           clear: () => onFilterChange("all")
         }
       : null,
@@ -220,7 +239,7 @@ export const WorkerSearchControls = ({
                 onChange={(event) => onFilterChange(event.target.value as WorkerFilter)}
                 value={filter}
               >
-                {filterOptions.map((option) => (
+                {visibleFilterOptions.map((option) => (
                   <option key={option.key} value={option.key}>
                     {option.label}
                   </option>

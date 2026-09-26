@@ -1,9 +1,37 @@
 import { DEFAULT_REPORT_DATE } from "@/lib/date";
-import { getTaskCumulativePercent } from "@/lib/progress";
+import {
+  getTaskCumulativePercent,
+  matchesValveMilestoneStage,
+  type ValveMilestoneStage
+} from "@/lib/progress";
+import type {
+  WorkerFilter,
+  WorkerValveMilestoneFilter
+} from "@/components/worker/types";
 import type { ProgressPercent, ProgressRecord, Task } from "@/types/domain";
 
 export type WorkerGroupMode = "unit" | "section";
 export type WorkerPriorityFilter = "" | "1" | "2" | "3";
+
+const valveStageByFilter: Readonly<Record<WorkerValveMilestoneFilter, ValveMilestoneStage>> = {
+  "valve-pending": "pending",
+  "valve-isolated": "isolated",
+  "valve-workshop": "workshop",
+  "valve-separated": "separated",
+  "valve-overhauled": "overhauled",
+  "valve-painted": "painted",
+  "valve-site": "site",
+  "valve-connected": "connected"
+};
+
+export const isWorkerValveMilestoneFilter = (
+  filter: WorkerFilter
+): filter is WorkerValveMilestoneFilter => filter in valveStageByFilter;
+
+export const matchesWorkerValveMilestone = (
+  percent: ProgressPercent,
+  filter: WorkerValveMilestoneFilter
+): boolean => matchesValveMilestoneStage(percent, valveStageByFilter[filter]);
 
 export interface WorkerTaskGroup {
   readonly key: string;

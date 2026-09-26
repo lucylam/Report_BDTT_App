@@ -10,7 +10,11 @@ import {
   hasSubmittedAnyReport
 } from "@/lib/reportingPersonnel";
 import { ORG_GROUPS, getOrgTaskSubgroup } from "@/lib/org2026";
-import { getTaskCumulativePercent, roundPercentToOneDecimal } from "@/lib/progress";
+import {
+  getTaskCumulativePercent,
+  roundPercentToOneDecimal,
+  valveMilestoneDefinitions
+} from "@/lib/progress";
 
 export interface CompletionRow {
   readonly name: string;
@@ -286,16 +290,6 @@ const votingValveTags = [
   "06HV-1055",
   "06HV-1006",
   "04TV-2577"
-] as const;
-
-const valveMilestoneDefinitions = [
-  { key: "isolated", label: "Đã tháo nguồn, tháo khí", threshold: 10 },
-  { key: "workshop", label: "Đã mang về Workshop", threshold: 20 },
-  { key: "separated", label: "Đã tách Actuator và Body", threshold: 30 },
-  { key: "overhauled", label: "Đã thực hiện xong BDSC", threshold: 50 },
-  { key: "painted", label: "Đã sơn xong", threshold: 60 },
-  { key: "site", label: "Đã mang ra Site", threshold: 70 },
-  { key: "connected", label: "Đã đấu điện, khí", threshold: 90 }
 ] as const;
 
 export const getCumulativePercent = (

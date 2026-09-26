@@ -49,6 +49,7 @@ interface WorkerMobileViewProps {
   readonly selectedPriority: WorkerPriorityFilter;
   readonly selectedAssignee: string;
   readonly selectedUnit: string;
+  readonly showValveMilestoneFilters: boolean;
   readonly isOnline: boolean;
   readonly isReviewingUpdates: boolean;
   readonly lastSyncedAt: string | null;
@@ -107,6 +108,7 @@ export const WorkerMobileView = ({
   selectedPriority,
   selectedAssignee,
   selectedUnit,
+  showValveMilestoneFilters,
   isOnline,
   isReviewingUpdates,
   lastSyncedAt,
@@ -260,6 +262,7 @@ export const WorkerMobileView = ({
               reportDateOptions={reportDateOptions}
               taskDateOptions={taskDateOptions}
               selectedUnit={selectedUnit}
+              showValveMilestoneFilters={showValveMilestoneFilters}
               unitOptions={unitOptions}
             />
           </section>

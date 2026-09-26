@@ -62,6 +62,7 @@ interface WorkerDesktopViewProps {
   readonly selectedPriority: WorkerPriorityFilter;
   readonly selectedAssignee: string;
   readonly selectedUnit: string;
+  readonly showValveMilestoneFilters: boolean;
   readonly isOnline: boolean;
   readonly isReviewingUpdates: boolean;
   readonly lastSyncedAt: string | null;
@@ -124,6 +125,7 @@ export const WorkerDesktopView = ({
   selectedPriority,
   selectedAssignee,
   selectedUnit,
+  showValveMilestoneFilters,
   isOnline,
   isReviewingUpdates,
   lastSyncedAt,
@@ -364,6 +366,7 @@ export const WorkerDesktopView = ({
                    selectedReportDate={selectedReportDate}
                    selectedTaskDate={selectedTaskDate}
                   selectedUnit={selectedUnit}
+                  showValveMilestoneFilters={showValveMilestoneFilters}
                   selectedTask={selectedTask}
                   taskGroups={taskGroups}
                    taskDateOptions={taskDateOptions}
@@ -443,6 +446,7 @@ const TasksWorkspace = ({
   selectedReportDate,
   selectedTaskDate,
   selectedUnit,
+  showValveMilestoneFilters,
   selectedTask,
   taskGroups,
   taskDateOptions,
@@ -490,6 +494,7 @@ const TasksWorkspace = ({
   readonly selectedReportDate: string;
   readonly selectedTaskDate: string;
   readonly selectedUnit: string;
+  readonly showValveMilestoneFilters: boolean;
   readonly selectedTask: Task | null;
   readonly taskGroups: ReturnType<typeof groupWorkerTasks>;
   readonly taskDateOptions: readonly string[];
@@ -601,6 +606,7 @@ const TasksWorkspace = ({
           taskDateOptions={taskDateOptions}
           reportDateOptions={reportDateOptions}
           selectedUnit={selectedUnit}
+          showValveMilestoneFilters={showValveMilestoneFilters}
           unitOptions={unitOptions}
         />
       </Widget>

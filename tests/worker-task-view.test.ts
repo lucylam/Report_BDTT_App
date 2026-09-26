@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   getTaskAssigneeOptions,
   getWorkerReportDateOptions,
+  matchesWorkerValveMilestone,
   matchesWorkerTaskAssignee,
   matchesWorkerTaskDate,
   matchesWorkerTaskPriority,
@@ -121,5 +122,21 @@ describe("Worker task assignee filter", () => {
       "nguyen van a",
       "Trần Văn C"
     ]);
+  });
+});
+
+describe("Worker valve milestone filter", () => {
+  it("chia các mốc BDSC thành từng trạng thái không chồng lấn", () => {
+    expect(matchesWorkerValveMilestone(0, "valve-pending")).toBe(true);
+    expect(matchesWorkerValveMilestone(10, "valve-isolated")).toBe(true);
+    expect(matchesWorkerValveMilestone(19, "valve-isolated")).toBe(true);
+    expect(matchesWorkerValveMilestone(20, "valve-workshop")).toBe(true);
+    expect(matchesWorkerValveMilestone(30, "valve-separated")).toBe(true);
+    expect(matchesWorkerValveMilestone(50, "valve-overhauled")).toBe(true);
+    expect(matchesWorkerValveMilestone(60, "valve-painted")).toBe(true);
+    expect(matchesWorkerValveMilestone(70, "valve-site")).toBe(true);
+    expect(matchesWorkerValveMilestone(90, "valve-connected")).toBe(true);
+    expect(matchesWorkerValveMilestone(100, "valve-connected")).toBe(false);
+    expect(matchesWorkerValveMilestone(50, "valve-workshop")).toBe(false);
   });
 });

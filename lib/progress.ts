@@ -15,6 +15,36 @@ import {
 
 export const percentOptions: readonly ProgressPercent[] = [0, 25, 50, 75, 100];
 
+export const valveMilestoneDefinitions = [
+  { key: "isolated", label: "Đã tháo nguồn, tháo khí", threshold: 10 },
+  { key: "workshop", label: "Đã mang về Workshop", threshold: 20 },
+  { key: "separated", label: "Đã tách Actuator và Body", threshold: 30 },
+  { key: "overhauled", label: "Đã thực hiện xong BDSC", threshold: 50 },
+  { key: "painted", label: "Đã sơn xong", threshold: 60 },
+  { key: "site", label: "Đã mang ra Site", threshold: 70 },
+  { key: "connected", label: "Đã đấu điện, khí", threshold: 90 }
+] as const;
+
+export type ValveMilestoneStage =
+  | "pending"
+  | (typeof valveMilestoneDefinitions)[number]["key"];
+
+export const matchesValveMilestoneStage = (
+  percent: ProgressPercent,
+  stage: ValveMilestoneStage
+): boolean => {
+  if (stage === "pending") return percent < valveMilestoneDefinitions[0].threshold;
+
+  const milestoneIndex = valveMilestoneDefinitions.findIndex(
+    (milestone) => milestone.key === stage
+  );
+  if (milestoneIndex < 0) return false;
+
+  const milestone = valveMilestoneDefinitions[milestoneIndex];
+  const nextThreshold = valveMilestoneDefinitions[milestoneIndex + 1]?.threshold ?? 100;
+  return percent >= milestone.threshold && percent < nextThreshold;
+};
+
 export const roundPercentToOneDecimal = (value: number): number => {
   if (!Number.isFinite(value)) return 0;
   return Math.round(value * 10) / 10;

@@ -1,6 +1,24 @@
 import type { ProgressModifiedField, ProgressPercent } from "@/types/domain";
 
-export type WorkerFilter = "today" | "all" | "todo" | "progress" | "done" | "p1" | "cancelled";
+export type WorkerValveMilestoneFilter =
+  | "valve-pending"
+  | "valve-isolated"
+  | "valve-workshop"
+  | "valve-separated"
+  | "valve-overhauled"
+  | "valve-painted"
+  | "valve-site"
+  | "valve-connected";
+
+export type WorkerFilter =
+  | "today"
+  | "all"
+  | "todo"
+  | "progress"
+  | "done"
+  | "p1"
+  | "cancelled"
+  | WorkerValveMilestoneFilter;
 
 export type SaveState = "idle" | "draft" | "saving" | "saved" | "offline" | "error";
 

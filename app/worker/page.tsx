@@ -19,6 +19,8 @@ import {
   matchesWorkerTaskPriority,
   matchesWorkerTaskQuery,
   matchesWorkerTaskReportDate,
+  isWorkerValveMilestoneFilter,
+  matchesWorkerValveMilestone,
   sortWorkerTasks,
   type WorkerPriorityFilter
 } from "@/components/worker/taskView";
@@ -30,6 +32,7 @@ import type {
   WorkerProgressUpdate
 } from "@/components/worker/types";
 import { getOperationalReportDate, getPlanReportDate } from "@/lib/date";
+import { getOrgTaskSubgroup, ORG_GROUPS } from "@/lib/org2026";
 import { getProgressPhotoPaths, isInlinePhotoPath } from "@/lib/photo";
 import {
   createOfflinePhotoReference,
@@ -70,6 +73,9 @@ const matchesFilter = (
   if (filter === "progress") return percent > 0 && percent < 100;
   if (filter === "done") return percent === 100;
   if (filter === "p1") return task.priority === 1 && percent < 100;
+  if (isWorkerValveMilestoneFilter(filter)) {
+    return matchesWorkerValveMilestone(percent, filter);
+  }
   return false;
 };
 
@@ -443,6 +449,11 @@ const WorkerPage = (): React.ReactElement => {
   }, [isOnline, queueLength, syncOfflineQueue]);
 
   const worker = currentProfile;
+  const showValveMilestoneFilters = Boolean(
+    worker &&
+    worker.orgGroup === ORG_GROUPS.chapHanh &&
+    getOrgTaskSubgroup(worker.username, worker.subgroup) === "PN1"
+  );
   const pendingUpdateCount = Object.keys(draftUpdates).length;
   const displayProgress = useMemo(() => {
     if (!data || !worker) return [];
@@ -824,6 +835,7 @@ const WorkerPage = (): React.ReactElement => {
         selectedReportDate={selectedReportDate}
         selectedTaskDate={selectedTaskDate}
         selectedUnit={selectedUnit}
+        showValveMilestoneFilters={showValveMilestoneFilters}
       />
       <WorkerDesktopView
         account={currentAccount}
@@ -865,6 +877,7 @@ const WorkerPage = (): React.ReactElement => {
         selectedReportDate={selectedReportDate}
         selectedTaskDate={selectedTaskDate}
         selectedUnit={selectedUnit}
+        showValveMilestoneFilters={showValveMilestoneFilters}
         worker={worker}
       />
       {cancelCandidate ? (
