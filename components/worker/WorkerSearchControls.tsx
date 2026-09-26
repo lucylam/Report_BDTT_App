@@ -89,6 +89,9 @@ export const WorkerSearchControls = ({
   const visibleFilterOptions = showValveMilestoneFilters
     ? [...filterOptions, ...valveMilestoneFilterOptions]
     : filterOptions;
+  const valveMilestoneFilterActive = valveMilestoneFilterOptions.some(
+    (option) => option.key === filter
+  );
   const activeFilters = [
     selectedTaskDate
       ? {
@@ -237,15 +240,37 @@ export const WorkerSearchControls = ({
               <Select
                 className="min-h-11 lg:min-h-11"
                 onChange={(event) => onFilterChange(event.target.value as WorkerFilter)}
-                value={filter}
+                value={valveMilestoneFilterActive ? "all" : filter}
               >
-                {visibleFilterOptions.map((option) => (
+                {filterOptions.map((option) => (
                   <option key={option.key} value={option.key}>
                     {option.label}
                   </option>
                 ))}
               </Select>
             </label>
+
+            {showValveMilestoneFilters ? (
+              <label className="min-w-0">
+                <span className="mb-1 block text-xs font-medium text-[var(--text-muted)]">
+                  Tình trạng BDSC van
+                </span>
+                <Select
+                  className="min-h-11 lg:min-h-11"
+                  onChange={(event) =>
+                    onFilterChange((event.target.value || "all") as WorkerFilter)
+                  }
+                  value={valveMilestoneFilterActive ? filter : ""}
+                >
+                  <option value="">Tất cả mốc BDSC</option>
+                  {valveMilestoneFilterOptions.map((option) => (
+                    <option key={option.key} value={option.key}>
+                      {option.label.replace("BDSC van · ", "")}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            ) : null}
 
             <label className="min-w-0">
               <span className="mb-1 block text-xs font-medium text-[var(--text-muted)]">
