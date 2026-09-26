@@ -135,8 +135,10 @@ describe("Worker valve milestone filter", () => {
     expect(matchesWorkerValveMilestone(50, "valve-overhauled")).toBe(true);
     expect(matchesWorkerValveMilestone(60, "valve-painted")).toBe(true);
     expect(matchesWorkerValveMilestone(70, "valve-site")).toBe(true);
-    expect(matchesWorkerValveMilestone(90, "valve-connected")).toBe(true);
-    expect(matchesWorkerValveMilestone(100, "valve-connected")).toBe(false);
+    expect(matchesWorkerValveMilestone(99, "valve-site")).toBe(true);
+    expect(matchesWorkerValveMilestone(90, "valve-connected")).toBe(false);
+    expect(matchesWorkerValveMilestone(100, "valve-connected")).toBe(true);
+    expect(matchesWorkerValveMilestone(100, "valve-site")).toBe(false);
     expect(matchesWorkerValveMilestone(50, "valve-workshop")).toBe(false);
   });
 });

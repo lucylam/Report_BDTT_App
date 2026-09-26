@@ -22,7 +22,7 @@ export const valveMilestoneDefinitions = [
   { key: "overhauled", label: "Đã thực hiện xong BDSC", threshold: 50 },
   { key: "painted", label: "Đã sơn xong", threshold: 60 },
   { key: "site", label: "Đã mang ra Site", threshold: 70 },
-  { key: "connected", label: "Đã đấu điện, khí", threshold: 90 }
+  { key: "connected", label: "Đã đấu điện, khí", threshold: 100 }
 ] as const;
 
 export type ValveMilestoneStage =
@@ -41,8 +41,10 @@ export const matchesValveMilestoneStage = (
   if (milestoneIndex < 0) return false;
 
   const milestone = valveMilestoneDefinitions[milestoneIndex];
-  const nextThreshold = valveMilestoneDefinitions[milestoneIndex + 1]?.threshold ?? 100;
-  return percent >= milestone.threshold && percent < nextThreshold;
+  const nextMilestone = valveMilestoneDefinitions[milestoneIndex + 1];
+  return nextMilestone
+    ? percent >= milestone.threshold && percent < nextMilestone.threshold
+    : percent >= milestone.threshold;
 };
 
 export const roundPercentToOneDecimal = (value: number): number => {
