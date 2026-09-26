@@ -1,6 +1,10 @@
 import * as XLSX from "xlsx";
 import { dateToExcelSerial, getPlanReportDates } from "@/lib/date";
-import { getTaskPercent } from "@/lib/progress";
+import {
+  getTaskCumulativePercent,
+  getTaskPercent,
+  getTaskProgress
+} from "@/lib/progress";
 import { toProgressModeCell } from "@/lib/progressMode";
 import type { AppData, Task } from "@/types/domain";
 
@@ -88,14 +92,13 @@ const createExportRow = (
   reportDates: readonly string[]
 ): Record<string, ExportCellValue> => {
   const row = createBaseRow(task);
-  let total = 0;
 
   reportDates.forEach((date) => {
-    const percent = getTaskPercent(data.progress, task.id, date);
-    const fraction = percent / 100;
-    row[String(dateToExcelSerial(date))] = percent === 0 ? "" : fraction;
-    total = Math.max(total, fraction);
+    const progress = getTaskProgress(data.progress, task.id, date);
+    row[String(dateToExcelSerial(date))] = progress ? progress.percent / 100 : "";
   });
+
+  const total = getTaskCumulativePercent(data.progress, task.id) / 100;
 
   row.Total = total;
   row["%Complete"] = total;
@@ -104,6 +107,17 @@ const createExportRow = (
   row["Ghi chú"] = getSheetNote(data, task);
   row["Chế độ tiến độ"] = toProgressModeCell(task.progressMode);
   return row;
+};
+
+const getExportReportDates = (data: AppData): readonly string[] => {
+  const taskIds = new Set(data.tasks.map((task) => task.id));
+  const actualDates = data.progress
+    .filter(
+      (record) =>
+        taskIds.has(record.taskId) && /^\d{4}-\d{2}-\d{2}$/.test(record.reportDate)
+    )
+    .map((record) => record.reportDate);
+  return [...new Set([...getPlanReportDates(data.tasks), ...actualDates])].sort();
 };
 
 const getExcelRowNumber = (taskIndex: number): number => taskIndex + 3;
@@ -150,7 +164,7 @@ const createProgressValues = (
 };
 
 export const buildExportRows = (data: AppData): Array<Record<string, ExportCellValue>> => {
-  const reportDates = getPlanReportDates(data.tasks);
+  const reportDates = getExportReportDates(data);
   return data.tasks.map((task) => createExportRow(data, task, reportDates));
 };
 
