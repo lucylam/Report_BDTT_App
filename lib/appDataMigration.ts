@@ -156,6 +156,9 @@ export const normalizeOfflineQueue = (
         photoPath: normalizeText(candidate.photoPath) || undefined,
         photoPaths: normalizePhotoPaths(candidate.photoPaths, candidate.photoPath),
         ...(modifiedFields.length > 0 ? { modifiedFields } : {}),
+        ...(candidate.confirmProgressRegression === true
+          ? { confirmProgressRegression: true }
+          : {}),
         ...(trialRunId ? { trialRunId } : {}),
         queuedAt
       };

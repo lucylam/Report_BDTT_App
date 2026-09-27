@@ -194,6 +194,7 @@ export const LeaderTaskManager = ({
 
   const submit = async (): Promise<void> => {
     if (!mode) return;
+    let confirmProgressRegression = false;
     if (mode === "create") {
       const missingFields = getMissingLeaderTaskCreateFields({
         taskName,
@@ -238,6 +239,12 @@ export const LeaderTaskManager = ({
         setError(`Cần nhập hoặc chọn đầy đủ: ${missingFields.join(", ")}.`);
         return;
       }
+    }
+    if (mode === "report" && row && Number(percent) < row.percent) {
+      confirmProgressRegression = window.confirm(
+        `Tiến độ hiện tại là ${row.percent}%. Bạn có chắc muốn giảm xuống ${Number(percent)}%?`
+      );
+      if (!confirmProgressRegression) return;
     }
     setSubmitting(true);
     setError("");
@@ -299,7 +306,8 @@ export const LeaderTaskManager = ({
           reporterUsername,
           reportDate,
           percent: Number(percent),
-          note
+          note,
+          confirmProgressRegression
         });
       } else if (mode === "delete" && row) {
         await deleteTask(row.task.id, deleteConfirmation);

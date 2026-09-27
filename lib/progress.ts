@@ -80,6 +80,15 @@ export const mergeProgressFields = (
   };
 };
 
+export const requiresProgressRegressionConfirmation = (
+  previousPercent: number | null | undefined,
+  nextPercent: number,
+  modifiedFields: readonly ProgressModifiedField[]
+): boolean =>
+  typeof previousPercent === "number" &&
+  modifiedFields.includes("percent") &&
+  nextPercent < previousPercent;
+
 export const getTaskProgress = (
   progress: readonly ProgressRecord[],
   taskId: string,
@@ -149,7 +158,7 @@ export const calculateMetrics = (
   const activeTasks = data.tasks.filter((task) => !task.isCancelled);
   const cancelled = data.tasks.filter((task) => task.isCancelled).length;
   const percents = activeTasks.map((task) =>
-    getTaskPercent(data.progress, task.id, reportDate)
+    getTaskCumulativePercent(data.progress, task.id, reportDate)
   );
   const completed = percents.filter((percent) => percent === 100).length;
   const inProgress = percents.filter(
@@ -161,11 +170,11 @@ export const calculateMetrics = (
   const priorityOpen = activeTasks.filter((task) => {
     return (
       task.priority === 1 &&
-      getTaskPercent(data.progress, task.id, reportDate) < 100
+      getTaskCumulativePercent(data.progress, task.id, reportDate) < 100
     );
   }).length;
   const overdue = activeTasks.filter((task) => {
-    const percent = getTaskPercent(data.progress, task.id, reportDate);
+    const percent = getTaskCumulativePercent(data.progress, task.id, reportDate);
     return task.finishDate < reportDate && percent < 100;
   }).length;
   const totalPercent = percents.reduce<number>((sum, percent) => sum + percent, 0);

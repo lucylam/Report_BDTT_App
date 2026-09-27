@@ -12,7 +12,10 @@ import { getActiveBdttTrialRun, isTrialRunContextCurrent } from "@/lib/api/demoM
 import { writeBdttTaskEvent } from "@/lib/api/taskEvents";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { resolveReportDateAtSubmission } from "@/lib/date";
-import { mergeProgressFields } from "@/lib/progress";
+import {
+  mergeProgressFields,
+  requiresProgressRegressionConfirmation
+} from "@/lib/progress";
 import { isPercentAllowedForMode } from "@/lib/progressMode";
 import { isReadOnlyBdttAccount } from "@/lib/permissions";
 import type { ProgressModifiedField, Task } from "@/types/domain";
@@ -30,6 +33,7 @@ interface SubmitProgressBody {
     readonly photoPath?: string;
     readonly photoPaths?: string[];
     readonly modifiedFields?: ProgressModifiedField[];
+    readonly confirmProgressRegression?: boolean;
   };
   readonly task?: Task;
   readonly worker?: {
@@ -170,6 +174,10 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       "[api/progress/submit.previousProgress]",
       previousProgressError.message
     );
+    return toErrorResponse(
+      "Không kiểm tra được tiến độ đã lưu. Vui lòng thử lại để tránh ghi đè dữ liệu.",
+      500
+    );
   }
 
   const previousPhotoPaths = Array.from(
@@ -198,6 +206,25 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     [...modifiedFields]
   );
   const { percent, note, photoPaths } = mergedProgress;
+  if (
+    requiresProgressRegressionConfirmation(
+      previousProgress?.percent,
+      percent,
+      [...modifiedFields]
+    ) &&
+    update.confirmProgressRegression !== true
+  ) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "PROGRESS_REGRESSION_CONFIRMATION_REQUIRED",
+        error: `Tiến độ đang là ${previousProgress?.percent}%. Cần xác nhận riêng trước khi giảm xuống ${percent}%.`,
+        previousPercent: previousProgress?.percent,
+        requestedPercent: percent
+      },
+      { status: 409 }
+    );
+  }
   if (!isPercentAllowedForMode(percent, progressMode)) {
     return toErrorResponse(
       progressMode === "binary"
@@ -248,6 +275,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       note,
       photo_paths: photoPaths,
       modified_fields: [...modifiedFields],
+      progress_regression_confirmed: update.confirmProgressRegression === true,
       previous_report: previousProgress ?? null
     },
     trialRunId: trialRun?.id ?? null

@@ -97,6 +97,7 @@ const listAll = async <TRow>(
       .from(table)
       .select(columns)
       .order(orderColumn, { ascending: true })
+      .order("id", { ascending: true })
       .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
     if (error) throw new Error(error.message);
     rows.push(...((data ?? []) as unknown as TRow[]));

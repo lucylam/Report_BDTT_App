@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calculateCumulativeMetrics,
+  calculateMetrics,
   formatPercent,
   getTaskCumulativeProgress,
   getTaskCumulativePercent,
@@ -8,6 +9,7 @@ import {
   getTaskReportingProgress,
   mergeProgressFields,
   normalizePercent,
+  requiresProgressRegressionConfirmation,
   roundPercentToOneDecimal
 } from "@/lib/progress";
 import type { AppData, ProgressRecord, Task } from "@/types/domain";
@@ -71,6 +73,16 @@ describe("mergeProgressFields", () => {
       note: "Ghi chú A",
       photoPaths: ["photo-a.jpg"]
     });
+  });
+});
+
+describe("progress regression confirmation", () => {
+  it("requires an explicit confirmation only when percent is intentionally reduced", () => {
+    expect(requiresProgressRegressionConfirmation(100, 0, ["percent"])).toBe(true);
+    expect(requiresProgressRegressionConfirmation(75, 50, ["percent", "note"])).toBe(true);
+    expect(requiresProgressRegressionConfirmation(100, 100, ["percent"])).toBe(false);
+    expect(requiresProgressRegressionConfirmation(100, 0, ["note"])).toBe(false);
+    expect(requiresProgressRegressionConfirmation(undefined, 0, ["percent"])).toBe(false);
   });
 });
 
@@ -243,6 +255,31 @@ describe("cumulative progress", () => {
       notStarted: 0,
       overdue: 1,
       overallPercent: 75
+    });
+  });
+
+  it("không trả hạng mục hoàn thành về 0 khi KPI chuyển sang ngày mới", () => {
+    const data: AppData = {
+      accounts: [],
+      profiles: [],
+      tasks: [createTask("task-1")],
+      progress: [{
+        taskId: "task-1",
+        userId: "user-1",
+        reportDate: "2025-08-21",
+        percent: 100,
+        note: "Đã hoàn thành"
+      }],
+      dailySnapshots: [],
+      offlineQueue: [],
+      activeUserId: null
+    };
+
+    expect(calculateMetrics(data, "2025-08-22")).toMatchObject({
+      completed: 1,
+      inProgress: 0,
+      notStarted: 0,
+      overallPercent: 100
     });
   });
 });

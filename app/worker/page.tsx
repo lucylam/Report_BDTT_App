@@ -3,6 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CancelReasonDialog } from "@/components/worker/CancelReasonDialog";
+import {
+  ProgressRegressionDialog,
+  type ProgressRegressionCandidate
+} from "@/components/worker/ProgressRegressionDialog";
 import { WorkerDesktopView } from "@/components/worker/WorkerDesktopView";
 import { WorkerMobileView } from "@/components/worker/WorkerMobileView";
 import { AppLoadingState } from "@/components/ui";
@@ -88,6 +92,7 @@ interface WorkerProgressPayload {
   readonly photoPath?: string;
   readonly photoPaths?: readonly string[];
   readonly modifiedFields: readonly ProgressModifiedField[];
+  readonly confirmProgressRegression?: boolean;
   readonly trialRunId?: string | null;
 }
 
@@ -266,6 +271,9 @@ const WorkerPage = (): React.ReactElement => {
   const [draftUpdates, setDraftUpdates] = useState<WorkerProgressDraftMap>({});
   const [isReviewingUpdates, setIsReviewingUpdates] = useState<boolean>(false);
   const [isSubmittingUpdates, setIsSubmittingUpdates] = useState<boolean>(false);
+  const [progressRegressions, setProgressRegressions] = useState<
+    readonly ProgressRegressionCandidate[]
+  >([]);
   const [saveStates, setSaveStates] = useState<Record<string, SaveState>>({});
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator === "undefined" ? true : navigator.onLine
@@ -371,6 +379,7 @@ const WorkerPage = (): React.ReactElement => {
             photoPath: photoPaths[0],
             photoPaths,
             modifiedFields: queued.modifiedFields ?? ["percent", "note", "photos"],
+            confirmProgressRegression: queued.confirmProgressRegression,
             trialRunId: queued.trialRunId ?? null
           };
 
@@ -619,9 +628,33 @@ const WorkerPage = (): React.ReactElement => {
     setQueueSyncState("idle");
   };
 
-  const submitDraftUpdates = async (): Promise<void> => {
+  const submitDraftUpdates = async (
+    confirmedRegressionTaskIds: ReadonlySet<string> = new Set()
+  ): Promise<void> => {
     const entries = Object.entries(draftUpdates);
     if (entries.length === 0 || isSubmittingUpdates) return;
+
+    const regressions = entries.flatMap(([taskId, update]) => {
+      if (!update.modifiedFields.includes("percent")) return [];
+      const task = data.tasks.find((item) => item.id === taskId);
+      if (!task) return [];
+      const previousPercent = getTaskCumulativePercent(data.progress, taskId, reportDate);
+      if (update.percent >= previousPercent) return [];
+      return [{
+        taskId,
+        tagname: task.tagname,
+        wo: task.wo,
+        previousPercent,
+        nextPercent: update.percent
+      }];
+    });
+    const unconfirmedRegressions = regressions.filter(
+      (candidate) => !confirmedRegressionTaskIds.has(candidate.taskId)
+    );
+    if (unconfirmedRegressions.length > 0) {
+      setProgressRegressions(unconfirmedRegressions);
+      return;
+    }
 
     const submittedUpdates = new Map<string, WorkerProgressUpdate>();
     setIsSubmittingUpdates(true);
@@ -650,6 +683,7 @@ const WorkerPage = (): React.ReactElement => {
           photoPath: update.photoPath,
           photoPaths: update.photoPaths,
           modifiedFields: update.modifiedFields,
+          confirmProgressRegression: confirmedRegressionTaskIds.has(taskId),
           trialRunId: data.trialRun?.id ?? null
         };
 
@@ -881,6 +915,19 @@ const WorkerPage = (): React.ReactElement => {
           onClose={() => setCancelTaskId(null)}
           onConfirm={confirmCancel}
           task={cancelCandidate}
+        />
+      ) : null}
+      {progressRegressions.length > 0 ? (
+        <ProgressRegressionDialog
+          candidates={progressRegressions}
+          onClose={() => setProgressRegressions([])}
+          onConfirm={() => {
+            const confirmedTaskIds = new Set(
+              progressRegressions.map((candidate) => candidate.taskId)
+            );
+            setProgressRegressions([]);
+            void submitDraftUpdates(confirmedTaskIds);
+          }}
         />
       ) : null}
     </>

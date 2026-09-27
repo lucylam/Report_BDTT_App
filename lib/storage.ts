@@ -29,6 +29,7 @@ interface ProgressUpdateInput {
   readonly photoPath?: string;
   readonly photoPaths?: readonly string[];
   readonly modifiedFields?: readonly ProgressModifiedField[];
+  readonly confirmProgressRegression?: boolean;
   readonly trialRunId?: string | null;
 }
 
@@ -318,6 +319,10 @@ export const queueProgressUpdate = (
   const allFields: readonly ProgressModifiedField[] = ["percent", "note", "photos"];
   const queuedUpdate: QueuedProgressUpdate = {
     ...update,
+    confirmProgressRegression:
+      update.confirmProgressRegression ||
+      previousQueuedUpdate?.confirmProgressRegression ||
+      undefined,
     modifiedFields: Array.from(
       new Set([
         ...(previousQueuedUpdate

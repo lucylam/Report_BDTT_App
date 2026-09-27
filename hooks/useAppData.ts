@@ -35,6 +35,7 @@ interface ProgressUpdate {
   readonly photoPath?: string;
   readonly photoPaths?: readonly string[];
   readonly modifiedFields?: readonly ProgressModifiedField[];
+  readonly confirmProgressRegression?: boolean;
   readonly trialRunId?: string | null;
 }
 

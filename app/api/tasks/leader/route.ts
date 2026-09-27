@@ -28,6 +28,7 @@ import {
   isDataAdminAccount
 } from "@/lib/permissions";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { requiresProgressRegressionConfirmation } from "@/lib/progress";
 import { isPercentAllowedForMode } from "@/lib/progressMode";
 import { resolveReportDateAtSubmission } from "@/lib/date";
 import { resolveTaskReporterId } from "@/lib/taskReporter";
@@ -46,6 +47,7 @@ interface LeaderTaskBody {
   readonly reportDate?: string;
   readonly percent?: number;
   readonly note?: string;
+  readonly confirmProgressRegression?: boolean;
   readonly task?: {
     readonly taskName?: string;
     readonly wo?: string;
@@ -848,20 +850,46 @@ export const POST = async (request: Request): Promise<NextResponse> => {
 
   const now = new Date().toISOString();
   await saveBdttTrialTaskBackup(supabase, trialRunId, taskId);
-  const { data: previousRows, error: previousError } = await supabase
+  let previousProgressQuery = supabase
     .from("progress")
     .select(
       "user_id, submitted_by, report_date, percent, note, photo_path, photo_paths, submitted_at"
     )
     .eq("task_id", taskId)
-    .eq("report_date", reportDate)
-    .order("updated_at", { ascending: false });
+    .lte("report_date", reportDate)
+    .order("report_date", { ascending: false })
+    .order("updated_at", { ascending: false })
+    .limit(1);
+  previousProgressQuery = trialRunId
+    ? previousProgressQuery.eq("trial_run_id", trialRunId)
+    : previousProgressQuery.is("trial_run_id", null);
+  const { data: previousRows, error: previousError } = await previousProgressQuery;
   if (previousError) return toErrorResponse(previousError.message, 500);
   const previous = (previousRows?.[0] ?? null) as {
     user_id?: string;
+    percent?: number;
     photo_path?: string | null;
     photo_paths?: string[] | null;
   } | null;
+  if (
+    requiresProgressRegressionConfirmation(
+      previous?.percent,
+      body.percent,
+      ["percent"]
+    ) &&
+    body.confirmProgressRegression !== true
+  ) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "PROGRESS_REGRESSION_CONFIRMATION_REQUIRED",
+        error: `Tiến độ đang là ${previous?.percent}%. Cần xác nhận riêng trước khi giảm xuống ${body.percent}%.`,
+        previousPercent: previous?.percent,
+        requestedPercent: body.percent
+      },
+      { status: 409 }
+    );
+  }
   const photoPaths = Array.from(
     new Set([...(previous?.photo_paths ?? []), previous?.photo_path ?? ""].filter(Boolean))
   ).slice(0, 5);
@@ -900,7 +928,8 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     report_date: reportDate,
     percent: body.percent,
     note: normalizeText(body.note),
-    photo_paths: photoPaths
+    photo_paths: photoPaths,
+    progress_regression_confirmed: body.confirmProgressRegression === true
   }, trialRunId);
   await notifyProfiles(
     supabase,

@@ -213,7 +213,8 @@ const listTasks = async (
           TRIAL_COLUMN
         ].join(", ")
       )
-      .order("stt", { ascending: true });
+      .order("stt", { ascending: true })
+      .order("id", { ascending: true });
     query = trialRunId
       ? query.or(`trial_run_id.is.null,trial_run_id.eq.${trialRunId}`)
       : query.is("trial_run_id", null);
@@ -261,7 +262,10 @@ const listProgress = async (
             ? "task_id, user_id, report_date, percent, note, photo_path, photo_paths, submitted_at, trial_run_id"
             : "task_id, user_id, report_date, percent, note, photo_path, submitted_at, trial_run_id"
       )
-      .order("submitted_at", { ascending: false });
+      .order("submitted_at", { ascending: false })
+      .order("report_date", { ascending: false })
+      .order("task_id", { ascending: true })
+      .order("user_id", { ascending: true });
     query = trialRunId
       ? query.or(`trial_run_id.is.null,trial_run_id.eq.${trialRunId}`)
       : query.is("trial_run_id", null);

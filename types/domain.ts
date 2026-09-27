@@ -200,6 +200,7 @@ export interface QueuedProgressUpdate {
   readonly photoPath?: string;
   readonly photoPaths?: readonly string[];
   readonly modifiedFields?: readonly ProgressModifiedField[];
+  readonly confirmProgressRegression?: boolean;
   readonly queuedAt: string;
   readonly trialRunId?: string | null;
 }
