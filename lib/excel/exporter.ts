@@ -120,6 +120,17 @@ const getExportReportDates = (data: AppData): readonly string[] => {
   return [...new Set([...getPlanReportDates(data.tasks), ...actualDates])].sort();
 };
 
+export const buildExportHeaders = (data: AppData): readonly string[] => [
+  ...DATA_BASE_HEADERS,
+  ...getExportReportDates(data).map((date) => String(dateToExcelSerial(date))),
+  "Total",
+  "%Complete",
+  "Còn lại",
+  "Cancel",
+  "Ghi chú",
+  "Chế độ tiến độ"
+];
+
 const getExcelRowNumber = (taskIndex: number): number => taskIndex + 3;
 
 const createProgressFraction = (
@@ -170,8 +181,8 @@ export const buildExportRows = (data: AppData): Array<Record<string, ExportCellV
 
 export const buildExportSheetValues = (data: AppData): ExportCellValue[][] => {
   const rows = buildExportRows(data);
-  const headers = rows[0] ? Object.keys(rows[0]) : [];
-  return [headers, ...rows.map((row) => headers.map((header) => row[header] ?? ""))];
+  const headers = buildExportHeaders(data);
+  return [[...headers], ...rows.map((row) => headers.map((header) => row[header] ?? ""))];
 };
 
 export const buildProgressSheetRangeValues = (data: AppData): SheetRangeValues => {

@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
+import * as XLSX from "xlsx";
 import { createDemoData } from "@/lib/demoData";
 import {
+  buildExportHeaders,
   buildExportRows,
   buildFullDataSheetRangeValues
 } from "@/lib/excel/exporter";
+import { buildStyledExportWorkbookBytes } from "@/lib/excel/styledWorkbook";
 import { dateToExcelSerial } from "@/lib/date";
 
 describe("Google Sheet export report dates", () => {
@@ -94,5 +97,52 @@ describe("Excel export cumulative completion", () => {
     expect(rows[0].Total).toBe(0);
     expect(rows[0]["%Complete"]).toBe(0);
     expect(rows[0]["Còn lại"]).toBe(1);
+  });
+});
+
+describe("Excel export formatting", () => {
+  it("matches the import workbook column order, colors and Calibri typography", () => {
+    const demo = createDemoData();
+    const task = {
+      ...demo.tasks[0],
+      startDate: "2026-09-20",
+      finishDate: "2026-09-21"
+    };
+    const data = {
+      ...demo,
+      tasks: [task],
+      progress: [{
+        taskId: task.id,
+        userId: "worker-1",
+        reportDate: "2026-09-20",
+        percent: 50 as const,
+        note: "Đang thực hiện",
+        submittedAt: "2026-09-20T04:00:00.000Z"
+      }]
+    };
+    const bytes = buildStyledExportWorkbookBytes(data);
+    const workbook = XLSX.read(bytes, { type: "array", cellStyles: true });
+    const worksheet = workbook.Sheets.DATA;
+    const headers = XLSX.utils.sheet_to_json<unknown[]>(worksheet, {
+      header: 1,
+      range: 1,
+      raw: true
+    })[0];
+
+    expect(headers).toEqual(buildExportHeaders(data).map((header, index) =>
+      index >= 13 && /^\d+$/.test(header) ? Number(header) : header
+    ));
+    expect(worksheet.A1?.v).toBe("BẢNG TIẾN ĐỘ BDTT 2026");
+    expect(worksheet["!merges"]).toContainEqual({
+      s: { c: 0, r: 0 },
+      e: { c: 12, r: 0 }
+    });
+    expect(worksheet["!autofilter"]?.ref).toBe(`A2:${XLSX.utils.encode_col(headers.length - 1)}3`);
+    expect(worksheet.A2?.s?.fgColor?.rgb).toBe("FFC000");
+    expect(worksheet.N2?.s?.fgColor?.rgb).toBe("00B050");
+    expect(worksheet.A3?.s?.fgColor?.rgb).toBe("FCE4D6");
+    expect(worksheet.N3?.s?.fgColor?.rgb).toBe("E2F0D9");
+    expect(worksheet.J3?.z).toBe("dd-mm-yy");
+    expect(new TextDecoder().decode(bytes)).toContain('<name val="Calibri"/>');
   });
 });

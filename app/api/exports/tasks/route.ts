@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
-import * as XLSX from "xlsx";
 import { loadBdttSnapshot } from "@/lib/api/bdttSnapshot";
 import { getAuthenticatedAccount } from "@/lib/api/session";
-import { buildExportRows } from "@/lib/excel/exporter";
+import {
+  buildStyledExportWorkbookBytes,
+  EXCEL_EXPORT_MIME_TYPE
+} from "@/lib/excel/styledWorkbook";
 import { getScopedAppData, isGlobalReadOnlyAccount } from "@/lib/permissions";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -22,15 +24,11 @@ export const GET = async (request: Request): Promise<NextResponse> => {
   try {
     const snapshot = await loadBdttSnapshot(supabase);
     const scoped = getScopedAppData(snapshot, { ...auth.account, id: auth.profile.id });
-    const rows = buildExportRows(scoped);
-    const worksheet = XLSX.utils.json_to_sheet(rows);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "DATA");
-    const buffer = XLSX.write(workbook, { type: "buffer", bookType: "xlsx", compression: true }) as Buffer;
+    const buffer = buildStyledExportWorkbookBytes(scoped);
     const date = new Date().toISOString().slice(0, 10);
-    return new NextResponse(new Uint8Array(buffer), {
+    return new NextResponse(Uint8Array.from(buffer).buffer, {
       headers: {
-        "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "content-type": EXCEL_EXPORT_MIME_TYPE,
         "content-disposition": `attachment; filename="bdtt-${auth.account.username}-${date}.xlsx"`,
         "cache-control": "private, no-store"
       }
