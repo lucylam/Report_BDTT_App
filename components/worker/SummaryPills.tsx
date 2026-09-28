@@ -15,8 +15,8 @@ export const SummaryPills = ({ percents }: SummaryPillsProps): React.ReactElemen
       legend
       segments={[
         { value: done, tone: "success", label: "Hoàn thành" },
-        { value: progress, tone: "info", label: "Đang làm" },
-        { value: todo, tone: "warning", label: "Chưa làm" }
+        { value: progress, tone: "info", label: "Đang thực hiện" },
+        { value: todo, tone: "warning", label: "Chưa thực hiện" }
       ]}
     />
   );

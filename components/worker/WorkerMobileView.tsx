@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import type { EChartsOption } from "echarts";
+import { ExcelLikeChart } from "@/components/admin/ExcelLikeChart";
 import {
   MobileAppHeader,
   MobileBottomNavigation
@@ -29,6 +31,7 @@ import type {
 } from "@/components/worker/types";
 import { formatViDate, getPlanReportDates, getReportHistoryDates } from "@/lib/date";
 import {
+  formatPercent,
   getTaskCumulativePercent,
   getTaskPercent,
   getTaskProgress
@@ -286,8 +289,8 @@ export const WorkerMobileView = ({
           <section className="glass-card rounded-[var(--radius-card)] p-3">
             <WidgetHeader
               icon="chart"
-              subtitle={`${activeTasks.length} hạng mục chưa cancel`}
-              title="Cơ cấu tiến độ"
+              subtitle={`Cơ cấu ${activeTasks.length} hạng mục chưa cancel`}
+              title="Trạng thái hạng mục"
               tone="info"
             />
             <SummaryPills percents={percents} />
@@ -398,78 +401,67 @@ export const ProgressDonutChart = ({
   readonly overallPercent: number;
   readonly total: number;
 }): React.ReactElement => {
-  const radius = 42;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference * (1 - overallPercent / 100);
+  const completedPercent = Math.max(0, Math.min(100, overallPercent));
+  const option: EChartsOption = {
+    animationDuration: 500,
+    aria: { enabled: true },
+    color: ["var(--chart-done-strong)", "var(--chart-remaining-soft)"],
+    legend: {
+      bottom: 0,
+      icon: "square",
+      itemHeight: 12,
+      itemWidth: 12,
+      textStyle: workerChartTextStyle
+    },
+    series: [
+      {
+        avoidLabelOverlap: true,
+        center: ["50%", "45%"],
+        data: [
+          { name: "Đã thực hiện", value: completedPercent },
+          { name: "Còn lại", value: 100 - completedPercent }
+        ],
+        emphasis: { scale: true, scaleSize: 5 },
+        itemStyle: {
+          borderColor: "var(--surface)",
+          borderRadius: 5,
+          borderWidth: 3
+        },
+        label: { show: false },
+        labelLine: { show: false },
+        radius: ["55%", "78%"],
+        type: "pie"
+      }
+    ],
+    tooltip: workerChartTooltip("%")
+  };
 
   return (
-    <section className="glass-card mobile-chart-card rounded-[var(--radius-card)] p-3">
-      <div className="mobile-reflow-row flex min-w-0 items-center justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-field)] bg-[var(--primary-soft)] text-[var(--primary-strong)]">
-            <Icon name="chart" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase text-[var(--primary-strong)]">
-              Tiến độ tổng
+    <section className="glass-card mobile-chart-card rounded-[var(--radius-card)] p-4 sm:p-5">
+      <WorkerChartTitle
+        subtitle={`${total} hạng mục đang theo dõi`}
+        title="Tiến độ tổng"
+      />
+      <div className="grid content-center gap-4 pt-2 sm:grid-cols-[minmax(14rem,1fr)_minmax(15rem,0.85fr)] sm:items-center">
+        <div className="relative mx-auto w-full max-w-[360px]">
+          <ExcelLikeChart
+            ariaLabel={`Tiến độ tổng ${formatPercent(completedPercent)}`}
+            className="min-h-[280px]"
+            height={280}
+            option={option}
+          />
+          <div className="pointer-events-none absolute inset-x-0 top-[45%] flex -translate-y-1/2 flex-col items-center justify-center px-2 text-center">
+            <p className="text-3xl font-semibold tabular-nums text-[var(--primary-strong)] sm:text-4xl">
+              {formatPercent(completedPercent)}
             </p>
-            <h2 className="mt-1 text-lg font-semibold">Tỉ lệ hoàn thành</h2>
-            <p className="mt-1 text-sm text-[var(--text-muted)]">
-              {total} hạng mục đang theo dõi
-            </p>
+            <p className="mt-1 text-sm font-semibold text-[var(--text-muted)]">Đã thực hiện</p>
           </div>
         </div>
-        <svg
-          aria-label={`Tiến độ trung bình ${overallPercent}%`}
-          className="mobile-chart-donut h-24 w-24 shrink-0 sm:h-28 sm:w-28"
-          role="img"
-          viewBox="0 0 120 120"
-        >
-          <circle
-            cx="60"
-            cy="60"
-            fill="none"
-            r={radius}
-            stroke="var(--surface-muted)"
-            strokeWidth="14"
-          />
-          <circle
-            cx="60"
-            cy="60"
-            fill="none"
-            r={radius}
-            stroke="var(--primary-strong)"
-            strokeDasharray={circumference}
-            strokeDashoffset={offset}
-            strokeLinecap="round"
-            strokeWidth="14"
-            transform="rotate(-90 60 60)"
-          />
-          <text
-            className="fill-[var(--foreground)] text-2xl font-semibold"
-            dominantBaseline="middle"
-            textAnchor="middle"
-            x="60"
-            y="56"
-          >
-            {overallPercent}%
-          </text>
-          <text
-            className="fill-[var(--text-muted)] text-xs font-semibold"
-            dominantBaseline="middle"
-            textAnchor="middle"
-            x="60"
-            y="76"
-          >
-            tiến độ
-          </text>
-        </svg>
-      </div>
-
-      <div className="mobile-reflow-grid mt-3 grid grid-cols-3 gap-1.5">
-        <ChartStat label="Xong" tone="success" value={completed} />
-        <ChartStat label="Đang làm" tone="info" value={inProgress} />
-        <ChartStat label="Chưa làm" tone="warning" value={notStarted} />
+        <div className="grid grid-cols-2 gap-x-2 gap-y-4 text-xs sm:grid-cols-1">
+          <ChartStat label="Hoàn thành" tone="success" value={completed} />
+          <ChartStat label="Đang thực hiện" tone="info" value={inProgress} />
+          <ChartStat label="Chưa thực hiện" tone="warning" value={notStarted} />
+        </div>
       </div>
     </section>
   );
@@ -482,72 +474,77 @@ export const DailyCompletionChart = ({
 }): React.ReactElement => {
   const chartRows = [...rows].reverse();
   const maxCompleted = Math.max(0, ...chartRows.map((row) => row.completed));
-  const scaleMax = Math.max(1, maxCompleted);
+  const option: EChartsOption = {
+    animationDuration: 450,
+    aria: { enabled: true },
+    grid: { bottom: 16, containLabel: true, left: 8, right: 12, top: 30 },
+    series: [
+      {
+        barMaxWidth: 42,
+        data: chartRows.map((row) => row.completed),
+        itemStyle: {
+          borderRadius: [4, 4, 0, 0],
+          color: "var(--chart-done-strong)"
+        },
+        label: {
+          color: "var(--foreground)",
+          fontFamily: "var(--font-sans)",
+          fontSize: 13,
+          fontWeight: 700,
+          position: "top",
+          show: true
+        },
+        name: "Hoàn thành",
+        type: "bar"
+      }
+    ],
+    tooltip: {
+      ...workerChartTooltip("hạng mục"),
+      trigger: "axis"
+    },
+    xAxis: {
+      axisLabel: {
+        ...workerChartTextStyle,
+        color: "var(--text-muted)",
+        interval: 0
+      },
+      axisLine: { lineStyle: { color: "var(--chart-grid)" } },
+      axisTick: { alignWithLabel: true, lineStyle: { color: "var(--chart-grid)" } },
+      data: chartRows.map((row) => formatWorkerChartDate(row.date)),
+      type: "category"
+    },
+    yAxis: {
+      axisLabel: {
+        ...workerChartTextStyle,
+        color: "var(--text-muted)"
+      },
+      axisLine: { lineStyle: { color: "var(--chart-grid)" } },
+      axisTick: { show: false },
+      min: 0,
+      minInterval: 1,
+      splitLine: { lineStyle: { color: "var(--chart-grid)", type: "solid" } },
+      type: "value"
+    }
+  };
 
   return (
-    <section className="glass-card mobile-chart-card rounded-[var(--radius-card)] p-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-field)] bg-[var(--info-soft)] text-[var(--info-strong)]">
-            <Icon name="calendar" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase text-[var(--info-strong)]">
-              Hoàn thành theo ngày
-            </p>
-            <h2 className="mt-1 text-lg font-semibold">7 ngày báo cáo gần nhất</h2>
-          </div>
-        </div>
-        <Badge tone="primary">Max {maxCompleted}</Badge>
-      </div>
+    <section className="glass-card mobile-chart-card rounded-[var(--radius-card)] p-4 sm:p-5">
+      <WorkerChartTitle
+        subtitle="Số hạng mục đạt 100% trong từng ngày báo cáo."
+        title="Hoàn thành theo ngày"
+      />
 
       {maxCompleted === 0 ? (
         <Alert className="mt-3" tone="warning">
           Chưa có hạng mục hoàn thành trong các ngày báo cáo gần nhất.
         </Alert>
       ) : (
-        <>
-          <div className="mt-3 grid gap-2 md:hidden">
-            {chartRows.map((row) => (
-              <div className="rounded-[var(--radius-field)] bg-[var(--surface-muted)] p-3 ring-1 ring-[var(--border)]" key={row.date}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-medium text-[var(--text-muted)]">{row.date.slice(8, 10)}/{row.date.slice(5, 7)}</span>
-                  <strong className="tabular-nums text-[var(--primary-strong)]">{row.completed} hạng mục</strong>
-                </div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--line)]">
-                  <div
-                    className="h-full rounded-full bg-[var(--primary-strong)]"
-                    style={{ width: `${Math.max(2, (row.completed / scaleMax) * 100)}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-          <div
-            aria-label="Biểu đồ cột số hạng mục hoàn thành theo ngày"
-            className="mobile-daily-chart mt-3 hidden h-36 min-w-0 items-end gap-1 md:flex md:gap-2"
-            role="img"
-          >
-            {chartRows.map((row) => {
-              const height =
-                row.completed === 0 ? 8 : Math.max(16, (row.completed / scaleMax) * 128);
-              return (
-                <div className="flex min-w-0 flex-1 flex-col items-center gap-1.5 md:gap-2" key={row.date}>
-                  <div className="mobile-daily-bar flex h-28 w-full items-end rounded-[var(--radius-field)] bg-[var(--surface-muted)] p-1.5 ring-1 ring-[var(--border)]">
-                    <div
-                      className="w-full rounded-full bg-[var(--primary-strong)] shadow-sm"
-                      style={{ height }}
-                    />
-                  </div>
-                  <span className="mobile-chart-date font-medium text-[var(--text-muted)]">
-                    {row.date.slice(8, 10)}/{row.date.slice(5, 7)}
-                  </span>
-                  <span className="mobile-chart-value font-semibold tabular-nums">{row.completed}</span>
-                </div>
-              );
-            })}
-          </div>
-        </>
+        <ExcelLikeChart
+          ariaLabel="Biểu đồ cột số hạng mục hoàn thành theo ngày"
+          className="mt-3 min-h-[260px]"
+          height={260}
+          option={option}
+        />
       )}
     </section>
   );
@@ -623,19 +620,59 @@ const ChartStat = ({
       : tone === "info"
         ? "text-[var(--info-strong)]"
         : "text-[var(--warning-strong)]";
-  const iconName: Record<typeof tone, IconName> = {
-    success: "check",
-    info: "chart",
-    warning: "list"
-  };
-
   return (
-    <div className={`metric-card mobile-chart-stat min-w-0 rounded-[var(--radius-card)] p-3 text-left ${toneClass}`}>
-      <div className="flex min-w-0 items-center gap-2 pr-5">
-        <Icon name={iconName[tone]} />
-        <p className="mobile-button-label min-w-0 text-xs font-semibold leading-tight [overflow-wrap:anywhere]">{label}</p>
-      </div>
-      <p className="mt-2 text-xl font-semibold tabular-nums text-current">{value}</p>
+    <div className={`min-w-0 border-l-2 border-current px-3 py-1 text-left ${toneClass}`}>
+      <p className="break-words text-[11px] font-semibold uppercase leading-4 text-current opacity-80">{label}</p>
+      <p className="mt-1 text-lg font-semibold tabular-nums text-current">{value}</p>
     </div>
   );
 };
+
+const workerChartTextStyle = {
+  color: "var(--foreground)",
+  fontFamily: "var(--font-sans)",
+  fontSize: 14,
+  fontWeight: 600
+} as const;
+
+const workerChartTooltip = (
+  valueLabel: "%" | "hạng mục"
+): NonNullable<EChartsOption["tooltip"]> => ({
+  appendToBody: true,
+  backgroundColor: "var(--surface)",
+  borderColor: "var(--border-strong)",
+  borderWidth: 1,
+  confine: true,
+  extraCssText: "box-shadow: var(--shadow-floating); border-radius: var(--radius-field);",
+  textStyle: workerChartTextStyle,
+  trigger: "item",
+  valueFormatter: (value) =>
+    valueLabel === "%"
+      ? formatPercent(Number(value))
+      : `${Number(value).toLocaleString("vi-VN")} ${valueLabel}`
+});
+
+const formatWorkerChartDate = (dateText: string): string => {
+  const [, month, day] = dateText.split("-");
+  return month && day ? `${day}/${month}` : dateText;
+};
+
+const WorkerChartTitle = ({
+  subtitle,
+  title
+}: {
+  readonly subtitle: string;
+  readonly title: string;
+}): React.ReactElement => (
+  <div className="flex min-w-0 items-start gap-3">
+    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-field)] bg-[var(--primary-pale)] text-[var(--primary-strong)] ring-1 ring-[var(--primary-soft)]">
+      <Icon name="chart" />
+    </span>
+    <div className="min-w-0">
+      <h2 className="text-balance text-[15px] font-semibold leading-5 sm:text-base">{title}</h2>
+      <p className="mt-1 text-sm font-medium leading-5 text-[var(--text-muted)] [overflow-wrap:anywhere]">
+        {subtitle}
+      </p>
+    </div>
+  </div>
+);
