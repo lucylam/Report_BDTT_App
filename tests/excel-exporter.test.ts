@@ -32,6 +32,33 @@ describe("Google Sheet export report dates", () => {
     expect(row.slice(29, 32)).toEqual(["", "", ""]);
     expect(row[32]).toBe("0-100");
   });
+
+  it("includes progress reported after Finish in the synced sheet totals", () => {
+    const demo = createDemoData();
+    const task = {
+      ...demo.tasks[0],
+      id: "task-reported-after-finish",
+      startDate: "2026-09-24",
+      finishDate: "2026-09-24"
+    };
+    const result = buildFullDataSheetRangeValues({
+      ...demo,
+      tasks: [task],
+      progress: [{
+        taskId: task.id,
+        userId: "worker-1",
+        reportDate: "2026-09-29",
+        percent: 100,
+        note: "",
+        submittedAt: "2026-09-28T10:26:31.000Z"
+      }]
+    });
+    const row = result.values[0];
+
+    expect(row[14]).toBe(1);
+    expect(row[15]).toBe("=MAX(N3:O3)");
+    expect(row[16]).toBe("=P3");
+  });
 });
 
 describe("Excel export cumulative completion", () => {

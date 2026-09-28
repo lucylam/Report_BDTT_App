@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getLoginUsername } from "@/lib/accounts";
 import { normalizeStoredAppData } from "@/lib/appDataMigration";
 import {
@@ -332,7 +332,7 @@ export const useAppData = (): UseAppDataResult => {
     setData((current) => createDailySnapshot(current ?? loadAppData(), reportDate));
   };
 
-  const refreshRemoteData = async (): Promise<void> => {
+  const refreshRemoteData = useCallback(async (): Promise<void> => {
     const remoteResult = await fetchRemoteAppData();
     if (!remoteResult.data) {
       throw new Error("Không tải lại được dữ liệu mới nhất từ máy chủ.");
@@ -344,7 +344,7 @@ export const useAppData = (): UseAppDataResult => {
       saveAppData(nextData);
       return nextData;
     });
-  };
+  }, []);
 
   return {
     data,

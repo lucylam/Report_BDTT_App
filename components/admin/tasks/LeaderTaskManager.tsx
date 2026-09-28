@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Alert, Button, Dialog, Field, Input, Select, Textarea } from "@/components/ui";
 import type { TaskRow } from "@/components/admin/tasks/taskTableModel";
-import { getPlanReportDate } from "@/lib/date";
+import { getOperationalReportDate, getPlanReportDate } from "@/lib/date";
 import {
   getLeaderTaskLocations,
   getMissingLeaderTaskCreateFields,
@@ -77,11 +77,12 @@ export const LeaderTaskManager = ({
   const members = useMemo(() => getMemberOptions(data), [data]);
   const [locations, setLocations] = useState(() => getLeaderTaskLocations(data.tasks));
   const planReportDate = getPlanReportDate(data.tasks);
+  const operationalReportDate = getOperationalReportDate();
   const [mode, setMode] = useState<DialogMode>(null);
   const [assigneeUsername, setAssigneeUsername] = useState("");
   const [cancelReason, setCancelReason] = useState("");
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
-  const [reportDate, setReportDate] = useState(planReportDate);
+  const [reportDate, setReportDate] = useState(operationalReportDate);
   const [percent, setPercent] = useState("0");
   const [note, setNote] = useState("");
   const [taskName, setTaskName] = useState("");
@@ -181,7 +182,7 @@ export const LeaderTaskManager = ({
         });
     }
     if (nextMode === "report") {
-      setReportDate(getPlanReportDate(data.tasks));
+      setReportDate(getOperationalReportDate());
       setPercent(String(row?.percent ?? 0));
       setNote("");
     }

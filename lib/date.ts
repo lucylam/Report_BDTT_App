@@ -154,12 +154,18 @@ export const getReportHistoryDates = (
   }
 
   const safeDayCount = Math.max(1, Math.floor(dayCount));
-  const activeDate = getPlanReportDate(items, currentDate);
-  const activeIndex = Math.max(0, planDates.indexOf(activeDate));
-  const planWindow = currentDate < planDates[0]
-    ? planDates.slice(0, safeDayCount)
-    : planDates.slice(Math.max(0, activeIndex - safeDayCount + 1), activeIndex + 1);
-  return planWindow;
+  if (currentDate < planDates[0]) return planDates.slice(0, safeDayCount);
+
+  const availableDates = [...new Set([
+    ...planDates,
+    ...actualReportDates.filter(isIsoDate),
+    ...(isIsoDate(currentDate) ? [currentDate] : [])
+  ])].sort();
+  const datesThroughCurrent = availableDates.filter((date) => date <= currentDate);
+
+  return datesThroughCurrent.length > 0
+    ? datesThroughCurrent.slice(-safeDayCount)
+    : availableDates.slice(0, safeDayCount);
 };
 
 export const getReportYear = (reportDate: string): string =>

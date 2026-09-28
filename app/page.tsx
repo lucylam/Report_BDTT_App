@@ -10,7 +10,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { Alert, Badge, Icon, PageHeader, type IconName } from "@/components/ui";
 import { useAppData } from "@/hooks/useAppData";
 import { usePortalModules } from "@/hooks/usePortalModules";
-import { formatViDate, getPlanReportDate } from "@/lib/date";
+import { formatViDate, getOperationalReportDate } from "@/lib/date";
 import { calculateMetrics } from "@/lib/progress";
 import { isReadOnlyBdttAccount, isZoneViewerAccount } from "@/lib/permissions";
 import { cn } from "@/lib/ui";
@@ -32,7 +32,7 @@ const HomePage = (): React.ReactElement => {
   const { currentAccount, data, logout } = useAppData();
   const { modules, loading, error } = usePortalModules(Boolean(currentAccount));
   const [cockpit, setCockpit] = useState<CockpitResponse | null>(null);
-  const reportDate = getPlanReportDate(data?.tasks ?? []);
+  const reportDate = getOperationalReportDate();
   const readOnlyZoneViewer = isZoneViewerAccount(currentAccount);
   const readOnlyAccount = isReadOnlyBdttAccount(currentAccount);
   const isExecutive = Boolean(

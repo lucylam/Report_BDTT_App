@@ -35,7 +35,7 @@ import type {
   WorkerProgressDraftMap,
   WorkerProgressUpdate
 } from "@/components/worker/types";
-import { getOperationalReportDate, getPlanReportDate } from "@/lib/date";
+import { getOperationalReportDate } from "@/lib/date";
 import { getProgressPhotoPaths, isInlinePhotoPath } from "@/lib/photo";
 import {
   createOfflinePhotoReference,
@@ -104,13 +104,35 @@ interface SubmittedProgressResult {
   >;
 }
 
+interface WorkerApiErrorPayload {
+  readonly code?: string;
+  readonly error?: string;
+  readonly previousPercent?: number;
+  readonly requestedPercent?: number;
+}
+
+class ProgressRegressionRequiredError extends Error {
+  readonly previousPercent: number;
+  readonly requestedPercent: number;
+
+  constructor(message: string, previousPercent: number, requestedPercent: number) {
+    super(message);
+    this.name = "ProgressRegressionRequiredError";
+    this.previousPercent = previousPercent;
+    this.requestedPercent = requestedPercent;
+  }
+}
+
+const readWorkerApiErrorPayload = async (
+  response: Response
+): Promise<WorkerApiErrorPayload | null> =>
+  (await response.json().catch(() => null)) as WorkerApiErrorPayload | null;
+
 const readWorkerApiError = async (
   response: Response,
   fallback: string
 ): Promise<string> => {
-  const result = (await response.json().catch(() => null)) as
-    | { readonly error?: string }
-    | null;
+  const result = await readWorkerApiErrorPayload(response);
   return result?.error || fallback;
 };
 
@@ -141,7 +163,20 @@ const submitProgressToDatabase = async ({
   });
 
   if (!response.ok) {
-    const message = await readWorkerApiError(response, "Khong ghi duoc tien do vao DB web.");
+    const result = await readWorkerApiErrorPayload(response);
+    const message = result?.error || "Khong ghi duoc tien do vao DB web.";
+    if (
+      response.status === 409 &&
+      result?.code === "PROGRESS_REGRESSION_CONFIRMATION_REQUIRED" &&
+      typeof result.previousPercent === "number" &&
+      typeof result.requestedPercent === "number"
+    ) {
+      throw new ProgressRegressionRequiredError(
+        message,
+        result.previousPercent,
+        result.requestedPercent
+      );
+    }
     if (response.status === 408 || response.status === 429 || response.status >= 500) {
       throw new TypeError(message);
     }
@@ -254,12 +289,14 @@ const WorkerPage = (): React.ReactElement => {
     logout,
     queueCancelTask,
     queueProgress,
+    refreshRemoteData,
     updateProgress
   } = useAppData();
   const [currentReportDate, setCurrentReportDate] = useState<string>(() =>
     getOperationalReportDate()
   );
-  const reportDate = getPlanReportDate(data?.tasks ?? [], currentReportDate);
+  // Báo cáo sau ngày Finish vẫn là tiến độ hiện hành và phải xuất hiện trong Workspace.
+  const reportDate = currentReportDate;
   const [filter, setFilter] = useState<WorkerFilter>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [selectedUnit, setSelectedUnit] = useState<string>("");
@@ -280,6 +317,7 @@ const WorkerPage = (): React.ReactElement => {
   );
   const [queueSyncState, setQueueSyncState] = useState<QueueSyncState>("idle");
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const refreshDataInFlightRef = useRef<boolean>(false);
   const isSyncingQueueRef = useRef<boolean>(false);
   const syncContextRef = useRef({
     cancelTask,
@@ -303,6 +341,36 @@ const WorkerPage = (): React.ReactElement => {
       window.removeEventListener("focus", refreshReportDate);
     };
   }, []);
+
+  useEffect(() => {
+    const refreshWhenVisible = (): void => {
+      if (
+        document.visibilityState !== "visible" ||
+        !navigator.onLine ||
+        refreshDataInFlightRef.current
+      ) {
+        return;
+      }
+
+      refreshDataInFlightRef.current = true;
+      void refreshRemoteData()
+        .catch((error: unknown) => {
+          console.warn("[WorkerPage.refreshRemoteData]", error);
+        })
+        .finally(() => {
+          refreshDataInFlightRef.current = false;
+        });
+    };
+    const intervalId = window.setInterval(refreshWhenVisible, 30_000);
+
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [refreshRemoteData]);
 
   useEffect(() => {
     syncContextRef.current = {
@@ -723,7 +791,19 @@ const WorkerPage = (): React.ReactElement => {
           submittedUpdates.set(taskId, update);
         } catch (error) {
           console.error("[WorkerPage.submitDraftUpdates]", error);
-          if (error instanceof TypeError) {
+          if (error instanceof ProgressRegressionRequiredError) {
+            setSaveStates((current) => ({ ...current, [taskId]: "draft" }));
+            setProgressRegressions((current) => [
+              ...current.filter((candidate) => candidate.taskId !== taskId),
+              {
+                taskId,
+                tagname: task.tagname,
+                wo: task.wo,
+                previousPercent: error.previousPercent,
+                nextPercent: error.requestedPercent
+              }
+            ]);
+          } else if (error instanceof TypeError) {
             try {
               await queueOfflineProgress(taskId, payloadForOfflineRetry);
               submittedUpdates.set(taskId, update);

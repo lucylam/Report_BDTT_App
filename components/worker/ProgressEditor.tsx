@@ -65,9 +65,12 @@ export const ProgressEditor = ({
   const [manualState, setManualState] = useState<{
     readonly taskId: string;
     readonly value: string;
-  }>({ taskId: task.id, value: String(percent) });
+    readonly basePercent: ProgressPercent;
+  }>({ taskId: task.id, value: String(percent), basePercent: percent });
   const manualPercent =
-    manualState.taskId === task.id ? manualState.value : String(percent);
+    manualState.taskId === task.id && manualState.basePercent === percent
+      ? manualState.value
+      : String(percent);
   const note = progress?.note ?? "";
   const photoPaths = useMemo(
     () => getProgressPhotoPaths(progress),
@@ -133,7 +136,7 @@ export const ProgressEditor = ({
   };
 
   const stageManualPercent = (value: string): void => {
-    setManualState({ taskId: task.id, value });
+    setManualState({ taskId: task.id, value, basePercent: percent });
     if (value.trim() === "") return;
     const nextPercent = Number(value);
     if (!Number.isFinite(nextPercent)) return;
@@ -295,7 +298,11 @@ export const ProgressEditor = ({
                 }`}
                 key={option}
                 onClick={() => {
-                  setManualState({ taskId: task.id, value: String(option) });
+                  setManualState({
+                    taskId: task.id,
+                    value: String(option),
+                    basePercent: option
+                  });
                   stageChange("percent", option);
                 }}
                 type="button"
@@ -321,7 +328,11 @@ export const ProgressEditor = ({
                 min={0}
                 onBlur={() => {
                   if (manualPercent.trim() === "") {
-                    setManualState({ taskId: task.id, value: String(percent) });
+                    setManualState({
+                      taskId: task.id,
+                      value: String(percent),
+                      basePercent: percent
+                    });
                   }
                 }}
                 onChange={(event) => stageManualPercent(event.target.value)}

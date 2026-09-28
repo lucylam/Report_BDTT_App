@@ -88,4 +88,12 @@ describe("report date", () => {
       "2026-09-20", "2026-09-21", "2026-09-22"
     ]);
   });
+
+  it("keeps report history dates after the task Finish date", () => {
+    const tasks = [{ startDate: "2026-09-20", finishDate: "2026-09-28" }];
+    expect(getReportHistoryDates(tasks, ["2026-09-29"], "2026-09-29", 7)).toEqual([
+      "2026-09-23", "2026-09-24", "2026-09-25", "2026-09-26",
+      "2026-09-27", "2026-09-28", "2026-09-29"
+    ]);
+  });
 });

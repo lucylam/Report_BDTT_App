@@ -186,7 +186,7 @@ export const buildExportSheetValues = (data: AppData): ExportCellValue[][] => {
 };
 
 export const buildProgressSheetRangeValues = (data: AppData): SheetRangeValues => {
-  const reportDates = getPlanReportDates(data.tasks).slice(0, SHEET_PROGRESS_COLUMN_COUNT);
+  const reportDates = getExportReportDates(data).slice(0, SHEET_PROGRESS_COLUMN_COUNT);
   const values = data.tasks.map((task, index) =>
     createProgressValues(data, task, index, reportDates)
   );
@@ -201,7 +201,8 @@ export const buildFullDataSheetRangeValues = (
   const orderedTasks = [...data.tasks].sort(
     (left, right) => left.stt - right.stt || left.tagname.localeCompare(right.tagname, "vi")
   );
-  const reportDates = getPlanReportDates(orderedTasks).slice(0, SHEET_PROGRESS_COLUMN_COUNT);
+  const reportDates = getExportReportDates({ ...data, tasks: orderedTasks })
+    .slice(0, SHEET_PROGRESS_COLUMN_COUNT);
   const values = orderedTasks.map((task, index) => [
     ...createBaseValues(task),
     ...createProgressValues(data, task, index, reportDates),

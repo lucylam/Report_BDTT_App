@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { TasksTable } from "@/components/admin/TasksTable";
 import { WorkerStatusTable } from "@/components/admin/WorkerStatusTable";
@@ -30,6 +30,40 @@ const AdminTasksContent = (): React.ReactElement => {
   const { currentAccount, data, logout, refreshRemoteData } = useAppData();
   const requestedTab = searchParams.get("tab") as WorkOrderTab | null;
   const initialQuery = searchParams.get("query") ?? "";
+  const refreshInFlight = useRef(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const refreshWorkOrders = useCallback(async (): Promise<void> => {
+    if (refreshInFlight.current) return;
+
+    refreshInFlight.current = true;
+    setIsRefreshing(true);
+    try {
+      await refreshRemoteData();
+    } catch (error) {
+      console.warn("[AdminTasks.refreshWorkOrders]", error);
+    } finally {
+      refreshInFlight.current = false;
+      setIsRefreshing(false);
+    }
+  }, [refreshRemoteData]);
+
+  useEffect(() => {
+    const refreshWhenVisible = (): void => {
+      if (document.visibilityState === "visible") {
+        void refreshWorkOrders();
+      }
+    };
+    const intervalId = window.setInterval(refreshWhenVisible, 30_000);
+
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [refreshWorkOrders]);
 
   useEffect(() => {
     if (!data) return;
@@ -77,14 +111,25 @@ const AdminTasksContent = (): React.ReactElement => {
         ) : (
           <WorkOrderTabs active={activeTab} />
         )}
-        {!globalReadOnlyAccount ? (
-          <a
-            className="focus-ring pressable inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--foreground)] no-underline shadow-[var(--shadow-soft-sm)] hover:bg-[var(--surface-muted)]"
-            href="/api/exports/tasks"
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <button
+            className="focus-ring pressable inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--foreground)] shadow-[var(--shadow-soft-sm)] hover:bg-[var(--surface-muted)] disabled:cursor-wait disabled:opacity-70"
+            disabled={isRefreshing}
+            onClick={() => void refreshWorkOrders()}
+            type="button"
           >
-            <Icon name="download" /> Xuất Excel theo phạm vi
-          </a>
-        ) : null}
+            <Icon className={isRefreshing ? "animate-spin" : undefined} name={isRefreshing ? "loading" : "history"} />
+            {isRefreshing ? "Đang làm mới" : "Làm mới dữ liệu"}
+          </button>
+          {!globalReadOnlyAccount ? (
+            <a
+              className="focus-ring pressable inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--foreground)] no-underline shadow-[var(--shadow-soft-sm)] hover:bg-[var(--surface-muted)]"
+              href="/api/exports/tasks"
+            >
+              <Icon name="download" /> Xuất Excel theo phạm vi
+            </a>
+          ) : null}
+        </div>
       </div>
       {globalReadOnlyAccount ? (
         <p className="rounded-[var(--radius-field)] bg-[var(--primary-soft)] px-3 py-2 text-sm font-semibold text-[var(--primary-strong)] ring-1 ring-[var(--border-strong)]">
