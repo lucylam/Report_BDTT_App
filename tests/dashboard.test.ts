@@ -530,6 +530,34 @@ describe("buildExcelDashboard", () => {
     expect(dashboard.planActualGroups.find((group) => group.key === "all")?.total).toBe(3);
   });
 
+  it("đếm WO phát sinh và Cancel riêng theo từng Nhóm cho Biểu đồ 15", () => {
+    const data = makeData(
+      [
+        makeTask({ id: "planned", taskSource: "plan" }),
+        makeTask({ id: "adhoc-1", taskSource: "ad_hoc", wo: "WO-NEW-1" }),
+        makeTask({ id: "adhoc-duplicate", taskSource: "ad_hoc", wo: "WO-NEW-1" }),
+        makeTask({ id: "cancelled", isCancelled: true, wo: "WO-CANCEL-1" }),
+        makeTask({
+          id: "adhoc-cancelled",
+          isCancelled: true,
+          nhomTruong: "HTĐK_VÕ QUANG MINH",
+          taskSource: "ad_hoc",
+          wo: "WO-BOTH-1"
+        })
+      ],
+      []
+    );
+
+    const dashboard = buildExcelDashboard(data);
+
+    expect(dashboard.scopeChangesByGroup).toEqual([
+      { key: "tbch", label: "TB Chấp hành", adHocWorkOrders: 0, cancelledWorkOrders: 0 },
+      { key: "tbdl", label: "TB Đo lường", adHocWorkOrders: 1, cancelledWorkOrders: 1 },
+      { key: "htdk", label: "Hệ thống điều khiển", adHocWorkOrders: 1, cancelledWorkOrders: 1 },
+      { key: "thao-lap", label: "Tháo/Lắp TBĐK", adHocWorkOrders: 0, cancelledWorkOrders: 0 }
+    ]);
+  });
+
   it("tạo đúng summary điều hành từ record progress và worker báo cáo trong ngày", () => {
     const data = makeData(
       [

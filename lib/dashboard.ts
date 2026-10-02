@@ -89,6 +89,13 @@ export interface PlanActualProgressGroup {
   readonly rows: readonly PlanActualProgressRow[];
 }
 
+export interface ScopeChangeByGroupRow {
+  readonly key: string;
+  readonly label: string;
+  readonly adHocWorkOrders: number;
+  readonly cancelledWorkOrders: number;
+}
+
 export interface ExcelDashboardOptions {
   readonly throughReportDate?: string;
 }
@@ -130,6 +137,7 @@ export interface ExcelDashboardData {
   readonly votingValveRows: CompletionRow[];
   readonly valveMilestones: MilestoneProgressRow[];
   readonly planActualGroups: readonly PlanActualProgressGroup[];
+  readonly scopeChangesByGroup: readonly ScopeChangeByGroupRow[];
 
   /*
    * Compatibility aliases for older dashboard calls. They point to the
@@ -399,6 +407,34 @@ const getTaskFunctionalGroupKey = (
   )?.key ?? null;
 };
 
+const countDistinctWorkOrders = (tasks: readonly Task[]): number => {
+  return new Set(
+    tasks.map((task) => getDashboardKey(task.wo) || task.id)
+  ).size;
+};
+
+const buildScopeChangesByGroup = (
+  tasks: readonly Task[],
+  profileById: ReadonlyMap<string, AppData["profiles"][number]>,
+  profileByResource: ReadonlyMap<string, AppData["profiles"][number]>
+): readonly ScopeChangeByGroupRow[] => {
+  return functionalGroupDefinitions.map((definition) => {
+    const groupTasks = tasks.filter(
+      (task) => getTaskFunctionalGroupKey(task, profileById, profileByResource) === definition.key
+    );
+    return {
+      key: definition.key,
+      label: definition.label,
+      adHocWorkOrders: countDistinctWorkOrders(
+        groupTasks.filter((task) => task.taskSource === "ad_hoc")
+      ),
+      cancelledWorkOrders: countDistinctWorkOrders(
+        groupTasks.filter((task) => task.isCancelled)
+      )
+    };
+  });
+};
+
 const buildPlanActualGroups = ({
   tasks,
   progress,
@@ -647,6 +683,11 @@ export const buildExcelDashboard = (
     profileByResource,
     throughReportDate
   });
+  const scopeChangesByGroup = buildScopeChangesByGroup(
+    dashboardData.tasks,
+    profileById,
+    profileByResource
+  );
 
   return {
     overall,
@@ -671,6 +712,7 @@ export const buildExcelDashboard = (
     votingValveRows,
     valveMilestones,
     planActualGroups,
+    scopeChangesByGroup,
     byUnit: byOwnerUnit,
     byUnitAndLead: byOwnerUnitAndLead,
     bySectionAndLead,

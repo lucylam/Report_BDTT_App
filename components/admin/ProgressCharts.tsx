@@ -14,6 +14,7 @@ import type {
   PlanActualProgressGroup,
   PlanActualScopeKey,
   ResourceGroupDashboard,
+  ScopeChangeByGroupRow,
   UnitLeadRow,
   UnitSectionLeadRow
 } from "@/lib/dashboard";
@@ -255,6 +256,8 @@ export const ProgressCharts = ({
       <ValveMilestoneChart chartNumber={13} rows={dashboard.valveMilestones} />
 
       <PlanActualProgressChart chartNumber={14} groups={dashboard.planActualGroups} />
+
+      <ScopeChangesByGroupChart chartNumber={15} rows={dashboard.scopeChangesByGroup} />
 
     </section>
   );
@@ -1364,6 +1367,102 @@ const PlanActualProgressChart = ({
         ariaLabel={`Kế hoạch và thực tế tiến độ ${selectedGroup.label}`}
         className="mt-3 hidden lg:block"
         height={390}
+        option={option}
+      />
+    </ChartShell>
+  );
+};
+
+const ScopeChangesByGroupChart = ({
+  chartNumber,
+  rows
+}: {
+  readonly chartNumber: number;
+  readonly rows: readonly ScopeChangeByGroupRow[];
+}): React.ReactElement => {
+  const totalAdHoc = rows.reduce((sum, row) => sum + row.adHocWorkOrders, 0);
+  const totalCancelled = rows.reduce((sum, row) => sum + row.cancelledWorkOrders, 0);
+
+  if (totalAdHoc === 0 && totalCancelled === 0) {
+    return (
+      <EmptyChart
+        chartNumber={chartNumber}
+        subtitle="Chưa có WO phát sinh hoặc Cancel trong dữ liệu hiện tại."
+        title="WO phát sinh và Cancel theo từng Nhóm"
+      />
+    );
+  }
+
+  const option: EChartsOption = {
+    animationDuration: 450,
+    aria: { enabled: true },
+    grid: { bottom: 62, containLabel: true, left: 18, right: 18, top: 66 },
+    legend: {
+      icon: "square",
+      itemGap: 18,
+      itemHeight: 12,
+      itemWidth: 12,
+      left: "center",
+      textStyle: chartTextStyle,
+      top: 0
+    },
+    series: [
+      {
+        barMaxWidth: 44,
+        data: rows.map((row) => row.adHocWorkOrders),
+        itemStyle: { borderRadius: [3, 3, 0, 0], color: "var(--chart-info)" },
+        label: {
+          color: "var(--foreground)",
+          formatter: (params) => formatNumber(Number(params.value)),
+          fontFamily: "var(--font-sans)",
+          fontSize: 12,
+          fontWeight: 700,
+          position: "top",
+          show: true
+        },
+        name: "WO phát sinh",
+        type: "bar"
+      },
+      {
+        barMaxWidth: 44,
+        data: rows.map((row) => row.cancelledWorkOrders),
+        itemStyle: { borderRadius: [3, 3, 0, 0], color: "var(--chart-danger)" },
+        label: {
+          color: "var(--foreground)",
+          formatter: (params) => formatNumber(Number(params.value)),
+          fontFamily: "var(--font-sans)",
+          fontSize: 12,
+          fontWeight: 700,
+          position: "top",
+          show: true
+        },
+        name: "WO Cancel",
+        type: "bar"
+      }
+    ],
+    tooltip: { ...excelTooltip("WO"), trigger: "axis" },
+    xAxis: categoryAxis(rows.map((row) => row.label)),
+    yAxis: {
+      axisLabel: { ...chartTextStyle, color: "var(--text-muted)" },
+      axisLine: { lineStyle: { color: "var(--chart-grid)" } },
+      axisTick: { show: false },
+      min: 0,
+      minInterval: 1,
+      splitLine: { lineStyle: { color: "var(--chart-grid)", type: "solid" } },
+      type: "value"
+    }
+  };
+
+  return (
+    <ChartShell
+      chartNumber={chartNumber}
+      subtitle={`${formatNumber(totalAdHoc)} WO phát sinh · ${formatNumber(totalCancelled)} WO Cancel`}
+      title="WO phát sinh và Cancel theo từng Nhóm"
+    >
+      <ExcelLikeChart
+        ariaLabel="Biểu đồ số WO phát sinh và Cancel theo từng Nhóm"
+        className="mt-4"
+        height={360}
         option={option}
       />
     </ChartShell>

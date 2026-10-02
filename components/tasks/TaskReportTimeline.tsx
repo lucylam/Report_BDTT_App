@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PhotoLightbox, type LightboxPhoto } from "@/components/PhotoLightbox";
-import { Badge, Icon } from "@/components/ui";
+import { Icon } from "@/components/ui";
 import { resolvePhotoPreviewUrl } from "@/lib/photo";
 import { cn } from "@/lib/ui";
 import type { TaskReportHistoryItem } from "@/types/domain";
@@ -27,19 +27,24 @@ interface TimelineState {
   readonly isLoading: boolean;
 }
 
-const dateTimeFormatter = new Intl.DateTimeFormat("vi-VN", {
+const reportDateFormatter = new Intl.DateTimeFormat("vi-VN", {
   day: "2-digit",
   month: "2-digit",
   year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
   timeZone: "Asia/Ho_Chi_Minh"
 });
 
-const formatDateTime = (value: string): string => {
+const formatReportDate = (value: string): string => {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : dateTimeFormatter.format(date);
+  if (Number.isNaN(date.getTime())) return value;
+
+  const dateParts = Object.fromEntries(
+    reportDateFormatter
+      .formatToParts(date)
+      .filter((part) => part.type === "day" || part.type === "month" || part.type === "year")
+      .map((part) => [part.type, part.value])
+  );
+  return `${dateParts.day}.${dateParts.month}.${dateParts.year}`;
 };
 
 export const TaskReportTimeline = ({
@@ -152,40 +157,30 @@ export const TaskReportTimeline = ({
       ) : history.length === 0 ? (
         <p className="mt-3 text-sm text-[var(--text-muted)]">Chưa có lần cập nhật nào.</p>
       ) : (
-        <ol className="mt-3 space-y-0">
-          {history.map((item, index) => (
-            <li className="relative flex min-w-0 gap-3 pb-4 last:pb-0" key={item.id}>
-              <div className="relative flex w-5 shrink-0 justify-center pt-2">
-                <span className="z-[1] h-3 w-3 rounded-full border-2 border-[var(--surface)] bg-[var(--primary-strong)] shadow-sm" />
-                {index < history.length - 1 ? (
-                  <span
-                    aria-hidden="true"
-                    className="absolute bottom-[-0.5rem] top-4 w-px bg-[var(--border-strong)]"
-                  />
-                ) : null}
-              </div>
+        <ol className="mt-3 divide-y divide-[var(--line)] rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)]">
+          {history.map((item) => {
+            const note = item.note.trim();
+            const actor = item.actorUsername?.trim() || item.actorName.trim();
 
-              <div className="min-w-0 flex-1 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] p-3">
-                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                  <Badge solid tone={item.percent >= 100 ? "success" : item.percent > 0 ? "info" : "warning"}>
-                    {item.percent}%
-                  </Badge>
-                  <time
-                    className="break-words text-xs font-semibold tabular-nums text-[var(--text-muted)]"
-                    dateTime={item.createdAt}
-                  >
-                    {formatDateTime(item.createdAt)}
+            return (
+              <li className="min-w-0 p-3" key={item.id}>
+                <p className="break-words text-sm leading-6 text-[var(--foreground)] [overflow-wrap:anywhere]">
+                  [
+                  <time className="tabular-nums" dateTime={item.createdAt}>
+                    {formatReportDate(item.createdAt)}
                   </time>
-                </div>
-                <p className="mt-2 break-words text-sm leading-6 text-[var(--foreground)] [overflow-wrap:anywhere]">
-                  {item.note || "Không có ghi chú."}
+                  {`, ${actor}] : `}
+                  <span className="font-semibold tabular-nums text-[var(--primary-strong)]">
+                    {item.percent}%
+                  </span>
                 </p>
-                <p className="mt-2 break-words text-xs font-medium leading-5 text-[var(--text-muted)] [overflow-wrap:anywhere]">
-                  {item.actorName}
-                  {item.actorUsername ? ` · @${item.actorUsername}` : ""}
-                </p>
+                {note ? (
+                  <p className="mt-1 break-words text-sm leading-6 text-[var(--foreground)] [overflow-wrap:anywhere]">
+                    {note}
+                  </p>
+                ) : null}
                 {item.photoPaths.length > 0 ? (
-                  <div className="mt-3 grid grid-cols-2 gap-2">
+                  <div className="mt-2 grid grid-cols-2 gap-2">
                     {item.photoPaths.map((path, photoIndex) => {
                       const src = photoUrls[path];
                       if (!src) {
@@ -196,7 +191,7 @@ export const TaskReportTimeline = ({
                           />
                         );
                       }
-                      const title = `Ảnh báo cáo ${photoIndex + 1} · ${formatDateTime(item.createdAt)}`;
+                      const title = `Ảnh báo cáo ${photoIndex + 1} · ${formatReportDate(item.createdAt)}`;
                       return (
                         <button
                           aria-label={`Mở ảnh báo cáo ${photoIndex + 1}`}
@@ -217,9 +212,9 @@ export const TaskReportTimeline = ({
                     })}
                   </div>
                 ) : null}
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ol>
       )}
       <PhotoLightbox

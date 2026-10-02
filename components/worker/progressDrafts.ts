@@ -4,7 +4,7 @@ import type {
   WorkerProgressUpdate
 } from "@/components/worker/types";
 import { getProgressPhotoPaths } from "@/lib/photo";
-import type { ProgressRecord } from "@/types/domain";
+import type { ProgressPercent, ProgressRecord } from "@/types/domain";
 
 const normalizePhotoPath = (value: string | undefined): string => value ?? "";
 
@@ -27,6 +27,20 @@ const haveSamePhotoPaths = (
 ): boolean =>
   normalizePhotoPaths(getProgressPhotoPaths(left)) ===
   normalizePhotoPaths(getProgressPhotoPaths(right));
+
+export const createPercentOnlyWorkerProgressUpdate = (
+  current: Pick<ProgressRecord, "note" | "photoPath" | "photoPaths"> | null,
+  percent: ProgressPercent
+): WorkerProgressUpdate => {
+  const photoPaths = getProgressPhotoPaths(current);
+  return {
+    percent,
+    note: current?.note ?? "",
+    photoPath: photoPaths[0],
+    photoPaths,
+    modifiedFields: ["percent"]
+  };
+};
 
 export const getChangedWorkerProgressFields = (
   current: Pick<ProgressRecord, "percent" | "note" | "photoPath" | "photoPaths"> | null,

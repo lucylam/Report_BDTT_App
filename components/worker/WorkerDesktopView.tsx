@@ -618,8 +618,10 @@ const TasksWorkspace = ({
             subtitle={`Hiển thị ${filteredTasks.length}/${allTasks.length} dòng phù hợp`}
             title="Danh sách công việc"
           />
-          <div className="max-h-[calc(100dvh-20rem)] overflow-auto pr-1">
+          <div className="max-h-[calc(100dvh-8rem)] overflow-auto pr-1">
             <WorkerDesktopTaskList
+              isUpdating={isSubmittingUpdates}
+              onChange={onChange}
               onSelectTask={onSelectTask}
               progress={displayProgress}
               reportDate={reportDate}

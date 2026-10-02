@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  createPercentOnlyWorkerProgressUpdate,
   getChangedWorkerProgressFields,
   isSameProgressUpdate,
   isSameWorkerProgressUpdate,
@@ -29,6 +30,18 @@ const committedProgress: readonly ProgressRecord[] = [
 ];
 
 describe("progress drafts", () => {
+  it("tạo cập nhật nhanh phần trăm mà vẫn giữ nguyên ghi chú và ảnh", () => {
+    expect(
+      createPercentOnlyWorkerProgressUpdate(committedProgress[0] ?? null, 75)
+    ).toEqual({
+      percent: 75,
+      note: "old note",
+      photoPath: "old-photo",
+      photoPaths: ["old-photo"],
+      modifiedFields: ["percent"]
+    });
+  });
+
   it("merge bản nháp vào progress hiển thị mà không sửa record đã commit", () => {
     const merged = mergeProgressWithDrafts(
       committedProgress,
