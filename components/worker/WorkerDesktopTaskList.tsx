@@ -2,6 +2,12 @@
 
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  getStatus,
+  getStatusLabel,
+  getStatusTone,
+  type StatusFilter
+} from "@/components/admin/tasks/taskTableModel";
 import { Badge, EmptyState } from "@/components/ui";
 import { createPercentOnlyWorkerProgressUpdate } from "@/components/worker/progressDrafts";
 import type { WorkerTaskGroup } from "@/components/worker/taskView";
@@ -33,30 +39,24 @@ interface QuickMenuPosition {
 }
 
 const taskGridClass =
-  "grid-cols-[minmax(105px,0.85fr)_minmax(0,2.15fr)_52px_minmax(68px,0.75fr)_minmax(105px,0.85fr)_64px]";
-
-const compactDate = (value: string): string => {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  return match ? `${match[3]}.${match[2]}` : value || "N/A";
-};
+  "grid-cols-[minmax(150px,18fr)_minmax(70px,8fr)_minmax(110px,10fr)_minmax(90px,8fr)_minmax(42px,4fr)_minmax(150px,17fr)_minmax(125px,14fr)_minmax(110px,13fr)_minmax(70px,8fr)]";
 
 const getQuickPercentOptions = (task: Task): readonly ProgressPercent[] =>
   task.progressMode === "binary" ? [0, 100] : percentOptions;
 
 const getProgressToneClass = (
-  percent: ProgressPercent,
-  isCancelled: boolean
+  status: StatusFilter
 ): string => {
-  if (isCancelled) {
-    return "bg-[var(--surface-muted)] text-[var(--text-muted)]";
+  if (status === "cancelled") {
+    return "bg-[var(--danger)] text-[var(--on-danger)] shadow-sm";
   }
-  if (percent === 100) {
-    return "bg-[var(--success-soft)] text-[var(--success-strong)] hover:bg-[var(--success-soft)]";
+  if (status === "completed") {
+    return "bg-[var(--success)] text-[var(--on-success)] shadow-sm hover:bg-[var(--success-strong)]";
   }
-  if (percent === 0) {
-    return "bg-[var(--warning-soft)] text-[var(--warning-strong)] hover:bg-[var(--warning-soft)]";
+  if (status === "notStarted") {
+    return "bg-[var(--warning)] text-[var(--on-warning)] shadow-sm hover:bg-[var(--warning-strong)]";
   }
-  return "bg-[var(--info-soft)] text-[var(--info-strong)] hover:bg-[var(--info-soft)]";
+  return "bg-[var(--info)] text-[var(--on-info)] shadow-sm hover:bg-[var(--info-strong)]";
 };
 
 export const WorkerDesktopTaskList = ({
@@ -180,16 +180,19 @@ export const WorkerDesktopTaskList = ({
   }
 
   return (
-    <div className="min-w-0">
+    <div className="min-w-[980px]">
       <div
-        className={`sticky top-0 z-30 grid min-h-8 items-center gap-2 border-y border-[var(--line)] bg-[var(--surface-muted)] px-3 py-1.5 text-[11px] font-semibold text-[var(--text-muted)] ${taskGridClass}`}
+        className={`sticky top-0 z-30 grid min-h-11 items-center border-y border-[var(--line)] bg-[var(--surface)] text-[11px] font-semibold uppercase text-[var(--text-soft)] ${taskGridClass}`}
       >
-        <span>Hạng mục</span>
-        <span>Công việc</span>
-        <span>Ưu tiên</span>
-        <span>Đơn vị</span>
-        <span>Ngày thực hiện</span>
-        <span className="text-right">Tiến độ</span>
+        <span className="py-3 pl-3 pr-3">Tagname</span>
+        <span className="py-3 pr-3">Section</span>
+        <span className="py-3 pr-3">Nhóm chuyên môn</span>
+        <span className="py-3 pr-3">Đơn vị</span>
+        <span className="py-3 pr-3">P</span>
+        <span className="py-3 pr-3">Resource</span>
+        <span className="py-3 pr-3">Start / Finish</span>
+        <span className="py-3 pr-3">Trạng thái</span>
+        <span className="py-3 pr-1 text-center">Tiến độ</span>
       </div>
 
       <div className="mt-2 space-y-2">
@@ -199,7 +202,7 @@ export const WorkerDesktopTaskList = ({
             <section key={group.key}>
               <button
                 aria-expanded={!isCollapsed}
-                className={`focus-ring pressable sticky top-8 z-20 mb-1 flex min-h-10 w-full items-center justify-between gap-3 rounded-[var(--radius-field)] border px-3 py-1.5 text-left text-sm font-semibold shadow-[var(--shadow-soft-sm)] ${
+                className={`focus-ring pressable sticky top-11 z-20 mb-1 flex min-h-10 w-full items-center justify-between gap-3 rounded-[var(--radius-field)] border px-3 py-1.5 text-left text-sm font-semibold shadow-[var(--shadow-soft-sm)] ${
                   isCollapsed
                     ? "border-[var(--line)] bg-[var(--surface)] text-[var(--primary-strong)]"
                     : "border-[var(--primary)] bg-[var(--primary-strong)] text-[var(--primary-contrast)]"
@@ -234,6 +237,7 @@ export const WorkerDesktopTaskList = ({
                 <div className="border-x border-t border-[var(--line)]">
                   {group.tasks.map((task) => {
                     const percent = getTaskCumulativePercent(progress, task.id, reportDate);
+                    const status = getStatus(task, percent);
                     const selected = selectedTask?.id === task.id;
                     const reviewFields = reviewDrafts[task.id]?.modifiedFields ?? [];
                     const reviewLabel = reviewFields
@@ -241,13 +245,9 @@ export const WorkerDesktopTaskList = ({
                       .join(" · ");
                     const isHighlighted = reviewFields.length > 0;
                     const isQuickMenuOpen = openTaskId === task.id;
-                    const section = task.section && task.section !== task.donVi
-                      ? task.section
-                      : "";
-
                     return (
                       <div
-                        className={`relative grid min-h-[3.25rem] items-stretch gap-2 border-b border-[var(--line)] bg-[var(--surface)] ${taskGridClass} ${
+                        className={`relative grid min-h-[4rem] items-stretch border-b border-[var(--line)] bg-[var(--surface)] ${taskGridClass} ${
                           selected
                             ? "z-[1] bg-[var(--primary-soft)] ring-1 ring-inset ring-[var(--primary)]"
                             : isHighlighted
@@ -258,54 +258,65 @@ export const WorkerDesktopTaskList = ({
                       >
                         <button
                           aria-pressed={selected}
-                          className="focus-ring pressable col-span-5 grid min-w-0 grid-cols-subgrid items-center gap-2 rounded-none px-3 py-1 text-left"
+                          className="focus-ring pressable col-span-8 grid min-w-0 grid-cols-subgrid items-center rounded-none text-left"
                           onClick={() => onSelectTask(task.id)}
                           type="button"
                         >
-                          <span className="min-w-0">
-                            <span className="block break-words font-mono text-sm font-semibold leading-4 text-[var(--info-strong)]">
-                              {task.tagname}
+                          <span className="min-w-0 py-2 pl-3 pr-3" title={`${task.tagname || "N/A"} · WO ${task.wo || "N/A"}`}>
+                            <span className="block break-words font-mono text-sm font-semibold leading-5 text-[var(--foreground)]">
+                              {task.tagname || "N/A"}
                             </span>
-                            <span className="mt-0.5 block break-all text-[11px] font-medium leading-4 text-[var(--text-muted)]">
+                            <span className="block break-all text-xs font-medium leading-5 text-[var(--text-muted)]">
                               WO {task.wo || "N/A"}
                             </span>
-                          </span>
-
-                          <span className="min-w-0">
-                            <span className="block break-words text-sm font-semibold leading-5 text-[var(--foreground)] [overflow-wrap:anywhere]">
-                              {task.taskName}
-                            </span>
                             {isHighlighted ? (
-                              <span className="mt-0.5 block break-words text-[10px] font-semibold leading-4 text-[var(--warning-strong)]">
+                              <span className="block break-words text-[10px] font-semibold leading-4 text-[var(--warning-strong)]">
                                 Đã sửa: {reviewLabel}
                               </span>
                             ) : null}
                           </span>
 
-                          <Badge className="justify-self-start" solid tone="danger">
-                            P{task.priority}
-                          </Badge>
-
-                          <span className="min-w-0">
-                            <Badge className="max-w-full whitespace-normal" solid tone="info">
-                              {task.donVi || "N/A"}
-                            </Badge>
-                            {section ? (
-                              <span className="mt-0.5 block break-words text-[10px] leading-4 text-[var(--text-muted)]">
-                                {section}
-                              </span>
-                            ) : null}
+                          <span className="min-w-0 break-words py-2 pr-3 text-sm leading-5" title={task.section || "N/A"}>
+                            {task.section || "N/A"}
                           </span>
 
-                          <span
-                            className="break-words text-xs font-medium leading-4 tabular-nums text-[var(--text-muted)]"
-                            title={`Start Time: ${task.startDate || "N/A"} · Finish: ${task.finishDate || "N/A"}`}
-                          >
-                            {compactDate(task.startDate)} → {compactDate(task.finishDate)}
+                          <span className="min-w-0 break-words py-2 pr-3 text-sm leading-5" title={task.nhom || "N/A"}>
+                            {task.nhom || "N/A"}
+                          </span>
+
+                          <span className="min-w-0 break-words py-2 pr-3 text-sm leading-5" title={task.donVi || "N/A"}>
+                            {task.donVi || "N/A"}
+                          </span>
+
+                          <span className="py-2 pr-3 text-sm font-semibold text-[var(--danger)]">
+                            P{task.priority}
+                          </span>
+
+                          <span className="min-w-0 break-words py-2 pr-3 text-sm leading-5" title={task.resourceName || "N/A"}>
+                            {task.resourceName || "N/A"}
+                          </span>
+
+                          <span className="min-w-0 py-2 pr-3" title={`Start Time: ${task.startDate || "N/A"} · Finish Time: ${task.finishDate || "N/A"}`}>
+                            <span className="block whitespace-nowrap text-xs font-medium leading-5 tabular-nums">
+                              S: {task.startDate || "N/A"}
+                            </span>
+                            <span className="block whitespace-nowrap text-xs font-medium leading-5 tabular-nums text-[var(--text-muted)]">
+                              F: {task.finishDate || "N/A"}
+                            </span>
+                          </span>
+
+                          <span className="min-w-0 py-2 pr-3">
+                            <Badge
+                              className="min-h-8 w-fit min-w-[88px] whitespace-nowrap px-3 py-1 leading-none"
+                              solid
+                              tone={getStatusTone(status)}
+                            >
+                              {getStatusLabel(status)}
+                            </Badge>
                           </span>
                         </button>
 
-                        <div className="relative flex items-center justify-end py-1 pr-1">
+                        <div className="relative flex items-center justify-center py-2 pr-1">
                           <button
                             ref={isQuickMenuOpen ? triggerRef : undefined}
                             aria-expanded={isQuickMenuOpen}
@@ -315,7 +326,7 @@ export const WorkerDesktopTaskList = ({
                                 ? `${task.tagname} đã hủy`
                                 : `Báo cáo nhanh tiến độ cho ${task.tagname}, hiện tại ${percent}%`
                             }
-                            className={`focus-ring pressable inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap rounded-[var(--radius-field)] px-1.5 text-sm font-semibold tabular-nums disabled:cursor-not-allowed disabled:opacity-60 ${getProgressToneClass(percent, task.isCancelled)}`}
+                            className={`focus-ring pressable inline-flex min-h-9 w-[58px] items-center justify-center whitespace-nowrap rounded-full px-2 text-sm font-semibold tabular-nums disabled:cursor-not-allowed disabled:opacity-60 ${getProgressToneClass(status)}`}
                             disabled={task.isCancelled || isUpdating}
                             onClick={() => setOpenTaskId((current) => current === task.id ? null : task.id)}
                             type="button"
