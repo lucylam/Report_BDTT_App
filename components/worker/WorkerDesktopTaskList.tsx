@@ -43,6 +43,22 @@ const compactDate = (value: string): string => {
 const getQuickPercentOptions = (task: Task): readonly ProgressPercent[] =>
   task.progressMode === "binary" ? [0, 100] : percentOptions;
 
+const getProgressToneClass = (
+  percent: ProgressPercent,
+  isCancelled: boolean
+): string => {
+  if (isCancelled) {
+    return "bg-[var(--surface-muted)] text-[var(--text-muted)]";
+  }
+  if (percent === 100) {
+    return "bg-[var(--success-soft)] text-[var(--success-strong)] hover:bg-[var(--success-soft)]";
+  }
+  if (percent === 0) {
+    return "bg-[var(--warning-soft)] text-[var(--warning-strong)] hover:bg-[var(--warning-soft)]";
+  }
+  return "bg-[var(--info-soft)] text-[var(--info-strong)] hover:bg-[var(--info-soft)]";
+};
+
 export const WorkerDesktopTaskList = ({
   taskGroups,
   progress,
@@ -299,7 +315,7 @@ export const WorkerDesktopTaskList = ({
                                 ? `${task.tagname} đã hủy`
                                 : `Báo cáo nhanh tiến độ cho ${task.tagname}, hiện tại ${percent}%`
                             }
-                            className="focus-ring pressable inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-field)] px-1.5 text-sm font-semibold tabular-nums text-[var(--foreground)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary-strong)] disabled:cursor-not-allowed disabled:opacity-60"
+                            className={`focus-ring pressable inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap rounded-[var(--radius-field)] px-1.5 text-sm font-semibold tabular-nums disabled:cursor-not-allowed disabled:opacity-60 ${getProgressToneClass(percent, task.isCancelled)}`}
                             disabled={task.isCancelled || isUpdating}
                             onClick={() => setOpenTaskId((current) => current === task.id ? null : task.id)}
                             type="button"
