@@ -27,24 +27,33 @@ interface TimelineState {
   readonly isLoading: boolean;
 }
 
-const reportDateFormatter = new Intl.DateTimeFormat("vi-VN", {
+const reportDateTimeFormatter = new Intl.DateTimeFormat("vi-VN", {
   day: "2-digit",
+  hour: "2-digit",
+  hourCycle: "h23",
+  minute: "2-digit",
   month: "2-digit",
   year: "numeric",
   timeZone: "Asia/Ho_Chi_Minh"
 });
 
-const formatReportDate = (value: string): string => {
+const formatReportDateTime = (value: string): string => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
   const dateParts = Object.fromEntries(
-    reportDateFormatter
+    reportDateTimeFormatter
       .formatToParts(date)
-      .filter((part) => part.type === "day" || part.type === "month" || part.type === "year")
+      .filter((part) =>
+        part.type === "day" ||
+        part.type === "month" ||
+        part.type === "year" ||
+        part.type === "hour" ||
+        part.type === "minute"
+      )
       .map((part) => [part.type, part.value])
   );
-  return `${dateParts.day}.${dateParts.month}.${dateParts.year}`;
+  return `${dateParts.day}.${dateParts.month}.${dateParts.year} ${dateParts.hour}:${dateParts.minute}`;
 };
 
 export const TaskReportTimeline = ({
@@ -167,7 +176,7 @@ export const TaskReportTimeline = ({
                 <p className="break-words text-sm leading-6 text-[var(--foreground)] [overflow-wrap:anywhere]">
                   [
                   <time className="tabular-nums" dateTime={item.createdAt}>
-                    {formatReportDate(item.createdAt)}
+                    {formatReportDateTime(item.createdAt)}
                   </time>
                   {`, ${actor}] : `}
                   <span className="font-semibold tabular-nums text-[var(--primary-strong)]">
@@ -191,7 +200,7 @@ export const TaskReportTimeline = ({
                           />
                         );
                       }
-                      const title = `Ảnh báo cáo ${photoIndex + 1} · ${formatReportDate(item.createdAt)}`;
+                      const title = `Ảnh báo cáo ${photoIndex + 1} · ${formatReportDateTime(item.createdAt)}`;
                       return (
                         <button
                           aria-label={`Mở ảnh báo cáo ${photoIndex + 1}`}
