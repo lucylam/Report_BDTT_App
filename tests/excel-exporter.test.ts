@@ -147,6 +147,7 @@ describe("Excel export formatting", () => {
         submittedAt: "2026-09-20T04:00:00.000Z"
       }]
     };
+    const rows = buildExportRows(data);
     const bytes = buildStyledExportWorkbookBytes(data);
     const workbook = XLSX.read(bytes, { type: "array", cellStyles: true });
     const worksheet = workbook.Sheets.DATA;
@@ -170,6 +171,13 @@ describe("Excel export formatting", () => {
     expect(worksheet.A3?.s?.fgColor?.rgb).toBe("FCE4D6");
     expect(worksheet.N3?.s?.fgColor?.rgb).toBe("E2F0D9");
     expect(worksheet.J3?.z).toBe("dd-mm-yy");
+    expect(rows[0]["Ghi chú"]).toBe("Đang thực hiện");
+    expect(rows[0]["Ghi chú"]).not.toContain("Người báo cáo:");
+    const noteCell = XLSX.utils.encode_cell({
+      c: headers.indexOf("Ghi chú"),
+      r: 2
+    });
+    expect(worksheet[noteCell]?.v).toBe("Đang thực hiện");
     expect(new TextDecoder().decode(bytes)).toContain('<name val="Calibri"/>');
   });
 });

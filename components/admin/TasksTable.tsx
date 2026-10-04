@@ -7,6 +7,12 @@ import { TaskKpiStrip } from "@/components/admin/tasks/TaskKpiStrip";
 import { TaskMobileCards } from "@/components/admin/tasks/TaskMobileCards";
 import { LeaderTaskManager } from "@/components/admin/tasks/LeaderTaskManager";
 import {
+  getTaskColumnFilterCount,
+  matchesTaskColumnFilters,
+  type TaskColumnFilterMap,
+  type TaskColumnKey
+} from "@/components/tasks/taskColumnFilters";
+import {
   buildTaskKpis,
   buildTaskOrgScopes,
   buildTaskRows,
@@ -70,6 +76,7 @@ export const TasksTable = ({
   const [quickFilter, setQuickFilter] = useState<QuickFilter>("all");
   const [visibleCount, setVisibleCount] = useState<number>(limit);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [columnFilters, setColumnFilters] = useState<TaskColumnFilterMap>({});
 
   const sourceTasks = useMemo(
     () => data.tasks.filter((task) => taskSource === "all" || task.taskSource === taskSource),
@@ -104,7 +111,7 @@ export const TasksTable = ({
 
   const resetVisibleRows = (): void => setVisibleCount(limit);
 
-  const filteredRows = allRows.filter((row) => {
+  const toolbarFilteredRows = allRows.filter((row) => {
     const matchesGroup = group === "all" || row.task.nhom === group;
     const matchesOrg = matchesTaskOrgScope(orgScopes.get(row.task.id), orgGroup, subgroup);
     const matchesUnit = unit === "all" || row.task.donVi === unit;
@@ -124,7 +131,11 @@ export const TasksTable = ({
       matchesQuickFilter(row, quickFilter)
     );
   });
+  const filteredRows = toolbarFilteredRows.filter((row) =>
+    matchesTaskColumnFilters(row, columnFilters)
+  );
   const rows = filteredRows.slice(0, visibleCount);
+  const columnFilterCount = getTaskColumnFilterCount(columnFilters);
   const selectedRow =
     rows.find((row) => row.task.id === selectedTaskId) ?? rows[0] ?? null;
 
@@ -141,9 +152,30 @@ export const TasksTable = ({
     setSelectedTaskId(null);
   };
 
+  const updateColumnFilter = (
+    key: TaskColumnKey,
+    values: readonly string[]
+  ): void => {
+    setColumnFilters((current) => {
+      const next: TaskColumnFilterMap = { ...current };
+      if (values.length > 0) next[key] = values;
+      else delete next[key];
+      return next;
+    });
+    resetVisibleRows();
+    setSelectedTaskId(null);
+  };
+
+  const clearColumnFilters = (): void => {
+    setColumnFilters({});
+    resetVisibleRows();
+    setSelectedTaskId(null);
+  };
+
   const selectKpi = (key: keyof typeof kpis): void => {
     setStatus("all");
     setQuickFilter("all");
+    setColumnFilters({});
     if (key === "adHoc") setQuickFilter("adHoc");
     if (key === "completed") setStatus("completed");
     if (key === "inProgress") setStatus("inProgress");
@@ -165,6 +197,7 @@ export const TasksTable = ({
     setPlanDate("");
     setStatus("all");
     setQuickFilter("all");
+    setColumnFilters({});
     resetVisibleRows();
     setSelectedTaskId(null);
   };
@@ -177,6 +210,8 @@ export const TasksTable = ({
         group={group}
         groups={groups}
         kpis={kpis}
+        columnFilterCount={columnFilterCount}
+        onClearColumnFilters={clearColumnFilters}
         onGroupChange={(value) => updateFilter(setGroup, value)}
         onOrgGroupChange={updateOrgGroup}
         onPriorityChange={(value) => updateFilter(setPriority, value)}
@@ -236,6 +271,10 @@ export const TasksTable = ({
             data={data}
             onDataChanged={onDataChanged}
             onSelectTask={setSelectedTaskId}
+            columnFilters={columnFilters}
+            filterSourceRows={toolbarFilteredRows}
+            onClearColumnFilters={clearColumnFilters}
+            onColumnFilterChange={updateColumnFilter}
             rows={rows}
             selectedTaskId={selectedTaskId}
           />

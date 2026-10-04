@@ -46,11 +46,6 @@ export const DATA_BASE_HEADERS = [
   "Nhóm trưởng"
 ] as const;
 
-const getReporterLabel = (data: AppData, task: Task): string => {
-  const reporter = data.profiles.find((profile) => profile.id === task.reporterId);
-  return reporter?.fullName || reporter?.username || "";
-};
-
 const createBaseValues = (task: Task): ExportCellValue[] => [
   task.stt,
   task.taskName,
@@ -80,10 +75,7 @@ const getLatestNote = (data: AppData, taskId: string): string =>
     )[0]?.note ?? "";
 
 const getSheetNote = (data: AppData, task: Task): string => {
-  const reporter = getReporterLabel(data, task);
-  const note = getLatestNote(data, task.id);
-  const parts = [reporter ? `Người báo cáo: ${reporter}` : "", note].filter(Boolean);
-  return parts.join(" | ");
+  return getLatestNote(data, task.id);
 };
 
 const createExportRow = (

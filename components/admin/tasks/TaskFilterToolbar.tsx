@@ -26,6 +26,7 @@ interface TaskFilterToolbarProps {
   readonly sections: readonly string[];
   readonly kpis: TaskKpis;
   readonly resultLabel: string;
+  readonly columnFilterCount: number;
   readonly onQueryChange: (value: string) => void;
   readonly onGroupChange: (value: string) => void;
   readonly onOrgGroupChange: (value: string) => void;
@@ -37,6 +38,7 @@ interface TaskFilterToolbarProps {
   readonly onStatusChange: (value: StatusFilter) => void;
   readonly onQuickFilterChange: (value: QuickFilter) => void;
   readonly onReset: () => void;
+  readonly onClearColumnFilters: () => void;
 }
 
 const statusLabels: Record<Exclude<StatusFilter, "all">, string> = {
@@ -73,6 +75,7 @@ export const TaskFilterToolbar = ({
   sections,
   kpis,
   resultLabel,
+  columnFilterCount,
   onQueryChange,
   onGroupChange,
   onOrgGroupChange,
@@ -83,7 +86,8 @@ export const TaskFilterToolbar = ({
   onPlanDateChange,
   onStatusChange,
   onQuickFilterChange,
-  onReset
+  onReset,
+  onClearColumnFilters
 }: TaskFilterToolbarProps): React.ReactElement => {
   const [filtersExpanded, setFiltersExpanded] = useState(false);
   const activeFilters = [
@@ -116,6 +120,9 @@ export const TaskFilterToolbar = ({
           label: `Lọc nhanh: ${quickFilterLabels[quickFilter]}`,
           clear: () => onQuickFilterChange("all")
         }
+      : null,
+    columnFilterCount > 0
+      ? { label: `Lọc cột: ${columnFilterCount}`, clear: onClearColumnFilters }
       : null
   ].filter((item): item is { label: string; clear: () => void } => item !== null);
   const hasCustomFilter = query.trim().length > 0 || activeFilters.length > 0;

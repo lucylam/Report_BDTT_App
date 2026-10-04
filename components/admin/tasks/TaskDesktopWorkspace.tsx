@@ -1,5 +1,12 @@
 import { TaskDetailPanel } from "@/components/admin/tasks/TaskDetailPanel";
 import { Badge } from "@/components/ui";
+import { TaskColumnFilterHeader } from "@/components/tasks/TaskColumnFilterHeader";
+import {
+  buildTaskColumnFilterOptions,
+  getTaskColumnFilterCount,
+  type TaskColumnFilterMap,
+  type TaskColumnKey
+} from "@/components/tasks/taskColumnFilters";
 import {
   getProgressLabel,
   getStatusLabel,
@@ -17,6 +24,10 @@ interface TaskDesktopWorkspaceProps {
   readonly rows: readonly TaskRow[];
   readonly selectedTaskId: string | null;
   readonly onSelectTask: (taskId: string) => void;
+  readonly columnFilters: TaskColumnFilterMap;
+  readonly filterSourceRows: readonly TaskRow[];
+  readonly onColumnFilterChange: (key: TaskColumnKey, values: readonly string[]) => void;
+  readonly onClearColumnFilters: () => void;
 }
 
 export const TaskDesktopWorkspace = ({
@@ -27,28 +38,54 @@ export const TaskDesktopWorkspace = ({
   onDataChanged,
   rows,
   selectedTaskId,
-  onSelectTask
+  onSelectTask,
+  columnFilters,
+  filterSourceRows,
+  onColumnFilterChange,
+  onClearColumnFilters
 }: TaskDesktopWorkspaceProps): React.ReactElement => {
   const selectedRow =
     rows.find((row) => row.task.id === selectedTaskId) ?? rows[0] ?? null;
+  const columnFilterCount = getTaskColumnFilterCount(columnFilters);
+  const renderHeader = (key: TaskColumnKey, label: string, align?: "left" | "center") => (
+    <TaskColumnFilterHeader
+      align={align}
+      label={label}
+      onChange={(values) => onColumnFilterChange(key, values)}
+      options={buildTaskColumnFilterOptions(filterSourceRows, key)}
+      selectedValues={columnFilters[key] ?? []}
+    />
+  );
 
   return (
     <section className="hidden gap-5 lg:grid xl:grid-cols-[minmax(0,1fr)_380px]">
       <div className="max-h-[680px] overflow-x-hidden overflow-y-auto rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)]">
+        {columnFilterCount > 0 ? (
+          <div className="sticky top-0 z-40 flex min-h-10 items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--primary-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--primary-strong)]">
+            <span>{columnFilterCount} cột đang lọc</span>
+            <button
+              className="focus-ring pressable min-h-8 rounded-full px-3 hover:bg-[var(--surface)]"
+              onClick={onClearColumnFilters}
+              type="button"
+            >
+              Xóa tất cả
+            </button>
+          </div>
+        ) : null}
         <table className="w-full table-fixed text-left text-sm">
-          <thead className="sticky top-0 z-20 border-b border-[var(--line)] bg-[var(--surface)] font-semibold uppercase text-[11px] text-[var(--text-soft)]">
+          <thead className={`sticky z-20 border-b border-[var(--line)] bg-[var(--surface)] font-semibold uppercase text-[11px] text-[var(--text-soft)] ${columnFilterCount > 0 ? "top-10" : "top-0"}`}>
             <tr>
               <th className="sticky left-0 z-30 w-[18%] bg-[var(--surface)] py-3 pl-4 pr-3">
-                Tagname
+                {renderHeader("tag", "Tagname")}
               </th>
-              <th className="w-[8%] py-3 pr-3">Section</th>
-              <th className="w-[10%] py-3 pr-3">Nhóm chuyên môn</th>
-              <th className="w-[8%] py-3 pr-3">Đơn vị</th>
-              <th className="w-[4%] py-3 pr-3">P</th>
-              <th className="w-[17%] py-3 pr-3">Resource</th>
-              <th className="w-[8%] py-3 pr-3">Tiến độ</th>
-              <th className="w-[13%] py-3 pr-3">Trạng thái</th>
-              <th className="w-[14%] py-3 pr-3">Start / Finish</th>
+              <th className="w-[8%] py-3 pr-3">{renderHeader("section", "Section")}</th>
+              <th className="w-[10%] py-3 pr-3">{renderHeader("group", "Nhóm chuyên môn")}</th>
+              <th className="w-[8%] py-3 pr-3">{renderHeader("unit", "Đơn vị")}</th>
+              <th className="w-[4%] py-3 pr-3">{renderHeader("priority", "P", "center")}</th>
+              <th className="w-[17%] py-3 pr-3">{renderHeader("resource", "Resource")}</th>
+              <th className="w-[8%] py-3 pr-3">{renderHeader("progress", "Tiến độ", "center")}</th>
+              <th className="w-[13%] py-3 pr-3">{renderHeader("status", "Trạng thái")}</th>
+              <th className="w-[14%] py-3 pr-3">{renderHeader("dates", "Start / Finish")}</th>
             </tr>
           </thead>
           <tbody>

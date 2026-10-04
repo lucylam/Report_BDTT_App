@@ -23,6 +23,14 @@ import { WorkerDesktopTaskDetail } from "@/components/worker/WorkerDesktopTaskDe
 import { WorkerDesktopTaskList } from "@/components/worker/WorkerDesktopTaskList";
 import { WorkerPendingUpdateBar } from "@/components/worker/WorkerPendingUpdateBar";
 import { WorkerSearchControls } from "@/components/worker/WorkerSearchControls";
+import { getStatus } from "@/components/admin/tasks/taskTableModel";
+import {
+  getTaskColumnFilterCount,
+  matchesTaskColumnFilters,
+  type TaskColumnFilterMap,
+  type TaskColumnFilterRow,
+  type TaskColumnKey
+} from "@/components/tasks/taskColumnFilters";
 import {
   getTaskAssigneeOptions,
   getTaskUnitOptions,
@@ -158,6 +166,7 @@ export const WorkerDesktopView = ({
   const [groupMode, setGroupMode] = useState<WorkerGroupMode>("unit");
   const [tab, setTab] = useState<DesktopTab>("tasks");
   const [selectedHistoryDate, setSelectedHistoryDate] = useState<string | null>(null);
+  const [columnFilters, setColumnFilters] = useState<TaskColumnFilterMap>({});
   const reviewUpdates = (): void => {
     setTab("tasks");
     onReviewUpdates();
@@ -203,7 +212,20 @@ export const WorkerDesktopView = ({
       task.priority === 1 &&
       getTaskCumulativePercent(progress, task.id, reportDate) < 100
   ).length;
-  const taskGroups = groupWorkerTasks(filteredTasks, groupMode);
+  const taskFilterRows = useMemo<readonly TaskColumnFilterRow[]>(() =>
+    filteredTasks.map((task) => {
+      const percent = getTaskCumulativePercent(displayProgress, task.id, reportDate);
+      return { task, percent, status: getStatus(task, percent) };
+    }),
+  [displayProgress, filteredTasks, reportDate]);
+  const columnFilteredTasks = useMemo(
+    () => taskFilterRows
+      .filter((row) => matchesTaskColumnFilters(row, columnFilters))
+      .map((row) => row.task),
+    [columnFilters, taskFilterRows]
+  );
+  const taskGroups = groupWorkerTasks(columnFilteredTasks, groupMode);
+  const columnFilterCount = getTaskColumnFilterCount(columnFilters);
   const taskDateOptions = getPlanReportDates(allTasks);
   const reportDateOptions = getWorkerReportDateOptions(allTasks, progress);
   const assigneeOptions = getTaskAssigneeOptions(allTasks);
@@ -233,11 +255,29 @@ export const WorkerDesktopView = ({
     });
   const selectedTask = useMemo(() => {
     return (
-      filteredTasks.find((task) => task.id === selectedTaskId) ??
-      filteredTasks[0] ??
+      columnFilteredTasks.find((task) => task.id === selectedTaskId) ??
+      columnFilteredTasks[0] ??
       null
     );
-  }, [filteredTasks, selectedTaskId]);
+  }, [columnFilteredTasks, selectedTaskId]);
+
+  const updateColumnFilter = (
+    key: TaskColumnKey,
+    values: readonly string[]
+  ): void => {
+    setColumnFilters((current) => {
+      const next: TaskColumnFilterMap = { ...current };
+      if (values.length > 0) next[key] = values;
+      else delete next[key];
+      return next;
+    });
+    setSelectedTaskId(null);
+  };
+
+  const clearColumnFilters = (): void => {
+    setColumnFilters({});
+    setSelectedTaskId(null);
+  };
 
   return (
     <main className="hidden min-h-dvh w-full max-w-[100vw] overflow-x-hidden p-3 lg:block 2xl:p-4">
@@ -330,8 +370,11 @@ export const WorkerDesktopView = ({
                   completedCount={completedCount}
                   displayProgress={displayProgress}
                   filter={filter}
-                  filteredTasks={filteredTasks}
+                  filteredTasks={columnFilteredTasks}
                   groupMode={groupMode}
+                  columnFilters={columnFilters}
+                  columnFilterCount={columnFilterCount}
+                  filterSourceRows={taskFilterRows}
                   inProgressCount={inProgressCount}
                   isOnline={isOnline}
                   isReviewingUpdates={isReviewingUpdates}
@@ -340,6 +383,8 @@ export const WorkerDesktopView = ({
                   notStartedCount={notStartedCount}
                   onCancel={onCancel}
                   onChange={onChange}
+                  onClearColumnFilters={clearColumnFilters}
+                  onColumnFilterChange={updateColumnFilter}
                   onDiscardUpdates={onDiscardUpdates}
                   onExitReview={onExitReview}
                   onFilterChange={onFilterChange}
@@ -412,6 +457,9 @@ const TasksWorkspace = ({
   filter,
   filteredTasks,
   groupMode,
+  columnFilters,
+  columnFilterCount,
+  filterSourceRows,
   inProgressCount,
   isOnline,
   isReviewingUpdates,
@@ -420,6 +468,8 @@ const TasksWorkspace = ({
   notStartedCount,
   onCancel,
   onChange,
+  onClearColumnFilters,
+  onColumnFilterChange,
   onDiscardUpdates,
   onExitReview,
   onFilterChange,
@@ -460,6 +510,9 @@ const TasksWorkspace = ({
   readonly filter: WorkerFilter;
   readonly filteredTasks: readonly Task[];
   readonly groupMode: WorkerGroupMode;
+  readonly columnFilters: TaskColumnFilterMap;
+  readonly columnFilterCount: number;
+  readonly filterSourceRows: readonly TaskColumnFilterRow[];
   readonly inProgressCount: number;
   readonly isOnline: boolean;
   readonly isReviewingUpdates: boolean;
@@ -468,6 +521,8 @@ const TasksWorkspace = ({
   readonly notStartedCount: number;
   readonly onCancel: (taskId: string) => void;
   readonly onChange: (taskId: string, update: WorkerProgressUpdate) => void;
+  readonly onClearColumnFilters: () => void;
+  readonly onColumnFilterChange: (key: TaskColumnKey, values: readonly string[]) => void;
   readonly onDiscardUpdates: () => void;
   readonly onExitReview: () => void;
   readonly onFilterChange: (filter: WorkerFilter) => void;
@@ -615,13 +670,17 @@ const TasksWorkspace = ({
         <Widget className="min-w-0">
           <WidgetHeader
             icon="list"
-            subtitle={`Hiển thị ${filteredTasks.length}/${allTasks.length} dòng phù hợp`}
+            subtitle={`Hiển thị ${filteredTasks.length}/${allTasks.length} dòng phù hợp${columnFilterCount > 0 ? ` · ${columnFilterCount} cột đang lọc` : ""}`}
             title="Danh sách công việc"
           />
           <div className="max-h-[calc(100dvh-8rem)] overflow-auto pr-1">
             <WorkerDesktopTaskList
               isUpdating={isSubmittingUpdates}
+              columnFilters={columnFilters}
+              filterSourceRows={filterSourceRows}
               onChange={onChange}
+              onClearColumnFilters={onClearColumnFilters}
+              onColumnFilterChange={onColumnFilterChange}
               onSelectTask={onSelectTask}
               progress={displayProgress}
               reportDate={reportDate}

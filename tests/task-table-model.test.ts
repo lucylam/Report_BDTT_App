@@ -4,6 +4,13 @@ import {
   buildTaskRows,
   matchesTaskPlanDate
 } from "@/components/admin/tasks/taskTableModel";
+import {
+  buildTaskColumnFilterOptions,
+  getTaskColumnFilterCount,
+  matchesTaskColumnFilters,
+  normalizeTaskColumnSearch,
+  type TaskColumnFilterRow
+} from "@/components/tasks/taskColumnFilters";
 import type { AppData, ProgressRecord, Task } from "@/types/domain";
 
 const task: Task = {
@@ -110,5 +117,53 @@ describe("WorkOrder cumulative progress", () => {
 
     expect(rows[0].progress?.reportDate).toBe("2026-09-22");
     expect(rows[0]).toMatchObject({ percent: 0, status: "notStarted" });
+  });
+});
+
+describe("Task column filters", () => {
+  const firstRow: TaskColumnFilterRow = {
+    task,
+    percent: 25,
+    status: "inProgress"
+  };
+  const secondRow: TaskColumnFilterRow = {
+    task: {
+      ...task,
+      id: "task-2",
+      tagname: "04TT-2200",
+      section: "4300",
+      resourceName: "NGUYỄN VĂN AN"
+    },
+    percent: 100,
+    status: "completed"
+  };
+
+  it("cho phép chọn nhiều giá trị trong một cột và kết hợp nhiều cột", () => {
+    const sectionFilters = { section: ["4200", "4300"] };
+    expect(matchesTaskColumnFilters(firstRow, sectionFilters)).toBe(true);
+    expect(matchesTaskColumnFilters(secondRow, sectionFilters)).toBe(true);
+
+    const combinedFilters = {
+      ...sectionFilters,
+      status: ["completed"]
+    };
+    expect(matchesTaskColumnFilters(firstRow, combinedFilters)).toBe(false);
+    expect(matchesTaskColumnFilters(secondRow, combinedFilters)).toBe(true);
+    expect(getTaskColumnFilterCount(combinedFilters)).toBe(2);
+  });
+
+  it("tạo danh sách giá trị duy nhất với nhãn dễ đọc", () => {
+    const options = buildTaskColumnFilterOptions(
+      [firstRow, { ...firstRow, task: { ...task, id: "task-copy" } }, secondRow],
+      "tag"
+    );
+
+    expect(options).toHaveLength(2);
+    expect(options.map((option) => option.label)).toContain("04TT-2136 · WO 100000200836");
+  });
+
+  it("tìm kiếm không phân biệt dấu tiếng Việt", () => {
+    expect(normalizeTaskColumnSearch("Nguyễn Văn An")).toBe("nguyen van an");
+    expect(normalizeTaskColumnSearch("Đơn vị")).toBe("don vi");
   });
 });

@@ -9,6 +9,14 @@ import {
   type StatusFilter
 } from "@/components/admin/tasks/taskTableModel";
 import { Badge, EmptyState } from "@/components/ui";
+import { TaskColumnFilterHeader } from "@/components/tasks/TaskColumnFilterHeader";
+import {
+  buildTaskColumnFilterOptions,
+  getTaskColumnFilterCount,
+  type TaskColumnFilterMap,
+  type TaskColumnFilterRow,
+  type TaskColumnKey
+} from "@/components/tasks/taskColumnFilters";
 import { createPercentOnlyWorkerProgressUpdate } from "@/components/worker/progressDrafts";
 import type { WorkerTaskGroup } from "@/components/worker/taskView";
 import type {
@@ -31,6 +39,10 @@ interface WorkerDesktopTaskListProps {
   readonly isUpdating: boolean;
   readonly onChange: (taskId: string, update: WorkerProgressUpdate) => void;
   readonly onSelectTask: (taskId: string) => void;
+  readonly columnFilters: TaskColumnFilterMap;
+  readonly filterSourceRows: readonly TaskColumnFilterRow[];
+  readonly onColumnFilterChange: (key: TaskColumnKey, values: readonly string[]) => void;
+  readonly onClearColumnFilters: () => void;
 }
 
 interface QuickMenuPosition {
@@ -67,7 +79,11 @@ export const WorkerDesktopTaskList = ({
   reviewDrafts,
   isUpdating,
   onChange,
-  onSelectTask
+  onSelectTask,
+  columnFilters,
+  filterSourceRows,
+  onColumnFilterChange,
+  onClearColumnFilters
 }: WorkerDesktopTaskListProps): React.ReactElement => {
   const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(
     () => new Set(taskGroups.slice(1).map((group) => group.key))
@@ -81,6 +97,16 @@ export const WorkerDesktopTaskList = ({
     .find((task) => task.id === openTaskId) ?? null;
   const quickOptions = openTask ? getQuickPercentOptions(openTask) : percentOptions;
   const quickOptionCount = quickOptions.length;
+  const columnFilterCount = getTaskColumnFilterCount(columnFilters);
+  const renderHeader = (key: TaskColumnKey, label: string, align?: "left" | "center") => (
+    <TaskColumnFilterHeader
+      align={align}
+      label={label}
+      onChange={(values) => onColumnFilterChange(key, values)}
+      options={buildTaskColumnFilterOptions(filterSourceRows, key)}
+      selectedValues={columnFilters[key] ?? []}
+    />
+  );
 
   const closeQuickMenu = useCallback((restoreFocus = false): void => {
     const trigger = triggerRef.current;
@@ -170,7 +196,7 @@ export const WorkerDesktopTaskList = ({
     closeQuickMenu(true);
   };
 
-  if (taskGroups.length === 0) {
+  if (taskGroups.length === 0 && columnFilterCount === 0) {
     return (
       <EmptyState
         description="Thử chọn bộ lọc “Tất cả” hoặc xóa từ khóa tìm kiếm. Nếu vẫn trống, có thể bạn chưa được giao hạng mục nào. Hãy liên hệ nhóm trưởng."
@@ -181,28 +207,45 @@ export const WorkerDesktopTaskList = ({
 
   return (
     <div className="min-w-[980px]">
+      {columnFilterCount > 0 ? (
+        <div className="sticky top-0 z-40 flex min-h-10 items-center justify-between gap-2 border-y border-[var(--line)] bg-[var(--primary-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--primary-strong)]">
+          <span>{columnFilterCount} cột đang lọc</span>
+          <button
+            className="focus-ring pressable min-h-8 rounded-full px-3 hover:bg-[var(--surface)]"
+            onClick={onClearColumnFilters}
+            type="button"
+          >
+            Xóa tất cả
+          </button>
+        </div>
+      ) : null}
       <div
-        className={`sticky top-0 z-30 grid min-h-11 items-center border-y border-[var(--line)] bg-[var(--surface)] text-[11px] font-semibold uppercase text-[var(--text-soft)] ${taskGridClass}`}
+        className={`sticky z-30 grid min-h-11 items-center border-y border-[var(--line)] bg-[var(--surface)] text-[11px] font-semibold uppercase text-[var(--text-soft)] ${columnFilterCount > 0 ? "top-10" : "top-0"} ${taskGridClass}`}
       >
-        <span className="py-3 pl-3 pr-3">Tagname</span>
-        <span className="py-3 pr-3">Section</span>
-        <span className="py-3 pr-3">Nhóm chuyên môn</span>
-        <span className="py-3 pr-3">Đơn vị</span>
-        <span className="py-3 pr-3">P</span>
-        <span className="py-3 pr-3">Resource</span>
-        <span className="py-3 pr-3">Start / Finish</span>
-        <span className="py-3 pr-3">Trạng thái</span>
-        <span className="py-3 pr-1 text-center">Tiến độ</span>
+        <span className="py-1.5 pl-2 pr-2">{renderHeader("tag", "Tagname")}</span>
+        <span className="py-1.5 pr-2">{renderHeader("section", "Section")}</span>
+        <span className="py-1.5 pr-2">{renderHeader("group", "Nhóm chuyên môn")}</span>
+        <span className="py-1.5 pr-2">{renderHeader("unit", "Đơn vị")}</span>
+        <span className="py-1.5 pr-2">{renderHeader("priority", "P", "center")}</span>
+        <span className="py-1.5 pr-2">{renderHeader("resource", "Resource")}</span>
+        <span className="py-1.5 pr-2">{renderHeader("dates", "Start / Finish")}</span>
+        <span className="py-1.5 pr-2">{renderHeader("status", "Trạng thái")}</span>
+        <span className="py-1.5 pr-1">{renderHeader("progress", "Tiến độ", "center")}</span>
       </div>
 
       <div className="mt-2 space-y-2">
-        {taskGroups.map((group) => {
+        {taskGroups.length === 0 ? (
+          <EmptyState
+            description="Hãy đổi lựa chọn trong bộ lọc cột hoặc xóa tất cả bộ lọc cột."
+            title="Không có hạng mục phù hợp"
+          />
+        ) : taskGroups.map((group) => {
           const isCollapsed = collapsedGroups.has(group.key);
           return (
             <section key={group.key}>
               <button
                 aria-expanded={!isCollapsed}
-                className={`focus-ring pressable sticky top-11 z-20 mb-1 flex min-h-10 w-full items-center justify-between gap-3 rounded-[var(--radius-field)] border px-3 py-1.5 text-left text-sm font-semibold shadow-[var(--shadow-soft-sm)] ${
+                className={`focus-ring pressable sticky z-20 mb-1 flex min-h-10 w-full items-center justify-between gap-3 rounded-[var(--radius-field)] border px-3 py-1.5 text-left text-sm font-semibold shadow-[var(--shadow-soft-sm)] ${columnFilterCount > 0 ? "top-[5.25rem]" : "top-11"} ${
                   isCollapsed
                     ? "border-[var(--line)] bg-[var(--surface)] text-[var(--primary-strong)]"
                     : "border-[var(--primary)] bg-[var(--primary-strong)] text-[var(--primary-contrast)]"
