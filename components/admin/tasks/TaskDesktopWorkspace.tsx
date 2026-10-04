@@ -28,6 +28,8 @@ interface TaskDesktopWorkspaceProps {
   readonly filterSourceRows: readonly TaskRow[];
   readonly onColumnFilterChange: (key: TaskColumnKey, values: readonly string[]) => void;
   readonly onClearColumnFilters: () => void;
+  readonly showMoreCount: number;
+  readonly onShowMore: () => void;
 }
 
 export const TaskDesktopWorkspace = ({
@@ -42,7 +44,9 @@ export const TaskDesktopWorkspace = ({
   columnFilters,
   filterSourceRows,
   onColumnFilterChange,
-  onClearColumnFilters
+  onClearColumnFilters,
+  showMoreCount,
+  onShowMore
 }: TaskDesktopWorkspaceProps): React.ReactElement => {
   const selectedRow =
     rows.find((row) => row.task.id === selectedTaskId) ?? rows[0] ?? null;
@@ -59,36 +63,37 @@ export const TaskDesktopWorkspace = ({
 
   return (
     <section className="hidden gap-5 lg:grid xl:grid-cols-[minmax(0,1fr)_380px]">
-      <div className="max-h-[680px] overflow-x-hidden overflow-y-auto rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)]">
-        {columnFilterCount > 0 ? (
-          <div className="sticky top-0 z-40 flex min-h-10 items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--primary-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--primary-strong)]">
-            <span>{columnFilterCount} cột đang lọc</span>
-            <button
-              className="focus-ring pressable min-h-8 rounded-full px-3 hover:bg-[var(--surface)]"
-              onClick={onClearColumnFilters}
-              type="button"
-            >
-              Xóa tất cả
-            </button>
-          </div>
-        ) : null}
-        <table className="w-full table-fixed text-left text-sm">
-          <thead className={`sticky z-20 border-b border-[var(--line)] bg-[var(--surface)] font-semibold uppercase text-[11px] text-[var(--text-soft)] ${columnFilterCount > 0 ? "top-10" : "top-0"}`}>
-            <tr>
-              <th className="sticky left-0 z-30 w-[18%] bg-[var(--surface)] py-3 pl-4 pr-3">
-                {renderHeader("tag", "Tagname")}
-              </th>
-              <th className="w-[8%] py-3 pr-3">{renderHeader("section", "Section")}</th>
-              <th className="w-[10%] py-3 pr-3">{renderHeader("group", "Nhóm chuyên môn")}</th>
-              <th className="w-[8%] py-3 pr-3">{renderHeader("unit", "Đơn vị")}</th>
-              <th className="w-[4%] py-3 pr-3">{renderHeader("priority", "P", "center")}</th>
-              <th className="w-[17%] py-3 pr-3">{renderHeader("resource", "Resource")}</th>
-              <th className="w-[8%] py-3 pr-3">{renderHeader("progress", "Tiến độ", "center")}</th>
-              <th className="w-[13%] py-3 pr-3">{renderHeader("status", "Trạng thái")}</th>
-              <th className="w-[14%] py-3 pr-3">{renderHeader("dates", "Start / Finish")}</th>
-            </tr>
-          </thead>
-          <tbody>
+      <div className="flex h-full min-h-[680px] min-w-0 flex-col">
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)]">
+          {columnFilterCount > 0 ? (
+            <div className="sticky top-0 z-40 flex min-h-10 items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--primary-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--primary-strong)]">
+              <span>{columnFilterCount} cột đang lọc</span>
+              <button
+                className="focus-ring pressable min-h-8 rounded-full px-3 hover:bg-[var(--surface)]"
+                onClick={onClearColumnFilters}
+                type="button"
+              >
+                Xóa tất cả
+              </button>
+            </div>
+          ) : null}
+          <table className="w-full table-fixed text-left text-sm">
+            <thead className={`sticky z-20 border-b border-[var(--line)] bg-[var(--surface)] font-semibold uppercase text-[11px] text-[var(--text-soft)] ${columnFilterCount > 0 ? "top-10" : "top-0"}`}>
+              <tr>
+                <th className="sticky left-0 z-30 w-[18%] bg-[var(--surface)] py-3 pl-4 pr-3">
+                  {renderHeader("tag", "Tagname")}
+                </th>
+                <th className="w-[8%] py-3 pr-3">{renderHeader("section", "Section")}</th>
+                <th className="w-[10%] py-3 pr-3">{renderHeader("group", "Nhóm chuyên môn")}</th>
+                <th className="w-[8%] py-3 pr-3">{renderHeader("unit", "Đơn vị")}</th>
+                <th className="w-[4%] py-3 pr-3">{renderHeader("priority", "P", "center")}</th>
+                <th className="w-[17%] py-3 pr-3">{renderHeader("resource", "Resource")}</th>
+                <th className="w-[8%] py-3 pr-3">{renderHeader("progress", "Tiến độ", "center")}</th>
+                <th className="w-[13%] py-3 pr-3">{renderHeader("status", "Trạng thái")}</th>
+                <th className="w-[14%] py-3 pr-3">{renderHeader("dates", "Start / Finish")}</th>
+              </tr>
+            </thead>
+            <tbody>
             {rows.map((row) => {
               const { task, percent, status } = row;
               const selected = selectedRow?.task.id === task.id;
@@ -164,8 +169,20 @@ export const TaskDesktopWorkspace = ({
                 </tr>
               );
             })}
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </div>
+        {showMoreCount > 0 ? (
+          <div className="flex justify-end pt-2">
+            <button
+              className="focus-ring pressable inline-flex min-h-10 items-center justify-center rounded-[var(--radius-field)] border border-[var(--primary)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold text-[var(--primary-strong)] shadow-[var(--shadow-soft-sm)] hover:bg-[var(--primary-soft)]"
+              onClick={onShowMore}
+              type="button"
+            >
+              Hiển thị thêm {showMoreCount} dòng
+            </button>
+          </div>
+        ) : null}
       </div>
       <TaskDetailPanel
         canDownloadPhotos={canDownloadPhotos}

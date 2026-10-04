@@ -135,6 +135,7 @@ export const TasksTable = ({
     matchesTaskColumnFilters(row, columnFilters)
   );
   const rows = filteredRows.slice(0, visibleCount);
+  const showMoreCount = Math.min(limit, Math.max(0, filteredRows.length - visibleCount));
   const columnFilterCount = getTaskColumnFilterCount(columnFilters);
   const selectedRow =
     rows.find((row) => row.task.id === selectedTaskId) ?? rows[0] ?? null;
@@ -275,8 +276,10 @@ export const TasksTable = ({
             filterSourceRows={toolbarFilteredRows}
             onClearColumnFilters={clearColumnFilters}
             onColumnFilterChange={updateColumnFilter}
+            onShowMore={() => setVisibleCount((current) => current + limit)}
             rows={rows}
             selectedTaskId={selectedTaskId}
+            showMoreCount={showMoreCount}
           />
           <TaskMobileCards
             canDelete={canDelete}
@@ -288,14 +291,16 @@ export const TasksTable = ({
           />
         </div>
 
-        {visibleCount < filteredRows.length ? (
-          <button
-            className="focus-ring pressable mt-4 min-h-12 w-full rounded-[var(--radius-field)] border border-[var(--primary)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--primary-strong)] shadow-[var(--shadow-soft-sm)] hover:bg-[var(--primary-soft)]"
-            onClick={() => setVisibleCount((current) => current + limit)}
-            type="button"
-          >
-            Hiển thị thêm {Math.min(limit, filteredRows.length - visibleCount)} dòng
-          </button>
+        {showMoreCount > 0 ? (
+          <div className="mt-3 flex justify-end lg:hidden">
+            <button
+              className="focus-ring pressable inline-flex min-h-10 items-center justify-center rounded-[var(--radius-field)] border border-[var(--primary)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold text-[var(--primary-strong)] shadow-[var(--shadow-soft-sm)] hover:bg-[var(--primary-soft)]"
+              onClick={() => setVisibleCount((current) => current + limit)}
+              type="button"
+            >
+              Hiển thị thêm {showMoreCount} dòng
+            </button>
+          </div>
         ) : null}
       </Widget>
     </section>
