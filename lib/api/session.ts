@@ -14,11 +14,15 @@ import {
   canReportBdttTask,
   isDataAdminAccount
 } from "@/lib/permissions";
-import type { AuthAccount, Task, UserRole } from "@/types/domain";
+import type { AuthAccount, OrgRole, Task, UserRole } from "@/types/domain";
 
 interface DbProfile {
   readonly id: string;
   readonly username: string | null;
+  readonly email?: string | null;
+  readonly employee_code?: string | null;
+  readonly full_name?: string | null;
+  readonly resource_name?: string | null;
   readonly role: UserRole | null;
   readonly is_active: boolean | null;
   readonly org_group?: string | null;
@@ -37,6 +41,10 @@ interface DbTaskOwnership {
 export interface AuthenticatedProfile {
   readonly id: string;
   readonly username: string;
+  readonly email?: string | null;
+  readonly employee_code?: string | null;
+  readonly full_name?: string | null;
+  readonly resource_name?: string | null;
   readonly role: UserRole;
   readonly org_group?: string | null;
   readonly subgroup?: string | null;
@@ -90,7 +98,7 @@ export const getAuthenticatedProfile = async (
 
   const profileResult = await supabase
     .from("profiles")
-    .select("id, username, role, is_active, org_group, subgroup, org_role")
+    .select("id, username, email, employee_code, full_name, resource_name, role, is_active, org_group, subgroup, org_role")
     .eq("id", session.profileId)
     .maybeSingle();
   let profile = profileResult.data as DbProfile | null;
@@ -104,7 +112,7 @@ export const getAuthenticatedProfile = async (
   ) {
     const fallback = await supabase
       .from("profiles")
-      .select("id, username, role, is_active")
+      .select("id, username, email, employee_code, full_name, resource_name, role, is_active")
       .eq("id", session.profileId)
       .maybeSingle();
     profile = fallback.data as DbProfile | null;
@@ -130,6 +138,10 @@ export const getAuthenticatedProfile = async (
     profile: {
       id: profile.id,
       username: getLoginUsername(profile.username),
+      email: profile.email,
+      employee_code: profile.employee_code,
+      full_name: profile.full_name,
+      resource_name: profile.resource_name,
       role: profile.role ?? "worker",
       org_group: profile.org_group,
       subgroup: profile.subgroup,
@@ -150,10 +162,36 @@ export const getAuthenticatedAccount = async (
       (item) => getLoginUsername(item.username) === auth.profile.username
     ) ?? null;
   if (!seededAccount) {
+    const orgRoleValues = new Set<OrgRole>([
+      "toTruong", "nhomTruong", "nhomPho", "pnt", "member", "supervisor", "placeholder"
+    ]);
+    const orgRole = orgRoleValues.has(auth.profile.org_role as OrgRole)
+      ? auth.profile.org_role as OrgRole
+      : "member";
+    const username = auth.profile.username;
     return {
-      ok: false,
-      status: 403,
-      error: "Tai khoan chua co trong danh sach noi bo."
+      ok: true,
+      profile: auth.profile,
+      account: {
+        id: auth.profile.id,
+        username,
+        email: auth.profile.email?.trim() || `${username}@bdtt.local`,
+        employeeCode: auth.profile.employee_code?.trim() || username.toUpperCase(),
+        fullName: auth.profile.full_name?.trim() || username,
+        resourceName: auth.profile.resource_name?.trim() || auth.profile.full_name?.trim() || username,
+        role: auth.profile.role,
+        orgGroup: auth.profile.org_group?.trim() || "",
+        subgroup: auth.profile.subgroup?.trim() || "",
+        orgRole,
+        orgTitle: orgRole,
+        orgAssignment: "",
+        managedGroups: [],
+        managedSubgroups: [],
+        isPlaceholder: false,
+        canLogin: true,
+        password: "",
+        mustChangePassword: false
+      }
     };
   }
   const account = applyAccountProfileOverrides(

@@ -37,6 +37,8 @@ interface ProgressUpdate {
   readonly modifiedFields?: readonly ProgressModifiedField[];
   readonly confirmProgressRegression?: boolean;
   readonly trialRunId?: string | null;
+  readonly campaignId?: string;
+  readonly campaignVersion?: number;
 }
 
 interface UseAppDataResult {
@@ -63,6 +65,7 @@ interface UseAppDataResult {
   readonly flushQueue: (syncedItemIds?: readonly string[]) => void;
   readonly createSnapshot: (reportDate: string) => void;
   readonly refreshRemoteData: () => Promise<void>;
+  readonly selectCampaign: (campaignId: string) => Promise<void>;
 }
 
 interface RemoteAppDataResponse {
@@ -114,9 +117,10 @@ const mergeRemoteAppData = (localData: AppData, remoteData: AppData): AppData =>
   });
 };
 
-const fetchRemoteAppData = async (): Promise<RemoteAppDataResult> => {
+const fetchRemoteAppData = async (campaignId?: string | null): Promise<RemoteAppDataResult> => {
   try {
-    const response = await fetch("/api/app-data", { cache: "no-store" });
+    const query = campaignId ? `?campaignId=${encodeURIComponent(campaignId)}` : "";
+    const response = await fetch(`/api/app-data${query}`, { cache: "no-store" });
     if (response.status === 401) {
       return { data: null, unauthorized: true, unavailable: false };
     }
@@ -189,7 +193,11 @@ export const useAppData = (): UseAppDataResult => {
       const localData = loadAppData();
       if (cancelled) return;
 
-      void fetchRemoteAppData().then((remoteResult) => {
+      void fetchRemoteAppData(localData.selectedCampaign?.id).then(async (initialResult) => {
+        const remoteResult =
+          !initialResult.data && localData.selectedCampaign?.id
+            ? await fetchRemoteAppData()
+            : initialResult;
         if (cancelled) return;
         if (remoteResult.unauthorized) {
           setData(localData.activeUserId ? logoutAccount(localData) : localData);
@@ -250,7 +258,7 @@ export const useAppData = (): UseAppDataResult => {
       localAccount.id,
       rememberLogin
     );
-    const remoteResult = await fetchRemoteAppData();
+    const remoteResult = await fetchRemoteAppData(base.selectedCampaign?.id);
     if (!remoteResult.data) {
       void fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
       throw new Error("Đã xác thực tài khoản nhưng chưa tải được dữ liệu theo quyền. Vui lòng thử lại.");
@@ -301,14 +309,22 @@ export const useAppData = (): UseAppDataResult => {
   const updateProgress = (update: ProgressUpdate): void => {
     setData((current) => {
       const base = current ?? loadAppData();
-      return upsertProgress(base, update);
+      return upsertProgress(base, {
+        ...update,
+        campaignId: update.campaignId ?? base.selectedCampaign?.id,
+        campaignVersion: update.campaignVersion ?? base.selectedCampaign?.version
+      });
     });
   };
 
   const queueProgress = (update: ProgressUpdate): void => {
     setData((current) => {
       const base = current ?? loadAppData();
-      return queueProgressUpdate(base, update);
+      return queueProgressUpdate(base, {
+        ...update,
+        campaignId: update.campaignId ?? base.selectedCampaign?.id,
+        campaignVersion: update.campaignVersion ?? base.selectedCampaign?.version
+      });
     });
   };
 
@@ -320,7 +336,14 @@ export const useAppData = (): UseAppDataResult => {
   ): void => {
     setData((current) => {
       const base = current ?? loadAppData();
-      return queueCancelTaskUpdate(base, { taskId, userId, cancelReason, trialRunId });
+      return queueCancelTaskUpdate(base, {
+        taskId,
+        userId,
+        cancelReason,
+        trialRunId,
+        campaignId: base.selectedCampaign?.id,
+        campaignVersion: base.selectedCampaign?.version
+      });
     });
   };
 
@@ -333,7 +356,7 @@ export const useAppData = (): UseAppDataResult => {
   };
 
   const refreshRemoteData = useCallback(async (): Promise<void> => {
-    const remoteResult = await fetchRemoteAppData();
+    const remoteResult = await fetchRemoteAppData(data?.selectedCampaign?.id);
     if (!remoteResult.data) {
       throw new Error("Không tải lại được dữ liệu mới nhất từ máy chủ.");
     }
@@ -341,6 +364,19 @@ export const useAppData = (): UseAppDataResult => {
     setData((current) => {
       const base = current ?? loadAppData();
       const nextData = mergeRemoteAppData(base, remoteData);
+      saveAppData(nextData);
+      return nextData;
+    });
+  }, [data?.selectedCampaign?.id]);
+
+  const selectCampaign = useCallback(async (campaignId: string): Promise<void> => {
+    const remoteResult = await fetchRemoteAppData(campaignId);
+    if (!remoteResult.data) {
+      throw new Error("Không tải được dữ liệu của đợt BDTT đã chọn.");
+    }
+    setData((current) => {
+      const base = current ?? loadAppData();
+      const nextData = mergeRemoteAppData(base, remoteResult.data as AppData);
       saveAppData(nextData);
       return nextData;
     });
@@ -360,6 +396,7 @@ export const useAppData = (): UseAppDataResult => {
     queueCancelTask,
     flushQueue,
     createSnapshot,
-    refreshRemoteData
+    refreshRemoteData,
+    selectCampaign
   };
 };

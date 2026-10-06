@@ -9,7 +9,7 @@ import {
   getReportablePersonnel,
   hasSubmittedAnyReport
 } from "@/lib/reportingPersonnel";
-import { ORG_GROUPS, getOrgTaskSubgroup } from "@/lib/org2026";
+import { getOrgTaskSubgroup } from "@/lib/organization";
 import {
   getTaskCumulativePercent,
   roundPercentToOneDecimal,
@@ -187,10 +187,10 @@ const preferredLeadGroupLabels = [
 ] as const;
 
 const preferredLeadOrgGroups = [
-  ORG_GROUPS.htDieuKhien,
-  ORG_GROUPS.doLuong,
-  ORG_GROUPS.chapHanh,
-  ORG_GROUPS.thaoLap
+  "HT Điều khiển",
+  "TB Đo lường",
+  "TB Chấp hành",
+  "Tháo/Lắp TBĐK"
 ] as const;
 
 const functionalGroupDefinitions = [
@@ -235,22 +235,6 @@ const planActualScopeDefinitions: ReadonlyArray<{
   { key: "tbdl", label: "Nhóm TBĐL" },
   { key: "htdk", label: "Nhóm TBHTĐK" },
   { key: "thao-lap", label: "Nhóm Tháo lắp ĐK" }
-];
-
-const planActualSchedule: readonly Pick<
-  PlanActualProgressRow,
-  "date" | "plannedPercent"
->[] = [
-  { date: "2026-09-20", plannedPercent: 0 },
-  { date: "2026-09-21", plannedPercent: 5 },
-  { date: "2026-09-22", plannedPercent: 18.5 },
-  { date: "2026-09-23", plannedPercent: 32 },
-  { date: "2026-09-24", plannedPercent: 45.5 },
-  { date: "2026-09-25", plannedPercent: 59 },
-  { date: "2026-09-26", plannedPercent: 72.5 },
-  { date: "2026-09-27", plannedPercent: 86 },
-  { date: "2026-09-28", plannedPercent: 99.5 },
-  { date: "2026-09-29", plannedPercent: 100 }
 ];
 
 const operationalGroupDefinitions = [
@@ -440,12 +424,14 @@ const buildPlanActualGroups = ({
   progress,
   profileById,
   profileByResource,
+  planPoints,
   throughReportDate
 }: {
   readonly tasks: readonly Task[];
   readonly progress: readonly ProgressRecord[];
   readonly profileById: ReadonlyMap<string, AppData["profiles"][number]>;
   readonly profileByResource: ReadonlyMap<string, AppData["profiles"][number]>;
+  readonly planPoints: readonly Pick<PlanActualProgressRow, "date" | "plannedPercent">[];
   readonly throughReportDate?: string;
 }): readonly PlanActualProgressGroup[] => {
   const progressByTask = new Map<string, ProgressRecord[]>();
@@ -474,7 +460,7 @@ const buildPlanActualGroups = ({
     return {
       ...scope,
       total,
-      rows: planActualSchedule.map(({ date, plannedPercent }) => {
+      rows: planPoints.map(({ date, plannedPercent }) => {
         const actualSum = actualThroughDate && date <= actualThroughDate
           ? matchingTasks.reduce(
               (sum, task) => sum + getCumulativePercent(
@@ -681,6 +667,7 @@ export const buildExcelDashboard = (
     progress: dashboardData.progress,
     profileById,
     profileByResource,
+    planPoints: dashboardData.campaignPlanPoints ?? [],
     throughReportDate
   });
   const scopeChangesByGroup = buildScopeChangesByGroup(

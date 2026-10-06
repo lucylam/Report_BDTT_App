@@ -14,6 +14,7 @@ import {
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { AbnormalitySeverity, AbnormalityStatus, Task } from "@/types/domain";
 import { canTransitionAbnormality } from "@/lib/abnormalityWorkflow";
+import { getRequestedCampaignId, loadCampaignData, resolveCampaignAccount, resolveWritableCampaign, resolveWritableTaskCampaign } from "@/lib/api/campaigns";
 
 export const runtime = "nodejs";
 
@@ -28,6 +29,8 @@ interface AbnormalityBody {
   readonly status?: AbnormalityStatus;
   readonly assigneeUsername?: string;
   readonly resolutionNote?: string;
+  readonly campaignId?: string;
+  readonly campaignVersion?: number;
 }
 
 const text = (value: unknown): string =>
@@ -43,16 +46,30 @@ export const GET = async (request: Request): Promise<NextResponse> => {
   const auth = await getAuthenticatedAccount(request, supabase);
   if (!auth.ok) return errorResponse(auth.error, auth.status);
   try {
-    const trialRun = await getActiveBdttTrialRun(supabase);
+    const campaignData = await loadCampaignData({
+      supabase,
+      account: auth.account,
+      profileId: auth.profile.id,
+      requestedCampaignId: getRequestedCampaignId(request)
+    });
+    const campaignId = campaignData.selectedCampaign.id;
+    const scopedAccount = await resolveCampaignAccount({
+      supabase,
+      campaignId,
+      profileId: auth.profile.id,
+      account: auth.account
+    });
+    const trialRun = await getActiveBdttTrialRun(supabase, campaignId);
     let abnormalityQuery = supabase
       .from("bdtt_abnormalities")
       .select("*")
+      .eq("campaign_id", campaignId)
       .order("created_at", { ascending: false });
     abnormalityQuery = trialRun
       ? abnormalityQuery.eq("trial_run_id", trialRun.id)
       : abnormalityQuery.is("trial_run_id", null);
     const [snapshot, abnormalityResult, photoResult] = await Promise.all([
-      loadBdttSnapshot(supabase),
+      loadBdttSnapshot(supabase, campaignId),
       abnormalityQuery,
       supabase
         .from("bdtt_abnormality_photos")
@@ -61,7 +78,6 @@ export const GET = async (request: Request): Promise<NextResponse> => {
     ]);
     if (abnormalityResult.error) throw new Error(abnormalityResult.error.message);
     if (photoResult.error) throw new Error(photoResult.error.message);
-    const scopedAccount = { ...auth.account, id: auth.profile.id };
     const taskById = new Map(snapshot.tasks.map((task) => [task.id, task]));
     const profileById = new Map(snapshot.profiles.map((profile) => [profile.id, profile]));
     const photosByParent = new Map<string, string[]>();
@@ -96,7 +112,6 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   if (isReadOnlyBdttAccount(auth.account)) {
     return errorResponse("Tài khoản này chỉ có quyền xem dữ liệu.", 403);
   }
-  const trialRun = await getActiveBdttTrialRun(supabase);
   const body = (await request.json()) as AbnormalityBody;
   const title = text(body.title);
   const description = text(body.description);
@@ -108,10 +123,29 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     return errorResponse("Thông tin bất thường không hợp lệ hoặc quá dài.", 400);
   }
   let taskId: string | null = null;
+  let campaign;
+  let campaignAccount = auth.account;
   if (body.task) {
-    if (canManageBdttTasks(auth.account)) {
-      const snapshot = await loadBdttSnapshot(supabase);
-      const scopedAccount = { ...auth.account, id: auth.profile.id };
+    try {
+      campaign = await resolveWritableTaskCampaign({
+        supabase,
+        account: auth.account,
+        taskId: body.task.id,
+        requestedCampaignId: body.campaignId,
+        expectedVersion: body.campaignVersion
+      });
+    } catch (error) {
+      return errorResponse(error instanceof Error ? error.message : "Campaign không hợp lệ.", Number((error as { status?: number }).status) || 409);
+    }
+    campaignAccount = await resolveCampaignAccount({
+      supabase,
+      campaignId: campaign.id,
+      profileId: auth.profile.id,
+      account: auth.account
+    });
+    if (canManageBdttTasks(campaignAccount)) {
+      const snapshot = await loadBdttSnapshot(supabase, campaign.id);
+      const scopedAccount = campaignAccount;
       const scopedTask = snapshot.tasks.find((task) => task.id === body.task?.id);
       if (!scopedTask || !canViewTask(scopedAccount, scopedTask, snapshot.profiles)) {
         return errorResponse("Task không thuộc phạm vi phụ trách.", 403);
@@ -122,11 +156,24 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       if (!taskResult.ok) return errorResponse(taskResult.error, taskResult.status);
       taskId = taskResult.task.id;
     }
+  } else {
+    try {
+      campaign = await resolveWritableCampaign({
+        supabase,
+        account: auth.account,
+        campaignId: body.campaignId,
+        expectedVersion: body.campaignVersion
+      });
+    } catch (error) {
+      return errorResponse(error instanceof Error ? error.message : "Campaign không hợp lệ.", Number((error as { status?: number }).status) || 409);
+    }
   }
+  const trialRun = await getActiveBdttTrialRun(supabase, campaign.id);
   const now = new Date().toISOString();
   const { data: item, error } = await supabase
     .from("bdtt_abnormalities")
     .insert({
+      campaign_id: campaign.id,
       task_id: taskId,
       title,
       description,
@@ -149,6 +196,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   });
 
   const recipients = await getScopedBdttManagerIds(supabase, {
+    campaignId: campaign.id,
     taskId,
     profileId: auth.profile.id,
     excludeId: auth.profile.id
@@ -158,6 +206,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       recipients.map((recipientId) => ({
         recipient_id: recipientId,
         module: "bdtt",
+        campaign_id: campaign.id,
         event_type: "abnormality_reported",
         entity_id: item.id,
         href: "/admin/tasks?tab=abnormalities",
@@ -176,25 +225,45 @@ export const PATCH = async (request: Request): Promise<NextResponse> => {
   if (!supabase) return errorResponse("Chưa cấu hình Supabase cho bất thường.", 503);
   const auth = await getAuthenticatedAccount(request, supabase);
   if (!auth.ok) return errorResponse(auth.error, auth.status);
-  if (!canManageBdttTasks(auth.account)) return errorResponse("Bạn không có quyền xử lý bất thường.", 403);
-  const trialRun = await getActiveBdttTrialRun(supabase);
-
   const body = (await request.json()) as AbnormalityBody;
   const abnormalityId = text(body.abnormalityId);
   if (!isUuid(abnormalityId)) return errorResponse("Mã bất thường không hợp lệ.", 400);
   try {
-    const [{ data: item, error: itemError }, snapshot, profileResult] = await Promise.all([
-      supabase.from("bdtt_abnormalities").select("*").eq("id", abnormalityId).maybeSingle(),
-      loadBdttSnapshot(supabase),
+    const { data: item, error: itemError } = await supabase
+      .from("bdtt_abnormalities")
+      .select("*")
+      .eq("id", abnormalityId)
+      .maybeSingle();
+    if (itemError) throw new Error(itemError.message);
+    if (!item) return errorResponse("Không tìm thấy bất thường.", 404);
+    const campaign = await resolveWritableCampaign({
+      supabase,
+      account: auth.account,
+      campaignId: String(item.campaign_id),
+      expectedVersion: body.campaignVersion
+    });
+    if (body.campaignId && body.campaignId !== campaign.id) {
+      return errorResponse("Bất thường không thuộc campaign đang chọn.", 409);
+    }
+    const campaignAccount = await resolveCampaignAccount({
+      supabase,
+      campaignId: campaign.id,
+      profileId: auth.profile.id,
+      account: auth.account
+    });
+    if (!canManageBdttTasks(campaignAccount)) {
+      return errorResponse("Bạn không có quyền xử lý bất thường.", 403);
+    }
+    const trialRun = await getActiveBdttTrialRun(supabase, campaign.id);
+    const [snapshot, profileResult] = await Promise.all([
+      loadBdttSnapshot(supabase, campaign.id),
       supabase.from("profiles").select("id, username").eq("is_active", true)
     ]);
-    if (itemError) throw new Error(itemError.message);
     if (profileResult.error) throw new Error(profileResult.error.message);
-    if (!item) return errorResponse("Không tìm thấy bất thường.", 404);
     if ((item.trial_run_id ?? null) !== (trialRun?.id ?? null)) {
       return errorResponse("Bất thường không thuộc chế độ dữ liệu hiện tại.", 409);
     }
-    const scopedAccount = { ...auth.account, id: auth.profile.id };
+    const scopedAccount = campaignAccount;
     const task = item.task_id ? snapshot.tasks.find((entry) => entry.id === item.task_id) : null;
     const responsible = snapshot.profiles.find(
       (profile) => profile.id === (item.assigned_to || item.reported_by)
@@ -233,7 +302,8 @@ export const PATCH = async (request: Request): Promise<NextResponse> => {
         closed_at: nextStatus === "closed" ? now : item.closed_at,
         updated_at: now
       })
-      .eq("id", abnormalityId);
+      .eq("id", abnormalityId)
+      .eq("campaign_id", campaign.id);
     if (error) throw new Error(error.message);
     await supabase.from("bdtt_abnormality_events").insert({
       abnormality_id: abnormalityId,
@@ -249,6 +319,7 @@ export const PATCH = async (request: Request): Promise<NextResponse> => {
         recipients.map((recipientId) => ({
           recipient_id: recipientId,
           module: "bdtt",
+          campaign_id: campaign.id,
           event_type: "abnormality_updated",
           entity_id: abnormalityId,
           href: "/admin/tasks?tab=abnormalities",

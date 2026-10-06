@@ -94,6 +94,8 @@ interface WorkerProgressPayload {
   readonly modifiedFields: readonly ProgressModifiedField[];
   readonly confirmProgressRegression?: boolean;
   readonly trialRunId?: string | null;
+  readonly campaignId?: string;
+  readonly campaignVersion?: number;
 }
 
 interface SubmittedProgressResult {
@@ -156,6 +158,8 @@ const submitProgressToDatabase = async ({
     },
     body: JSON.stringify({
       trialRunId: update.trialRunId ?? null,
+      campaignId: update.campaignId ?? task.campaignId,
+      campaignVersion: update.campaignVersion,
       update,
       task,
       worker
@@ -229,7 +233,13 @@ const uploadProgressPhotos = async ({
     const response = await fetch("/api/photos/upload", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ task, reportDate, dataUrl, trialRunId: trialRunId ?? null })
+      body: JSON.stringify({
+        task,
+        reportDate,
+        dataUrl,
+        trialRunId: trialRunId ?? null,
+        campaignId: task.campaignId
+      })
     });
 
     if (!response.ok) {
@@ -265,7 +275,8 @@ const submitCancelToDatabase = async ({
     body: JSON.stringify({
       task,
       cancelReason,
-      trialRunId: trialRunId ?? null
+      trialRunId: trialRunId ?? null,
+      campaignId: task.campaignId
     })
   });
 
@@ -412,6 +423,13 @@ const WorkerPage = (): React.ReactElement => {
         try {
           const task = currentData.tasks.find((item) => item.id === queued.taskId);
           if (!task) continue;
+          if (
+            queued.campaignId &&
+            queued.campaignId !== currentData.selectedCampaign?.id
+          ) {
+            failedCount += 1;
+            continue;
+          }
           if ((queued.trialRunId ?? null) !== (currentData.trialRun?.id ?? null)) {
             if (queued.kind === "progress") {
               await removeOfflinePhotos(getProgressPhotoPaths(queued));
@@ -448,7 +466,9 @@ const WorkerPage = (): React.ReactElement => {
             photoPaths,
             modifiedFields: queued.modifiedFields ?? ["percent", "note", "photos"],
             confirmProgressRegression: queued.confirmProgressRegression,
-            trialRunId: queued.trialRunId ?? null
+            trialRunId: queued.trialRunId ?? null,
+            campaignId: queued.campaignId ?? task.campaignId,
+            campaignVersion: queued.campaignVersion
           };
 
           const submitted = await submitProgressToDatabase({
@@ -752,7 +772,9 @@ const WorkerPage = (): React.ReactElement => {
           photoPaths: update.photoPaths,
           modifiedFields: update.modifiedFields,
           confirmProgressRegression: confirmedRegressionTaskIds.has(taskId),
-          trialRunId: data.trialRun?.id ?? null
+          trialRunId: data.trialRun?.id ?? null,
+          campaignId: data.selectedCampaign?.id ?? task.campaignId,
+          campaignVersion: data.selectedCampaign?.version
         };
 
         let payloadForOfflineRetry = payload;

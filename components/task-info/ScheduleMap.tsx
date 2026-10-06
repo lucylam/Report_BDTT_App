@@ -89,7 +89,7 @@ export const ScheduleMap = ({
   onDateSelect,
   onSelect
 }: ScheduleMapProps): React.ReactElement => {
-  const mobileDate = selectedDate === "all" ? (dates[0] ?? "2026-09-19") : selectedDate;
+  const mobileDate = selectedDate === "all" ? (dates[0] ?? "") : selectedDate;
   const hasMapSelection = selectedDate !== "all" || selectedArea !== "all";
 
   const eventsFor = (date: string, area: ScheduleArea): readonly ScheduleEvent[] =>

@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import {
-  applyAccountProfileOverrides,
   createProfilesFromAccounts,
-  createSeedAccounts,
   getLoginUsername
 } from "@/lib/accounts";
 import { getAuthenticatedAccount, isUuid } from "@/lib/api/session";
@@ -32,7 +30,8 @@ import { requiresProgressRegressionConfirmation } from "@/lib/progress";
 import { isPercentAllowedForMode } from "@/lib/progressMode";
 import { resolveReportDateAtSubmission } from "@/lib/date";
 import { resolveTaskReporterId } from "@/lib/taskReporter";
-import type { AuthAccount, Profile } from "@/types/domain";
+import { resolveCampaignAccount, resolveWritableCampaign, resolveWritableTaskCampaign } from "@/lib/api/campaigns";
+import type { AuthAccount, OrgRole, Profile } from "@/types/domain";
 
 export const runtime = "nodejs";
 
@@ -40,6 +39,8 @@ type LeaderAction = "create" | "edit" | "reassign" | "cancel" | "updateReport";
 
 interface LeaderTaskBody {
   readonly action?: LeaderAction;
+  readonly campaignId?: string;
+  readonly campaignVersion?: number;
   readonly taskId?: string;
   readonly assigneeUsername?: string;
   readonly reporterUsername?: string;
@@ -66,11 +67,23 @@ interface LeaderTaskBody {
 interface DbProfile {
   readonly id: string;
   readonly username: string | null;
+  readonly email: string | null;
+  readonly employee_code: string | null;
+  readonly full_name: string | null;
   readonly resource_name: string | null;
   readonly role: string | null;
   readonly org_group: string | null;
   readonly subgroup: string | null;
   readonly org_role: string | null;
+}
+
+interface DbCampaignMemberLink {
+  readonly id: string;
+  readonly profile_id: string | null;
+  readonly resource_name: string | null;
+  readonly group_id: string | null;
+  readonly subgroup_id: string | null;
+  readonly role_code: string;
 }
 
 interface DbTask {
@@ -137,16 +150,32 @@ const isPriority = (value: unknown): value is 1 | 2 | 3 =>
 const buildTeamMembers = (
   dbProfiles: readonly DbProfile[]
 ): TeamMember[] => {
-  const accounts = applyAccountProfileOverrides(
-    createSeedAccounts(),
-    dbProfiles.map((profile) => ({
-      ...profile,
-      role:
-        profile.role === "admin" || profile.role === "worker"
-          ? profile.role
-          : null
-    }))
-  );
+  const accounts: AuthAccount[] = dbProfiles.flatMap((dbProfile) => {
+    const username = getLoginUsername(dbProfile.username ?? "");
+    if (!username) return [];
+    const orgRole = (dbProfile.org_role ?? "member") as OrgRole;
+    const managementRole = !["member", "placeholder"].includes(orgRole);
+    return [{
+      id: dbProfile.id,
+      username,
+      email: dbProfile.email?.trim() || `${username}@bdtt.local`,
+      employeeCode: dbProfile.employee_code?.trim() || username.toUpperCase(),
+      fullName: dbProfile.full_name?.trim() || username,
+      resourceName: dbProfile.resource_name?.trim() || dbProfile.full_name?.trim() || username,
+      role: managementRole ? "admin" : "worker",
+      orgGroup: dbProfile.org_group?.trim() || "",
+      subgroup: dbProfile.subgroup?.trim() || "",
+      orgRole,
+      orgTitle: orgRole,
+      orgAssignment: "",
+      managedGroups: [],
+      managedSubgroups: [],
+      isPlaceholder: orgRole === "placeholder",
+      canLogin: true,
+      password: "",
+      mustChangePassword: false
+    }];
+  });
   const profiles = createProfilesFromAccounts(accounts);
   const profileByUsername = new Map(
     profiles.map((profile) => [getLoginUsername(profile.username), profile])
@@ -260,6 +289,7 @@ const notifyProfiles = async (
   eventType: string,
   title: string,
   message: string,
+  campaignId: string,
   trialRunId: string | null
 ): Promise<void> => {
   const recipients = Array.from(
@@ -275,6 +305,7 @@ const notifyProfiles = async (
       href: `/worker?task=${taskId}`,
       title,
       message,
+      campaign_id: campaignId,
       trial_run_id: trialRunId
     }))
   );
@@ -283,7 +314,8 @@ const notifyProfiles = async (
 
 const listKnownLocations = async (
   supabase: NonNullable<Awaited<ReturnType<typeof createServerSupabaseClient>>>,
-  trialRunId: string | null
+  trialRunId: string | null,
+  campaignId: string
 ): Promise<{ readonly locations: ReturnType<typeof getLeaderTaskLocations>; readonly error: string | null }> => {
   const rows: DbTaskLocation[] = [];
   const pageSize = 1000;
@@ -291,6 +323,7 @@ const listKnownLocations = async (
     let query = supabase
       .from("tasks")
       .select("id, don_vi, section")
+      .eq("campaign_id", campaignId)
       .order("id", { ascending: true })
       .range(offset, offset + pageSize - 1);
     query = trialRunId
@@ -312,7 +345,8 @@ const listKnownLocations = async (
 
 const listKnownSpecialties = async (
   supabase: NonNullable<Awaited<ReturnType<typeof createServerSupabaseClient>>>,
-  trialRunId: string | null
+  trialRunId: string | null,
+  campaignId: string
 ): Promise<{ readonly specialties: readonly string[]; readonly error: string | null }> => {
   const rows: DbTaskSpecialtyOption[] = [];
   const pageSize = 1000;
@@ -320,6 +354,7 @@ const listKnownSpecialties = async (
     let query = supabase
       .from("tasks")
       .select("id, nhom, task_source")
+      .eq("campaign_id", campaignId)
       .order("id", { ascending: true })
       .range(offset, offset + pageSize - 1);
     query = trialRunId
@@ -344,11 +379,13 @@ const listKnownSpecialties = async (
 const getMemberSpecialtyGroup = async (
   supabase: NonNullable<Awaited<ReturnType<typeof createServerSupabaseClient>>>,
   member: TeamMember,
-  trialRunId: string | null
+  trialRunId: string | null,
+  campaignId: string
 ): Promise<{ readonly specialty: string | null; readonly error: string | null }> => {
   let query = supabase
     .from("tasks")
     .select("assigned_to, resource_name, nhom, task_source")
+    .eq("campaign_id", campaignId)
     .eq("assigned_to", member.db.id);
   query = trialRunId
     ? query.or(`trial_run_id.is.null,trial_run_id.eq.${trialRunId}`)
@@ -383,11 +420,32 @@ export const GET = async (request: Request): Promise<NextResponse> => {
   if (!supabase) return toErrorResponse("Chưa cấu hình Supabase server cho quản lý task.", 503);
   const auth = await getAuthenticatedAccount(request, supabase);
   if (!auth.ok) return toErrorResponse(auth.error, auth.status);
-  if (!canManageBdttTasks(auth.account)) {
+  let campaign;
+  try {
+    campaign = await resolveWritableCampaign({
+      supabase,
+      account: auth.account,
+      campaignId: new URL(request.url).searchParams.get("campaignId")
+    });
+  } catch (error) {
+    return toErrorResponse(error instanceof Error ? error.message : "Campaign khÃ´ng há»£p lá»‡.", Number((error as { status?: number }).status) || 409);
+  }
+  let campaignAccount;
+  try {
+    campaignAccount = await resolveCampaignAccount({
+      supabase,
+      campaignId: campaign.id,
+      profileId: auth.profile.id,
+      account: auth.account
+    });
+  } catch (error) {
+    return toErrorResponse(error instanceof Error ? error.message : "Không kiểm tra được quyền campaign.", Number((error as { status?: number }).status) || 403);
+  }
+  if (!canManageBdttTasks(campaignAccount)) {
     return toErrorResponse("Không có quyền xem dữ liệu tạo task.", 403);
   }
-  const trialRun = await getActiveBdttTrialRun(supabase);
-  const { locations, error } = await listKnownLocations(supabase, trialRun?.id ?? null);
+  const trialRun = await getActiveBdttTrialRun(supabase, campaign.id);
+  const { locations, error } = await listKnownLocations(supabase, trialRun?.id ?? null, campaign.id);
   if (error) return toErrorResponse(error, 500);
   return NextResponse.json({ ok: true, locations });
 };
@@ -404,12 +462,6 @@ export const POST = async (request: Request): Promise<NextResponse> => {
 
   const auth = await getAuthenticatedAccount(request, supabase);
   if (!auth.ok) return toErrorResponse(auth.error, auth.status);
-  if (!canManageBdttTasks(auth.account)) {
-    return toErrorResponse("Chỉ nhóm trưởng hoặc cấp quản lý cao hơn được quản lý task.", 403);
-  }
-
-  const trialRun = await getActiveBdttTrialRun(supabase);
-  const trialRunId = trialRun?.id ?? null;
 
   const body = (await request.json()) as LeaderTaskBody;
   const action = body.action;
@@ -419,14 +471,72 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   if (action === "edit" && !isDataAdminAccount(auth.account)) {
     return toErrorResponse("Chỉ admin vinhlpp được sửa dữ liệu hạng mục.", 403);
   }
+  let campaign;
+  try {
+    campaign = await resolveWritableCampaign({
+      supabase,
+      account: auth.account,
+      campaignId: body.campaignId,
+      expectedVersion: body.campaignVersion
+    });
+  } catch (error) {
+    return toErrorResponse(error instanceof Error ? error.message : "Campaign không hợp lệ.", Number((error as { status?: number }).status) || 409);
+  }
+  let campaignAccount;
+  try {
+    campaignAccount = await resolveCampaignAccount({
+      supabase,
+      campaignId: campaign.id,
+      profileId: auth.profile.id,
+      account: auth.account
+    });
+  } catch (error) {
+    return toErrorResponse(error instanceof Error ? error.message : "Không kiểm tra được quyền campaign.", Number((error as { status?: number }).status) || 403);
+  }
+  if (!canManageBdttTasks(campaignAccount)) {
+    return toErrorResponse("Chỉ nhóm trưởng hoặc cấp quản lý cao hơn được quản lý task.", 403);
+  }
+  const trialRun = await getActiveBdttTrialRun(supabase, campaign.id);
+  const trialRunId = trialRun?.id ?? null;
 
-  const { data: dbProfileRows, error: profileError } = await supabase
-    .from("profiles")
-    .select("id, username, resource_name, role, org_group, subgroup, org_role")
-    .eq("is_active", true);
+  const [profilesResult, membershipsResult, groupsResult, subgroupsResult] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("id, username, email, employee_code, full_name, resource_name, role, org_group, subgroup, org_role")
+      .eq("is_active", true),
+    supabase
+      .from("bdtt_campaign_members")
+      .select("id, profile_id, resource_name, group_id, subgroup_id, role_code")
+      .eq("campaign_id", campaign.id)
+      .eq("is_active", true)
+      .not("profile_id", "is", null),
+    supabase.from("bdtt_campaign_groups").select("id, name").eq("campaign_id", campaign.id),
+    supabase.from("bdtt_campaign_subgroups").select("id, name").eq("campaign_id", campaign.id)
+  ]);
+  const profileError = profilesResult.error ?? membershipsResult.error ?? groupsResult.error ?? subgroupsResult.error;
   if (profileError) return toErrorResponse(profileError.message, 500);
-
-  const members = buildTeamMembers((dbProfileRows ?? []) as DbProfile[]);
+  const globalProfilesById = new Map(
+    ((profilesResult.data ?? []) as DbProfile[]).map((profile) => [profile.id, profile])
+  );
+  const groupNameById = new Map((groupsResult.data ?? []).map((row) => [String(row.id), String(row.name)]));
+  const subgroupNameById = new Map((subgroupsResult.data ?? []).map((row) => [String(row.id), String(row.name)]));
+  const campaignProfiles = ((membershipsResult.data ?? []) as DbCampaignMemberLink[]).flatMap((membership) => {
+    const profile = membership.profile_id ? globalProfilesById.get(membership.profile_id) : null;
+    if (!profile) return [];
+    return [{
+      ...profile,
+      resource_name: membership.resource_name || profile.resource_name,
+      org_group: membership.group_id ? groupNameById.get(membership.group_id) ?? null : null,
+      subgroup: membership.subgroup_id ? subgroupNameById.get(membership.subgroup_id) ?? null : null,
+      org_role: membership.role_code
+    } satisfies DbProfile];
+  });
+  const membershipIdByProfileId = new Map(
+    ((membershipsResult.data ?? []) as DbCampaignMemberLink[])
+      .filter((membership) => Boolean(membership.profile_id))
+      .map((membership) => [String(membership.profile_id), membership.id])
+  );
+  const members = buildTeamMembers(campaignProfiles);
   const assignee = findMember(members, body.assigneeUsername);
   const reporter = resolveTeamReporter(assignee, members);
 
@@ -466,7 +576,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     if (!assignee || !reporter) {
       return toErrorResponse("Cần chọn người thực hiện và người báo cáo hợp lệ.", 400);
     }
-    if (!canManageMember(auth.account, assignee)) {
+    if (!canManageMember(campaignAccount, assignee)) {
       return toErrorResponse("Không thể giao task cho người ngoài phạm vi phụ trách.", 403);
     }
     const taskOrg = inferLeaderTaskOrg(
@@ -477,7 +587,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     if (!taskOrg?.leaderName) {
       return toErrorResponse("Không xác định được Nhóm và Nhóm trưởng từ người thực hiện, người báo cáo.", 400);
     }
-    const specialtyResult = await listKnownSpecialties(supabase, trialRunId);
+    const specialtyResult = await listKnownSpecialties(supabase, trialRunId, campaign.id);
     if (specialtyResult.error) return toErrorResponse(specialtyResult.error, 500);
     const specialtyGroup = specialtyResult.specialties.find(
       (specialty) => normalizeComparable(specialty) === normalizeComparable(requestedSpecialty)
@@ -495,7 +605,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       return toErrorResponse("Ngày kết thúc phải từ ngày bắt đầu trở đi.", 400);
     }
 
-    const { locations, error: locationError } = await listKnownLocations(supabase, trialRunId);
+    const { locations, error: locationError } = await listKnownLocations(supabase, trialRunId, campaign.id);
     if (locationError) return toErrorResponse(locationError, 500);
     if (!locations.some((location) =>
       location.unit === donVi && location.sections.includes(section)
@@ -506,6 +616,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     let duplicateTaskQuery = supabase
       .from("tasks")
       .select("id")
+      .eq("campaign_id", campaign.id)
       .ilike("wo", wo)
       .ilike("tagname", tagname)
       .limit(1);
@@ -525,6 +636,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     const { data: latestTask } = await supabase
       .from("tasks")
       .select("stt")
+      .eq("campaign_id", campaign.id)
       .order("stt", { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -538,6 +650,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     const { data: insertedTask, error } = await supabase
       .from("tasks")
       .insert({
+        campaign_id: campaign.id,
         stt: nextStt,
         wo,
         tagname,
@@ -553,6 +666,8 @@ export const POST = async (request: Request): Promise<NextResponse> => {
         nhom_truong: taskOrg.leaderName,
         assigned_to: assignee.db.id,
         reporter_id: reporter.db.id,
+        assigned_member_id: membershipIdByProfileId.get(assignee.db.id) ?? null,
+        reporter_member_id: membershipIdByProfileId.get(reporter.db.id) ?? null,
         task_source: "ad_hoc",
         progress_mode: progressMode,
         created_by: auth.profile.id,
@@ -589,7 +704,8 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       taskId,
       "task_created",
       `Task phát sinh: ${tagname || wo}`,
-      `${auth.account.fullName} đã giao task “${taskName}”.`,
+      `${campaignAccount.fullName} đã giao task “${taskName}”.`,
+      campaign.id,
       trialRunId
     );
     return NextResponse.json({ ok: true, taskId });
@@ -599,7 +715,18 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   const taskResult = await getTask(supabase, taskId);
   if (taskResult.error) return toErrorResponse(taskResult.error, 400);
   if (!taskResult.task) return toErrorResponse("Không tìm thấy task.", 404);
-  if (!canManageTask(auth.account, taskResult.task, members)) {
+  try {
+    await resolveWritableTaskCampaign({
+      supabase,
+      account: auth.account,
+      taskId,
+      requestedCampaignId: campaign.id,
+      expectedVersion: body.campaignVersion
+    });
+  } catch (error) {
+    return toErrorResponse(error instanceof Error ? error.message : "Task không thuộc campaign.", Number((error as { status?: number }).status) || 409);
+  }
+  if (!canManageTask(campaignAccount, taskResult.task, members)) {
     return toErrorResponse("Task không thuộc phạm vi nhóm phụ trách.", 403);
   }
 
@@ -639,8 +766,8 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     }
 
     const [{ locations, error: locationError }, specialtyResult] = await Promise.all([
-      listKnownLocations(supabase, trialRunId),
-      listKnownSpecialties(supabase, trialRunId)
+      listKnownLocations(supabase, trialRunId, campaign.id),
+      listKnownSpecialties(supabase, trialRunId, campaign.id)
     ]);
     if (locationError) return toErrorResponse(locationError, 500);
     if (specialtyResult.error) return toErrorResponse(specialtyResult.error, 500);
@@ -659,6 +786,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     let duplicateTaskQuery = supabase
       .from("tasks")
       .select("id")
+      .eq("campaign_id", campaign.id)
       .ilike("wo", wo)
       .ilike("tagname", tagname)
       .neq("id", taskId)
@@ -719,7 +847,8 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       taskId,
       "task_updated",
       "Dữ liệu WorkOrder đã được cập nhật",
-      `${auth.account.fullName} đã sửa thông tin hạng mục “${taskName}”.`,
+      `${campaignAccount.fullName} đã sửa thông tin hạng mục “${taskName}”.`,
+      campaign.id,
       trialRunId
     );
     return NextResponse.json({ ok: true, taskId });
@@ -729,7 +858,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     if (!assignee || !reporter) {
       return toErrorResponse("Cần chọn người thực hiện và người báo cáo hợp lệ.", 400);
     }
-    if (!canManageMember(auth.account, assignee)) {
+    if (!canManageMember(campaignAccount, assignee)) {
       return toErrorResponse("Không thể phân công người ngoài phạm vi phụ trách.", 403);
     }
     if (taskResult.task.is_cancelled) {
@@ -741,7 +870,8 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       const specialtyResult = await getMemberSpecialtyGroup(
         supabase,
         assignee,
-        trialRunId
+        trialRunId,
+        campaign.id
       );
       if (specialtyResult.error) return toErrorResponse(specialtyResult.error, 500);
       if (!specialtyResult.specialty) {
@@ -759,6 +889,8 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       .update({
         assigned_to: assignee.db.id,
         reporter_id: reporter.db.id,
+        assigned_member_id: membershipIdByProfileId.get(assignee.db.id) ?? null,
+        reporter_member_id: membershipIdByProfileId.get(reporter.db.id) ?? null,
         resource_name: assignee.db.resource_name || assignee.account.resourceName,
         ...(reassignedSpecialty ? { nhom: reassignedSpecialty } : {}),
         updated_by: auth.profile.id,
@@ -786,7 +918,8 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       taskId,
       "task_reassigned",
       "Thay đổi phân công WorkOrder",
-      `${auth.account.fullName} đã cập nhật người thực hiện hoặc người báo cáo.`,
+      `${campaignAccount.fullName} đã cập nhật người thực hiện hoặc người báo cáo.`,
+      campaign.id,
       trialRunId
     );
     return NextResponse.json({ ok: true, taskId });
@@ -821,7 +954,8 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       taskId,
       "task_cancelled",
       "Task đã được hủy",
-      `${auth.account.fullName}: ${cancelReason}`,
+      `${campaignAccount.fullName}: ${cancelReason}`,
+      campaign.id,
       trialRunId
     );
     return NextResponse.json({ ok: true, taskId });
@@ -895,8 +1029,10 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   ).slice(0, 5);
   const { error: progressError } = await supabase.from("progress").upsert(
     {
+      campaign_id: campaign.id,
       task_id: taskId,
       user_id: taskReporter.db.id,
+      reporter_member_id: membershipIdByProfileId.get(taskReporter.db.id) ?? null,
       report_date: reportDate,
       percent: body.percent,
       note: normalizeText(body.note),
@@ -907,7 +1043,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       updated_at: now,
       trial_run_id: trialRunId
     },
-    { onConflict: "task_id,user_id,report_date,trial_run_id" }
+    { onConflict: "campaign_id,task_id,user_id,report_date,trial_run_id" }
   );
   if (progressError) return toErrorResponse(progressError.message, 500);
 
@@ -938,7 +1074,8 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     taskId,
     "task_report_updated",
     "Báo cáo WorkOrder đã được cập nhật",
-    `${auth.account.fullName} đã cập nhật báo cáo ngày ${reportDate} ở mức ${body.percent}%.`,
+    `${campaignAccount.fullName} đã cập nhật báo cáo ngày ${reportDate} ở mức ${body.percent}%.`,
+    campaign.id,
     trialRunId
   );
   return NextResponse.json({ ok: true, taskId, reportDate });

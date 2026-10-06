@@ -1,4 +1,4 @@
-import { getOrgTaskSubgroup } from "@/lib/org2026";
+import { getOrgTaskSubgroup } from "@/lib/organization";
 import { getTaskCumulativeProgress } from "@/lib/progress";
 import type { AppData, Profile, ProgressPercent, ProgressRecord, Task } from "@/types/domain";
 

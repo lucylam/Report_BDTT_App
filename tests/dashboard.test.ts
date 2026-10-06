@@ -189,7 +189,19 @@ describe("buildExcelDashboard", () => {
       ]
     );
 
-    const dashboard = buildExcelDashboard(data, { throughReportDate: "2026-09-21" });
+    const campaignData: AppData = {
+      ...data,
+      campaignPlanPoints: [0, 5, 18.5, 32, 45.5, 59, 72.5, 86, 99.5, 100].map(
+        (plannedPercent, index) => ({
+          id: `plan-${index}`,
+          campaignId: "campaign-2026",
+          date: `2026-09-${String(20 + index).padStart(2, "0")}`,
+          plannedPercent
+        })
+      )
+    };
+
+    const dashboard = buildExcelDashboard(campaignData, { throughReportDate: "2026-09-21" });
     const wholeTeam = dashboard.planActualGroups.find((group) => group.key === "all");
     const tbch = dashboard.planActualGroups.find((group) => group.key === "tbch");
     const tbdl = dashboard.planActualGroups.find((group) => group.key === "tbdl");
@@ -302,7 +314,7 @@ describe("buildExcelDashboard", () => {
       [
         {
           ...makeProfile("user-1"),
-          orgGroup: "TB HT Điều khiển",
+          orgGroup: "HT Điều khiển",
           subgroup: "PN1"
         },
         {
@@ -313,7 +325,7 @@ describe("buildExcelDashboard", () => {
         {
           ...makeProfile("leader-pn1"),
           fullName: "Phan Trung Kiên",
-          orgGroup: "TB HT Điều khiển",
+          orgGroup: "HT Điều khiển",
           orgRole: "pnt",
           subgroup: "PN1"
         }
@@ -327,7 +339,7 @@ describe("buildExcelDashboard", () => {
       expect.objectContaining({ name: leadB, total: 1, percent: 50 })
     ]);
     expect(dashboard.bySubgroup).toEqual(expect.arrayContaining([
-      expect.objectContaining({ name: "TB HT Điều khiển · PN1", total: 1, percent: 100 }),
+      expect.objectContaining({ name: "HT Điều khiển · PN1", total: 1, percent: 100 }),
       expect.objectContaining({ name: "TB Chấp hành · PN1", total: 1, percent: 50 })
     ]));
     expect(dashboard.subgroupsByLead).toEqual(expect.arrayContaining([
@@ -427,6 +439,12 @@ describe("buildExcelDashboard", () => {
     if (!voMinhHoang || !damTrungHieu || !tranChiBang) {
       throw new Error("Thiếu seed Nhóm TB Đo lường");
     }
+    const campaignProfiles = profiles.map((profile) => {
+      if (profile.username === "hoangvm") return { ...profile, subgroup: "PN8" };
+      if (profile.username === "hieudt2") return { ...profile, subgroup: "PN11", orgRole: "pnt" as const };
+      if (profile.username === "bangtc") return { ...profile, subgroup: "PN12", orgRole: "pnt" as const };
+      return profile;
+    });
 
     const lead = "TB ĐO_NGUYỄN THANH HẢI";
     const data = makeData(
@@ -454,7 +472,7 @@ describe("buildExcelDashboard", () => {
         })
       ],
       [],
-      profiles
+      campaignProfiles
     );
 
     const dashboard = buildExcelDashboard(data);

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Alert, Button, Dialog, Icon, Input } from "@/components/ui";
 import { getOperationalReportDate } from "@/lib/date";
+import { loadAppData } from "@/lib/storage";
 
 interface TrialRunStatus {
   readonly id: string;
@@ -64,8 +65,21 @@ export const DemoModeBanner = (): React.ReactElement | null => {
   const [error, setError] = useState("");
   const previousModeKey = useRef<string | null>(null);
 
+  const getCampaignContext = (): { readonly campaignId?: string; readonly campaignVersion?: number } => {
+    const campaign = loadAppData().selectedCampaign;
+    return {
+      campaignId: campaign?.id,
+      campaignVersion: campaign?.version
+    };
+  };
+
   const loadStatus = useCallback(async (details = false): Promise<void> => {
-    const response = await fetch(`/api/demo-mode${details ? "?details=1" : ""}`, {
+    if (pathname.startsWith("/am")) return;
+    const campaignId = loadAppData().selectedCampaign?.id;
+    const query = new URLSearchParams();
+    if (details) query.set("details", "1");
+    if (campaignId) query.set("campaignId", campaignId);
+    const response = await fetch(`/api/demo-mode${query.size ? `?${query}` : ""}`, {
       cache: "no-store"
     });
     if (response.status === 401) {
@@ -81,7 +95,7 @@ export const DemoModeBanner = (): React.ReactElement | null => {
     }
     previousModeKey.current = nextKey;
     setStatus(result);
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     const initialTimer = window.setTimeout(() => void loadStatus(), 0);
@@ -124,7 +138,7 @@ export const DemoModeBanner = (): React.ReactElement | null => {
     const response = await fetch("/api/demo-mode", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name })
+      body: JSON.stringify({ name, ...getCampaignContext() })
     });
     const result = await readResponse(response);
     if (!response.ok) {
@@ -141,7 +155,7 @@ export const DemoModeBanner = (): React.ReactElement | null => {
     const response = await fetch("/api/demo-mode", {
       method: "DELETE",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ confirmation })
+      body: JSON.stringify({ confirmation, ...getCampaignContext() })
     });
     const result = await readResponse(response);
     if (!response.ok) {
@@ -159,7 +173,7 @@ export const DemoModeBanner = (): React.ReactElement | null => {
     const response = await fetch("/api/demo-mode", {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ reportDate: demoReportDate })
+      body: JSON.stringify({ reportDate: demoReportDate, ...getCampaignContext() })
     });
     const result = await readResponse(response);
     if (!response.ok) {
@@ -181,7 +195,11 @@ export const DemoModeBanner = (): React.ReactElement | null => {
     setBusy(true);
     setError("");
     setMutationMessage("");
-    const response = await fetch("/api/demo-mode", { method: "PATCH" });
+    const response = await fetch("/api/demo-mode", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(getCampaignContext())
+    });
     const result = await readResponse(response);
     if (!response.ok) {
       setError(result.error || "Không xóa được báo cáo demo.");

@@ -27,7 +27,7 @@ import {
   type TaskRow
 } from "@/components/admin/tasks/taskTableModel";
 import { Widget, WidgetHeader } from "@/components/ui";
-import { formatSubgroupLabel } from "@/lib/org2026";
+import { formatSubgroupLabel } from "@/lib/organization";
 import type { AppData } from "@/types/domain";
 
 interface TasksTableProps {

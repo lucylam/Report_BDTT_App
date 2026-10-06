@@ -23,7 +23,12 @@ const TaskInfoPage = (): React.ReactElement => {
   }, [currentAccount, data, router]);
 
   if (!data || !currentAccount || currentAccount.mustChangePassword) {
-    return <AppLoadingState title="Đang tải lịch BDTT 2026" />;
+    return <AppLoadingState title="Đang tải lịch BDTT" />;
+  }
+
+  const campaign = data.selectedCampaign ?? data.activeCampaign;
+  if (!campaign) {
+    return <AppLoadingState title="Chưa có đợt BDTT để hiển thị" />;
   }
 
   const readOnlyZoneViewer = isZoneViewerAccount(currentAccount);
@@ -51,7 +56,7 @@ const TaskInfoPage = (): React.ReactElement => {
           }
           onLogout={logout}
           showInstallButton
-          title="Thông tin BDTT 2026"
+          title={`Thông tin ${campaign.code}`}
         />
 
         <header className="hidden border-b border-[var(--line)] bg-[var(--surface)]/96 px-5 py-5 backdrop-blur-xl lg:block">
@@ -59,7 +64,7 @@ const TaskInfoPage = (): React.ReactElement => {
             <PageHeader
               className="min-w-0 flex-1"
               description="Lịch dừng và khởi động Nhà máy"
-              eyebrow="Thông tin · BDTT 2026"
+              eyebrow={`Thông tin · ${campaign.code}`}
               title="Thông tin kế hoạch"
             />
             <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -83,7 +88,10 @@ const TaskInfoPage = (): React.ReactElement => {
         </header>
 
         <section className="min-w-0 bg-[var(--background)] p-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-3 lg:p-5">
-          <TaskInformationView />
+          <TaskInformationView
+            campaign={campaign}
+            campaignEvents={data.campaignScheduleEvents ?? []}
+          />
         </section>
       </div>
     </main>

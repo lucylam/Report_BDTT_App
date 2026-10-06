@@ -14,6 +14,7 @@ import {
 } from "@/lib/google/sheets";
 import { compareSheetSnapshot } from "@/lib/google/snapshot";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { resolveWritableCampaign } from "@/lib/api/campaigns";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -22,6 +23,8 @@ interface SyncBody {
   readonly action?: "preview" | "apply";
   readonly expectedChecksum?: string;
   readonly expectedTrialRunId?: string | null;
+  readonly campaignId?: string;
+  readonly campaignVersion?: number;
 }
 
 const errorResponse = (error: string, status: number): NextResponse =>
@@ -41,14 +44,26 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   if (action !== "preview" && action !== "apply") {
     return errorResponse("Thao tác đồng bộ không hợp lệ.", 400);
   }
+  let campaign;
+  try {
+    campaign = await resolveWritableCampaign({
+      supabase,
+      account: auth.account,
+      campaignId: body.campaignId,
+      expectedVersion: body.campaignVersion
+    });
+  } catch (error) {
+    return errorResponse(error instanceof Error ? error.message : "Campaign không hợp lệ.", Number((error as { status?: number }).status) || 409);
+  }
 
   try {
     const [data, sheetRows, latestSuccessResult, latestRunResult] = await Promise.all([
-      loadBdttSnapshot(supabase),
+      loadBdttSnapshot(supabase, campaign.id),
       readDataSheetValues("A3:AG"),
       supabase
         .from("google_sheet_sync_runs")
         .select("checksum, completed_at, row_count")
+        .eq("campaign_id", campaign.id)
         .eq("run_type", "outbound")
         .eq("status", "success")
         .order("created_at", { ascending: false })
@@ -57,6 +72,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       supabase
         .from("google_sheet_sync_runs")
         .select("status, error_message, created_at")
+        .eq("campaign_id", campaign.id)
         .eq("run_type", "outbound")
         .order("created_at", { ascending: false })
         .limit(1)
@@ -71,7 +87,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     const trialRunName = data.trialRun?.name ?? null;
     const abnormalitySheetName = getAbnormalitySheetName();
     const [abnormalities, abnormalitySheetRows] = await Promise.all([
-      loadBdttAbnormalities(supabase, trialRunId),
+      loadBdttAbnormalities(supabase, trialRunId, campaign.id),
       readDataSheetValues("A1:P", {
         sheetName: abnormalitySheetName,
         allowMissingSheet: true
@@ -174,6 +190,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       });
       const completedAt = new Date().toISOString();
       const { error: logError } = await supabase.from("google_sheet_sync_runs").insert({
+        campaign_id: campaign.id,
         run_type: "outbound",
         status: "success",
         checksum,
@@ -200,6 +217,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     } catch (error) {
       const message = error instanceof Error ? error.message : "Không đồng bộ được Google Sheet.";
       await supabase.from("google_sheet_sync_runs").insert({
+        campaign_id: campaign.id,
         run_type: "outbound",
         status: "failed",
         checksum,

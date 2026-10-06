@@ -7,12 +7,15 @@ import { forbiddenOriginMessage, isAllowedRequestOrigin } from "@/lib/api/securi
 import { parsePhotoDataUrl, TASK_PHOTOS_BUCKET } from "@/lib/api/photoStorage";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { canManageBdttTasks, canViewProfile, canViewTask, isReadOnlyBdttAccount } from "@/lib/permissions";
+import { resolveCampaignAccount, resolveWritableCampaign } from "@/lib/api/campaigns";
 
 export const runtime = "nodejs";
 
 interface PhotoBody {
   readonly abnormalityId?: string;
   readonly dataUrl?: string;
+  readonly campaignId?: string;
+  readonly campaignVersion?: number;
 }
 
 const errorResponse = (error: string, status: number): NextResponse =>
@@ -27,24 +30,44 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   if (isReadOnlyBdttAccount(auth.account)) {
     return errorResponse("Tài khoản này chỉ có quyền xem dữ liệu.", 403);
   }
-  const trialRun = await getActiveBdttTrialRun(supabase);
   const body = (await request.json()) as PhotoBody;
   if (!isUuid(body.abnormalityId ?? "")) return errorResponse("Mã bất thường không hợp lệ.", 400);
 
   const { data: item, error: itemError } = await supabase
     .from("bdtt_abnormalities")
-    .select("id, task_id, reported_by, assigned_to, status, trial_run_id")
+    .select("id, task_id, reported_by, assigned_to, status, trial_run_id, campaign_id")
     .eq("id", body.abnormalityId)
     .maybeSingle();
   if (itemError) return errorResponse(itemError.message, 500);
   if (!item) return errorResponse("Không tìm thấy bất thường.", 404);
+  let campaign;
+  try {
+    campaign = await resolveWritableCampaign({
+      supabase,
+      account: auth.account,
+      campaignId: String(item.campaign_id),
+      expectedVersion: body.campaignVersion
+    });
+  } catch (error) {
+    return errorResponse(error instanceof Error ? error.message : "Campaign không hợp lệ.", Number((error as { status?: number }).status) || 409);
+  }
+  if (body.campaignId && body.campaignId !== campaign.id) {
+    return errorResponse("Bất thường không thuộc campaign đang chọn.", 409);
+  }
+  const campaignAccount = await resolveCampaignAccount({
+    supabase,
+    campaignId: campaign.id,
+    profileId: auth.profile.id,
+    account: auth.account
+  });
+  const trialRun = await getActiveBdttTrialRun(supabase, campaign.id);
   if ((item.trial_run_id ?? null) !== (trialRun?.id ?? null)) {
     return errorResponse("Bất thường không thuộc chế độ dữ liệu hiện tại.", 409);
   }
   let canUpload = item.reported_by === auth.profile.id || item.assigned_to === auth.profile.id;
-  if (!canUpload && canManageBdttTasks(auth.account)) {
-    const snapshot = await loadBdttSnapshot(supabase);
-    const scopedAccount = { ...auth.account, id: auth.profile.id };
+  if (!canUpload && canManageBdttTasks(campaignAccount)) {
+    const snapshot = await loadBdttSnapshot(supabase, campaign.id);
+    const scopedAccount = campaignAccount;
     const task = item.task_id
       ? snapshot.tasks.find((entry) => entry.id === item.task_id)
       : null;
@@ -76,7 +99,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   if ((count ?? 0) >= 5) return errorResponse("Mỗi bất thường chỉ được tối đa 5 ảnh.", 400);
 
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const basePath = `${auth.profile.id}/abnormalities/${body.abnormalityId}/${stamp}-${randomUUID()}.jpg`;
+  const basePath = `campaigns/${campaign.code}/${auth.profile.id}/abnormalities/${body.abnormalityId}/${stamp}-${randomUUID()}.jpg`;
   const storagePath = trialRun ? `trials/${trialRun.id}/${basePath}` : basePath;
   const { error: uploadError } = await supabase.storage
     .from(TASK_PHOTOS_BUCKET)

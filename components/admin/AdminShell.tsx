@@ -14,15 +14,15 @@ import {
 import { ModeSwitch } from "@/components/ModeSwitch";
 import { ModuleSwitcher } from "@/components/ModuleSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Icon, PageHeader } from "@/components/ui";
-import { DEFAULT_REPORT_DATE } from "@/lib/date";
+import { Alert, Icon, PageHeader, Select } from "@/components/ui";
+import { campaignStatusLabels } from "@/lib/campaigns";
 import {
   canViewPersonnelOrg,
   isDataAdminAccount,
   isReadOnlyBdttAccount,
   isZoneViewerAccount
 } from "@/lib/permissions";
-import type { AuthAccount } from "@/types/domain";
+import type { AuthAccount, CampaignSummary } from "@/types/domain";
 
 interface AdminShellProps {
   readonly account: AuthAccount;
@@ -30,6 +30,9 @@ interface AdminShellProps {
   readonly subtitle: string;
   readonly children: ReactNode;
   readonly onLogout: () => void;
+  readonly campaigns?: readonly CampaignSummary[];
+  readonly selectedCampaign?: CampaignSummary | null;
+  readonly onCampaignChange?: (campaignId: string) => Promise<void>;
 }
 
 const links = [
@@ -44,7 +47,10 @@ export const AdminShell = ({
   title,
   subtitle,
   children,
-  onLogout
+  onLogout,
+  campaigns = [],
+  selectedCampaign,
+  onCampaignChange
 }: AdminShellProps): React.ReactElement => {
   const pathname = usePathname();
   const readOnlyZoneViewer = isZoneViewerAccount(account);
@@ -58,6 +64,21 @@ export const AdminShell = ({
         !link.personnelAdminOnly ||
         canViewPersonnelOrg(account))
   );
+  const campaignYear = selectedCampaign?.year ?? new Date().getFullYear();
+  const campaignSelect = campaigns.length > 1 && onCampaignChange ? (
+    <label className="block min-w-48">
+      <span className="sr-only">Chọn đợt BDTT</span>
+      <Select
+        aria-label="Chọn đợt BDTT"
+        onChange={(event) => void onCampaignChange(event.target.value)}
+        value={selectedCampaign?.id ?? ""}
+      >
+        {campaigns.map((campaign) => (
+          <option key={campaign.id} value={campaign.id}>{campaign.code} · {campaignStatusLabels[campaign.status]}</option>
+        ))}
+      </Select>
+    </label>
+  ) : null;
 
   return (
     <main className="mobile-native-page admin-mobile-page min-h-dvh w-full max-w-[100vw] overflow-x-hidden px-2 pb-[calc(var(--mobile-bottom-nav-height)+var(--safe-bottom)+0.75rem)] pt-2 sm:px-3 sm:pt-3 lg:p-3 2xl:p-4">
@@ -116,12 +137,13 @@ export const AdminShell = ({
               />
             }
             onLogout={onLogout}
-            title={`BDTT ${DEFAULT_REPORT_DATE.slice(0, 4)}`}
+            title={`BDTT ${campaignYear}`}
           />
           <header className="hidden px-5 py-5 lg:block">
             <div className="flex min-w-0 flex-wrap items-start gap-3">
-              <PageHeader className="min-w-0 flex-[1_1_22rem]" description={subtitle} eyebrow={`Giám sát · BDTT ${DEFAULT_REPORT_DATE.slice(0, 4)}`} title={title} />
+              <PageHeader className="min-w-0 flex-[1_1_22rem]" description={subtitle} eyebrow={`Giám sát · BDTT ${campaignYear}`} title={title} />
               <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+                {campaignSelect}
                 <Link aria-label="Mở trợ giúp" className="focus-ring pressable icon-button" href="/help"><Icon name="help" /></Link>
                 <GlobalNotifications />
                 <ThemeToggle />
@@ -137,7 +159,15 @@ export const AdminShell = ({
             </div>
           </header>
           <div className="min-w-0 px-4 py-4 lg:px-5 lg:pb-6 lg:pt-0">
-            <div className="mx-auto flex w-full max-w-none min-w-0 flex-col gap-4 lg:gap-5">{children}</div>
+            <div className="mx-auto flex w-full max-w-none min-w-0 flex-col gap-4 lg:gap-5">
+              {campaignSelect ? <div className="lg:hidden [&>label]:w-full">{campaignSelect}</div> : null}
+              {selectedCampaign && selectedCampaign.status !== "active" ? (
+                <Alert tone={selectedCampaign.status === "correction" ? "warning" : "info"}>
+                  {selectedCampaign.code} · {campaignStatusLabels[selectedCampaign.status]}. {selectedCampaign.status === "correction" ? "Chỉ DATA admin được hiệu chỉnh." : "Dữ liệu đang ở chế độ chỉ xem."}
+                </Alert>
+              ) : null}
+              {children}
+            </div>
           </div>
         </section>
       </div>

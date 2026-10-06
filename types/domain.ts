@@ -4,6 +4,42 @@ export type ProgressModifiedField = "percent" | "note" | "photos";
 
 export type UserRole = "admin" | "worker";
 
+export type CampaignStatus =
+  | "draft"
+  | "active"
+  | "closing"
+  | "archived"
+  | "correction";
+
+export interface CampaignSummary {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly year: number;
+  readonly status: CampaignStatus;
+  readonly version: number;
+  readonly startDate: string;
+  readonly finishDate: string;
+  readonly archivedAt?: string;
+}
+
+export interface CampaignGroup {
+  readonly id: string;
+  readonly campaignId: string;
+  readonly code: string;
+  readonly name: string;
+  readonly sortOrder: number;
+}
+
+export interface CampaignSubgroup {
+  readonly id: string;
+  readonly campaignId: string;
+  readonly groupId: string;
+  readonly code: string;
+  readonly name: string;
+  readonly sortOrder: number;
+}
+
 export type OrgRole =
   | "toTruong"
   | "nhomTruong"
@@ -23,6 +59,47 @@ export interface OrgMetadata {
   readonly managedSubgroups: readonly string[];
   readonly isPlaceholder: boolean;
   readonly canLogin: boolean;
+}
+
+export interface CampaignMember {
+  readonly id: string;
+  readonly campaignId: string;
+  readonly profileId?: string;
+  readonly employeeCode: string;
+  readonly username?: string;
+  readonly email?: string;
+  readonly fullName: string;
+  readonly resourceName: string;
+  readonly groupId?: string;
+  readonly subgroupId?: string;
+  readonly roleCode: OrgRole;
+  readonly title: string;
+  readonly assignment: string;
+  readonly canReport: boolean;
+  readonly isActive: boolean;
+  readonly managedGroupIds: readonly string[];
+  readonly managedSubgroupIds: readonly string[];
+}
+
+export interface CampaignPlanPoint {
+  readonly id: string;
+  readonly campaignId: string;
+  readonly date: string;
+  readonly plannedPercent: number;
+}
+
+export interface CampaignScheduleEvent {
+  readonly id: string;
+  readonly campaignId: string;
+  readonly code: string;
+  readonly title: string;
+  readonly phase: string;
+  readonly area: string;
+  readonly component: string;
+  readonly note: string;
+  readonly startAt: string;
+  readonly finishAt?: string;
+  readonly sortOrder: number;
 }
 
 export interface Profile {
@@ -69,6 +146,9 @@ export interface AuthAccount {
 }
 
 export interface Task {
+  readonly campaignId?: string;
+  readonly assignedMemberId?: string | null;
+  readonly reporterMemberId?: string | null;
   readonly id: string;
   readonly stt: number;
   readonly taskName: string;
@@ -94,6 +174,8 @@ export interface Task {
 }
 
 export interface ProgressRecord {
+  readonly campaignId?: string;
+  readonly reporterMemberId?: string | null;
   readonly taskId: string;
   readonly userId: string;
   readonly reportDate: string;
@@ -203,6 +285,8 @@ export interface QueuedProgressUpdate {
   readonly confirmProgressRegression?: boolean;
   readonly queuedAt: string;
   readonly trialRunId?: string | null;
+  readonly campaignId?: string;
+  readonly campaignVersion?: number;
 }
 
 export interface QueuedCancelTaskUpdate {
@@ -213,11 +297,21 @@ export interface QueuedCancelTaskUpdate {
   readonly cancelReason: string;
   readonly queuedAt: string;
   readonly trialRunId?: string | null;
+  readonly campaignId?: string;
+  readonly campaignVersion?: number;
 }
 
 export type OfflineQueueItem = QueuedProgressUpdate | QueuedCancelTaskUpdate;
 
 export interface AppData {
+  readonly campaigns?: CampaignSummary[];
+  readonly activeCampaign?: CampaignSummary | null;
+  readonly selectedCampaign?: CampaignSummary | null;
+  readonly campaignGroups?: CampaignGroup[];
+  readonly campaignSubgroups?: CampaignSubgroup[];
+  readonly campaignMembers?: CampaignMember[];
+  readonly campaignPlanPoints?: CampaignPlanPoint[];
+  readonly campaignScheduleEvents?: CampaignScheduleEvent[];
   readonly accounts: AuthAccount[];
   readonly profiles: Profile[];
   readonly tasks: Task[];

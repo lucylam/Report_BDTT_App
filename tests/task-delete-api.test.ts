@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   server: vi.fn(),
   from: vi.fn(),
   taskLookup: vi.fn(),
+  campaignLookup: vi.fn(),
   progressLookup: vi.fn(),
   taskDelete: vi.fn(),
   storageRemove: vi.fn()
@@ -42,7 +43,21 @@ beforeEach(() => {
     account: { username: "vinhlpp" }
   });
   mocks.taskLookup.mockResolvedValue({
-    data: { id: TASK_ID, wo: "WO-DELETE", tagname: "TAG-DELETE" },
+    data: { id: TASK_ID, wo: "WO-DELETE", tagname: "TAG-DELETE", campaign_id: "campaign-2026" },
+    error: null
+  });
+  mocks.campaignLookup.mockResolvedValue({
+    data: {
+      id: "campaign-2026",
+      code: "BDTT-2026",
+      name: "BDTT 2026",
+      campaign_year: 2026,
+      status: "active",
+      version: 1,
+      start_date: "2026-09-01",
+      finish_date: "2026-10-31",
+      archived_at: null
+    },
     error: null
   });
   mocks.progressLookup.mockResolvedValue({ data: [], error: null });
@@ -52,7 +67,7 @@ beforeEach(() => {
   mocks.from.mockImplementation((table: string) => {
     if (table === "progress") {
       return {
-        select: () => ({ eq: mocks.progressLookup })
+        select: () => ({ eq: () => ({ eq: mocks.progressLookup }) })
       };
     }
     if (table === "tasks") {
@@ -60,7 +75,18 @@ beforeEach(() => {
         select: () => ({ eq: () => ({ maybeSingle: mocks.taskLookup }) }),
         delete: () => ({
           eq: () => ({
-            select: () => ({ maybeSingle: mocks.taskDelete })
+            eq: () => ({
+              select: () => ({ maybeSingle: mocks.taskDelete })
+            })
+          })
+        })
+      };
+    }
+    if (table === "bdtt_campaigns") {
+      return {
+        select: () => ({
+          limit: () => ({
+            eq: () => ({ maybeSingle: mocks.campaignLookup })
           })
         })
       };

@@ -13,7 +13,7 @@ import {
 import { formatViDate, getAvailableReportDates, getPlanReportDates } from "@/lib/date";
 import { canReportBdttTask } from "@/lib/permissions";
 import { formatPercent, getTaskPercent, roundPercentToOneDecimal } from "@/lib/progress";
-import { formatSubgroupLabel, getOrgTaskSubgroup } from "@/lib/org2026";
+import { formatSubgroupLabel, getOrgTaskSubgroup } from "@/lib/organization";
 import {
   getReportablePersonnel,
   getTaskReporterId,

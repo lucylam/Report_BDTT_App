@@ -206,6 +206,7 @@ export const ProgressEditor = ({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           task,
+          campaignId: task.campaignId,
           issueType,
           suggestedValue: suggestedTag,
           note: issueNote
@@ -239,6 +240,7 @@ export const ProgressEditor = ({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           task,
+          campaignId: task.campaignId,
           title: abnormalityTitle,
           location: abnormalityLocation,
           description: abnormalityDescription,
@@ -254,7 +256,7 @@ export const ProgressEditor = ({
         const photoResponse = await fetch("/api/abnormalities/photos", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ abnormalityId: payload.abnormalityId, dataUrl })
+          body: JSON.stringify({ abnormalityId: payload.abnormalityId, dataUrl, campaignId: task.campaignId })
         });
         const photoPayload = (await photoResponse.json()) as { error?: string };
         if (!photoResponse.ok) throw new Error(photoPayload.error || "Không tải được ảnh bất thường.");

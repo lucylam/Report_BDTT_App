@@ -1,21 +1,20 @@
 import { NextResponse } from "next/server";
-import { createSeedAccounts, getLoginUsername } from "@/lib/accounts";
+import { getLoginUsername } from "@/lib/accounts";
 import { getActiveBdttTrialRun } from "@/lib/api/demoMode";
 import { getAuthenticatedAccount, isUuid } from "@/lib/api/session";
 import { forbiddenOriginMessage, isAllowedRequestOrigin } from "@/lib/api/security";
-import { getOrgScopeKey } from "@/lib/org2026";
-import { canReportBdttTask, canViewBdttUnit, hasFullOrgScope } from "@/lib/permissions";
+import { canViewBdttUnit, isDataAdminAccount, isGlobalReadOnlyAccount } from "@/lib/permissions";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { deduplicateTaskReportHistory } from "@/lib/taskReportHistory";
-import type {
-  AuthAccount,
-  ProgressPercent
-} from "@/types/domain";
+import type { ProgressPercent } from "@/types/domain";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 interface DbTaskScope {
+  readonly campaign_id: string;
+  readonly assigned_member_id: string | null;
+  readonly reporter_member_id: string | null;
   readonly assigned_to: string | null;
   readonly reporter_id: string | null;
   readonly nhom_truong: string | null;
@@ -65,13 +64,6 @@ interface MutableHistoryItem {
 const normalizeText = (value: unknown): string =>
   typeof value === "string" ? value.trim() : "";
 
-const seededAccountsByUsername = new Map(
-  createSeedAccounts().map((account) => [getLoginUsername(account.username), account])
-);
-
-const normalizeComparable = (value: unknown): string =>
-  normalizeText(value).replace(/\s+/g, " ").toLocaleLowerCase("vi");
-
 const asRecord = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -98,65 +90,14 @@ const isValidDateTime = (value: string): boolean =>
 const toErrorResponse = (error: string, status: number): NextResponse =>
   NextResponse.json({ ok: false, error }, { status });
 
-const canViewHistory = (
-  task: DbTaskScope,
-  profileId: string,
-  account: AuthAccount,
-  responsibleProfiles: readonly DbProfileSummary[]
-): boolean => {
-  if (canViewBdttUnit(account, task.don_vi ?? "")) return true;
-  if (task.assigned_to === profileId || task.reporter_id === profileId) return true;
-  if (
-    canReportBdttTask(
-      account,
-      { assignedTo: task.assigned_to, reporterId: task.reporter_id },
-      responsibleProfiles.map((profile) => {
-        const username = getLoginUsername(normalizeText(profile.username));
-        const seedAccount = seededAccountsByUsername.get(username);
-        return {
-          id: profile.id,
-          username,
-          orgGroup: normalizeText(profile.org_group) || seedAccount?.orgGroup || "",
-          subgroup: normalizeText(profile.subgroup) || seedAccount?.subgroup || ""
-        };
-      })
-    )
-  ) {
-    return true;
-  }
-  if (hasFullOrgScope(account)) return true;
-  if (account.role !== "admin") return false;
-
-  if (
-    [account.fullName, account.resourceName].some(
-      (name) =>
-        normalizeComparable(name) &&
-        normalizeComparable(name) === normalizeComparable(task.nhom_truong)
-    )
-  ) {
-    return true;
-  }
-
-  return responsibleProfiles.some((profile) => {
-    if (profile.org_group && account.managedGroups.includes(profile.org_group)) {
-      return true;
-    }
-    return account.managedSubgroups.includes(
-      getOrgScopeKey(profile.org_group ?? "", profile.subgroup ?? "")
-    );
-  });
-};
-
 const getProfileDisplay = (
   profileId: string,
   profilesById: ReadonlyMap<string, DbProfileSummary>
 ): { readonly name: string; readonly username?: string } => {
   const profile = profilesById.get(profileId);
   const username = getLoginUsername(profile?.username ?? "");
-  const seededAccount = seededAccountsByUsername.get(username);
   return {
     name:
-      seededAccount?.fullName ||
       normalizeText(profile?.resource_name) ||
       username ||
       "Người báo cáo",
@@ -173,6 +114,51 @@ const getPreviousReports = (
   }
   const previousReport = asRecord(details.previous_report);
   return Object.keys(previousReport).length > 0 ? [previousReport] : [];
+};
+
+const canViewCampaignHistory = async (
+  supabase: NonNullable<Awaited<ReturnType<typeof createServerSupabaseClient>>>,
+  task: DbTaskScope,
+  profileId: string,
+  account: Parameters<typeof isDataAdminAccount>[0]
+): Promise<boolean> => {
+  if (isDataAdminAccount(account) || isGlobalReadOnlyAccount(account)) return true;
+  if (canViewBdttUnit(account, task.don_vi ?? "")) return true;
+  const { data: currentMember, error: memberError } = await supabase
+    .from("bdtt_campaign_members")
+    .select("id, group_id, subgroup_id, role_code")
+    .eq("campaign_id", task.campaign_id)
+    .eq("profile_id", profileId)
+    .eq("is_active", true)
+    .maybeSingle();
+  if (memberError) throw new Error(memberError.message);
+  if (!currentMember) return false;
+  if (["toTruong", "supervisor"].includes(String(currentMember.role_code))) return true;
+  if ([task.assigned_member_id, task.reporter_member_id].includes(String(currentMember.id))) return true;
+
+  const responsibleMemberIds = [task.assigned_member_id, task.reporter_member_id].filter(
+    (id): id is string => Boolean(id)
+  );
+  if (responsibleMemberIds.length === 0) return false;
+  const [{ data: scopes, error: scopeError }, { data: responsible, error: responsibleError }] = await Promise.all([
+    supabase
+      .from("bdtt_campaign_member_scopes")
+      .select("group_id, subgroup_id")
+      .eq("campaign_id", task.campaign_id)
+      .eq("member_id", currentMember.id),
+    supabase
+      .from("bdtt_campaign_members")
+      .select("id, group_id, subgroup_id")
+      .eq("campaign_id", task.campaign_id)
+      .in("id", responsibleMemberIds)
+  ]);
+  if (scopeError) throw new Error(scopeError.message);
+  if (responsibleError) throw new Error(responsibleError.message);
+  return (responsible ?? []).some((member) =>
+    (scopes ?? []).some((scope) =>
+      scope.group_id === member.group_id && (!scope.subgroup_id || scope.subgroup_id === member.subgroup_id)
+    )
+  );
 };
 
 export const GET = async (
@@ -194,38 +180,28 @@ export const GET = async (
 
   const { data: taskData, error: taskError } = await supabase
     .from("tasks")
-    .select("assigned_to, reporter_id, nhom_truong, don_vi")
+    .select("campaign_id, assigned_member_id, reporter_member_id, assigned_to, reporter_id, nhom_truong, don_vi")
     .eq("id", taskId)
     .maybeSingle();
   if (taskError) return toErrorResponse(taskError.message, 500);
   if (!taskData) return toErrorResponse("Không tìm thấy task.", 404);
   const task = taskData as DbTaskScope;
 
-  const responsibleIds = [task.assigned_to, task.reporter_id].filter(
-    (value): value is string => Boolean(value)
-  );
-  const { data: responsibleData, error: responsibleError } = responsibleIds.length
-    ? await supabase
-        .from("profiles")
-        .select("id, username, resource_name, org_group, subgroup")
-        .in("id", responsibleIds)
-    : { data: [], error: null };
-  if (responsibleError) return toErrorResponse(responsibleError.message, 500);
-  if (
-    !canViewHistory(
-      task,
-      auth.profile.id,
-      auth.account,
-      (responsibleData ?? []) as DbProfileSummary[]
-    )
-  ) {
+  let canView = false;
+  try {
+    canView = await canViewCampaignHistory(supabase, task, auth.profile.id, auth.account);
+  } catch (error) {
+    return toErrorResponse(error instanceof Error ? error.message : "Không kiểm tra được quyền xem lịch sử.", 500);
+  }
+  if (!canView) {
     return toErrorResponse("Bạn không có quyền xem lịch sử task này.", 403);
   }
 
-  const trialRun = await getActiveBdttTrialRun(supabase);
+  const trialRun = await getActiveBdttTrialRun(supabase, task.campaign_id);
   let eventQuery = supabase
     .from("bdtt_task_events")
     .select("id, actor_id, details, created_at")
+    .eq("campaign_id", task.campaign_id)
     .eq("task_id", taskId)
     .eq("event_type", "report_updated")
     .order("created_at", { ascending: true })
@@ -235,6 +211,7 @@ export const GET = async (
     .select(
       "id, user_id, submitted_by, report_date, percent, note, photo_path, photo_paths, submitted_at"
     )
+    .eq("campaign_id", task.campaign_id)
     .eq("task_id", taskId)
     .order("submitted_at", { ascending: true })
     .limit(200);

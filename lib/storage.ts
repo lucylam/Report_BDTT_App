@@ -31,6 +31,8 @@ interface ProgressUpdateInput {
   readonly modifiedFields?: readonly ProgressModifiedField[];
   readonly confirmProgressRegression?: boolean;
   readonly trialRunId?: string | null;
+  readonly campaignId?: string;
+  readonly campaignVersion?: number;
 }
 
 interface CancelTaskQueueInput {
@@ -38,6 +40,8 @@ interface CancelTaskQueueInput {
   readonly userId: string;
   readonly cancelReason: string;
   readonly trialRunId?: string | null;
+  readonly campaignId?: string;
+  readonly campaignVersion?: number;
 }
 
 export const loadAppData = (): AppData => {
@@ -60,6 +64,12 @@ export const loadAppData = (): AppData => {
       return demo;
     }
     const normalizedData = normalizeStoredAppData({
+      campaigns: parsed.campaigns ?? [],
+      activeCampaign: parsed.activeCampaign ?? null,
+      selectedCampaign: parsed.selectedCampaign ?? parsed.activeCampaign ?? null,
+      campaignGroups: parsed.campaignGroups ?? [],
+      campaignSubgroups: parsed.campaignSubgroups ?? [],
+      campaignMembers: parsed.campaignMembers ?? [],
       accounts: parsed.accounts,
       profiles: parsed.profiles,
       tasks: parsed.tasks.map(normalizeTask),
@@ -280,6 +290,7 @@ export const upsertProgress = (
   update: ProgressUpdateInput
 ): AppData => {
   const nextRecord: ProgressRecord = {
+    campaignId: update.campaignId ?? data.selectedCampaign?.id,
     taskId: update.taskId,
     userId: update.userId,
     reportDate: update.reportDate,

@@ -10,18 +10,19 @@ import {
   Select
 } from "@/components/ui";
 import {
-  ORG_GROUP_NAMES,
   ORG_ROLE_VALUES,
-  deriveOrgMetadata,
   formatSubgroupLabel,
-  getOrgRoleLabel,
-  getOrgSubgroups
-} from "@/lib/org2026";
-import type { OrgRole, Profile } from "@/types/domain";
+  getOrgRoleLabel
+} from "@/lib/organization";
+import type { CampaignGroup, CampaignSubgroup, CampaignSummary, OrgRole, Profile } from "@/types/domain";
 
 interface PersonnelEditorDialogProps {
   readonly profile: Profile;
   readonly profiles: readonly Profile[];
+  readonly campaign: CampaignSummary;
+  readonly memberId: string;
+  readonly groups: readonly CampaignGroup[];
+  readonly subgroups: readonly CampaignSubgroup[];
   readonly canResetPassword: boolean;
   readonly onClose: () => void;
   readonly onSaved: () => Promise<void>;
@@ -46,12 +47,19 @@ const readError = async (response: Response, fallback: string): Promise<string> 
 export const PersonnelEditorDialog = ({
   profile,
   profiles,
+  campaign,
+  memberId,
+  groups,
+  subgroups,
   canResetPassword,
   onClose,
   onSaved
 }: PersonnelEditorDialogProps): React.ReactElement => {
-  const [orgGroup, setOrgGroup] = useState(profile.orgGroup);
-  const [subgroup, setSubgroup] = useState(profile.subgroup);
+  const initialGroupId = groups.find((group) => group.name === profile.orgGroup)?.id ?? groups[0]?.id ?? "";
+  const [groupId, setGroupId] = useState(initialGroupId);
+  const [subgroupId, setSubgroupId] = useState(
+    subgroups.find((subgroup) => subgroup.groupId === initialGroupId && subgroup.name === profile.subgroup)?.id ?? ""
+  );
   const [orgRole, setOrgRole] = useState<OrgRole>(profile.orgRole);
   const [status, setStatus] = useState<"idle" | "saving" | "error">("idle");
   const [message, setMessage] = useState("");
@@ -59,30 +67,26 @@ export const PersonnelEditorDialog = ({
     "idle" | "confirming" | "saving" | "success" | "error"
   >("idle");
   const [resetMessage, setResetMessage] = useState("");
-  const subgroupOptions = useMemo(() => getOrgSubgroups(orgGroup), [orgGroup]);
-  const preview = deriveOrgMetadata(
-    profile.username,
-    orgRole,
-    orgGroup,
-    subgroup
-  );
+  const subgroupOptions = useMemo(() => subgroups.filter((subgroup) => subgroup.groupId === groupId), [groupId, subgroups]);
+  const selectedGroup = groups.find((group) => group.id === groupId);
+  const selectedSubgroup = subgroupOptions.find((subgroup) => subgroup.id === subgroupId);
 
-  const changeGroup = (nextGroup: string): void => {
-    const nextSubgroups = getOrgSubgroups(nextGroup);
-    setOrgGroup(nextGroup);
-    setSubgroup((current) => {
+  const changeGroup = (nextGroupId: string): void => {
+    const nextSubgroups = subgroups.filter((subgroup) => subgroup.groupId === nextGroupId);
+    setGroupId(nextGroupId);
+    setSubgroupId((current) => {
       if (groupLevelRoles.includes(orgRole)) return "";
-      if (nextSubgroups.includes(current)) return current;
-      return orgRole === "pnt" ? nextSubgroups[0] ?? "" : "";
+      if (nextSubgroups.some((subgroup) => subgroup.id === current)) return current;
+      return orgRole === "pnt" ? nextSubgroups[0]?.id ?? "" : "";
     });
   };
 
   const changeRole = (nextRole: OrgRole): void => {
     setOrgRole(nextRole);
     if (groupLevelRoles.includes(nextRole)) {
-      setSubgroup("");
-    } else if (nextRole === "pnt" && !subgroup) {
-      setSubgroup(subgroupOptions[0] ?? "");
+      setSubgroupId("");
+    } else if (nextRole === "pnt" && !subgroupId) {
+      setSubgroupId(subgroupOptions[0]?.id ?? "");
     }
   };
 
@@ -95,10 +99,12 @@ export const PersonnelEditorDialog = ({
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          username: profile.username,
-          orgGroup,
-          subgroup,
-          orgRole
+          campaignId: campaign.id,
+          expectedVersion: campaign.version,
+          memberId,
+          groupId,
+          subgroupId: subgroupId || null,
+          roleCode: orgRole
         })
       });
       if (!response.ok) {
@@ -220,9 +226,9 @@ export const PersonnelEditorDialog = ({
 
         <div className="mt-5 grid gap-4 md:grid-cols-2">
           <Field className="md:col-span-2" label="Nhóm công tác">
-            <Select onChange={(event) => changeGroup(event.target.value)} value={orgGroup}>
-              {ORG_GROUP_NAMES.map((group) => (
-                <option key={group} value={group}>{group}</option>
+            <Select onChange={(event) => changeGroup(event.target.value)} value={groupId}>
+              {groups.map((group) => (
+                <option key={group.id} value={group.id}>{group.name}</option>
               ))}
             </Select>
           </Field>
@@ -244,13 +250,13 @@ export const PersonnelEditorDialog = ({
           >
             <Select
               disabled={groupLevelRoles.includes(orgRole)}
-              onChange={(event) => setSubgroup(event.target.value)}
+              onChange={(event) => setSubgroupId(event.target.value)}
               required={orgRole === "pnt"}
-              value={subgroup}
+              value={subgroupId}
             >
               {orgRole !== "pnt" ? <option value="">Không phân nhóm</option> : null}
               {subgroupOptions.map((item) => (
-                <option key={item} value={item}>{formatSubgroupLabel(orgGroup, item, profiles)}</option>
+                <option key={item.id} value={item.id}>{formatSubgroupLabel(selectedGroup?.name ?? "", item.name, profiles)}</option>
               ))}
             </Select>
           </Field>
@@ -258,8 +264,8 @@ export const PersonnelEditorDialog = ({
 
         <div className="mt-4 rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] p-4">
           <p className="text-xs font-semibold uppercase text-[var(--primary-strong)]">Phạm vi sau thay đổi</p>
-          <p className="mt-2 text-sm font-semibold text-[var(--foreground)]">{preview.orgTitle}</p>
-          <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">{preview.orgAssignment}</p>
+          <p className="mt-2 text-sm font-semibold text-[var(--foreground)]">{getOrgRoleLabel(orgRole)} · {selectedGroup?.name ?? "Chưa chọn nhóm"}</p>
+          <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">{selectedSubgroup?.name || "Không phân nhóm"} · áp dụng riêng cho {campaign.code}</p>
         </div>
 
         <Alert className="mt-4" tone="warning">

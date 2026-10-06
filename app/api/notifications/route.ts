@@ -49,33 +49,56 @@ const getContext = async (request: Request) => {
   return { ok: true as const, supabase, profile: auth.profile, account: auth.account };
 };
 
+const getActiveCampaignId = async (
+  supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>
+): Promise<string | null> => {
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from("bdtt_campaigns")
+    .select("id")
+    .eq("status", "active")
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data?.id ? String(data.id) : null;
+};
+
 export const GET = async (request: Request): Promise<NextResponse> => {
   const context = await getContext(request);
   if (!context.ok) return context.response;
-  const trialRun = await getActiveBdttTrialRun(context.supabase);
+  const activeCampaignId = await getActiveCampaignId(context.supabase);
+  const trialRun = activeCampaignId
+    ? await getActiveBdttTrialRun(context.supabase, activeCampaignId)
+    : null;
   let firstTaskStartDate: string | null | undefined;
-  try {
-    firstTaskStartDate = await getFirstBdttTaskStartDate(
-      context.supabase,
-      trialRun?.id ?? null
-    );
-    if (!isGlobalReadOnlyAccount(context.account)) {
-      await createDueBdttReminderNotifications(
+  if (activeCampaignId) {
+    try {
+      firstTaskStartDate = await getFirstBdttTaskStartDate(
         context.supabase,
-        context.profile,
-        trialRun,
-        firstTaskStartDate
+        trialRun?.id ?? null,
+        activeCampaignId
+      );
+      if (!isGlobalReadOnlyAccount(context.account)) {
+        await createDueBdttReminderNotifications(
+          context.supabase,
+          context.profile,
+          trialRun,
+          firstTaskStartDate,
+          activeCampaignId
+        );
+      }
+    } catch (error) {
+      console.error(
+        "[api/notifications.bdtt-reminders]",
+        error instanceof Error ? error.message : error
       );
     }
-  } catch (error) {
-    console.error(
-      "[api/notifications.bdtt-reminders]",
-      error instanceof Error ? error.message : error
-    );
   }
-  const visibilityFilter = trialRun
-    ? `module.eq.am,trial_run_id.eq.${trialRun.id}`
-    : "module.eq.am,trial_run_id.is.null";
+  const visibilityFilter = !activeCampaignId
+    ? "module.eq.am"
+    : trialRun
+      ? `module.eq.am,and(module.eq.bdtt,campaign_id.eq.${activeCampaignId},trial_run_id.eq.${trialRun.id})`
+      : `module.eq.am,and(module.eq.bdtt,campaign_id.eq.${activeCampaignId},trial_run_id.is.null)`;
 
   const query = context.supabase
     .from("app_notifications")
@@ -149,7 +172,14 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     .update({ read_at: new Date().toISOString() })
     .eq("recipient_id", context.profile.id)
     .is("read_at", null);
-  if (!body.markAll) query = query.in("id", ids);
+  if (!body.markAll) {
+    query = query.in("id", ids);
+  } else {
+    const activeCampaignId = await getActiveCampaignId(context.supabase);
+    query = activeCampaignId
+      ? query.or(`module.eq.am,and(module.eq.bdtt,campaign_id.eq.${activeCampaignId})`)
+      : query.eq("module", "am");
+  }
   const { error } = await query;
   if (error) return toErrorResponse(error.message, 500);
   return NextResponse.json({ ok: true });

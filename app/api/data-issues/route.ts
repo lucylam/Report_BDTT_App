@@ -4,6 +4,7 @@ import { forbiddenOriginMessage, isAllowedRequestOrigin } from "@/lib/api/securi
 import { loadBdttSnapshot } from "@/lib/api/bdttSnapshot";
 import { getScopedBdttManagerIds } from "@/lib/api/bdttRecipients";
 import { getActiveBdttTrialRun } from "@/lib/api/demoMode";
+import { getRequestedCampaignId, loadCampaignData, resolveCampaignAccount, resolveWritableCampaign, resolveWritableTaskCampaign } from "@/lib/api/campaigns";
 import {
   canManageBdttTasks,
   canViewTask,
@@ -30,6 +31,8 @@ interface DataIssueBody {
   readonly suggestedTag?: string;
   readonly note?: string;
   readonly resolutionNote?: string;
+  readonly campaignId?: string;
+  readonly campaignVersion?: number;
 }
 
 const text = (value: unknown): string =>
@@ -50,30 +53,43 @@ export const GET = async (request: Request): Promise<NextResponse> => {
   if (!supabase) return errorResponse("Chưa cấu hình Supabase cho báo sai dữ liệu.", 503);
   const auth = await getAuthenticatedAccount(request, supabase);
   if (!auth.ok) return errorResponse(auth.error, auth.status);
-  if (!canManageBdttTasks(auth.account) && !isGlobalReadOnlyAccount(auth.account)) {
-    return errorResponse("Bạn không có quyền xem hàng chờ xử lý dữ liệu.", 403);
-  }
-
   try {
-    const trialRun = await getActiveBdttTrialRun(supabase);
+    const campaignData = await loadCampaignData({
+      supabase,
+      account: auth.account,
+      profileId: auth.profile.id,
+      requestedCampaignId: getRequestedCampaignId(request)
+    });
+    const campaignId = campaignData.selectedCampaign.id;
+    const scopedAccount = await resolveCampaignAccount({
+      supabase,
+      campaignId,
+      profileId: auth.profile.id,
+      account: auth.account
+    });
+    if (!canManageBdttTasks(scopedAccount) && !isGlobalReadOnlyAccount(scopedAccount)) {
+      return errorResponse("Bạn không có quyền xem hàng chờ xử lý dữ liệu.", 403);
+    }
+    const trialRun = await getActiveBdttTrialRun(supabase, campaignId);
     let issueQuery = supabase
       .from("data_issue_reports")
       .select(
         "id, task_id, reported_by, issue_type, current_value, suggested_value, note, status, resolved_by, resolution_note, review_started_at, resolved_at, created_at, updated_at, trial_run_id"
       )
+      .eq("campaign_id", campaignId)
       .order("created_at", { ascending: false });
     issueQuery = trialRun
       ? issueQuery.eq("trial_run_id", trialRun.id)
       : issueQuery.is("trial_run_id", null);
     const [snapshot, issueResult] = await Promise.all([
-      loadBdttSnapshot(supabase),
+      loadBdttSnapshot(supabase, campaignId),
       issueQuery
     ]);
     if (issueResult.error) throw new Error(issueResult.error.message);
     const taskById = new Map(snapshot.tasks.map((task) => [task.id, task]));
     const items = (issueResult.data ?? []).filter((item) => {
       const task = taskById.get(item.task_id as string);
-      return task ? canViewTask(auth.account, task, snapshot.profiles) : false;
+      return task ? canViewTask(scopedAccount, task, snapshot.profiles) : false;
     });
     return NextResponse.json({ ok: true, items });
   } catch (error) {
@@ -90,8 +106,6 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   if (isReadOnlyBdttAccount(auth.account)) {
     return errorResponse("Tài khoản này chỉ có quyền xem dữ liệu.", 403);
   }
-  const trialRun = await getActiveBdttTrialRun(supabase);
-
   const body = (await request.json()) as DataIssueBody;
   const task = body.task;
   const issueType = issueTypes.includes(body.issueType ?? "wrong_tag")
@@ -108,6 +122,22 @@ export const POST = async (request: Request): Promise<NextResponse> => {
 
   const ownedTask = await findReportableTask(supabase, auth.profile.id, task);
   if (!ownedTask.ok) return errorResponse(ownedTask.error, ownedTask.status);
+  let campaign;
+  try {
+    campaign = await resolveWritableTaskCampaign({
+      supabase,
+      account: auth.account,
+      taskId: ownedTask.task.id,
+      requestedCampaignId: body.campaignId,
+      expectedVersion: body.campaignVersion
+    });
+  } catch (error) {
+    return errorResponse(
+      error instanceof Error ? error.message : "Campaign không hợp lệ.",
+      Number((error as { status?: number }).status) || 409
+    );
+  }
+  const trialRun = await getActiveBdttTrialRun(supabase, campaign.id);
   const currentValue =
     text(body.currentValue) ||
     (issueType === "wrong_wo"
@@ -119,6 +149,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     .from("data_issue_reports")
     .insert({
       module: "bdtt",
+      campaign_id: campaign.id,
       task_id: ownedTask.task.id,
       reported_by: auth.profile.id,
       issue_type: issueType,
@@ -139,6 +170,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   }
 
   const recipients = await getScopedBdttManagerIds(supabase, {
+    campaignId: campaign.id,
     taskId: ownedTask.task.id,
     excludeId: auth.profile.id
   });
@@ -147,6 +179,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       recipients.map((recipientId) => ({
         recipient_id: recipientId,
         module: "bdtt",
+        campaign_id: campaign.id,
         event_type: "data_issue_reported",
         entity_id: ownedTask.task.id,
         href: "/admin/tasks?tab=issues",
@@ -165,9 +198,6 @@ export const PATCH = async (request: Request): Promise<NextResponse> => {
   if (!supabase) return errorResponse("Chưa cấu hình Supabase cho báo sai dữ liệu.", 503);
   const auth = await getAuthenticatedAccount(request, supabase);
   if (!auth.ok) return errorResponse(auth.error, auth.status);
-  if (!canManageBdttTasks(auth.account)) return errorResponse("Bạn không có quyền xử lý dữ liệu.", 403);
-  const trialRun = await getActiveBdttTrialRun(supabase);
-
   const body = (await request.json()) as DataIssueBody;
   const issueId = text(body.issueId);
   const nextStatus = getDataIssueStatusForAction(body.action);
@@ -178,16 +208,33 @@ export const PATCH = async (request: Request): Promise<NextResponse> => {
   }
 
   try {
-    const [{ data: issue, error: issueError }, snapshot] = await Promise.all([
-      supabase
-        .from("data_issue_reports")
-        .select("id, task_id, reported_by, status, trial_run_id")
-        .eq("id", issueId)
-        .maybeSingle(),
-      loadBdttSnapshot(supabase)
-    ]);
+    const { data: issue, error: issueError } = await supabase
+      .from("data_issue_reports")
+      .select("id, task_id, reported_by, status, trial_run_id, campaign_id")
+      .eq("id", issueId)
+      .maybeSingle();
     if (issueError) throw new Error(issueError.message);
     if (!issue) return errorResponse("Không tìm thấy báo sai dữ liệu.", 404);
+    const campaign = await resolveWritableCampaign({
+      supabase,
+      account: auth.account,
+      campaignId: String(issue.campaign_id),
+      expectedVersion: body.campaignVersion
+    });
+    if (body.campaignId && body.campaignId !== campaign.id) {
+      return errorResponse("Báo sai không thuộc campaign đang chọn.", 409);
+    }
+    const campaignAccount = await resolveCampaignAccount({
+      supabase,
+      campaignId: campaign.id,
+      profileId: auth.profile.id,
+      account: auth.account
+    });
+    if (!canManageBdttTasks(campaignAccount)) {
+      return errorResponse("Bạn không có quyền xử lý dữ liệu.", 403);
+    }
+    const snapshot = await loadBdttSnapshot(supabase, campaign.id);
+    const trialRun = await getActiveBdttTrialRun(supabase, campaign.id);
     if ((issue.trial_run_id ?? null) !== (trialRun?.id ?? null)) {
       return errorResponse("Báo sai không thuộc chế độ dữ liệu hiện tại.", 409);
     }
@@ -195,7 +242,7 @@ export const PATCH = async (request: Request): Promise<NextResponse> => {
       return errorResponse("Báo sai đã kết thúc hoặc không thể chuyển sang trạng thái này.", 409);
     }
     const task = snapshot.tasks.find((item) => item.id === issue.task_id);
-    if (!task || !canViewTask(auth.account, task, snapshot.profiles)) {
+    if (!task || !canViewTask(campaignAccount, task, snapshot.profiles)) {
       return errorResponse("Báo sai không thuộc phạm vi phụ trách.", 403);
     }
 
@@ -211,12 +258,14 @@ export const PATCH = async (request: Request): Promise<NextResponse> => {
         resolved_at: terminal ? now : null,
         updated_at: now
       })
-      .eq("id", issueId);
+      .eq("id", issueId)
+      .eq("campaign_id", campaign.id);
     if (error) throw new Error(error.message);
 
     await supabase.from("app_notifications").insert({
       recipient_id: issue.reported_by,
       module: "bdtt",
+      campaign_id: campaign.id,
       event_type: `data_issue_${nextStatus}`,
       entity_id: issue.task_id,
       href: `/worker?task=${issue.task_id}`,

@@ -1,12 +1,24 @@
 import { createProfilesFromAccounts, createSeedAccounts } from "@/lib/accounts";
 import { DEFAULT_REPORT_DATE } from "@/lib/date";
 import { cuMinhThanhTasks } from "@/lib/generated/cuMinhThanhTasks";
+import { scheduleEvents } from "@/lib/bdttSchedule";
 import type { AppData, ProgressRecord, Task } from "@/types/domain";
 
 const accounts = createSeedAccounts();
 const profiles = createProfilesFromAccounts(accounts);
 
 export const demoProfiles = profiles;
+
+const demoCampaign = {
+  id: "campaign-bdtt-2026",
+  code: "BDTT-2026",
+  name: "Bảo dưỡng tổng thể 2026",
+  year: 2026,
+  status: "active" as const,
+  version: 1,
+  startDate: "2026-09-20",
+  finishDate: "2026-10-10"
+};
 
 const otherDemoTasks: readonly Task[] = [
   {
@@ -83,6 +95,29 @@ export const demoProgress: readonly ProgressRecord[] = [
 
 export const createDemoData = (): AppData => {
   return {
+    campaigns: [demoCampaign],
+    activeCampaign: demoCampaign,
+    selectedCampaign: demoCampaign,
+    campaignGroups: [],
+    campaignSubgroups: [],
+    campaignMembers: [],
+    campaignPlanPoints: [
+      { id: "plan-1", campaignId: demoCampaign.id, date: "2026-09-20", plannedPercent: 0 },
+      { id: "plan-2", campaignId: demoCampaign.id, date: "2026-09-29", plannedPercent: 100 }
+    ],
+    campaignScheduleEvents: scheduleEvents.map((event, index) => ({
+      id: `schedule-${index + 1}`,
+      campaignId: demoCampaign.id,
+      code: `schedule-${String(index + 1).padStart(3, "0")}`,
+      title: event.s,
+      phase: event.p,
+      area: event.x,
+      component: event.c,
+      note: event.n ?? "",
+      startAt: `${event.d}T${event.h}:00+07:00`,
+      finishAt: event.bar ? `${event.bar.replace(" ", "T")}:00+07:00` : undefined,
+      sortOrder: index
+    })),
     accounts: [...accounts],
     profiles: [...demoProfiles],
     tasks: [...demoTasks],

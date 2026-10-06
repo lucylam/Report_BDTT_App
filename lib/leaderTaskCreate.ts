@@ -1,4 +1,4 @@
-import { getOrgTaskSubgroup } from "@/lib/org2026";
+import { getOrgTaskSubgroup } from "@/lib/organization";
 import type { Profile, Task } from "@/types/domain";
 
 export interface LeaderTaskCreateRequiredInput {

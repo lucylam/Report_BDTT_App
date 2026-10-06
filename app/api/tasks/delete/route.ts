@@ -13,12 +13,15 @@ import {
   isAllowedRequestOrigin
 } from "@/lib/api/security";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { resolveWritableTaskCampaign } from "@/lib/api/campaigns";
 
 export const runtime = "nodejs";
 
 interface DeleteTaskBody {
   readonly taskId?: string;
   readonly confirmation?: string;
+  readonly campaignId?: string;
+  readonly campaignVersion?: number;
 }
 
 interface ProgressPhotoRow {
@@ -73,6 +76,18 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     .maybeSingle();
   if (taskError) return toErrorResponse(taskError.message, 500);
   if (!task?.id) return toErrorResponse("Không tìm thấy hạng mục cần xóa.", 404);
+  let campaign;
+  try {
+    campaign = await resolveWritableTaskCampaign({
+      supabase,
+      account: auth.account,
+      taskId,
+      requestedCampaignId: body.campaignId,
+      expectedVersion: body.campaignVersion
+    });
+  } catch (error) {
+    return toErrorResponse(error instanceof Error ? error.message : "Campaign không hợp lệ.", Number((error as { status?: number }).status) || 409);
+  }
 
   const confirmationValue = normalizeText(task.wo) || task.id;
   if (normalizeText(body.confirmation) !== confirmationValue) {
@@ -82,7 +97,8 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   const { data: progressRows, error: progressError } = await supabase
     .from("progress")
     .select("photo_path, photo_paths")
-    .eq("task_id", taskId);
+    .eq("task_id", taskId)
+    .eq("campaign_id", campaign.id);
   if (progressError) return toErrorResponse(progressError.message, 500);
 
   const photoPaths = getStoragePhotoPaths(
@@ -92,6 +108,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     .from("tasks")
     .delete()
     .eq("id", taskId)
+    .eq("campaign_id", campaign.id)
     .select("id")
     .maybeSingle();
   if (deleteError) return toErrorResponse(deleteError.message, 500);

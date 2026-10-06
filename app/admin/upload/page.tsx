@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { ThaoLapImportPanel } from "@/components/admin/ThaoLapImportPanel";
+import { CampaignManagementPanel } from "@/components/admin/CampaignManagementPanel";
+import { CampaignPersonnelImportPanel } from "@/components/admin/CampaignPersonnelImportPanel";
+import { CampaignConfigurationPanel } from "@/components/admin/CampaignConfigurationPanel";
 import { Alert, AppLoadingState, Badge, Button, Icon, Widget, WidgetHeader } from "@/components/ui";
 import { isDataAdminAccount } from "@/lib/permissions";
 import { useAppData } from "@/hooks/useAppData";
@@ -81,7 +84,7 @@ const formatTimestamp = (value: string | undefined): string =>
 
 const AdminUploadPage = (): React.ReactElement => {
   const router = useRouter();
-  const { currentAccount, data, logout, refreshRemoteData } = useAppData();
+  const { currentAccount, data, logout, refreshRemoteData, selectCampaign } = useAppData();
   const [bootstrap, setBootstrap] = useState<BootstrapPreview | null>(null);
   const [sync, setSync] = useState<SyncPreview | null>(null);
   const [busy, setBusy] = useState<"bootstrap-preview" | "bootstrap-apply" | "sync-preview" | "sync-apply" | "group-import" | "">("");
@@ -118,7 +121,11 @@ const AdminUploadPage = (): React.ReactElement => {
     setBusy("bootstrap-preview");
     setMessage("");
     try {
-      setBootstrap(await requestJson<BootstrapPreview>("/api/google-sheets/bootstrap", { action: "preview" }));
+      setBootstrap(await requestJson<BootstrapPreview>("/api/google-sheets/bootstrap", {
+        action: "preview",
+        campaignId: data.selectedCampaign?.id,
+        campaignVersion: data.selectedCampaign?.version
+      }));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Không đọc được Google Sheet.");
     } finally {
@@ -132,7 +139,9 @@ const AdminUploadPage = (): React.ReactElement => {
     try {
       const result = await requestJson<BootstrapPreview>("/api/google-sheets/bootstrap", {
         action: "apply",
-        expectedChecksum: bootstrap.checksum
+        expectedChecksum: bootstrap.checksum,
+        campaignId: data.selectedCampaign?.id,
+        campaignVersion: data.selectedCampaign?.version
       });
       setBootstrap(result);
       setMessage(`Đã khởi tạo ${result.rowCount} task từ Google Sheet.`);
@@ -148,7 +157,11 @@ const AdminUploadPage = (): React.ReactElement => {
     setBusy("sync-preview");
     setMessage("");
     try {
-      setSync(await requestJson<SyncPreview>("/api/google-sheets/sync-data", { action: "preview" }));
+      setSync(await requestJson<SyncPreview>("/api/google-sheets/sync-data", {
+        action: "preview",
+        campaignId: data.selectedCampaign?.id,
+        campaignVersion: data.selectedCampaign?.version
+      }));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Không tạo được preview đồng bộ.");
     } finally {
@@ -163,7 +176,9 @@ const AdminUploadPage = (): React.ReactElement => {
       const result = await requestJson<SyncPreview & { updatedRows?: number }>("/api/google-sheets/sync-data", {
         action: "apply",
         expectedChecksum: sync.checksum,
-        expectedTrialRunId: sync.trialRunId ?? null
+        expectedTrialRunId: sync.trialRunId ?? null,
+        campaignId: data.selectedCampaign?.id,
+        campaignVersion: data.selectedCampaign?.version
       });
       setMessage(`Đã đồng bộ ${result.updatedRows ?? result.stats.totalTasks} hạng mục vào tab DATA và ${result.stats.abnormalities.total} báo cáo vào tab “${result.abnormalitySheetName}”.`);
       await loadSync();
@@ -177,22 +192,46 @@ const AdminUploadPage = (): React.ReactElement => {
   return (
     <AdminShell
       account={currentAccount}
+      campaigns={data.campaigns}
       onLogout={logout}
+      onCampaignChange={selectCampaign}
+      selectedCampaign={data.selectedCampaign}
       subtitle="Khởi tạo kế hoạch, import cập nhật riêng nhóm Tháo lắp và đồng bộ dữ liệu từ web sang Google Sheet."
       title="Dữ liệu & Google Sheet"
     >
       {message ? <Alert tone="info">{message}</Alert> : null}
-      <ThaoLapImportPanel
-        busy={busy !== ""}
-        demoMode={Boolean(data.trialRun)}
-        onBusyChange={(active) => setBusy(active ? "group-import" : "")}
-        onImported={async () => {
-          setBootstrap(null);
-          setSync(null);
-          setMessage("");
-          await refreshRemoteData();
-        }}
+      <CampaignManagementPanel
+        campaigns={data.campaigns ?? []}
+        key={`campaign-management-${data.selectedCampaign?.id ?? "none"}-${data.selectedCampaign?.version ?? 0}`}
+        onChanged={refreshRemoteData}
+        onSelect={selectCampaign}
+        selectedCampaign={data.selectedCampaign ?? null}
       />
+      <CampaignPersonnelImportPanel
+        campaign={data.selectedCampaign ?? null}
+        onApplied={refreshRemoteData}
+      />
+      <CampaignConfigurationPanel
+        campaign={data.selectedCampaign ?? null}
+        key={`campaign-configuration-${data.selectedCampaign?.id ?? "none"}-${data.selectedCampaign?.version ?? 0}`}
+        onSaved={refreshRemoteData}
+        planPoints={data.campaignPlanPoints ?? []}
+        scheduleEvents={data.campaignScheduleEvents ?? []}
+      />
+      {data.selectedCampaign ? (
+        <ThaoLapImportPanel
+          busy={busy !== ""}
+          campaign={data.selectedCampaign}
+          demoMode={Boolean(data.trialRun)}
+          onBusyChange={(active) => setBusy(active ? "group-import" : "")}
+          onImported={async () => {
+            setBootstrap(null);
+            setSync(null);
+            setMessage("");
+            await refreshRemoteData();
+          }}
+        />
+      ) : null}
       <section className="grid items-start gap-3 xl:grid-cols-2">
         <Widget>
           <WidgetHeader icon="upload" subtitle="Có thể khởi tạo hoặc thay thế kế hoạch khi chưa có báo cáo tiến độ" title="1. Khởi tạo từ Google Sheet" />
@@ -228,7 +267,7 @@ const AdminUploadPage = (): React.ReactElement => {
             <Metric label="Lần đồng bộ cuối" value={formatTimestamp(sync?.lastSyncedAt)} />
           </div>
           <div className="mt-3 flex flex-wrap justify-end gap-2">
-            <a className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--foreground)] no-underline hover:bg-[var(--surface-muted)]" href="/api/exports/tasks"><Icon name="download" /> Xuất Excel</a>
+            <a className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--foreground)] no-underline hover:bg-[var(--surface-muted)]" href={`/api/exports/tasks${data.selectedCampaign?.id ? `?campaignId=${encodeURIComponent(data.selectedCampaign.id)}` : ""}`}><Icon name="download" /> Xuất Excel</a>
             <Button disabled={data.tasks.length === 0 || busy !== ""} onClick={() => void loadSync()} variant="secondary">
               {busy === "sync-preview" ? "Đang so sánh..." : "Xem thay đổi"}
             </Button>

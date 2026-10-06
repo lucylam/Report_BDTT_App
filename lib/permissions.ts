@@ -1,4 +1,4 @@
-import { formatSubgroupLabel, getOrgScopeKey, ORG_GROUPS } from "@/lib/org2026";
+import { formatSubgroupLabel, getOrgScopeKey } from "@/lib/organization";
 import type { AppData, AuthAccount, Profile, Task } from "@/types/domain";
 
 export const DATA_ADMIN_USERNAME = "vinhlpp";
@@ -35,7 +35,7 @@ type TaskCollaborationPerson = Pick<
 type TaskWorkspacePerson = TaskCollaborationPerson &
   Partial<Pick<Profile, "managedSubgroups">>;
 
-const SHARED_TBCH_PN1_SCOPE = getOrgScopeKey(ORG_GROUPS.chapHanh, "PN1");
+const SHARED_TBCH_PN1_SCOPE = getOrgScopeKey("TB Chấp hành", "PN1");
 const ADDITIONAL_TASK_SCOPES_BY_USERNAME: Readonly<Record<string, readonly string[]>> = {
   vinhlpp: [SHARED_TBCH_PN1_SCOPE]
 };

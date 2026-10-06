@@ -13,7 +13,7 @@ import {
 import { getProgressPhotoPaths, resolvePhotoPreviewUrl } from "@/lib/photo";
 import { LeaderTaskManager } from "@/components/admin/tasks/LeaderTaskManager";
 import { TaskReportTimeline } from "@/components/tasks/TaskReportTimeline";
-import { formatSubgroupLabel, getOrgTaskSubgroup } from "@/lib/org2026";
+import { formatSubgroupLabel, getOrgTaskSubgroup } from "@/lib/organization";
 import type { AppData } from "@/types/domain";
 
 interface TaskDetailPanelProps {

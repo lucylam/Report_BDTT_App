@@ -38,12 +38,25 @@ export const GET = async (request: Request): Promise<NextResponse> => {
     return NextResponse.json({ ok: false, error: "Tài khoản không có quyền xem cockpit." }, { status: 403 });
   }
 
-  const [notificationResult, taskResult] = await Promise.all([
-    supabase
+  const { data: activeCampaign, error: campaignError } = await supabase
+    .from("bdtt_campaigns")
+    .select("id")
+    .eq("status", "active")
+    .limit(1)
+    .maybeSingle();
+  if (campaignError) {
+    return NextResponse.json({ ok: false, error: campaignError.message }, { status: 500 });
+  }
+  let notificationQuery = supabase
       .from("app_notifications")
       .select("id", { count: "exact", head: true })
       .eq("recipient_id", auth.profile.id)
-      .is("read_at", null),
+      .is("read_at", null);
+  notificationQuery = activeCampaign?.id
+    ? notificationQuery.or(`module.eq.am,and(module.eq.bdtt,campaign_id.eq.${activeCampaign.id})`)
+    : notificationQuery.eq("module", "am");
+  const [notificationResult, taskResult] = await Promise.all([
+    notificationQuery,
     supabase.from("am_tasks").select("status, scheduled_date")
   ]);
 

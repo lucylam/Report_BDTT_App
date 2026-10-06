@@ -6,6 +6,7 @@ import {
   TASK_PHOTOS_BUCKET
 } from "@/lib/api/photoStorage";
 import { forbiddenOriginMessage, isAllowedRequestOrigin } from "@/lib/api/security";
+import { resolveWritableTaskCampaign } from "@/lib/api/campaigns";
 import { getActiveBdttTrialRun, isTrialRunContextCurrent } from "@/lib/api/demoMode";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isReadOnlyBdttAccount } from "@/lib/permissions";
@@ -15,6 +16,8 @@ export const runtime = "nodejs";
 
 interface UploadPhotoBody {
   readonly trialRunId?: string | null;
+  readonly campaignId?: string;
+  readonly campaignVersion?: number;
   readonly task?: Task;
   readonly reportDate?: string;
   readonly dataUrl?: string;
@@ -46,15 +49,28 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   }
 
   const body = (await request.json()) as UploadPhotoBody;
-  const trialRun = await getActiveBdttTrialRun(supabase);
-  if (!isTrialRunContextCurrent(body.trialRunId, trialRun?.id ?? null)) {
-    return toErrorResponse("Chế độ dùng thử đã thay đổi. Hãy tải lại trang.", 409);
-  }
   const task = body.task;
   const reportDate = normalizeText(body.reportDate);
   const dataUrl = normalizeText(body.dataUrl);
   if (!task || !reportDate || !dataUrl) {
     return toErrorResponse("Thieu task, reportDate hoac anh.", 400);
+  }
+  let campaign;
+  try {
+    campaign = await resolveWritableTaskCampaign({
+      supabase,
+      account: auth.profile,
+      taskId: task.id,
+      requestedCampaignId: body.campaignId ?? task.campaignId,
+      expectedVersion: body.campaignVersion
+    });
+  } catch (error) {
+    const status = error && typeof error === "object" && "status" in error ? Number(error.status) || 500 : 500;
+    return toErrorResponse(error instanceof Error ? error.message : "Không kiểm tra được đợt BDTT.", status);
+  }
+  const trialRun = await getActiveBdttTrialRun(supabase, campaign.id);
+  if (!isTrialRunContextCurrent(body.trialRunId, trialRun?.id ?? null)) {
+    return toErrorResponse("Chế độ dùng thử đã thay đổi. Hãy tải lại trang.", 409);
   }
 
   const taskResult = await findReportableTask(supabase, auth.profile.id, task);

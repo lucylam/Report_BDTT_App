@@ -7,6 +7,7 @@ import {
   isSessionProfileReference
 } from "@/lib/api/session";
 import { forbiddenOriginMessage, isAllowedRequestOrigin } from "@/lib/api/security";
+import { resolveWritableTaskCampaign } from "@/lib/api/campaigns";
 import { isInlinePhotoDataUrl } from "@/lib/api/photoStorage";
 import { getActiveBdttTrialRun, isTrialRunContextCurrent } from "@/lib/api/demoMode";
 import { writeBdttTaskEvent } from "@/lib/api/taskEvents";
@@ -24,6 +25,8 @@ export const runtime = "nodejs";
 
 interface SubmitProgressBody {
   readonly trialRunId?: string | null;
+  readonly campaignId?: string;
+  readonly campaignVersion?: number;
   readonly update?: {
     readonly taskId?: string;
     readonly userId?: string;
@@ -81,17 +84,30 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   }
 
   const body = (await request.json()) as SubmitProgressBody;
-  const trialRun = await getActiveBdttTrialRun(supabase);
+  const update = body.update;
+  const task = body.task;
+  if (!update || !task) {
+    return toErrorResponse("Thieu update hoac task.", 400);
+  }
+  let campaign;
+  try {
+    campaign = await resolveWritableTaskCampaign({
+      supabase,
+      account: profile,
+      taskId: task.id,
+      requestedCampaignId: body.campaignId ?? task.campaignId,
+      expectedVersion: body.campaignVersion
+    });
+  } catch (error) {
+    const status = error && typeof error === "object" && "status" in error ? Number(error.status) || 500 : 500;
+    return toErrorResponse(error instanceof Error ? error.message : "Không kiểm tra được đợt BDTT.", status);
+  }
+  const trialRun = await getActiveBdttTrialRun(supabase, campaign.id);
   if (!isTrialRunContextCurrent(body.trialRunId, trialRun?.id ?? null)) {
     return toErrorResponse(
       "Chế độ dùng thử đã thay đổi. Hãy tải lại trang trước khi gửi báo cáo.",
       409
     );
-  }
-  const update = body.update;
-  const task = body.task;
-  if (!update || !task) {
-    return toErrorResponse("Thieu update hoac task.", 400);
   }
 
   const bodyUsername = normalizeText(body.worker?.username);
@@ -160,6 +176,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       "user_id, submitted_by, report_date, percent, note, photo_path, photo_paths, submitted_at"
     )
     .eq("task_id", taskResult.task.id)
+    .eq("campaign_id", campaign.id)
     .lte("report_date", reportDate)
     .order("report_date", { ascending: false })
     .order("submitted_at", { ascending: false })
@@ -244,17 +261,18 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     submitted_by: profile.id,
     submitted_at: now,
     updated_at: now,
-    trial_run_id: trialRun?.id ?? null
+    trial_run_id: trialRun?.id ?? null,
+    campaign_id: campaign.id
   };
 
   let { error: progressError } = await supabase.from("progress").upsert(
     { ...baseRow, photo_paths: photoPaths },
-    { onConflict: "task_id,user_id,report_date,trial_run_id" }
+    { onConflict: "campaign_id,task_id,user_id,report_date,trial_run_id" }
   );
 
   if (progressError?.message.toLowerCase().includes("photo_paths")) {
     const fallback = await supabase.from("progress").upsert(baseRow, {
-      onConflict: "task_id,user_id,report_date,trial_run_id"
+      onConflict: "campaign_id,task_id,user_id,report_date,trial_run_id"
     });
     progressError = fallback.error;
   }

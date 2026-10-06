@@ -15,14 +15,16 @@ interface DbTrialRun {
 }
 
 export const getActiveBdttTrialRun = async (
-  supabase: SupabaseClient
+  supabase: SupabaseClient,
+  campaignId?: string | null
 ): Promise<ActiveBdttTrialRun | null> => {
-  const { data, error } = await supabase
+  let query = supabase
     .from("bdtt_trial_runs")
     .select("id, name, started_at, created_by")
     .eq("status", "active")
-    .limit(1)
-    .maybeSingle();
+    .limit(1);
+  if (campaignId) query = query.eq("campaign_id", campaignId);
+  const { data, error } = await query.maybeSingle();
   if (error) throw new Error(error.message);
   const row = data as DbTrialRun | null;
   return row

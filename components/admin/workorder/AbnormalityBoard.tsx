@@ -87,11 +87,12 @@ export const AbnormalityBoard = ({
   const [taskId, setTaskId] = useState("");
   const [resolutionNotes, setResolutionNotes] = useState<Record<string, string>>({});
   const [assignees, setAssignees] = useState<Record<string, string>>({});
+  const selectedCampaignId = data.selectedCampaign?.id;
 
   const load = useCallback(async (): Promise<void> => {
     setIsLoading(true);
     try {
-      const response = await fetch("/api/abnormalities", { cache: "no-store" });
+      const response = await fetch(`/api/abnormalities${selectedCampaignId ? `?campaignId=${encodeURIComponent(selectedCampaignId)}` : ""}`, { cache: "no-store" });
       const payload = (await response.json()) as { items?: RawAbnormality[]; error?: string };
       if (!response.ok) throw new Error(payload.error || "Không tải được bất thường.");
       setItems(payload.items ?? []);
@@ -101,7 +102,7 @@ export const AbnormalityBoard = ({
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [selectedCampaignId]);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => void load(), 0);
@@ -115,7 +116,15 @@ export const AbnormalityBoard = ({
       const response = await fetch("/api/abnormalities", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ task, title, description, location, severity })
+        body: JSON.stringify({
+          task,
+          title,
+          description,
+          location,
+          severity,
+          campaignId: data.selectedCampaign?.id,
+          campaignVersion: data.selectedCampaign?.version
+        })
       });
       const payload = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(payload.error || "Không tạo được bất thường.");
@@ -144,7 +153,9 @@ export const AbnormalityBoard = ({
           abnormalityId: item.id,
           status,
           assigneeUsername: assignees[item.id] || undefined,
-          resolutionNote: resolutionNotes[item.id] || ""
+          resolutionNote: resolutionNotes[item.id] || "",
+          campaignId: data.selectedCampaign?.id,
+          campaignVersion: data.selectedCampaign?.version
         })
       });
       const payload = (await response.json()) as { error?: string };
@@ -164,7 +175,12 @@ export const AbnormalityBoard = ({
       const response = await fetch("/api/abnormalities/photos", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ abnormalityId: item.id, dataUrl })
+        body: JSON.stringify({
+          abnormalityId: item.id,
+          dataUrl,
+          campaignId: data.selectedCampaign?.id,
+          campaignVersion: data.selectedCampaign?.version
+        })
       });
       const payload = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(payload.error || "Không tải được ảnh bất thường.");

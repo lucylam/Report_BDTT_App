@@ -3,16 +3,24 @@ import {
   applyAccountProfileOverrides,
   applyAccountPasswordRequirements,
   createProfilesFromAccounts,
-  createSeedAccounts
+  createSeedAccounts,
+  getLoginUsername
 } from "@/lib/accounts";
 import { forbiddenOriginMessage, isAllowedRequestOrigin } from "@/lib/api/security";
+import {
+  getRequestedCampaignId,
+  loadCampaignData,
+  type CampaignData
+} from "@/lib/api/campaigns";
 import { getActiveBdttTrialRun } from "@/lib/api/demoMode";
+import { getCampaignScopedAppData } from "@/lib/api/campaignScope";
 import { getAuthenticatedAccount } from "@/lib/api/session";
-import { getScopedAppData } from "@/lib/permissions";
+import { isDataAdminAccount } from "@/lib/permissions";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type {
   AppData,
   AuthAccount,
+  OrgRole,
   ProgressPercent,
   ProgressRecord,
   Profile,
@@ -25,6 +33,9 @@ export const dynamic = "force-dynamic";
 const DB_PAGE_SIZE = 1000;
 const BASE_TASK_COLUMNS = [
   "id",
+  "campaign_id",
+  "assigned_member_id",
+  "reporter_member_id",
   "stt",
   "wo",
   "tagname",
@@ -54,10 +65,14 @@ const TRIAL_COLUMN = "trial_run_id";
 interface DbProfile {
   readonly id: string;
   readonly username: string | null;
+  readonly email?: string | null;
+  readonly employee_code?: string | null;
+  readonly full_name?: string | null;
   readonly resource_name: string | null;
   readonly must_change_password: boolean | null;
   readonly password_hash: string | null;
   readonly role: AuthAccount["role"] | null;
+  readonly is_active?: boolean | null;
   readonly org_group?: string | null;
   readonly subgroup?: string | null;
   readonly org_role?: string | null;
@@ -65,6 +80,9 @@ interface DbProfile {
 
 interface DbTask {
   readonly id: string;
+  readonly campaign_id: string;
+  readonly assigned_member_id: string | null;
+  readonly reporter_member_id: string | null;
   readonly stt: number | null;
   readonly wo: string | null;
   readonly tagname: string | null;
@@ -90,6 +108,8 @@ interface DbTask {
 }
 
 interface DbProgress {
+  readonly campaign_id: string;
+  readonly reporter_member_id: string | null;
   readonly task_id: string | null;
   readonly user_id: string | null;
   readonly report_date: string | null;
@@ -166,10 +186,14 @@ const listProfiles = async (
   const baseColumns = [
     "id",
     "username",
+    "email",
+    "employee_code",
+    "full_name",
     "resource_name",
     "must_change_password",
     "password_hash",
-    "role"
+    "role",
+    "is_active"
   ];
   const orgColumns = ["org_group", "subgroup", "org_role"];
   const result = await supabase
@@ -193,8 +217,65 @@ const listProfiles = async (
     : { data: (result.data ?? []) as unknown as DbProfile[], error: null };
 };
 
+const ORG_ROLES = new Set<OrgRole>([
+  "toTruong",
+  "nhomTruong",
+  "nhomPho",
+  "pnt",
+  "member",
+  "supervisor",
+  "placeholder"
+]);
+
+const createProfileBackedAccounts = (
+  profiles: readonly DbProfile[],
+  existingAccounts: readonly AuthAccount[]
+): AuthAccount[] => {
+  const existingUsernames = new Set(
+    existingAccounts.map((account) => getLoginUsername(account.username))
+  );
+
+  return profiles.flatMap((profile) => {
+    const username = getLoginUsername(normalizeText(profile.username));
+    if (!username || existingUsernames.has(username) || profile.is_active === false) {
+      return [];
+    }
+
+    const orgRole = ORG_ROLES.has(profile.org_role as OrgRole)
+      ? profile.org_role as OrgRole
+      : "member";
+    const isManagementRole = !["member", "placeholder"].includes(orgRole);
+
+    return [{
+      id: profile.id,
+      username,
+      email: normalizeText(profile.email) || `${username}@bdtt.local`,
+      employeeCode: normalizeText(profile.employee_code) || username.toUpperCase(),
+      fullName: normalizeText(profile.full_name) || username,
+      resourceName:
+        normalizeText(profile.resource_name) ||
+        normalizeText(profile.full_name) ||
+        username,
+      role: profile.role === "admin" || isManagementRole ? "admin" as const : "worker" as const,
+      orgGroup: normalizeText(profile.org_group),
+      subgroup: normalizeText(profile.subgroup),
+      orgRole,
+      orgTitle: orgRole,
+      orgAssignment: "",
+      managedGroups: [],
+      managedSubgroups: [],
+      isPlaceholder: orgRole === "placeholder",
+      canLogin: orgRole !== "placeholder",
+      password: "",
+      mustChangePassword:
+        Boolean(profile.must_change_password) || !normalizeText(profile.password_hash)
+    }];
+  });
+};
+
 const listTasks = async (
   supabase: NonNullable<Awaited<ReturnType<typeof createServerSupabaseClient>>>,
+  campaignId: string,
   trialRunId: string | null
 ): Promise<{ readonly data: DbTask[]; readonly error: string | null }> => {
   const rows: DbTask[] = [];
@@ -215,6 +296,7 @@ const listTasks = async (
       )
       .order("stt", { ascending: true })
       .order("id", { ascending: true });
+    query = query.eq("campaign_id", campaignId);
     query = trialRunId
       ? query.or(`trial_run_id.is.null,trial_run_id.eq.${trialRunId}`)
       : query.is("trial_run_id", null);
@@ -244,6 +326,7 @@ const listTasks = async (
 
 const listProgress = async (
   supabase: NonNullable<Awaited<ReturnType<typeof createServerSupabaseClient>>>,
+  campaignId: string,
   trialRunId: string | null
 ): Promise<{ readonly data: DbProgress[]; readonly error: string | null }> => {
   const rows: DbProgress[] = [];
@@ -257,15 +340,16 @@ const listProgress = async (
       .from("progress")
       .select(
         columnMode === "full"
-          ? "task_id, user_id, report_date, percent, note, photo_path, photo_paths, submitted_at, submitted_by, trial_run_id"
+          ? "campaign_id, reporter_member_id, task_id, user_id, report_date, percent, note, photo_path, photo_paths, submitted_at, submitted_by, trial_run_id"
           : columnMode === "photos"
-            ? "task_id, user_id, report_date, percent, note, photo_path, photo_paths, submitted_at, trial_run_id"
-            : "task_id, user_id, report_date, percent, note, photo_path, submitted_at, trial_run_id"
+            ? "campaign_id, reporter_member_id, task_id, user_id, report_date, percent, note, photo_path, photo_paths, submitted_at, trial_run_id"
+            : "campaign_id, reporter_member_id, task_id, user_id, report_date, percent, note, photo_path, submitted_at, trial_run_id"
       )
       .order("submitted_at", { ascending: false })
       .order("report_date", { ascending: false })
       .order("task_id", { ascending: true })
       .order("user_id", { ascending: true });
+    query = query.eq("campaign_id", campaignId);
     query = trialRunId
       ? query.or(`trial_run_id.is.null,trial_run_id.eq.${trialRunId}`)
       : query.is("trial_run_id", null);
@@ -334,22 +418,126 @@ const createDbProfileMap = (
   return result;
 };
 
+const applyCampaignOrganization = (
+  accounts: readonly AuthAccount[],
+  dbProfiles: readonly DbProfile[],
+  campaignData: CampaignData
+): {
+  readonly accounts: AuthAccount[];
+  readonly placeholderProfiles: Profile[];
+  readonly memberIdToLocalId: Map<string, string>;
+} => {
+  const usernameByProfileId = new Map(
+    dbProfiles
+      .filter((profile) => Boolean(profile.username))
+      .map((profile) => [profile.id, normalizeText(profile.username).toLowerCase()])
+  );
+  const groupById = new Map(campaignData.groups.map((group) => [group.id, group]));
+  const subgroupById = new Map(campaignData.subgroups.map((subgroup) => [subgroup.id, subgroup]));
+  const memberByUsername = new Map(
+    campaignData.members
+      .map((member) => {
+        const username = member.profileId
+          ? usernameByProfileId.get(member.profileId)
+          : member.username?.toLowerCase();
+        return username ? [username, member] as const : null;
+      })
+      .filter((item): item is NonNullable<typeof item> => Boolean(item))
+  );
+  const memberIdToLocalId = new Map<string, string>();
+  const nextAccounts = accounts.map((account) => {
+    const member = memberByUsername.get(account.username.toLowerCase());
+    if (!member) return account;
+    memberIdToLocalId.set(member.id, account.id);
+    const group = member.groupId ? groupById.get(member.groupId) : undefined;
+    const subgroup = member.subgroupId ? subgroupById.get(member.subgroupId) : undefined;
+    const managedGroups = member.managedGroupIds
+      .map((id) => groupById.get(id)?.name)
+      .filter((name): name is string => Boolean(name));
+    const managedSubgroups = member.managedSubgroupIds
+      .map((id) => {
+        const scopedSubgroup = subgroupById.get(id);
+        const scopedGroup = scopedSubgroup ? groupById.get(scopedSubgroup.groupId) : undefined;
+        return scopedSubgroup && scopedGroup
+          ? `${scopedGroup.name}::${scopedSubgroup.code}`
+          : null;
+      })
+      .filter((scope): scope is string => Boolean(scope));
+    const managementRole = !["member", "placeholder"].includes(member.roleCode);
+    return {
+      ...account,
+      employeeCode: member.employeeCode || account.employeeCode,
+      fullName: member.fullName || account.fullName,
+      resourceName: member.resourceName || account.resourceName,
+      role: isDataAdminAccount(account) || managementRole ? "admin" as const : "worker" as const,
+      orgGroup: group?.name ?? "",
+      subgroup: subgroup?.code ?? "",
+      orgRole: member.roleCode,
+      orgTitle: member.title || account.orgTitle,
+      orgAssignment: member.assignment || account.orgAssignment,
+      managedGroups,
+      managedSubgroups,
+      isPlaceholder: member.roleCode === "placeholder",
+      canLogin: member.isActive && Boolean(member.profileId)
+    };
+  });
+
+  const linkedMemberIds = new Set(memberIdToLocalId.keys());
+  const placeholderProfiles: Profile[] = campaignData.members
+    .filter((member) => !linkedMemberIds.has(member.id))
+    .map((member) => {
+      const localId = `campaign-member-${member.id}`;
+      memberIdToLocalId.set(member.id, localId);
+      const group = member.groupId ? groupById.get(member.groupId) : undefined;
+      const subgroup = member.subgroupId ? subgroupById.get(member.subgroupId) : undefined;
+      return {
+        id: localId,
+        email: member.email ?? "",
+        username: member.username ?? localId,
+        employeeCode: member.employeeCode,
+        fullName: member.fullName,
+        resourceName: member.resourceName,
+        nhom: subgroup?.code ?? group?.name ?? "",
+        nhomTruong: "",
+        role: "worker",
+        orgGroup: group?.name ?? "",
+        subgroup: subgroup?.code ?? "",
+        orgRole: member.roleCode,
+        orgTitle: member.title,
+        orgAssignment: member.assignment,
+        managedGroups: [],
+        managedSubgroups: [],
+        isPlaceholder: true,
+        canLogin: false,
+        mustChangePassword: false
+      };
+    });
+
+  return { accounts: nextAccounts, placeholderProfiles, memberIdToLocalId };
+};
+
 const toTask = (
   row: DbTask,
   index: number,
   profiles: readonly Profile[],
-  dbProfileIdToLocalId: ReadonlyMap<string, string>
+  dbProfileIdToLocalId: ReadonlyMap<string, string>,
+  memberIdToLocalId: ReadonlyMap<string, string>
 ): Task => {
   const resourceName = normalizeText(row.resource_name);
   const assignedTo =
+    (row.assigned_member_id ? memberIdToLocalId.get(row.assigned_member_id) : null) ??
     (row.assigned_to ? dbProfileIdToLocalId.get(row.assigned_to) : null) ??
     findProfileByResourceName(profiles, resourceName)?.id ??
     null;
   const reporterId =
+    (row.reporter_member_id ? memberIdToLocalId.get(row.reporter_member_id) : null) ??
     (row.reporter_id ? dbProfileIdToLocalId.get(row.reporter_id) : null) ??
     assignedTo;
 
   return {
+    campaignId: row.campaign_id,
+    assignedMemberId: row.assigned_member_id,
+    reporterMemberId: row.reporter_member_id,
     id: row.id,
     stt: Number.isFinite(row.stt) ? Number(row.stt) : index + 1,
     taskName: normalizeText(row.task_name),
@@ -381,7 +569,8 @@ const toTask = (
 
 const toProgressRecord = (
   row: DbProgress,
-  dbProfileIdToLocalId: ReadonlyMap<string, string>
+  dbProfileIdToLocalId: ReadonlyMap<string, string>,
+  memberIdToLocalId: ReadonlyMap<string, string>
 ): ProgressRecord | null => {
   const taskId = normalizeText(row.task_id);
   const userId = normalizeText(row.user_id);
@@ -392,8 +581,13 @@ const toProgressRecord = (
   }
 
   return {
+    campaignId: row.campaign_id,
+    reporterMemberId: row.reporter_member_id,
     taskId,
-    userId: dbProfileIdToLocalId.get(userId) ?? userId,
+    userId:
+      (row.reporter_member_id ? memberIdToLocalId.get(row.reporter_member_id) : null) ??
+      dbProfileIdToLocalId.get(userId) ??
+      userId,
     reportDate,
     percent: row.percent,
     note: normalizeText(row.note),
@@ -435,13 +629,22 @@ export const GET = async (request: Request): Promise<NextResponse> => {
   const auth = await getAuthenticatedAccount(request, supabase);
   if (!auth.ok) return toErrorResponse(auth.error, auth.status);
 
+  let campaignData: CampaignData;
   let trialRun;
   try {
-    trialRun = await getActiveBdttTrialRun(supabase);
+    campaignData = await loadCampaignData({
+      supabase,
+      account: auth.account,
+      profileId: auth.profile.id,
+      requestedCampaignId: getRequestedCampaignId(request)
+    });
+    trialRun = await getActiveBdttTrialRun(supabase, campaignData.selectedCampaign.id);
   } catch (error) {
     return toErrorResponse(
-      error instanceof Error ? error.message : "Không đọc được Demo Mode.",
-      500
+      error instanceof Error ? error.message : "Không đọc được dữ liệu đợt BDTT.",
+      error && typeof error === "object" && "status" in error
+        ? Number(error.status) || 500
+        : 500
     );
   }
 
@@ -453,11 +656,12 @@ export const GET = async (request: Request): Promise<NextResponse> => {
   ] =
     await Promise.all([
       listProfiles(supabase),
-      listTasks(supabase, trialRun?.id ?? null),
-      listProgress(supabase, trialRun?.id ?? null),
+      listTasks(supabase, campaignData.selectedCampaign.id, trialRun?.id ?? null),
+      listProgress(supabase, campaignData.selectedCampaign.id, trialRun?.id ?? null),
       supabase
         .from("import_batches")
         .select("id, file_name, imported_at, row_count")
+        .eq("campaign_id", campaignData.selectedCampaign.id)
         .eq("status", "applied")
         .order("imported_at", { ascending: false })
         .limit(1)
@@ -478,32 +682,65 @@ export const GET = async (request: Request): Promise<NextResponse> => {
   }
 
   const typedDbProfiles = profilesResult.data;
-  const accounts = applyAccountProfileOverrides(
-    applyAccountPasswordRequirements(
-      createSeedAccounts(),
-      typedDbProfiles
-        .filter((profile) => Boolean(profile.username))
-        .map((profile) => ({
-          username: profile.username ?? "",
-          mustChangePassword:
-            Boolean(profile.must_change_password) || !normalizeText(profile.password_hash)
-        }))
-    ),
+  const seededAccounts = applyAccountPasswordRequirements(
+    createSeedAccounts(),
+    typedDbProfiles
+      .filter((profile) => Boolean(profile.username))
+      .map((profile) => ({
+        username: profile.username ?? "",
+        mustChangePassword:
+          Boolean(profile.must_change_password) || !normalizeText(profile.password_hash)
+      }))
+  );
+  const baseAccounts = applyAccountProfileOverrides(
+    [
+      ...seededAccounts,
+      ...createProfileBackedAccounts(typedDbProfiles, seededAccounts)
+    ],
     typedDbProfiles
   );
-  const profiles = createProfilesFromAccounts(accounts);
+  const campaignOrganization = applyCampaignOrganization(
+    baseAccounts,
+    typedDbProfiles,
+    campaignData
+  );
+  const accounts = campaignOrganization.accounts;
+  const profiles = [
+    ...createProfilesFromAccounts(accounts),
+    ...campaignOrganization.placeholderProfiles
+  ];
   const dbProfileIdToLocalId = createDbProfileMap(
     typedDbProfiles,
     profiles
   );
   const tasks = tasksResult.data.map((row, index) =>
-    toTask(row, index, profiles, dbProfileIdToLocalId)
+    toTask(
+      row,
+      index,
+      profiles,
+      dbProfileIdToLocalId,
+      campaignOrganization.memberIdToLocalId
+    )
   );
   const progress = progressResult.data
-    .map((row) => toProgressRecord(row, dbProfileIdToLocalId))
+    .map((row) =>
+      toProgressRecord(
+        row,
+        dbProfileIdToLocalId,
+        campaignOrganization.memberIdToLocalId
+      )
+    )
     .filter((record): record is ProgressRecord => Boolean(record));
 
   const data: AppData = {
+    campaigns: campaignData.campaigns,
+    activeCampaign: campaignData.activeCampaign,
+    selectedCampaign: campaignData.selectedCampaign,
+    campaignGroups: campaignData.groups,
+    campaignSubgroups: campaignData.subgroups,
+    campaignMembers: campaignData.members,
+    campaignPlanPoints: campaignData.planPoints,
+    campaignScheduleEvents: campaignData.scheduleEvents,
     accounts,
     profiles,
     tasks,
@@ -523,18 +760,18 @@ export const GET = async (request: Request): Promise<NextResponse> => {
       ? { id: trialRun.id, name: trialRun.name, startedAt: trialRun.startedAt }
       : undefined
   };
-  const scopedData = getScopedAppData(
-    {
-      ...data,
-      activeUserId: auth.account.id
-    },
-    auth.account
-  );
+  const scopedAccount =
+    accounts.find((account) => account.username === auth.account.username) ?? auth.account;
+  const scopedData = getCampaignScopedAppData({
+    data: { ...data, activeUserId: scopedAccount.id },
+    account: scopedAccount,
+    profileId: auth.profile.id
+  });
   const visibleProfileIds = new Set(scopedData.profiles.map((profile) => profile.id));
   const responseData: AppData = {
     ...scopedData,
     accounts: sanitizeAccounts(accounts, visibleProfileIds),
-    activeUserId: auth.account.id
+    activeUserId: scopedAccount.id
   };
 
   return NextResponse.json({

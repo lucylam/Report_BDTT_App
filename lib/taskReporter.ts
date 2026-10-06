@@ -1,9 +1,3 @@
-import {
-  applyAccountProfileOverrides,
-  createSeedAccounts,
-  getLoginUsername
-} from "@/lib/accounts";
-import { ORG_GROUPS } from "@/lib/org2026";
 import type { OrgRole } from "@/types/domain";
 
 export interface TaskReporterPerson {
@@ -24,35 +18,12 @@ export interface TaskReporterDbProfile {
 
 export const createTaskReporterPeople = (
   dbProfiles: readonly TaskReporterDbProfile[]
-): TaskReporterPerson[] => {
-  const accounts = applyAccountProfileOverrides(
-    createSeedAccounts(),
-    dbProfiles.map((profile) => ({
-      ...profile,
-      role:
-        profile.role === "admin" || profile.role === "worker"
-          ? profile.role
-          : null
-    }))
-  );
-  const accountByUsername = new Map(
-    accounts.map((account) => [getLoginUsername(account.username), account])
-  );
-
-  return dbProfiles.flatMap((dbProfile) => {
-    const account = accountByUsername.get(
-      getLoginUsername(dbProfile.username ?? "")
-    );
-    return account
-      ? [{
-          id: dbProfile.id,
-          orgGroup: account.orgGroup,
-          subgroup: account.subgroup,
-          orgRole: account.orgRole
-        }]
-      : [];
-  });
-};
+): TaskReporterPerson[] => dbProfiles.map((profile) => ({
+  id: profile.id,
+  orgGroup: profile.org_group?.trim() ?? "",
+  subgroup: profile.subgroup?.trim() ?? "",
+  orgRole: (profile.org_role ?? "member") as OrgRole
+}));
 
 export const resolveTaskReporterId = (
   assigneeId: string | null | undefined,
@@ -61,16 +32,6 @@ export const resolveTaskReporterId = (
   if (!assigneeId) return null;
   const assignee = people.find((person) => person.id === assigneeId);
   if (!assignee) return assigneeId;
-
-  if (assignee.orgGroup === ORG_GROUPS.htDieuKhien) {
-    return (
-      people.find(
-        (person) =>
-          person.orgGroup === assignee.orgGroup &&
-          person.orgRole === "nhomTruong"
-      )?.id ?? assigneeId
-    );
-  }
 
   if (assignee.subgroup) {
     return (

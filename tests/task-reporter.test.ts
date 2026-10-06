@@ -29,8 +29,8 @@ const people: TaskReporterPerson[] = [
 describe("resolveTaskReporterId", () => {
   it("gán WO của Đàm Trung Hiếu PN11 cho chính Hiếu, tách khỏi Trần Nhựt Quang PN4", () => {
     const currentPeople = createTaskReporterPeople([
-      { id: "hieu", username: "hieudt2", org_group: null, subgroup: null, org_role: null },
-      { id: "quang", username: "quangtn", org_group: null, subgroup: null, org_role: null }
+      { id: "hieu", username: "hieudt2", org_group: ORG_GROUPS.doLuong, subgroup: "PN11", org_role: "pnt" },
+      { id: "quang", username: "quangtn", org_group: ORG_GROUPS.doLuong, subgroup: "PN4", org_role: "pnt" }
     ]);
 
     expect(currentPeople.find((person) => person.id === "hieu")).toMatchObject({
@@ -43,9 +43,9 @@ describe("resolveTaskReporterId", () => {
     expect(resolveTaskReporterId("quang", currentPeople)).toBe("quang");
   });
 
-  it("gán mọi task TB HTĐK cho Võ Quang Minh báo cáo", () => {
-    expect(resolveTaskReporterId("htdk-pnt", people)).toBe("htdk-leader");
-    expect(resolveTaskReporterId("htdk-member", people)).toBe("htdk-leader");
+  it("gán task theo PNT của phân nhóm cấu hình trong campaign", () => {
+    expect(resolveTaskReporterId("htdk-pnt", people)).toBe("htdk-pnt");
+    expect(resolveTaskReporterId("htdk-member", people)).toBe("htdk-pnt");
     expect(resolveTaskReporterId("htdk-leader", people)).toBe("htdk-leader");
   });
 
@@ -68,9 +68,13 @@ describe("resolveTaskReporterId", () => {
 describe("bộ lọc Nhóm và Phân nhóm của WorkOrder", () => {
   it("phân WO theo người thực hiện, kể cả WO của nhóm phó và WO tra bằng resource", () => {
     const profiles = createProfilesFromAccounts(createSeedAccounts());
-    const voMinhHoang = profiles.find((profile) => profile.username === "hoangvm");
-    const tranChiBang = profiles.find((profile) => profile.username === "bangtc");
-    const phanTrungKien = profiles.find((profile) => profile.username === "kienpt");
+    const withCampaignOrg = (username: string, orgGroup: string, subgroup: string) => {
+      const profile = profiles.find((item) => item.username === username);
+      return profile ? { ...profile, orgGroup, subgroup } : undefined;
+    };
+    const voMinhHoang = withCampaignOrg("hoangvm", ORG_GROUPS.doLuong, "PN8");
+    const tranChiBang = withCampaignOrg("bangtc", ORG_GROUPS.doLuong, "PN12");
+    const phanTrungKien = withCampaignOrg("kienpt", ORG_GROUPS.htDieuKhien, "PN1");
     if (!voMinhHoang || !tranChiBang || !phanTrungKien) {
       throw new Error("Thiếu nhân sự mẫu để thử bộ lọc");
     }
@@ -97,7 +101,7 @@ describe("bộ lọc Nhóm và Phân nhóm của WorkOrder", () => {
       task("pn8", voMinhHoang.id, voMinhHoang.resourceName),
       task("pn12", tranChiBang.id, tranChiBang.resourceName),
       task("htdk", null, phanTrungKien.resourceName)
-    ], profiles);
+    ], [voMinhHoang, tranChiBang, phanTrungKien]);
 
     expect(scopes.get("pn8")).toEqual({ orgGroup: ORG_GROUPS.doLuong, subgroup: "PN8" });
     expect(scopes.get("pn12")).toEqual({ orgGroup: ORG_GROUPS.doLuong, subgroup: "PN12" });

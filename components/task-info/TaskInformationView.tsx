@@ -6,18 +6,16 @@ import { ScheduleMap } from "@/components/task-info/ScheduleMap";
 import {
   scheduleAreaDescriptions,
   scheduleAreas,
-  scheduleEvents,
   schedulePhases,
   type ScheduleArea,
   type ScheduleEvent,
   type SchedulePhase
 } from "@/lib/bdttSchedule";
 import { cn } from "@/lib/ui";
+import type { CampaignScheduleEvent, CampaignSummary } from "@/types/domain";
 
 type PhaseFilter = "all" | SchedulePhase;
 type AreaFilter = "all" | ScheduleArea;
-
-const scheduleDates = [...new Set(scheduleEvents.map((event) => event.d))].sort();
 
 const phaseMeta: Record<
   SchedulePhase,
@@ -117,11 +115,53 @@ const ScheduleEventRow = ({ event }: { readonly event: ScheduleEvent }): React.R
   );
 };
 
-export const TaskInformationView = (): React.ReactElement => {
+export const TaskInformationView = ({
+  campaign,
+  campaignEvents
+}: {
+  readonly campaign: CampaignSummary;
+  readonly campaignEvents: readonly CampaignScheduleEvent[];
+}): React.ReactElement => {
   const [query, setQuery] = useState("");
   const [phase, setPhase] = useState<PhaseFilter>("all");
   const [area, setArea] = useState<AreaFilter>("all");
   const [date, setDate] = useState("all");
+  const scheduleEvents = useMemo<ScheduleEvent[]>(() => campaignEvents
+    .filter((event) => ["dung", "pssr", "khoidong"].includes(event.phase))
+    .filter((event) => scheduleAreas.includes(event.area as ScheduleArea))
+    .map((event) => {
+      const formatTime = (value: string): string => new Intl.DateTimeFormat("vi-VN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+        timeZone: "Asia/Ho_Chi_Minh"
+      }).format(new Date(value));
+      return {
+        p: event.phase as SchedulePhase,
+        x: event.area as ScheduleArea,
+        c: event.component,
+        d: event.startAt.slice(0, 10),
+        h: formatTime(event.startAt),
+        s: event.title,
+        n: event.note || undefined,
+        bar: event.finishAt ? `${event.finishAt.slice(0, 10)} ${formatTime(event.finishAt)}` : undefined
+      };
+    }), [campaignEvents]);
+  const scheduleDates = useMemo(
+    () => [...new Set(scheduleEvents.map((event) => event.d))].sort(),
+    [scheduleEvents]
+  );
+  const phaseSummary = (target: SchedulePhase): { value: string; detail: string } => {
+    const rows = scheduleEvents.filter((event) => event.p === target).sort(compareEvents);
+    const first = rows[0];
+    return first
+      ? { value: `${first.h} · ${formatDate(first.d)}`, detail: `${rows.length} mốc trong kế hoạch` }
+      : { value: "Chưa cấu hình", detail: "Không có mốc trong campaign" };
+  };
+  const finishValue = campaignEvents
+    .map((event) => event.finishAt || event.startAt)
+    .sort()
+    .at(-1);
 
   const filteredEvents = useMemo(() => {
     const normalizedQuery = normalize(query.trim());
@@ -134,7 +174,7 @@ export const TaskInformationView = (): React.ReactElement => {
       .filter((event) => area === "all" || event.x === area)
       .filter((event) => date === "all" || event.d === date)
       .sort(compareEvents);
-  }, [area, date, phase, query]);
+  }, [area, date, phase, query, scheduleEvents]);
 
   const mapEvents = useMemo(() => {
     const normalizedQuery = normalize(query.trim());
@@ -143,7 +183,7 @@ export const TaskInformationView = (): React.ReactElement => {
       if (!normalizedQuery) return true;
       return normalize(`${event.c} ${event.s} ${event.x} ${event.n ?? ""}`).includes(normalizedQuery);
     });
-  }, [phase, query]);
+  }, [phase, query, scheduleEvents]);
 
   const groupedEvents = useMemo(() => {
     const groups = new Map<string, ScheduleEvent[]>();
@@ -157,11 +197,11 @@ export const TaskInformationView = (): React.ReactElement => {
 
   return (
     <div className="space-y-3 sm:space-y-4">
-      <section aria-label="Tổng quan lịch BDTT 2026" className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 lg:gap-3">
-        <SummaryCard icon="calendar" label="Dừng Nhà máy" value="20:00 · 19/09" detail="Hoàn tất 09:30 · 22/09 · 61,5 giờ" toneClass="text-[var(--danger-strong)]" />
-        <SummaryCard icon="history" label="PSSR" value="15:00 · 26/09" detail="Hoàn tất 19:00 · 30/09 · 100 giờ" toneClass="text-[var(--warning-strong)]" />
-        <SummaryCard icon="list" label="Khởi động Nhà máy" value="13:00 · 29/09" detail="Hoàn tất 03:00 · 02/10 · 62 giờ" toneClass="text-[var(--info-strong)]" />
-        <SummaryCard icon="check" label="Hoàn tất" value="03:00 · 02/10" detail="Phụ trợ 01/10 · Urê 01/10 · Ammonia 02/10" toneClass="text-[var(--success-strong)]" />
+      <section aria-label={`Tổng quan lịch ${campaign.code}`} className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 lg:gap-3">
+        <SummaryCard icon="calendar" label="Dừng Nhà máy" {...phaseSummary("dung")} toneClass="text-[var(--danger-strong)]" />
+        <SummaryCard icon="history" label="PSSR" {...phaseSummary("pssr")} toneClass="text-[var(--warning-strong)]" />
+        <SummaryCard icon="list" label="Khởi động Nhà máy" {...phaseSummary("khoidong")} toneClass="text-[var(--info-strong)]" />
+        <SummaryCard icon="check" label="Mốc cuối" value={finishValue ? new Date(finishValue).toLocaleString("vi-VN") : "Chưa cấu hình"} detail={`${scheduleEvents.length} mốc của ${campaign.code}`} toneClass="text-[var(--success-strong)]" />
       </section>
 
       <Card className="min-w-0 p-3 sm:p-4" variant="solid">
@@ -230,7 +270,7 @@ export const TaskInformationView = (): React.ReactElement => {
         <section aria-labelledby="schedule-timeline-heading" className="min-w-0 space-y-3">
           <div className="flex min-w-0 items-center gap-3 px-1">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-field)] bg-[var(--info-soft)] text-[var(--info-strong)]"><Icon name="calendar" /></span>
-            <div className="min-w-0"><h2 className="break-words text-xl font-semibold leading-7 capitalize" id="schedule-timeline-heading">{date === "all" ? "Lịch 19/09–02/10/2026" : formatDate(date)}</h2><p className="break-words text-sm leading-5 text-[var(--text-muted)]">Chạm vào mốc có ghi chú để xem đầy đủ.</p></div>
+            <div className="min-w-0"><h2 className="break-words text-xl font-semibold leading-7 capitalize" id="schedule-timeline-heading">{date === "all" ? `Lịch ${campaign.startDate} – ${campaign.finishDate}` : formatDate(date)}</h2><p className="break-words text-sm leading-5 text-[var(--text-muted)]">Chạm vào mốc có ghi chú để xem đầy đủ.</p></div>
           </div>
 
           {groupedEvents.length ? groupedEvents.map(([date, events]) => (
@@ -248,7 +288,7 @@ export const TaskInformationView = (): React.ReactElement => {
       </div>
 
       <p className="px-1 text-sm leading-5 text-[var(--text-muted)]">
-        Nguồn: “Đính kèm 03 - Tiến độ dừng và khởi động Nhà máy”. Nội dung trên web đã được rút gọn; công việc chi tiết và quan hệ trước-sau xem trong tài liệu gốc.
+        Kế hoạch hiển thị theo cấu hình của {campaign.code}. Nội dung chi tiết và quan hệ trước-sau xem trong tài liệu kế hoạch gốc của campaign.
       </p>
     </div>
   );

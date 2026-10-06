@@ -13,7 +13,7 @@ import {
   inferLeaderTaskSpecialty
 } from "@/lib/leaderTaskCreate";
 import { resolveTaskReporterId } from "@/lib/taskReporter";
-import { formatSubgroupLabel, getOrgTaskSubgroup } from "@/lib/org2026";
+import { formatSubgroupLabel, getOrgTaskSubgroup } from "@/lib/organization";
 import type { AppData, Profile } from "@/types/domain";
 
 interface LeaderTaskManagerProps {
@@ -46,11 +46,16 @@ const postLeaderAction = async (payload: ApiPayload): Promise<void> => {
   }
 };
 
-const deleteTask = async (taskId: string, confirmation: string): Promise<void> => {
+const deleteTask = async (
+  taskId: string,
+  confirmation: string,
+  campaignId?: string,
+  campaignVersion?: number
+): Promise<void> => {
   const response = await fetch("/api/tasks/delete", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ taskId, confirmation })
+    body: JSON.stringify({ taskId, confirmation, campaignId, campaignVersion })
   });
   const result = (await response.json().catch(() => ({}))) as {
     readonly error?: string;
@@ -130,6 +135,12 @@ export const LeaderTaskManager = ({
   );
   const selectedTaskSpecialty = specialtyGroup || inferredTaskSpecialty || "";
   const reporterUsername = reporter?.username ?? "";
+  const postCampaignAction = (payload: ApiPayload): Promise<void> =>
+    postLeaderAction({
+      ...payload,
+      campaignId: data.selectedCampaign?.id,
+      campaignVersion: data.selectedCampaign?.version
+    });
 
   const setDefaultPeople = (): void => {
     const assignee = data.profiles.find((profile) => profile.id === row?.task.assignedTo);
@@ -251,7 +262,7 @@ export const LeaderTaskManager = ({
     setError("");
     try {
       if (mode === "create") {
-        await postLeaderAction({
+        await postCampaignAction({
           action: "create",
           assigneeUsername,
           reporterUsername,
@@ -270,7 +281,7 @@ export const LeaderTaskManager = ({
           }
         });
       } else if (mode === "edit" && row) {
-        await postLeaderAction({
+        await postCampaignAction({
           action: "edit",
           taskId: row.task.id,
           task: {
@@ -288,20 +299,20 @@ export const LeaderTaskManager = ({
           }
         });
       } else if (mode === "reassign" && row) {
-        await postLeaderAction({
+        await postCampaignAction({
           action: "reassign",
           taskId: row.task.id,
           assigneeUsername,
           reporterUsername
         });
       } else if (mode === "cancel" && row) {
-        await postLeaderAction({
+        await postCampaignAction({
           action: "cancel",
           taskId: row.task.id,
           cancelReason
         });
       } else if (mode === "report" && row) {
-        await postLeaderAction({
+        await postCampaignAction({
           action: "updateReport",
           taskId: row.task.id,
           reporterUsername,
@@ -311,7 +322,7 @@ export const LeaderTaskManager = ({
           confirmProgressRegression
         });
       } else if (mode === "delete" && row) {
-        await deleteTask(row.task.id, deleteConfirmation);
+        await deleteTask(row.task.id, deleteConfirmation, data.selectedCampaign?.id, data.selectedCampaign?.version);
       }
       await onChanged();
       setMode(null);

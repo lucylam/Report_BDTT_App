@@ -15,12 +15,12 @@ import {
   type IconName
 } from "@/components/ui";
 import { useAppData } from "@/hooks/useAppData";
-import { canManagePersonnelOrg, canViewPersonnelOrg } from "@/lib/permissions";
+import { canManagePersonnelOrg, canViewPersonnelOrg, isDataAdminAccount } from "@/lib/permissions";
 import type { Profile } from "@/types/domain";
 
 const AdminPersonnelPage = (): React.ReactElement => {
   const router = useRouter();
-  const { currentAccount, data, logout, refreshRemoteData } = useAppData();
+  const { currentAccount, data, logout, refreshRemoteData, selectCampaign } = useAppData();
   const [query, setQuery] = useState("");
   const [selectedProfile, setSelectedProfile] = useState<Profile | null>(null);
   const [message, setMessage] = useState("");
@@ -77,7 +77,16 @@ const AdminPersonnelPage = (): React.ReactElement => {
     );
   }
 
-  const canEditPersonnel = canManagePersonnelOrg(currentAccount);
+  const selectedCampaign = data.selectedCampaign;
+  const campaignEditable = selectedCampaign?.status === "active" ||
+    (["draft", "correction"].includes(selectedCampaign?.status ?? "") && isDataAdminAccount(currentAccount));
+  const canEditPersonnel = canManagePersonnelOrg(currentAccount) && campaignEditable;
+  const selectedMember = selectedProfile
+    ? data.campaignMembers?.find((member) =>
+        member.username?.toLowerCase() === selectedProfile.username.toLowerCase() ||
+        (member.employeeCode && member.employeeCode === selectedProfile.employeeCode)
+      )
+    : undefined;
 
   const allProfiles = data.profiles.filter((profile) => !profile.isPlaceholder);
   const leaders = allProfiles.filter((profile) =>
@@ -89,7 +98,10 @@ const AdminPersonnelPage = (): React.ReactElement => {
   return (
     <AdminShell
       account={currentAccount}
+      campaigns={data.campaigns}
       onLogout={logout}
+      onCampaignChange={selectCampaign}
+      selectedCampaign={data.selectedCampaign}
       subtitle="Sơ đồ tổ chức, luân chuyển nhóm và phân quyền nhân sự BDTT"
       title="Quản trị nhân sự"
     >
@@ -133,10 +145,13 @@ const AdminPersonnelPage = (): React.ReactElement => {
 
       <PersonnelOrgChart canEdit={canEditPersonnel} onEdit={setSelectedProfile} profiles={profiles} />
 
-      {canEditPersonnel && selectedProfile ? (
+      {canEditPersonnel && selectedProfile && selectedMember && selectedCampaign ? (
         <PersonnelEditorDialog
+          campaign={selectedCampaign}
           canResetPassword={currentAccount.role === "admin"}
+          groups={data.campaignGroups ?? []}
           key={selectedProfile.id}
+          memberId={selectedMember.id}
           onClose={() => setSelectedProfile(null)}
           onSaved={async () => {
             await refreshRemoteData();
@@ -145,6 +160,7 @@ const AdminPersonnelPage = (): React.ReactElement => {
           }}
           profile={selectedProfile}
           profiles={allProfiles}
+          subgroups={data.campaignSubgroups ?? []}
         />
       ) : null}
     </AdminShell>

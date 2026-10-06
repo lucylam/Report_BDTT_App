@@ -1,13 +1,12 @@
 import { excelSerialToDate, getOperationalReportDate } from "@/lib/date";
 import type { ExportCellValue } from "@/lib/excel/exporter";
-import { ORG_GROUPS } from "@/lib/org2026";
 import { createTaskReporterPeople, resolveTaskReporterId } from "@/lib/taskReporter";
 import type { OrgRole, ProgressMode } from "@/types/domain";
 
 export const GROUP_IMPORT_SHEET = "IMPORT_THAO_LAP";
-export const GROUP_IMPORT_NAME = ORG_GROUPS.thaoLap;
-export const GROUP_IMPORT_MIGRATION = "20260921000100_bdtt_thao_lap_composite_identity.sql";
-export const GROUP_IMPORT_IDENTITY_VERSION = "tagname_wo_v1";
+export const GROUP_IMPORT_NAME = "Tháo/Lắp TBĐK";
+export const GROUP_IMPORT_MIGRATION = "20261005000300_bdtt_campaign_group_import.sql";
+export const GROUP_IMPORT_IDENTITY_VERSION = "campaign_tagname_wo_v2";
 
 export interface ImportProfile {
   readonly id: string;
@@ -127,7 +126,12 @@ const text = (value: unknown): string => value == null ? "" : String(value).trim
 const normalize = (value: unknown): string => text(value).normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase()
   .replace(/[^a-z0-9%]+/g, " ").trim();
-const GROUP_ALIASES = [GROUP_IMPORT_NAME, "Tháo lắp TB HTĐK", "Tháo lắp TB điều khiển"].map(normalize);
+const GROUP_ALIASES = [
+  GROUP_IMPORT_NAME,
+  "Tháo/Lắp TB ĐK",
+  "Tháo lắp TB HTĐK",
+  "Tháo lắp TB điều khiển"
+].map(normalize);
 export const isImportGroupName = (value: unknown): boolean => GROUP_ALIASES.includes(normalize(value));
 const taskIdentityKey = (task: { readonly wo: string; readonly tagname: string }): string =>
   `${task.wo.trim().toUpperCase()}\u0000${task.tagname.trim().toUpperCase()}`;
@@ -149,7 +153,7 @@ const cellsAt = (row: number, columnIndexes: readonly number[]): string[] =>
 export const isImportGroupTask = (task: ImportDbTask, profiles: readonly ImportProfile[]): boolean => {
   if (task.trial_run_id) return false;
   const assignee = profiles.find((profile) => profile.id === task.assigned_to);
-  return assignee ? assignee.org_group === GROUP_IMPORT_NAME : !task.assigned_to && isImportGroupName(task.nhom);
+  return assignee ? isImportGroupName(assignee.org_group) : !task.assigned_to && isImportGroupName(task.nhom);
 };
 
 export const parseImportDate = (value: unknown): string => {
@@ -230,7 +234,9 @@ export const planGroupImport = (
   const people = state.profiles.filter((profile) => profile.is_active).map((profile) => ({
     id: profile.id, orgGroup: profile.org_group ?? "", subgroup: profile.subgroup ?? "", orgRole: profile.org_role ?? "member" as OrgRole
   }));
-  const groupProfiles = state.profiles.filter((profile) => profile.is_active && profile.org_group === GROUP_IMPORT_NAME);
+  const groupProfiles = state.profiles.filter(
+    (profile) => profile.is_active && isImportGroupName(profile.org_group)
+  );
   const dbByIdentity = new Map<string, ImportDbTask[]>();
   state.tasks.forEach((task) => {
     const key = taskIdentityKey(task);

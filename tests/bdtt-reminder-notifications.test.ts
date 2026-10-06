@@ -72,9 +72,12 @@ describe("BDTT reminder notifications", () => {
     ).toEqual(["b"]);
   });
 
-  it("uses the organization seed when a reporter profile has no group metadata", () => {
-    expect(resolveBdttReporterOrgGroup({ username: "thanhcm", orgGroup: null })).toBe(
+  it("uses campaign group metadata and never falls back to the 2026 organization seed", () => {
+    expect(resolveBdttReporterOrgGroup({ username: "thanhcm", orgGroup: "TB Đo lường" })).toBe(
       "TB Đo lường"
+    );
+    expect(resolveBdttReporterOrgGroup({ username: "thanhcm", orgGroup: null })).toBe(
+      "Chưa phân nhóm"
     );
     expect(resolveBdttReporterOrgGroup({ username: "unknown", orgGroup: null })).toBe(
       "Chưa phân nhóm"

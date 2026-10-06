@@ -3,7 +3,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getLoginUsername } from "@/lib/accounts";
 import type { ActiveBdttTrialRun } from "@/lib/api/demoMode";
 import { getReportClock } from "@/lib/date";
-import { ORG_2026_SEEDS } from "@/lib/org2026";
 import { DATA_ADMIN_USERNAME } from "@/lib/permissions";
 import type { AuthenticatedProfile } from "@/lib/api/session";
 
@@ -13,12 +12,13 @@ const PAGE_SIZE = 1000;
 
 export type BdttReminderPhase = "none" | "reporter" | "summary";
 
-interface ReporterProfileRow {
-  readonly id: string;
-  readonly username: string | null;
+interface CampaignMemberRow {
+  readonly profile_id: string | null;
   readonly full_name: string | null;
-  readonly org_group: string | null;
+  readonly group_id: string | null;
+  readonly role_code: string;
   readonly is_active: boolean | null;
+  readonly can_report: boolean | null;
 }
 
 interface ReporterSummary {
@@ -27,22 +27,13 @@ interface ReporterSummary {
   readonly orgGroup: string;
 }
 
-const SEEDED_ORG_GROUP_BY_USERNAME = new Map(
-  ORG_2026_SEEDS.map((profile) => [
-    getLoginUsername(profile.username ?? profile.email),
-    profile.orgGroup
-  ])
-);
-
 export const resolveBdttReporterOrgGroup = ({
-  username,
   orgGroup
 }: {
-  readonly username: string | null;
+  readonly username?: string | null;
   readonly orgGroup: string | null;
 }): string =>
   orgGroup?.trim() ||
-  SEEDED_ORG_GROUP_BY_USERNAME.get(getLoginUsername(username ?? "")) ||
   "Chưa phân nhóm";
 
 export const formatMissingReporterGroupSummary = (
@@ -132,11 +123,13 @@ export const isBdttReminderNotificationVisible = ({
 
 export const getFirstBdttTaskStartDate = async (
   supabase: SupabaseClient,
-  trialRunId: string | null
+  trialRunId: string | null,
+  campaignId: string
 ): Promise<string | null> => {
   let query = supabase
     .from("tasks")
     .select("start_date")
+    .eq("campaign_id", campaignId)
     .eq("is_cancelled", false)
     .not("start_date", "is", null)
     .order("start_date", { ascending: true })
@@ -166,12 +159,14 @@ const hasReportedDuringDay = async (
   supabase: SupabaseClient,
   profileId: string,
   calendarDate: string,
-  trialRunId: string | null
+  trialRunId: string | null,
+  campaignId: string
 ): Promise<boolean> => {
   const actionWindow = getBdttReportActionWindow(calendarDate);
   let query = supabase
     .from("progress")
     .select("task_id", { count: "exact", head: true })
+    .eq("campaign_id", campaignId)
     .eq("user_id", profileId)
     .gte("submitted_at", actionWindow.start)
     .lt("submitted_at", actionWindow.end);
@@ -186,11 +181,13 @@ const hasReportedDuringDay = async (
 const hasReportingRole = async (
   supabase: SupabaseClient,
   profileId: string,
-  trialRunId: string | null
+  trialRunId: string | null,
+  campaignId: string
 ): Promise<boolean> => {
   let query = supabase
     .from("tasks")
     .select("id", { count: "exact", head: true })
+    .eq("campaign_id", campaignId)
     .eq("reporter_id", profileId)
     .eq("is_cancelled", false);
   query = trialRunId
@@ -203,7 +200,8 @@ const hasReportingRole = async (
 
 const listReportingRoleIds = async (
   supabase: SupabaseClient,
-  trialRunId: string | null
+  trialRunId: string | null,
+  campaignId: string
 ): Promise<Set<string>> => {
   const reporterIds = new Set<string>();
   let page = 0;
@@ -211,6 +209,7 @@ const listReportingRoleIds = async (
     let query = supabase
       .from("tasks")
       .select("id, reporter_id")
+      .eq("campaign_id", campaignId)
       .eq("is_cancelled", false)
       .not("reporter_id", "is", null)
       .order("id", { ascending: true })
@@ -233,7 +232,8 @@ const listSubmittedReporterIds = async (
   supabase: SupabaseClient,
   reporterIds: readonly string[],
   calendarDate: string,
-  trialRunId: string | null
+  trialRunId: string | null,
+  campaignId: string
 ): Promise<Set<string>> => {
   if (reporterIds.length === 0) return new Set();
   const actionWindow = getBdttReportActionWindow(calendarDate);
@@ -243,6 +243,7 @@ const listSubmittedReporterIds = async (
     let query = supabase
       .from("progress")
       .select("task_id, user_id")
+      .eq("campaign_id", campaignId)
       .in("user_id", reporterIds)
       .gte("submitted_at", actionWindow.start)
       .lt("submitted_at", actionWindow.end)
@@ -264,19 +265,32 @@ const listSubmittedReporterIds = async (
 };
 
 const listReporterProfiles = async (
-  supabase: SupabaseClient
+  supabase: SupabaseClient,
+  campaignId: string
 ): Promise<ReporterSummary[]> => {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, username, full_name, org_group, is_active")
-    .eq("is_active", true);
+  const [{ data, error }, { data: groups, error: groupsError }] = await Promise.all([
+    supabase
+      .from("bdtt_campaign_members")
+      .select("profile_id, full_name, group_id, role_code, is_active, can_report")
+      .eq("campaign_id", campaignId)
+      .not("profile_id", "is", null)
+      .eq("can_report", true)
+      .eq("is_active", true),
+    supabase
+      .from("bdtt_campaign_groups")
+      .select("id, name")
+      .eq("campaign_id", campaignId)
+  ]);
   if (error) throw new Error(error.message);
-  return ((data ?? []) as ReporterProfileRow[]).map((profile) => ({
-    id: profile.id,
-    fullName: profile.full_name?.trim() || profile.username?.trim() || profile.id,
+  if (groupsError) throw new Error(groupsError.message);
+  const groupNameById = new Map(
+    (groups ?? []).map((group) => [String(group.id), String(group.name)])
+  );
+  return ((data ?? []) as CampaignMemberRow[]).map((member) => ({
+    id: String(member.profile_id),
+    fullName: member.full_name?.trim() || String(member.profile_id),
     orgGroup: resolveBdttReporterOrgGroup({
-      username: profile.username,
-      orgGroup: profile.org_group
+      orgGroup: member.group_id ? groupNameById.get(member.group_id) ?? null : null
     })
   }));
 };
@@ -291,6 +305,7 @@ const insertNotification = async (
     readonly title: string;
     readonly message: string;
     readonly trialRunId: string | null;
+    readonly campaignId: string;
   }
 ): Promise<void> => {
   const { error } = await supabase.from("app_notifications").upsert(
@@ -303,7 +318,8 @@ const insertNotification = async (
       href: input.href,
       title: input.title,
       message: input.message,
-      trial_run_id: input.trialRunId
+      trial_run_id: input.trialRunId,
+      campaign_id: input.campaignId
     },
     { onConflict: "id", ignoreDuplicates: true }
   );
@@ -319,15 +335,16 @@ const createReporterReminder = async (
   supabase: SupabaseClient,
   profile: AuthenticatedProfile,
   reportDate: string,
-  trialRunId: string | null
+  trialRunId: string | null,
+  campaignId: string
 ): Promise<void> => {
   const contextKey = trialRunId ?? "live";
   const notificationId = createBdttReminderNotificationId(
-    `bdtt:reporter-reminder:${contextKey}:${reportDate}:${profile.id}`
+    `bdtt:reporter-reminder:${campaignId}:${contextKey}:${reportDate}:${profile.id}`
   );
   if (await hasNotification(supabase, notificationId)) return;
-  if (await hasReportedDuringDay(supabase, profile.id, reportDate, trialRunId)) return;
-  if (!(await hasReportingRole(supabase, profile.id, trialRunId))) return;
+  if (await hasReportedDuringDay(supabase, profile.id, reportDate, trialRunId, campaignId)) return;
+  if (!(await hasReportingRole(supabase, profile.id, trialRunId, campaignId))) return;
 
   await insertNotification(supabase, {
     id: notificationId,
@@ -336,7 +353,8 @@ const createReporterReminder = async (
     href: "/worker",
     title: "Nhắc báo cáo BDTT trước 14:00",
     message: `Bạn chưa gửi báo cáo ngày ${formatReportDate(reportDate)}. Vui lòng cập nhật trước 14:00.`,
-    trialRunId
+    trialRunId,
+    campaignId
   });
 };
 
@@ -344,12 +362,31 @@ const createMissingReportSummary = async (
   supabase: SupabaseClient,
   profile: AuthenticatedProfile,
   reportDate: string,
-  trialRunId: string | null
+  trialRunId: string | null,
+  campaignId: string
 ): Promise<void> => {
   const username = getLoginUsername(profile.username);
   const isDataAdmin = username === DATA_ADMIN_USERNAME;
-  const orgGroup = profile.org_group?.trim() || "";
-  const isGroupLeader = profile.org_role === "nhomTruong" && Boolean(orgGroup);
+  const { data: membership, error: membershipError } = await supabase
+    .from("bdtt_campaign_members")
+    .select("role_code, group_id")
+    .eq("campaign_id", campaignId)
+    .eq("profile_id", profile.id)
+    .eq("is_active", true)
+    .maybeSingle();
+  if (membershipError) throw new Error(membershipError.message);
+  const groupId = membership?.group_id ? String(membership.group_id) : "";
+  const { data: group, error: groupError } = groupId
+    ? await supabase
+        .from("bdtt_campaign_groups")
+        .select("name")
+        .eq("campaign_id", campaignId)
+        .eq("id", groupId)
+        .maybeSingle()
+    : { data: null, error: null };
+  if (groupError) throw new Error(groupError.message);
+  const orgGroup = group?.name ? String(group.name).trim() : "";
+  const isGroupLeader = membership?.role_code === "nhomTruong" && Boolean(orgGroup);
   if (!isDataAdmin && !isGroupLeader) return;
 
   const eventType = isDataAdmin
@@ -357,13 +394,13 @@ const createMissingReportSummary = async (
     : "bdtt_group_missing_report_summary";
   const contextKey = trialRunId ?? "live";
   const notificationId = createBdttReminderNotificationId(
-    `bdtt:${eventType}:${contextKey}:${reportDate}:${profile.id}`
+    `bdtt:${eventType}:${campaignId}:${contextKey}:${reportDate}:${profile.id}`
   );
   if (await hasNotification(supabase, notificationId)) return;
 
-  const reportingRoleIds = await listReportingRoleIds(supabase, trialRunId);
+  const reportingRoleIds = await listReportingRoleIds(supabase, trialRunId, campaignId);
   if (reportingRoleIds.size === 0) return;
-  const profiles = await listReporterProfiles(supabase);
+  const profiles = await listReporterProfiles(supabase, campaignId);
   const scopedProfiles = profiles.filter(
     (reporter) => reportingRoleIds.has(reporter.id) && (isDataAdmin || reporter.orgGroup === orgGroup)
   );
@@ -373,7 +410,8 @@ const createMissingReportSummary = async (
     supabase,
     scopedReporterIds,
     reportDate,
-    trialRunId
+    trialRunId,
+    campaignId
   );
   const missing = getMissingBdttReporters({
     profiles: scopedProfiles,
@@ -399,7 +437,8 @@ const createMissingReportSummary = async (
             "Mở danh sách Nhân sự để kiểm tra từng người."
           ].join("\n")
         : `${formatReportDate(reportDate)} · Tất cả người có vai trò báo cáo đã gửi báo cáo.`,
-    trialRunId
+    trialRunId,
+    campaignId
   });
 };
 
@@ -408,6 +447,7 @@ export const createDueBdttReminderNotifications = async (
   profile: AuthenticatedProfile,
   trialRun: ActiveBdttTrialRun | null,
   firstTaskStartDate: string | null,
+  campaignId: string,
   now: Date = new Date()
 ): Promise<void> => {
   const phase = getBdttReminderPhase(now);
@@ -416,8 +456,8 @@ export const createDueBdttReminderNotifications = async (
   if (!isBdttReminderDateEligible(reportDate, firstTaskStartDate)) return;
   const trialRunId = trialRun?.id ?? null;
   if (phase === "reporter") {
-    await createReporterReminder(supabase, profile, reportDate, trialRunId);
+    await createReporterReminder(supabase, profile, reportDate, trialRunId, campaignId);
     return;
   }
-  await createMissingReportSummary(supabase, profile, reportDate, trialRunId);
+  await createMissingReportSummary(supabase, profile, reportDate, trialRunId, campaignId);
 };

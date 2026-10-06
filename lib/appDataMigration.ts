@@ -117,6 +117,11 @@ export const normalizeOfflineQueue = (
       const userId = normalizeText(candidate.userId);
       const queuedAt = normalizeText(candidate.queuedAt) || new Date(0).toISOString();
       const trialRunId = normalizeText(candidate.trialRunId) || undefined;
+      const campaignId = normalizeText(candidate.campaignId) || undefined;
+      const campaignVersion =
+        typeof candidate.campaignVersion === "number" && candidate.campaignVersion > 0
+          ? Math.trunc(candidate.campaignVersion)
+          : undefined;
       const id =
         normalizeText(candidate.id) ||
         `${kind}-${taskId}-${userId}-${queuedAt}`;
@@ -133,6 +138,8 @@ export const normalizeOfflineQueue = (
           userId,
           cancelReason,
           ...(trialRunId ? { trialRunId } : {}),
+          ...(campaignId ? { campaignId } : {}),
+          ...(campaignVersion ? { campaignVersion } : {}),
           queuedAt
         };
       }
@@ -160,6 +167,8 @@ export const normalizeOfflineQueue = (
           ? { confirmProgressRegression: true }
           : {}),
         ...(trialRunId ? { trialRunId } : {}),
+        ...(campaignId ? { campaignId } : {}),
+        ...(campaignVersion ? { campaignVersion } : {}),
         queuedAt
       };
     })
@@ -171,6 +180,14 @@ export const normalizeStoredAppData = (data: AppData): AppData => {
   const accountIds = new Set(accounts.map((account) => account.id));
   return {
     ...data,
+    campaigns: data.campaigns ?? [],
+    activeCampaign: data.activeCampaign ?? null,
+    selectedCampaign: data.selectedCampaign ?? data.activeCampaign ?? null,
+    campaignGroups: data.campaignGroups ?? [],
+    campaignSubgroups: data.campaignSubgroups ?? [],
+    campaignMembers: data.campaignMembers ?? [],
+    campaignPlanPoints: data.campaignPlanPoints ?? [],
+    campaignScheduleEvents: data.campaignScheduleEvents ?? [],
     accounts,
     profiles: mergeProfilesWithAccounts(data.profiles, accounts),
     tasks: data.tasks.map((task) => ({

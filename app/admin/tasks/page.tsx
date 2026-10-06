@@ -27,7 +27,7 @@ const validTabs: readonly WorkOrderTab[] = ["tasks", "adHoc", "personnel", "abno
 const AdminTasksContent = (): React.ReactElement => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { currentAccount, data, logout, refreshRemoteData } = useAppData();
+  const { currentAccount, data, logout, refreshRemoteData, selectCampaign } = useAppData();
   const requestedTab = searchParams.get("tab") as WorkOrderTab | null;
   const initialQuery = searchParams.get("query") ?? "";
   const refreshInFlight = useRef(false);
@@ -80,6 +80,15 @@ const AdminTasksContent = (): React.ReactElement => {
       />
     );
   }
+  if (!data) {
+    return (
+      <AppLoadingState
+        description="Äang táº£i dá»¯ liá»‡u campaign vÃ  danh sÃ¡ch WorkOrder."
+        icon="workorder"
+        title="Äang má»Ÿ WorkOrder"
+      />
+    );
+  }
   if (!canOpenBdttWorkOrders(currentAccount)) {
     return <main className="min-h-dvh p-6"><Link className="focus-ring text-sm font-semibold text-[var(--primary)]" href="/worker">Về trang công việc</Link></main>;
   }
@@ -93,13 +102,20 @@ const AdminTasksContent = (): React.ReactElement => {
       ? requestedTab
       : "tasks";
   const scopedData = data ? getScopedAppData(data, currentAccount) : null;
-  const canManage = canManageBdttTasks(currentAccount);
-  const canDelete = isDataAdminAccount(currentAccount);
+  const selectedCampaign = data.selectedCampaign;
+  const campaignCanWrite = selectedCampaign?.status === "active" ||
+    (selectedCampaign?.status === "correction" && isDataAdminAccount(currentAccount));
+  const canManage = canManageBdttTasks(currentAccount) && campaignCanWrite;
+  const canDelete = isDataAdminAccount(currentAccount) && campaignCanWrite;
+  const campaignReadOnly = readOnlyAccount || !campaignCanWrite;
 
   return (
     <AdminShell
       account={currentAccount}
+      campaigns={data.campaigns}
       onLogout={logout}
+      onCampaignChange={selectCampaign}
+      selectedCampaign={data.selectedCampaign}
       subtitle={`Tổ Thiết bị Đo lường & Điều khiển · ${getOrgScopeLabel(currentAccount)}`}
       title="WorkOrder"
     >
@@ -121,19 +137,17 @@ const AdminTasksContent = (): React.ReactElement => {
             <Icon className={isRefreshing ? "animate-spin" : undefined} name={isRefreshing ? "loading" : "history"} />
             {isRefreshing ? "Đang làm mới" : "Làm mới dữ liệu"}
           </button>
-          {!globalReadOnlyAccount ? (
-            <a
-              className="focus-ring pressable inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--foreground)] no-underline shadow-[var(--shadow-soft-sm)] hover:bg-[var(--surface-muted)]"
-              href="/api/exports/tasks"
-            >
-              <Icon name="download" /> Xuất Excel theo phạm vi
-            </a>
-          ) : null}
+          <a
+            className="focus-ring pressable inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--foreground)] no-underline shadow-[var(--shadow-soft-sm)] hover:bg-[var(--surface-muted)]"
+            href={`/api/exports/tasks${selectedCampaign?.id ? `?campaignId=${encodeURIComponent(selectedCampaign.id)}` : ""}`}
+          >
+            <Icon name="download" /> Xuất Excel theo phạm vi
+          </a>
         </div>
       </div>
       {globalReadOnlyAccount ? (
         <p className="rounded-[var(--radius-field)] bg-[var(--primary-soft)] px-3 py-2 text-sm font-semibold text-[var(--primary-strong)] ring-1 ring-[var(--border-strong)]">
-          Tài khoản guest chỉ được xem toàn bộ dữ liệu; các thao tác chỉnh sửa và xuất dữ liệu đã bị khóa.
+          Tài khoản guest được xem và xuất Excel toàn bộ dữ liệu trong campaign đang hoạt động; các thao tác chỉnh sửa vẫn bị khóa.
         </p>
       ) : null}
       {!scopedData ? (
@@ -141,7 +155,7 @@ const AdminTasksContent = (): React.ReactElement => {
       ) : activeTab === "personnel" ? (
         <WorkerStatusTable data={scopedData} />
       ) : activeTab === "abnormalities" ? (
-        <AbnormalityBoard canManage={canManage} data={scopedData} readOnly={readOnlyAccount} />
+        <AbnormalityBoard canManage={canManage} data={scopedData} readOnly={campaignReadOnly} />
       ) : activeTab === "issues" ? (
         canManage || globalReadOnlyAccount ? (
           <DataIssueQueue canManage={canManage} data={scopedData} />

@@ -43,11 +43,12 @@ export const DataIssueQueue = ({
   const [busyId, setBusyId] = useState("");
   const [message, setMessage] = useState("");
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const selectedCampaignId = data.selectedCampaign?.id;
 
   const load = useCallback(async (): Promise<void> => {
     setIsLoading(true);
     try {
-      const response = await fetch("/api/data-issues", { cache: "no-store" });
+      const response = await fetch(`/api/data-issues${selectedCampaignId ? `?campaignId=${encodeURIComponent(selectedCampaignId)}` : ""}`, { cache: "no-store" });
       const payload = (await response.json()) as { items?: RawIssue[]; error?: string };
       if (!response.ok) throw new Error(payload.error || "Không tải được hàng chờ xử lý.");
       setItems(payload.items ?? []);
@@ -57,7 +58,7 @@ export const DataIssueQueue = ({
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [selectedCampaignId]);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => void load(), 0);
@@ -70,7 +71,13 @@ export const DataIssueQueue = ({
       const response = await fetch("/api/data-issues", {
         method: "PATCH",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ issueId, action, resolutionNote: notes[issueId] ?? "" })
+        body: JSON.stringify({
+          issueId,
+          action,
+          resolutionNote: notes[issueId] ?? "",
+          campaignId: data.selectedCampaign?.id,
+          campaignVersion: data.selectedCampaign?.version
+        })
       });
       const payload = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(payload.error || "Không cập nhật được báo sai.");

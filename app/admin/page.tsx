@@ -26,7 +26,7 @@ import {
   getReportablePersonnel,
   hasSubmittedAnyReport
 } from "@/lib/reportingPersonnel";
-import { formatSubgroupLabel } from "@/lib/org2026";
+import { formatSubgroupLabel } from "@/lib/organization";
 import { useAppData } from "@/hooks/useAppData";
 import type { AppData, DashboardMetrics, Task } from "@/types/domain";
 
@@ -72,7 +72,7 @@ interface OrgUnitRow {
 
 const AdminPage = (): React.ReactElement => {
   const router = useRouter();
-  const { currentAccount, data, logout } = useAppData();
+  const { currentAccount, data, logout, selectCampaign } = useAppData();
 
   useEffect(() => {
     if (!data) return;
@@ -120,12 +120,15 @@ const AdminPage = (): React.ReactElement => {
   return (
     <AdminShell
       account={currentAccount}
+      campaigns={data.campaigns}
       onLogout={logout}
+      onCampaignChange={selectCampaign}
+      selectedCampaign={data.selectedCampaign}
       subtitle={`Tổ Thiết bị Đo lường & Điều khiển · ${scopeLabel} · Dữ liệu lũy kế toàn bộ kỳ`}
       title={isFullScope ? "Dashboard giám sát" : "Dashboard nhóm"}
     >
       <ManagementDashboard
-        canExport={!globalReadOnlyAccount}
+        canExport
         canReviewUpdateHistory={isDataAdminAccount(currentAccount) || globalReadOnlyAccount}
         data={scopedData}
         isFullScope={isFullScope}

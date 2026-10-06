@@ -3,6 +3,7 @@ import { forbiddenOriginMessage, isAllowedRequestOrigin } from "@/lib/api/securi
 import { getAuthenticatedDataAdmin } from "@/lib/api/session";
 import { getActiveBdttTrialRun } from "@/lib/api/demoMode";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { resolveDataAdminEditableCampaign } from "@/lib/api/campaigns";
 import {
   createTaskReporterPeople,
   resolveTaskReporterId
@@ -15,6 +16,8 @@ export const maxDuration = 60;
 interface ImportTasksBody {
   readonly fileName?: string;
   readonly importedByUsername?: string;
+  readonly campaignId?: string;
+  readonly campaignVersion?: number;
   readonly tasks?: Task[];
 }
 
@@ -33,6 +36,13 @@ interface DbTaskKey {
   readonly wo: string | null;
   readonly tagname: string | null;
   readonly resource_name: string | null;
+}
+
+interface DbCampaignMember {
+  readonly id: string;
+  readonly profile_id: string | null;
+  readonly resource_name: string | null;
+  readonly can_report: boolean | null;
 }
 
 const DB_PAGE_SIZE = 1000;
@@ -83,13 +93,36 @@ const findAssignedProfileId = (
   );
 };
 
+const findAssignedCampaignMember = (
+  members: readonly DbCampaignMember[],
+  resourceName: string
+): DbCampaignMember | null => {
+  const normalizedResource = normalizeResourceName(resourceName);
+  const resourceSuffix = getResourceNameSuffix(resourceName);
+  return members.find((member) => {
+    const memberResource = normalizeResourceName(member.resource_name ?? "");
+    if (!memberResource) return false;
+    return (
+      memberResource === normalizedResource ||
+      memberResource === resourceSuffix ||
+      normalizedResource.endsWith(`_${memberResource}`)
+    );
+  }) ?? null;
+};
+
 const toTaskRow = (
   task: Task,
+  campaignId: string,
   importBatchId: string | null,
+  assignedMemberId: string | null,
+  reporterMemberId: string | null,
   assignedTo: string | null,
   reporterId: string | null
 ) => ({
+  campaign_id: campaignId,
   import_batch_id: importBatchId,
+  assigned_member_id: assignedMemberId,
+  reporter_member_id: reporterMemberId,
   stt: task.stt,
   wo: task.wo,
   tagname: task.tagname,
@@ -113,7 +146,8 @@ const toTaskRow = (
 });
 
 const listExistingTasks = async (
-  supabase: NonNullable<Awaited<ReturnType<typeof createServerSupabaseClient>>>
+  supabase: NonNullable<Awaited<ReturnType<typeof createServerSupabaseClient>>>,
+  campaignId: string
 ): Promise<{ readonly tasks: DbTaskKey[]; readonly error: string | null }> => {
   const tasks: DbTaskKey[] = [];
   let page = 0;
@@ -124,6 +158,7 @@ const listExistingTasks = async (
     const { data, error } = await supabase
       .from("tasks")
       .select("id, wo, tagname, resource_name")
+      .eq("campaign_id", campaignId)
       .range(from, to);
 
     if (error) return { tasks: [], error: error.message };
@@ -157,14 +192,28 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     if (!auth.ok) {
       return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
     }
-    if (await getActiveBdttTrialRun(supabase)) {
+    const body = (await request.json()) as ImportTasksBody;
+    let campaign;
+    try {
+      campaign = await resolveDataAdminEditableCampaign({
+        supabase,
+        account: auth.account,
+        campaignId: body.campaignId,
+        expectedVersion: body.campaignVersion
+      });
+    } catch (error) {
+      return NextResponse.json(
+        { ok: false, error: error instanceof Error ? error.message : "Campaign khÃ´ng há»£p lá»‡." },
+        { status: Number((error as { status?: number }).status) || 409 }
+      );
+    }
+    if (await getActiveBdttTrialRun(supabase, campaign.id)) {
       return NextResponse.json(
         { ok: false, error: "Hãy kết thúc Demo Mode trước khi import task kế hoạch." },
         { status: 409 }
       );
     }
 
-    const body = (await request.json()) as ImportTasksBody;
     const tasks = body.tasks ?? [];
     if (tasks.length === 0) {
       return NextResponse.json(
@@ -173,12 +222,19 @@ export const POST = async (request: Request): Promise<NextResponse> => {
       );
     }
 
-    const { data: profiles, error: profilesError } = await supabase
-      .from("profiles")
-      .select("id, username, resource_name, role, org_group, subgroup, org_role");
-    if (profilesError) {
-      return NextResponse.json({ error: profilesError.message }, { status: 500 });
-    }
+    const [{ data: profiles, error: profilesError }, { data: memberRows, error: membersError }] =
+      await Promise.all([
+        supabase
+          .from("profiles")
+          .select("id, username, resource_name, role, org_group, subgroup, org_role"),
+        supabase
+          .from("bdtt_campaign_members")
+          .select("id, profile_id, resource_name, can_report")
+          .eq("campaign_id", campaign.id)
+          .eq("is_active", true)
+      ]);
+    if (profilesError) return NextResponse.json({ error: profilesError.message }, { status: 500 });
+    if (membersError) return NextResponse.json({ error: membersError.message }, { status: 500 });
 
     const dbProfiles = (profiles ?? []) as DbProfile[];
     const reporterPeople = createTaskReporterPeople(dbProfiles);
@@ -187,6 +243,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     const { data: batch, error: batchError } = await supabase
       .from("import_batches")
       .insert({
+        campaign_id: campaign.id,
         file_name: normalizeText(body.fileName) || "DATA.xlsx",
         sheet_name: "DATA",
         imported_by: importedBy,
@@ -200,7 +257,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     }
 
     const importBatchId = batch?.id ?? null;
-    const existingTaskResult = await listExistingTasks(supabase);
+    const existingTaskResult = await listExistingTasks(supabase, campaign.id);
     if (existingTaskResult.error) {
       return NextResponse.json({ error: existingTaskResult.error }, { status: 500 });
     }
@@ -236,7 +293,8 @@ export const POST = async (request: Request): Promise<NextResponse> => {
 
     const { count: existingTaskCount, error: countError } = await supabase
       .from("tasks")
-      .select("id", { count: "exact", head: true });
+      .select("id", { count: "exact", head: true })
+      .eq("campaign_id", campaign.id);
     if (countError) {
       return NextResponse.json({ error: countError.message }, { status: 500 });
     }
@@ -270,11 +328,24 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     let updated = 0;
     const rowsToInsert: ReturnType<typeof toTaskRow>[] = [];
     const rowsToUpdate: Array<ReturnType<typeof toTaskRow> & { readonly id: string }> = [];
+    const campaignMembers = (memberRows ?? []) as DbCampaignMember[];
 
     tasks.forEach((task) => {
-      const assignedTo = findAssignedProfileId(dbProfiles, task.resourceName);
+      const assignedMember = findAssignedCampaignMember(campaignMembers, task.resourceName);
+      const assignedTo = assignedMember?.profile_id ?? findAssignedProfileId(dbProfiles, task.resourceName);
       const reporterId = resolveTaskReporterId(assignedTo, reporterPeople);
-      const row = toTaskRow(task, importBatchId, assignedTo, reporterId);
+      const reporterMember = campaignMembers.find(
+        (member) => member.profile_id === reporterId && member.can_report
+      );
+      const row = toTaskRow(
+        task,
+        campaign.id,
+        importBatchId,
+        assignedMember?.id ?? null,
+        reporterMember?.id ?? null,
+        assignedTo,
+        reporterMember?.profile_id ?? reporterId
+      );
       const existingId = existingByKey.get(
         createTaskKey({ wo: task.wo, tagname: task.tagname })
       );
@@ -301,6 +372,15 @@ export const POST = async (request: Request): Promise<NextResponse> => {
         return NextResponse.json({ error: updateError.message }, { status: 500 });
       }
       updated += rows.length;
+    }
+
+    const { error: campaignVersionError } = await supabase
+      .from("bdtt_campaigns")
+      .update({ version: campaign.version + 1, updated_at: new Date().toISOString() })
+      .eq("id", campaign.id)
+      .eq("version", campaign.version);
+    if (campaignVersionError) {
+      return NextResponse.json({ error: campaignVersionError.message }, { status: 500 });
     }
 
     return NextResponse.json({

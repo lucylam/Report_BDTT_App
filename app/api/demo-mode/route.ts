@@ -13,6 +13,13 @@ import {
 } from "@/lib/demoProgress";
 import { canGenerateDemoProgress, isDataAdminAccount } from "@/lib/permissions";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  getRequestedCampaignId,
+  loadCampaignData,
+  resolveCampaignAccount,
+  resolveDataAdminEditableCampaign,
+  resolveWritableCampaign
+} from "@/lib/api/campaigns";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,6 +32,8 @@ interface DemoModeBody {
   readonly name?: string;
   readonly confirmation?: string;
   readonly reportDate?: string;
+  readonly campaignId?: string;
+  readonly campaignVersion?: number;
 }
 
 interface DbDemoTask {
@@ -59,7 +68,8 @@ const isValidReportDate = (value: string): boolean => {
 };
 
 const listDemoTaskCandidates = async (
-  supabase: NonNullable<Awaited<ReturnType<typeof createServerSupabaseClient>>>
+  supabase: NonNullable<Awaited<ReturnType<typeof createServerSupabaseClient>>>,
+  campaignId: string
 ): Promise<DemoProgressTaskCandidate[]> => {
   const rows: DbDemoTask[] = [];
   let page = 0;
@@ -71,6 +81,7 @@ const listDemoTaskCandidates = async (
       .select(
         "id, assigned_to, reporter_id, don_vi, nhom_truong, priority, start_date, finish_date, tagname, progress_mode, is_cancelled"
       )
+      .eq("campaign_id", campaignId)
       .is("trial_run_id", null)
       .eq("is_cancelled", false)
       .order("stt", { ascending: true })
@@ -193,9 +204,6 @@ export const PUT = async (request: Request): Promise<NextResponse> => {
   if (!supabase) return errorResponse("Chưa cấu hình Supabase cho Demo Mode.", 503);
   const auth = await getAuthenticatedAccount(request, supabase);
   if (!auth.ok) return errorResponse(auth.error, auth.status);
-  if (!canGenerateDemoProgress(auth.account)) {
-    return errorResponse("Chỉ tài khoản giám sát phạm vi toàn tổ mới được tạo báo cáo demo.", 403);
-  }
 
   const body = (await request.json().catch(() => ({}))) as DemoModeBody;
   const reportDate = text(body.reportDate) || getOperationalReportDate();
@@ -204,10 +212,28 @@ export const PUT = async (request: Request): Promise<NextResponse> => {
   }
 
   try {
-    const run = await getActiveBdttTrialRun(supabase);
+    const campaign = await resolveWritableCampaign({
+      supabase,
+      account: auth.account,
+      campaignId: body.campaignId,
+      expectedVersion: body.campaignVersion
+    });
+    if (campaign.status !== "active") {
+      return errorResponse("Chỉ campaign đang hoạt động mới được dùng Demo Mode.", 409);
+    }
+    const campaignAccount = await resolveCampaignAccount({
+      supabase,
+      campaignId: campaign.id,
+      profileId: auth.profile.id,
+      account: auth.account
+    });
+    if (!canGenerateDemoProgress(campaignAccount)) {
+      return errorResponse("Chỉ tài khoản giám sát phạm vi toàn tổ mới được tạo báo cáo demo.", 403);
+    }
+    const run = await getActiveBdttTrialRun(supabase, campaign.id);
     if (!run) return errorResponse("Hãy bật Demo Mode trước khi tạo báo cáo demo.", 409);
     const [tasks, existingRows] = await Promise.all([
-      listDemoTaskCandidates(supabase),
+      listDemoTaskCandidates(supabase, campaign.id),
       listGeneratedProgress(supabase, run.id)
     ]);
     const existingTaskIds = new Set(
@@ -252,12 +278,28 @@ export const PATCH = async (request: Request): Promise<NextResponse> => {
   if (!supabase) return errorResponse("Chưa cấu hình Supabase cho Demo Mode.", 503);
   const auth = await getAuthenticatedAccount(request, supabase);
   if (!auth.ok) return errorResponse(auth.error, auth.status);
-  if (!canGenerateDemoProgress(auth.account)) {
-    return errorResponse("Chỉ tài khoản giám sát phạm vi toàn tổ mới được xóa báo cáo demo.", 403);
-  }
+  const body = (await request.json().catch(() => ({}))) as DemoModeBody;
 
   try {
-    const run = await getActiveBdttTrialRun(supabase);
+    const campaign = await resolveWritableCampaign({
+      supabase,
+      account: auth.account,
+      campaignId: body.campaignId,
+      expectedVersion: body.campaignVersion
+    });
+    if (campaign.status !== "active") {
+      return errorResponse("Chỉ campaign đang hoạt động mới được dùng Demo Mode.", 409);
+    }
+    const campaignAccount = await resolveCampaignAccount({
+      supabase,
+      campaignId: campaign.id,
+      profileId: auth.profile.id,
+      account: auth.account
+    });
+    if (!canGenerateDemoProgress(campaignAccount)) {
+      return errorResponse("Chỉ tài khoản giám sát phạm vi toàn tổ mới được xóa báo cáo demo.", 403);
+    }
+    const run = await getActiveBdttTrialRun(supabase, campaign.id);
     if (!run) return errorResponse("Demo Mode hiện không hoạt động.", 409);
     const { count, error } = await supabase
       .from("progress")
@@ -281,9 +323,22 @@ export const GET = async (request: Request): Promise<NextResponse> => {
   if (!auth.ok) return errorResponse(auth.error, auth.status);
 
   try {
-    const run = await getActiveBdttTrialRun(supabase);
-    const canManage = isDataAdminAccount(auth.account);
-    const canGenerateProgress = canGenerateDemoProgress(auth.account);
+    const campaignData = await loadCampaignData({
+      supabase,
+      account: auth.account,
+      profileId: auth.profile.id,
+      requestedCampaignId: getRequestedCampaignId(request)
+    });
+    const campaign = campaignData.selectedCampaign;
+    const campaignAccount = await resolveCampaignAccount({
+      supabase,
+      campaignId: campaign.id,
+      profileId: auth.profile.id,
+      account: auth.account
+    });
+    const run = await getActiveBdttTrialRun(supabase, campaign.id);
+    const canManage = campaign.status === "active" && isDataAdminAccount(campaignAccount);
+    const canGenerateProgress = campaign.status === "active" && canGenerateDemoProgress(campaignAccount);
     const includeDetails = new URL(request.url).searchParams.get("details") === "1";
     const preview = run && canGenerateProgress && includeDetails
       ? await getPreview(supabase, run.id)
@@ -319,11 +374,20 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   }
 
   try {
-    const activeRun = await getActiveBdttTrialRun(supabase);
+    const campaign = await resolveDataAdminEditableCampaign({
+      supabase,
+      account: auth.account,
+      campaignId: body.campaignId,
+      expectedVersion: body.campaignVersion
+    });
+    if (campaign.status !== "active") {
+      return errorResponse("Chỉ campaign đang hoạt động mới được bật Demo Mode.", 409);
+    }
+    const activeRun = await getActiveBdttTrialRun(supabase, campaign.id);
     if (activeRun) return errorResponse("Demo Mode đang được bật.", 409);
     const { data, error } = await supabase
       .from("bdtt_trial_runs")
-      .insert({ name, created_by: auth.profile.id })
+      .insert({ campaign_id: campaign.id, name, created_by: auth.profile.id })
       .select("id, name, started_at, created_by")
       .single();
     if (error) throw new Error(error.message);
@@ -349,7 +413,16 @@ export const DELETE = async (request: Request): Promise<NextResponse> => {
   }
 
   try {
-    const run = await getActiveBdttTrialRun(supabase);
+    const campaign = await resolveDataAdminEditableCampaign({
+      supabase,
+      account: auth.account,
+      campaignId: body.campaignId,
+      expectedVersion: body.campaignVersion
+    });
+    if (campaign.status !== "active") {
+      return errorResponse("Chỉ campaign đang hoạt động mới được xóa Demo Mode.", 409);
+    }
+    const run = await getActiveBdttTrialRun(supabase, campaign.id);
     if (!run) return errorResponse("Demo Mode hiện không hoạt động.", 409);
     const storagePaths = await listTrialStoragePaths(supabase, run.id);
     for (let index = 0; index < storagePaths.length; index += 100) {

@@ -1262,6 +1262,7 @@ const PlanActualProgressChart = ({
   }
 
   const rows = selectedGroup.rows;
+  const planRange = `${formatReportCutoffDate(rows[0]?.date ?? "")}–${formatReportCutoffDate(rows.at(-1)?.date ?? "")}`;
   const option: EChartsOption = {
     animationDuration: 450,
     aria: { enabled: true },
@@ -1326,7 +1327,7 @@ const PlanActualProgressChart = ({
   return (
     <ChartShell
       chartNumber={chartNumber}
-      subtitle={`Kế hoạch chuẩn 20–29/09/2026 · ${formatNumber(selectedGroup.total)} WO`}
+      subtitle={`Kế hoạch ${planRange} · ${formatNumber(selectedGroup.total)} WO`}
       title="Kế hoạch và thực tế tiến độ"
     >
       <div

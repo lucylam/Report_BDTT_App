@@ -2,12 +2,10 @@
 
 import { Badge, Icon, Widget, WidgetHeader } from "@/components/ui";
 import {
-  ORG_GROUP_NAMES,
-  ORG_GROUPS,
   formatSubgroupLabel,
   getOrgScopeKey,
   getOrgRoleLabel
-} from "@/lib/org2026";
+} from "@/lib/organization";
 import type { OrgRole, Profile } from "@/types/domain";
 
 interface PersonnelOrgChartProps {
@@ -59,15 +57,19 @@ export const PersonnelOrgChart = ({
       (profile) => profile.orgRole === "toTruong" || profile.orgRole === "supervisor"
     )
   );
+  const leadershipGroups = new Set(leadership.map((profile) => profile.orgGroup).filter(Boolean));
   const directPersonnel = sortProfiles(
     profiles.filter(
       (profile) =>
-        profile.orgGroup === ORG_GROUPS.to &&
+        leadershipGroups.has(profile.orgGroup) &&
         profile.orgRole !== "toTruong" &&
         profile.orgRole !== "supervisor"
     )
   );
-  const groups = ORG_GROUP_NAMES.filter((group) => group !== ORG_GROUPS.to)
+  const groupNames = [...new Set(profiles.map((profile) => profile.orgGroup).filter(Boolean))]
+    .filter((group) => !leadershipGroups.has(group))
+    .sort((left, right) => left.localeCompare(right, "vi"));
+  const groups = groupNames
     .map((group) => ({
       group,
       profiles: sortProfiles(
@@ -80,7 +82,7 @@ export const PersonnelOrgChart = ({
       )
     }))
     .filter(({ profiles: groupProfiles }) => groupProfiles.length > 0);
-  const useWideTree = groups.length === ORG_GROUP_NAMES.length - 1;
+  const useWideTree = groups.length >= 4;
 
   return (
     <Widget className="p-3 sm:p-4">

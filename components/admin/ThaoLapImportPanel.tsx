@@ -3,15 +3,17 @@
 import { useState } from "react";
 import { Alert, Badge, Button, Widget, WidgetHeader } from "@/components/ui";
 import { GROUP_IMPORT_SHEET, type GroupImportPreview } from "@/lib/google/groupImport";
+import type { CampaignSummary } from "@/types/domain";
 
 interface Props {
   readonly busy: boolean;
+  readonly campaign: CampaignSummary;
   readonly demoMode: boolean;
   readonly onBusyChange: (busy: boolean) => void;
   readonly onImported: () => Promise<void>;
 }
 
-export const ThaoLapImportPanel = ({ busy, demoMode, onBusyChange, onImported }: Props): React.ReactElement => {
+export const ThaoLapImportPanel = ({ busy, campaign, demoMode, onBusyChange, onImported }: Props): React.ReactElement => {
   const [preview, setPreview] = useState<GroupImportPreview | null>(null);
   const [activity, setActivity] = useState<"preview" | "apply" | "template" | "">("");
   const [error, setError] = useState("");
@@ -24,7 +26,8 @@ export const ThaoLapImportPanel = ({ busy, demoMode, onBusyChange, onImported }:
     onBusyChange(true);
     setError("");
     try {
-      const response = await fetch("/api/google-sheets/import-thao-lap", { cache: "no-store" });
+      const query = new URLSearchParams({ campaignId: campaign.id });
+      const response = await fetch(`/api/google-sheets/import-thao-lap?${query}`, { cache: "no-store" });
       if (!response.ok) {
         const result = await response.json().catch(() => ({})) as { error?: string };
         throw new Error(result.error || "Không tải được mẫu Excel của nhóm.");
@@ -56,7 +59,12 @@ export const ThaoLapImportPanel = ({ busy, demoMode, onBusyChange, onImported }:
     try {
       const response = await fetch("/api/google-sheets/import-thao-lap", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action, expectedChecksum })
+        body: JSON.stringify({
+          action,
+          expectedChecksum,
+          campaignId: campaign.id,
+          campaignVersion: campaign.version
+        })
       });
       const result = await response.json() as GroupImportPreview & {
         error?: string; applied?: { added: number; updated: number; progress: number; cancelled: number }
