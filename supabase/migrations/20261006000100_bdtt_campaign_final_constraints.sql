@@ -1,6 +1,5 @@
--- Run manually only after the 2026 backfill and the campaign-aware application
--- have been verified in production. This file is intentionally outside the
--- automatic migrations directory so the additive rollout remains reversible.
+-- Finalize campaign constraints after the 2026 backfill and campaign-aware
+-- application have both been verified in production.
 begin;
 
 do $$
