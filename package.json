@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "seed:supabase-users": "node scripts/seed-supabase-users.mjs",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test"
   },
   "keywords": [
     "bdtt",
@@ -30,6 +31,7 @@
     "xlsx": "0.18.5"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@tailwindcss/postcss": "4.3.0",
     "@types/node": "25.9.2",
     "@types/react": "19.2.17",

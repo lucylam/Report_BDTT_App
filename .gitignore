@@ -23,3 +23,7 @@ Thumbs.db
 
 # Local server credentials
 bdtt-sheet-api-*.json
+
+# Playwright
+e2e/.results/
+playwright-report/

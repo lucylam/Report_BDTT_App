@@ -53,12 +53,12 @@ Rủi ro ghi nhận (không sửa, theo quyết định anh Vinh): mật khẩu 
 |---|---|---|---|
 | 0 | Mốc `lint`, `typecheck`, `test` trên `main` | 289/289 test, lint, typecheck xanh | Xong 08/12 |
 | 1 | Nhánh `xuong/gd0-tai-lieu`: gói tài liệu vào `docs/cong-quan-ly-xuong/`, `CLAUDE.md` gốc, cập nhật docs theo quyết định | Diff chỉ có docs | Xong 08/12 |
-| 2 | Backup: `pg_dump` production → khôi phục vào project Supabase Free thứ hai (dùng làm môi trường thử) | Đếm dòng các bảng BDTT khớp | Chờ anh tạo project thử + cấp chuỗi kết nối |
-| 3 | Migration `0001` viết lại theo quy ước repo | Chạy 2 lần trên project thử; `checks.sql` phần core; test BDTT xanh | |
-| 4 | Seed đơn vị, 55 người, vai trò; script nối tài khoản (dry-run); tạo tài khoản `baomt` | 55/55 nối; chạy lại không nhân đôi | |
-| 5 | `lib/xuong/actor.ts`, `permissions.ts` + unit test | Vitest | |
-| 6 | `lib/xuong/audit.ts` + test | Vitest | |
-| 7 | Trang `/xuong` + module trên cockpit; trang quản trị chỉ đọc; Playwright cho đăng nhập/chặn quyền | Desktop + 390 px; BDTT mở như cũ | |
+| 2 | Backup: `pg_dump` production → khôi phục vào project Supabase Free thứ hai (dùng làm môi trường thử) | Đếm dòng các bảng BDTT khớp | Xong 08/12: 34/34 bảng khớp (backup `20261208-2307`) |
+| 3 | Migration `0001` viết lại theo quy ước repo | Chạy 2 lần trên project thử; `checks.sql` phần core; test BDTT xanh | Xong 08/12 trên `xuong-thu`: 6/55/55/6, RLS đủ, 32 bảng BDTT không đổi |
+| 4 | Seed đơn vị, 55 người, vai trò; script nối tài khoản (dry-run); tạo tài khoản `baomt` | 55/55 nối; chạy lại không nhân đôi | Viết xong (`20261209000250`, `…0300`), thử Postgres cục bộ 55/55, chạy lại không đổi. Chờ anh chạy lại `chay-migration-xuong.ps1` trên `xuong-thu` |
+| 5 | `lib/xuong/actor.ts`, `permissions.ts` + unit test | Vitest | Xong |
+| 6 | `lib/xuong/audit.ts` + test | Vitest | Xong |
+| 7 | Trang `/xuong` + module trên cockpit; trang quản trị chỉ đọc; Playwright cho đăng nhập/chặn quyền | Desktop + 390 px; BDTT mở như cũ | Xong `/xuong`, `/xuong/nhan-su`, vai trò (chỉ đọc), 16 ca e2e. Dòng `app_modules` trên cockpit: để lúc lên production |
 | 8 | Production: backup mới + anh đồng ý → chạy migration, seed; preview | Đăng nhập thử QĐ, 3 Đội trưởng, 1 KTV, admin | |
 
 ## 5. Quyết định của anh Vinh (08/12/2026)
@@ -77,3 +77,12 @@ Rủi ro ghi nhận (không sửa, theo quyết định anh Vinh): mật khẩu 
 | 10 | Supabase gói Free, chưa có backup → backup thủ công trước mỗi migration |
 | 11 | Người duyệt Tổ trực ca: Trịnh Thạnh Lợi (000103). Quản đốc tự duyệt kế hoạch của mình |
 | 12 | Đưa gói tài liệu vào `docs/cong-quan-ly-xuong/` |
+
+## 6. Ghi chú triển khai (09/12/2026)
+
+| Chủ đề | Cách làm |
+|---|---|
+| Tài khoản `baomt` | Thêm 1 dòng `auth.users` + `profiles` bằng SQL (`20261209000250`), `password_hash` để trống → đăng nhập bằng mật khẩu khởi tạo mặc định của BDTT, bắt đổi lần đầu (đúng cơ chế sẵn có của `app/api/auth/login`). `resource_name`, `nhom` để trống nên không vào danh sách giao việc BDTT. Không sửa `lib/org2026.ts` |
+| Nối tài khoản | `20261209000300`: ghép `profiles.employee_code` (bỏ ký tự không phải số, đệm 6 số) với `core_employees.id`; chỉ nối khi đúng 1 tài khoản còn hoạt động; mỗi lần nối ghi `core_audit_log`. Người chưa nối được liệt kê trong `chua-noi-tai-khoan.csv` |
+| Hướng dẫn nhanh BDTT | `components/FirstRunOnboarding.tsx` thêm `/xuong` vào danh sách đường dẫn không hiện (như `/login`). Trang BDTT không đổi |
+| Kiểm tra BDTT khi chạy migration | Script so số dòng mọi bảng BDTT trước/sau; riêng `profiles` cho phép +1 (tài khoản `baomt`) |

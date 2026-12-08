@@ -1,0 +1,124 @@
+import { expect, type Page, test } from "@playwright/test";
+
+type Role = "quan_doc" | "truong_don_vi" | "admin";
+
+const meFor = (kind: "ktv" | "qd" | "admin") => {
+  const base = {
+    ktv: { employeeId: "000329", fullName: "Huỳnh Chí Hiền", title: "Kỹ thuật viên", unitId: "tbdl", unitName: "Đội TB Đo lường", roles: [] as { role: Role; label: string; scopeUnitId: string | null; validTo: string | null }[] },
+    qd: { employeeId: "000101", fullName: "Quách Kía", title: "Quản đốc", unitId: "nvx", unitName: "Nhân viên Xưởng", roles: [{ role: "quan_doc" as Role, label: "Quản đốc", scopeUnitId: null, validTo: null }] },
+    admin: { employeeId: "001496", fullName: "Lâm Phùng Phước Vinh", title: "Kỹ sư", unitId: "nvx", unitName: "Nhân viên Xưởng", roles: [{ role: "admin" as Role, label: "Quản trị cấu hình", scopeUnitId: null, validTo: null }] }
+  }[kind];
+  return {
+    ok: true,
+    actor: base,
+    scopeLabel: kind === "qd" ? "Phạm vi: Toàn Xưởng" : kind === "admin" ? "Phạm vi: Cấu hình hệ thống" : "Phạm vi: Dòng của tôi",
+    access: { viewAllUnits: kind === "qd", configAdmin: kind === "admin", auditView: kind !== "ktv" }
+  };
+};
+
+const personnel = (showRoles: boolean) => ({
+  ok: true,
+  showRoles,
+  units: [
+    { id: "xdk", name: "Xưởng Điều khiển", shortName: "XĐK", kind: "xuong", parentId: null, sort: 0 },
+    { id: "tbch", name: "Đội TB Chấp hành", shortName: "TBCH", kind: "doi", parentId: "xdk", sort: 1 },
+    { id: "tbdl", name: "Đội TB Đo lường", shortName: "TBĐL", kind: "doi", parentId: "xdk", sort: 3 }
+  ],
+  employees: [
+    { id: "000126", fullName: "Lý Ngọc Lĩnh", title: "Đội trưởng", workMode: "HC", unitId: "tbch", crew: null, hasAccount: true, roles: showRoles ? [{ role: "truong_don_vi", scopeUnitId: "tbch", validFrom: "2026-01-01", validTo: null }] : [] },
+    { id: "000332", fullName: "Nguyễn Thanh Hải", title: "Đội trưởng", workMode: "HC", unitId: "tbdl", crew: null, hasAccount: true, roles: showRoles ? [{ role: "truong_don_vi", scopeUnitId: "tbdl", validFrom: "2026-01-01", validTo: null }] : [] },
+    { id: "000329", fullName: "Huỳnh Chí Hiền", title: "Kỹ thuật viên", workMode: "HC", unitId: "tbdl", crew: null, hasAccount: false, roles: [] }
+  ]
+});
+
+const mockApi = async (page: Page, kind: "ktv" | "qd" | "admin"): Promise<void> => {
+  await page.route("**/api/xuong/me", (route) => route.fulfill({ json: meFor(kind) }));
+  await page.route("**/api/xuong/nhan-su", (route) => route.fulfill({ json: personnel(kind !== "ktv") }));
+};
+
+const expectNoHorizontalScroll = async (page: Page): Promise<void> => {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+};
+
+test("KTV: thấy tên, phạm vi của mình, mục chưa có bị khóa, không có nhóm Quản trị", async ({ page }, info) => {
+  await mockApi(page, "ktv");
+  await page.goto("/xuong");
+  await expect(page.getByRole("heading", { name: "Tổng quan" })).toBeVisible();
+  await expect(page.getByText("Huỳnh Chí Hiền").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("Phạm vi: Dòng của tôi")).toBeVisible();
+  // Chỉ "Tổng quan" đang mở; link BDTT không được tô như trang hiện tại.
+  await expect(page.locator('nav a[aria-current="page"]').filter({ visible: true })).toHaveText([/Tổng quan/]);
+  // Hướng dẫn nhanh của BDTT không che Cổng Xưởng.
+  await page.waitForTimeout(500);
+  await expect(page.getByText("Bắt đầu làm việc với BDTT")).toHaveCount(0);
+  if (info.project.name === "desktop") {
+    const sidebar = page.getByRole("complementary");
+    await expect(sidebar.getByText("Kế hoạch nghỉ phép")).toBeVisible();
+    await expect(sidebar.locator('[aria-disabled="true"]').first()).toContainText("Chưa có");
+    await expect(sidebar.getByText("Quản trị", { exact: true })).toHaveCount(0);
+  } else {
+    await expect(page.getByText(/chức năng sắp có/)).toBeVisible();
+    await expectNoHorizontalScroll(page);
+  }
+  await page.screenshot({ fullPage: true, path: `e2e/.results/xuong-home-ktv-${info.project.name}.png` });
+});
+
+test("QĐ: có nhóm Quản trị, phạm vi toàn Xưởng", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Kiểm menu bên trái trên máy tính");
+  await mockApi(page, "qd");
+  await page.goto("/xuong");
+  await expect(page.getByText("Phạm vi: Toàn Xưởng")).toBeVisible();
+  await expect(page.getByRole("complementary").getByText("Quản trị", { exact: true })).toBeVisible();
+});
+
+test("Chưa đăng nhập → về trang đăng nhập", async ({ page }) => {
+  await page.route("**/api/xuong/me", (route) => route.fulfill({ status: 401, json: { ok: false, error: "x" } }));
+  await page.goto("/xuong");
+  await page.waitForURL(/\/login/);
+});
+
+test("Tài khoản ngoài 55 người → báo không có quyền, có nút về trang chủ", async ({ page }) => {
+  await page.route("**/api/xuong/me", (route) =>
+    route.fulfill({ status: 403, json: { ok: false, error: "Tài khoản này chưa được nối với danh sách nhân sự Xưởng Điều khiển." } })
+  );
+  await page.goto("/xuong");
+  await expect(page.getByText("chưa được nối với danh sách nhân sự")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Về trang chủ" })).toBeVisible();
+});
+
+test("Nhân sự: lọc theo đơn vị, tìm không dấu, bàn phím", async ({ page }, info) => {
+  await mockApi(page, "qd");
+  await page.goto("/xuong/nhan-su");
+  await expect(page.getByRole("heading", { name: "Danh sách nhân sự" })).toBeVisible();
+  await page.getByRole("button", { name: "Đội TB Đo lường" }).click();
+  await expect(page.getByText("Lý Ngọc Lĩnh")).toHaveCount(0);
+  await page.getByRole("searchbox").fill("hien");
+  await expect(page.getByText("Huỳnh Chí Hiền").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("Nguyễn Thanh Hải")).toHaveCount(0);
+  if (info.project.name === "mobile-390") await expectNoHorizontalScroll(page);
+  await page.screenshot({ fullPage: true, path: `e2e/.results/xuong-nhan-su-qd-${info.project.name}.png` });
+});
+
+test("KTV không thấy cột tài khoản và vai trò người khác", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Bảng chỉ hiện trên máy tính");
+  await mockApi(page, "ktv");
+  await page.goto("/xuong/nhan-su");
+  await expect(page.getByRole("columnheader", { name: "Tài khoản" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Chỉ người có vai trò" })).toHaveCount(0);
+});
+
+test("BDTT: trang đăng nhập vẫn mở như cũ", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.locator("form")).toBeVisible();
+});
+
+test("QĐ: bấm Vai trò & phạm vi khi đang ở Nhân sự → lọc người có vai trò, menu đổi mục đang mở", async ({ page }) => {
+  await mockApi(page, "qd");
+  await page.goto("/xuong/nhan-su");
+  await expect(page.getByRole("heading", { name: "Danh sách nhân sự" })).toBeVisible();
+  await page.locator('nav a[href="/xuong/nhan-su?xem=vai-tro"]').filter({ visible: true }).first().click();
+  await expect(page.getByRole("heading", { name: "Vai trò & phạm vi" })).toBeVisible();
+  await expect(page.locator('nav a[aria-current="page"]').filter({ visible: true })).toHaveCount(1);
+  await expect(page.locator('nav a[aria-current="page"]').filter({ visible: true })).toHaveAttribute("href", "/xuong/nhan-su?xem=vai-tro");
+});
