@@ -16,10 +16,10 @@ Trạng thái: **Mở** = chưa có câu trả lời; **Tạm** = đang chạy t
 | 10 | Chức danh lệch giữa danh sách nhân sự và tờ trình (Nguyễn Cao Minh; mã 000171/000172; "Công nhân"/KTV) | Tổng hợp | Tạm | Theo danh sách nhân sự |
 | 11 | Ngày lễ 2027 chính thức (lịch nghỉ Tết) | Tổng hợp | Tạm | 01/01; 04–10/02; 16/04; 30/04 (cần đối chiếu). Sửa ở màn Danh mục & quỹ phép (Tổng hợp/admin) |
 | 12 | Hạn các bước kế hoạch tháng | QĐ | Tạm | Mở 20, điền 24, trưởng đơn vị duyệt 25, QĐ 27, xuất 28 (`core_settings` khóa `leave.deadlines`; giao diện chọn tháng mặc định theo ngày mở: `LEAVE_OPEN_DAY_DEFAULT`) |
-| 13 | Giờ gửi báo cáo: Đội T6 14:00; Xưởng: tổng hợp trước T2 08:00, QĐ T2 09:00 | QĐ | Tạm | Như trên |
+| 13 | Giờ gửi báo cáo: Đội T6 14:00; Xưởng: tổng hợp trước T2 08:00, QĐ T2 09:00 | QĐ | Tạm | Như trên. GĐ1T: hạn đội ở `core_settings` khóa `weekly.deadline` (sửa dữ liệu, không sửa code) |
 | 14 | Danh sách cc email báo cáo đội; người nhận báo cáo Xưởng (GĐNM, cc) | QĐ | Mở | |
 | 15 | Khu vực SCĐX của TBCH, TBHTĐK (Đo lường đã có từ báo cáo gốc) | 2 Đội trưởng | Tạm | Xem `05-…` mục 1 |
-| 16 | Tổ trực ca có làm báo cáo tuần không | QĐ | Mở | Chưa làm |
+| 16 | Tổ trực ca có làm báo cáo tuần không | QĐ | Mở | Chưa làm. GĐ1T: danh sách đội ở `WEEKLY_TEAM_IDS` (`lib/xuong/weekly/template.ts`), thêm `tructa` khi chốt |
 | 17 | Phần mềm quản lý WO của Nhà máy là gì, có xuất danh sách WO ra Excel không | Anh Vinh | Mở | Quyết định độ khó giai đoạn 2 |
 | 18 | App nghỉ phép của công ty có xuất danh sách đơn không | Tổng hợp | Mở | Nếu có: tự đối chiếu kế hoạch ↔ đơn thực tế |
 | 19 | Trưởng đơn vị có dùng màn tra cứu cho đơn vị mình không | QĐ | Tạm | Có, chỉ trong đơn vị |

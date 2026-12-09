@@ -99,3 +99,22 @@ Quy tắc:
 - `phu_trach` ghi **mã NV**. `tien_do` là số 0–100 (KHMT để trống, web tự tính).
 - Đồng bộ: nút **Đồng bộ** trên web + tự động T6 14:00. Web báo lỗi từng ô (sai danh mục, % không phải số, thiếu ID, mã NV không tồn tại) và **không** nhận báo cáo có lỗi chặn.
 - Tài khoản dịch vụ Google của WebApp_BDTT được chia sẻ quyền **Xem** với từng sheet.
+
+## 7. Ghi chú triển khai GĐ1T (09/12/2026)
+
+| Chủ đề | Cách làm |
+|---|---|
+| Đường dẫn | Trang `/xuong/bao-cao-tuan?tab=doi\|xuong\|nguon&donVi=tbdl&tuan=2026-W50`. API `/api/xuong/bao-cao-tuan` (đội), `/xuong` (Tổng quan Xưởng), `/dong-bo`, `/tai-file`, `/hanh-dong` (gửi, nhận, trả lại), `/nguon` |
+| Code | `lib/xuong/weekly/`: `template.ts` (tab, cột, danh mục), `parse.ts` (đọc + lỗi từng ô), `compute.ts` (số mục 2, cần chú ý, gộp Xưởng), `access.ts` (quyền theo `02-…` mục 4), `server.ts` (DB), `xlsx.ts`. Giao diện `components/xuong/weekly/` |
+| Migration | `supabase/migrations/20261209002000_xuong_bao_cao_tuan.sql`: `wr_reports`, `wr_month_numbers`, `wr_gsheet_sources`; RLS, chỉ policy đọc; grant `service_role`. `pr_reports` để giai đoạn 3 |
+| Đọc Google Sheet | Hàm mới `readSpreadsheetTabsReadonly` trong `lib/google/sheets.ts`, token scope **spreadsheets.readonly**, không sửa hàm BDTT. Mã sheet từng đội lưu ở `wr_gsheet_sources` (tab Nguồn dữ liệu, Quản trị sửa) |
+| Dự phòng | Chưa chia sẻ được sheet: Đội trưởng **tải file .xlsx cùng mẫu** (Tệp → Tải xuống). Cùng bộ đọc, cùng kiểm lỗi |
+| Tuần | Lấy từ ô `tuan` của sheet. Sheet của đội khác (`doi` sai), thiếu `0_ThongTin` hoặc `tuan` sai → không nhận |
+| Lỗi chặn gửi | Thiếu ID, trùng ID, thiếu/đổi tên cột, % không phải số 0–100, mã NV không có trong Xưởng hoặc ghi tên, sai danh mục (theo tab `DanhMuc` của chính sheet), thiếu KH/TH/ngày chốt/số SCĐX, đạt + chưa đạt + theo dõi ≠ tổng, TH > KH. Ngày/tháng sai dạng chỉ cảnh báo |
+| Phụ trách mục 9 | Nhận chữ tự do (báo cáo gốc ghi tên đội); mục 3–8 bắt buộc mã NV |
+| Lưu | Đồng bộ ghi `wr_reports.data` (bản chưa gửi) + `wr_month_numbers`. **Gửi** chép sang `snapshot`, khóa; đồng bộ sau đó bị từ chối đến khi QĐ trả lại. Xem tuần đã gửi = đọc snapshot |
+| So với tuần trước | Khớp theo `ID` từng mục: Mới / Đã cập nhật (tiến độ, tình hình, kết quả, đã xử lý…) / Không đổi / đã bỏ. Thay cho "x/y dòng được giao đã cập nhật" (GĐ2 mới có giao việc) |
+| Lũy kế năm | Tháng đã chốt từ tab `2_LuyKeNam`; tháng hiện tại lấy từ mục 1. Đường % chỉ vẽ tháng đã chốt |
+| Tổng quan Xưởng | Chỉ cộng đội **đã gửi** (đã gửi / QĐ đã nhận); % tính lại từ tổng; nhịp đều theo ngày chốt sớm nhất, in ngày chốt từng đội |
+| Hạn gửi | `core_settings` khóa `weekly.deadline` = T6 14:00 (Tạm, `11-…` #13); trễ ghi số phút |
+| Chưa làm | Tự đồng bộ T6 14:00 (cần lịch chạy trên Vercel), email khi gửi (#14 Mở), Xuất ảnh PNG (đang dùng nút In), Tổ trực ca (#16 Mở) |

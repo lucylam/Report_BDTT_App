@@ -7,7 +7,7 @@ SQL nằm trong `supabase/`. Đã chạy thử trên Postgres 16 (kèm `test/_st
 | `migrations/0001_core.sql` | Đơn vị, nhân sự, phân công đơn vị/kíp, vai trò + phạm vi, cấu hình, nhật ký, tệp, thông báo, hàm phân quyền |
 | `migrations/0002_leave.sql` (trong repo: `supabase/migrations/20261209001000_xuong_nghi_phep.sql` + seed `20261209001100_xuong_nghi_phep_seed.sql`; thêm cột `lv_plans.reopened_*`, `lv_plan_rows.adjusted_days`, `lv_balances.updated_by/at`, `lv_change_requests.created_by`) | Mã, ngày lễ, lịch ca, bảng tháng, dòng, quỹ phép, điều chỉnh, đề nghị đổi, nghỉ đột xuất; hàm `lv_base_code`, `lv_sums`, `lv_quota_used`, `lv_balance_at`; trigger kiểm ô |
 | `migrations/0003_tasks.sql` | Lõi Công việc + lịch sử cập nhật tự ghi |
-| `migrations/0004_reports.sql` | Báo cáo tuần đội, số BDĐK theo tháng, nguồn Google Sheet, báo cáo Xưởng |
+| `migrations/0004_reports.sql` (trong repo, phần `wr_*`: `supabase/migrations/20261209002000_xuong_bao_cao_tuan.sql`; thêm `wr_reports.data/synced_*/error_count`, `wr_gsheet_sources.enabled/updated_*`; `pr_reports` để GĐ3) | Báo cáo tuần đội, số BDĐK theo tháng, nguồn Google Sheet, báo cáo Xưởng |
 | `seed/01_core.sql` | 6 đơn vị, 55 nhân sự, vai trò (thiếu người tổng hợp) |
 | `seed/02_leave.sql` | 17 mã, ngày lễ 2027 (giả định), lịch ca (giả định) |
 | `test/test_data_12-2026.sql` | Kế hoạch 12/2026 thật của TBCH, TBHTĐK để nghiệm thu |
