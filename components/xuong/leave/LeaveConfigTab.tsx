@@ -296,7 +296,7 @@ export const LeaveConfigTab = ({ month }: { readonly month: MonthKey }): React.R
 
         <div className="flex flex-col gap-4">
           <Widget>
-            <WidgetHeader subtitle={`Năm ${data.year} · ô lễ điền sẵn L`} title="Ngày lễ" tone="neutral" />
+            <WidgetHeader subtitle={`Năm ${data.year} · ô lễ điền sẵn H`} title="Ngày lễ" tone="neutral" />
             <ul className="mt-3 flex flex-col gap-1 text-sm">
               {data.holidays.map((item) => (
                 <li className="flex items-center justify-between gap-2 border-b border-[var(--line)] py-1" key={item.day}>

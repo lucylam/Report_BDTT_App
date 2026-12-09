@@ -497,10 +497,10 @@ export const LeavePlanTab = ({
             {myRow && myRow.canEdit && myLocal ? (
               <Textarea
                 aria-label="Lý do, nơi nghỉ của tôi"
-                className="min-h-12 flex-[1_1_18rem] py-2 text-sm"
+                className="!min-h-0 flex-[1_1_18rem] py-2 text-sm"
                 onChange={(event) => onNote(me.employeeId, event.target.value)}
                 placeholder="Lý do, nơi nghỉ của tôi (Enter để xuống dòng)"
-                rows={Math.min(4, Math.max(2, myLocal.note.split("\n").length))}
+                rows={Math.min(4, Math.max(1, myLocal.note.split("\n").length))}
                 value={myLocal.note}
               />
             ) : null}

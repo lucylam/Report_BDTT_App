@@ -163,13 +163,19 @@ export const LeaveAnnexTab = ({
       </Widget>
 
       {annex ? (
+        <div className={styles.annexScroll}>
         <iframe
           className={styles.annexFrame}
+          onLoad={(event) => {
+            const doc = event.currentTarget.contentDocument;
+            if (doc) event.currentTarget.style.height = `${doc.documentElement.scrollHeight + 8}px`;
+          }}
           ref={frameRef}
           sandbox="allow-same-origin allow-modals"
           srcDoc={annex.html}
           title={`Xem trước ${annex.fileName}`}
         />
+        </div>
       ) : (
         <EmptyState description="Đơn vị chưa có bảng kế hoạch tháng này." title="Chưa có phụ lục" />
       )}

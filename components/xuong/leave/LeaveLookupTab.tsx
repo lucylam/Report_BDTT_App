@@ -158,7 +158,7 @@ export const LeaveLookupTab = (): React.ReactElement => {
             <Input className="h-12 text-base" onChange={(event) => setFrom(event.target.value || today)} type="date" value={from} />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold">Đến ngày (nếu nhiều ngày)</span>
+            <span className="text-sm font-semibold">Đến ngày (nếu nhiều)</span>
             <Input className="h-12 text-base" min={from} onChange={(event) => setTo(event.target.value)} type="date" value={to} />
           </label>
         </div>
@@ -226,7 +226,8 @@ export const LeaveLookupTab = (): React.ReactElement => {
           <div aria-label="Kế hoạch 7 ngày quanh ngày tra" className={styles.strip}>
             {result.strip.map((day) => (
               <div className={day.day === result.from ? styles.stripCurrent : undefined} key={day.day}>
-                <small>{shortDate(day.day)}</small>
+                <small>{shortDate(day.day).split(" ")[0]}</small>
+                <small>{shortDate(day.day).split(" ")[1]}</small>
                 <b>{day.code || "·"}</b>
               </div>
             ))}

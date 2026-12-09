@@ -392,8 +392,16 @@
   color: var(--foreground);
 }
 
+.annexScroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+/* Rộng bằng A4 ngang để xem trước đúng như in; màn hẹp thì cuộn ngang. */
 .annexFrame {
-  width: 100%;
+  display: block;
+  width: 1150px;
   min-height: 640px;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -427,11 +435,32 @@
   font-size: 13px;
 }
 .strip > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 4px 2px;
-  min-height: 52px;
+  min-height: 56px;
+  line-height: 1.2;
+}
+.strip small {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.strip b {
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }
 .stripCurrent {
   border: 2px solid var(--info) !important;
+}
+
+@media (max-width: 640px) {
+  .grid th.name,
+  .grid td.name {
+    min-width: 128px;
+    max-width: 140px;
+  }
 }
