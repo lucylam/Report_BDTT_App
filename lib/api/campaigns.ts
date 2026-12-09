@@ -91,7 +91,11 @@ export const getRequestedCampaignId = (request: Request): string | null => {
   const value = new URL(request.url).searchParams.get("campaignId");
   return value?.trim() || null;
 };
-export const loadCampaignData = async ({
+/**
+ * Chọn đợt BDTT mà tài khoản được xem (chỉ đọc bảng đợt + thành viên của mình).
+ * Dùng riêng khi chỉ cần biết đợt đang chọn, không cần nhóm/thành viên/kế hoạch.
+ */
+export const selectAccessibleCampaign = async ({
   supabase,
   account,
   profileId,
@@ -101,7 +105,11 @@ export const loadCampaignData = async ({
   readonly account: AuthAccount;
   readonly profileId: string;
   readonly requestedCampaignId?: string | null;
-}): Promise<CampaignData> => {
+}): Promise<{
+  readonly campaigns: CampaignData["campaigns"];
+  readonly activeCampaign: CampaignData["activeCampaign"];
+  readonly selectedCampaign: CampaignData["selectedCampaign"];
+}> => {
   const [{ data: campaignRows, error: campaignError }, { data: membershipRows, error: membershipError }] =
     await Promise.all([
       supabase
@@ -151,6 +159,27 @@ export const loadCampaignData = async ({
       requestedCampaignId ? 403 : 404
     );
   }
+
+  return { campaigns, activeCampaign, selectedCampaign };
+};
+
+export const loadCampaignData = async ({
+  supabase,
+  account,
+  profileId,
+  requestedCampaignId
+}: {
+  readonly supabase: SupabaseClient;
+  readonly account: AuthAccount;
+  readonly profileId: string;
+  readonly requestedCampaignId?: string | null;
+}): Promise<CampaignData> => {
+  const { campaigns, activeCampaign, selectedCampaign } = await selectAccessibleCampaign({
+    supabase,
+    account,
+    profileId,
+    requestedCampaignId
+  });
 
   const [groupsResult, subgroupsResult, membersResult, scopesResult, planResult, scheduleResult] = await Promise.all([
     supabase

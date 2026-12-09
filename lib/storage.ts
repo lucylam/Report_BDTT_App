@@ -3,6 +3,7 @@
 import { DEFAULT_INITIAL_PASSWORD, getLoginUsername } from "@/lib/accounts";
 import { normalizeStoredAppData } from "@/lib/appDataMigration";
 import { createDemoData } from "@/lib/demoData";
+import { getProgressForTask } from "@/lib/progressIndex";
 import type {
   AppData,
   AuthAccount,
@@ -420,8 +421,8 @@ const countByKey = (
     const name = task[key] || "Chưa phân loại";
     const current = result[name] ?? { done: 0, total: 0 };
     const percent =
-      progress.find(
-        (record) => record.taskId === task.id && record.reportDate === reportDate
+      getProgressForTask(progress, task.id).find(
+        (record) => record.reportDate === reportDate
       )?.percent ?? 0;
     result[name] = {
       done: current.done + (percent === 100 ? 1 : 0),
@@ -438,8 +439,8 @@ export const createDailySnapshot = (
   const activeTasks = data.tasks.filter((task) => !task.isCancelled);
   const percents = activeTasks.map((task) => {
     return (
-      data.progress.find(
-        (record) => record.taskId === task.id && record.reportDate === reportDate
+      getProgressForTask(data.progress, task.id).find(
+        (record) => record.reportDate === reportDate
       )?.percent ?? 0
     );
   });

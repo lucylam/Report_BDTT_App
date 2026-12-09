@@ -12,6 +12,7 @@ import {
   hasSubmittedAnyReport,
   hasSubmittedReportForDate
 } from "@/lib/reportingPersonnel";
+import { getProgressForTask } from "@/lib/progressIndex";
 
 export const percentOptions: readonly ProgressPercent[] = [0, 25, 50, 75, 100];
 
@@ -94,11 +95,18 @@ export const getTaskProgress = (
   taskId: string,
   reportDate: string
 ): ProgressRecord | null => {
-  return [...progress]
-    .filter((record) => record.taskId === taskId && record.reportDate === reportDate)
-    .sort((left, right) =>
-      (right.submittedAt ?? "").localeCompare(left.submittedAt ?? "")
-    )[0] ?? null;
+  // Tương đương sort ổn định theo submittedAt giảm dần rồi lấy phần tử đầu.
+  let best: ProgressRecord | null = null;
+  for (const record of getProgressForTask(progress, taskId)) {
+    if (record.reportDate !== reportDate) continue;
+    if (
+      !best ||
+      (best.submittedAt ?? "").localeCompare(record.submittedAt ?? "") < 0
+    ) {
+      best = record;
+    }
+  }
+  return best;
 };
 
 export const getTaskPercent = (
@@ -122,19 +130,24 @@ export const getTaskCumulativeProgress = (
   taskId: string,
   throughReportDate?: string
 ): ProgressRecord | null => {
-  return progress
-    .filter(
-      (record) =>
-        record.taskId === taskId &&
-        (!throughReportDate || record.reportDate <= throughReportDate)
-    )
-    .sort((left, right) => {
-      const reportDateDelta = right.reportDate.localeCompare(left.reportDate);
-      if (reportDateDelta !== 0) return reportDateDelta;
-      const submittedDelta = (right.submittedAt ?? "").localeCompare(left.submittedAt ?? "");
-      if (submittedDelta !== 0) return submittedDelta;
-      return 0;
-    })[0] ?? null;
+  // Tương đương sort ổn định theo (reportDate, submittedAt) giảm dần rồi lấy phần tử đầu.
+  let best: ProgressRecord | null = null;
+  for (const record of getProgressForTask(progress, taskId)) {
+    if (throughReportDate && !(record.reportDate <= throughReportDate)) continue;
+    if (!best) {
+      best = record;
+      continue;
+    }
+    const reportDateDelta = best.reportDate.localeCompare(record.reportDate);
+    if (
+      reportDateDelta < 0 ||
+      (reportDateDelta === 0 &&
+        (best.submittedAt ?? "").localeCompare(record.submittedAt ?? "") < 0)
+    ) {
+      best = record;
+    }
+  }
+  return best;
 };
 
 export const getTaskReportingProgress = (

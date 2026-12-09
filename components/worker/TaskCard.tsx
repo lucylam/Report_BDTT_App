@@ -21,6 +21,8 @@ interface TaskCardProps {
   readonly highlightedFields?: readonly WorkerProgressField[];
   readonly onChange: (update: WorkerProgressUpdate) => void;
   readonly onCancel: () => void;
+  /** Thẻ nằm dưới màn hình đầu: trình duyệt hoãn dựng cho tới khi cuộn gần tới. */
+  readonly deferRendering?: boolean;
 }
 
 const priorityTone = (priority: 1 | 2 | 3): "danger" | "warning" | "neutral" => {
@@ -48,7 +50,8 @@ export const TaskCard = ({
   saveState,
   highlightedFields = [],
   onChange,
-  onCancel
+  onCancel,
+  deferRendering = false
 }: TaskCardProps): React.ReactElement => {
   const [isExpanded, setIsExpanded] = useState(false);
   const percent = progress?.percent ?? 0;
@@ -62,7 +65,14 @@ export const TaskCard = ({
 
   return (
     <CompactTaskDisclosure
-      className={isHighlighted ? "border-[var(--warning)] ring-2 ring-[var(--warning-soft)]" : undefined}
+      className={
+        [
+          isHighlighted ? "border-[var(--warning)] ring-2 ring-[var(--warning-soft)]" : "",
+          deferRendering ? "deferred-task-card" : ""
+        ]
+          .filter(Boolean)
+          .join(" ") || undefined
+      }
       expanded={isHighlighted || isExpanded}
       onToggle={() => setIsExpanded((current) => !current)}
       status={task.isCancelled ? "NA" : `${percent}%`}

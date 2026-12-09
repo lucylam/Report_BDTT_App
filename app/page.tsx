@@ -8,7 +8,7 @@ import { CompanyBrand } from "@/components/CompanyBrand";
 import { GlobalNotifications } from "@/components/GlobalNotifications";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Alert, Badge, Icon, PageHeader, type IconName } from "@/components/ui";
-import { useAppData } from "@/hooks/useAppData";
+import { isSessionOnlyAppData, useAppData } from "@/hooks/useAppData";
 import { usePortalModules } from "@/hooks/usePortalModules";
 import { formatViDate, getOperationalReportDate } from "@/lib/date";
 import { calculateMetrics } from "@/lib/progress";
@@ -30,7 +30,8 @@ interface CockpitResponse {
 
 const HomePage = (): React.ReactElement => {
   const router = useRouter();
-  const { currentAccount, data, logout } = useAppData();
+  // Trang chủ chỉ cần biết ai đang đăng nhập; riêng admin cần đủ dữ liệu để tính chỉ số BDTT.
+  const { currentAccount, data, logout, refreshRemoteData } = useAppData({ sessionOnly: true });
   const { modules, loading, error } = usePortalModules(Boolean(currentAccount));
   const [cockpit, setCockpit] = useState<CockpitResponse | null>(null);
   const reportDate = getOperationalReportDate();
@@ -40,10 +41,21 @@ const HomePage = (): React.ReactElement => {
     currentAccount?.role === "admin" ||
       modules.some((module) => ["leader", "workshop_manager", "web_admin"].includes(module.role ?? ""))
   );
+  const needsFullData = currentAccount?.role === "admin" && isSessionOnlyAppData(data);
   const bdttMetrics = useMemo(
-    () => data && currentAccount?.role === "admin" ? calculateMetrics(data, reportDate) : null,
+    () =>
+      data && currentAccount?.role === "admin" && !isSessionOnlyAppData(data)
+        ? calculateMetrics(data, reportDate)
+        : null,
     [currentAccount?.role, data, reportDate]
   );
+
+  useEffect(() => {
+    if (!needsFullData) return;
+    void refreshRemoteData().catch((error: unknown) => {
+      console.warn("[HomePage.refreshRemoteData]", error);
+    });
+  }, [needsFullData, refreshRemoteData]);
 
   useEffect(() => {
     if (currentAccount?.mustChangePassword) router.replace("/change-password");

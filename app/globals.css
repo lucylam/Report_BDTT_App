@@ -809,3 +809,11 @@ button:disabled {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* Thẻ công việc nằm dưới màn hình đầu: hoãn dựng tới khi cuộn gần (Modern Web Guidance:
+   defer-rendering-heavy-content). contain-intrinsic-size giữ chỗ ~ chiều cao thẻ đang thu gọn,
+   "auto" để trình duyệt nhớ chiều cao thật sau lần dựng đầu, tránh nhảy thanh cuộn. */
+.deferred-task-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 58px;
+}

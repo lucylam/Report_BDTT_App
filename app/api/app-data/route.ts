@@ -14,6 +14,7 @@ import {
 } from "@/lib/api/campaigns";
 import { getActiveBdttTrialRun } from "@/lib/api/demoMode";
 import { getCampaignScopedAppData } from "@/lib/api/campaignScope";
+import { fetchAllPages } from "@/lib/api/fetchAllPages";
 import { getAuthenticatedAccount } from "@/lib/api/session";
 import { isDataAdminAccount } from "@/lib/permissions";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -278,29 +279,26 @@ const listTasks = async (
   campaignId: string,
   trialRunId: string | null
 ): Promise<{ readonly data: DbTask[]; readonly error: string | null }> => {
-  const rows: DbTask[] = [];
-  let page = 0;
   let supportsLeaderColumns = true;
 
   while (true) {
-    const from = page * DB_PAGE_SIZE;
-    const to = from + DB_PAGE_SIZE - 1;
-    let query = supabase
-      .from("tasks")
-      .select(
-        [
-          ...BASE_TASK_COLUMNS,
-          ...(supportsLeaderColumns ? LEADER_TASK_COLUMNS : []),
-          TRIAL_COLUMN
-        ].join(", ")
-      )
-      .order("stt", { ascending: true })
-      .order("id", { ascending: true });
-    query = query.eq("campaign_id", campaignId);
-    query = trialRunId
-      ? query.or(`trial_run_id.is.null,trial_run_id.eq.${trialRunId}`)
-      : query.is("trial_run_id", null);
-    const { data, error } = await query.range(from, to);
+    const columns = [
+      ...BASE_TASK_COLUMNS,
+      ...(supportsLeaderColumns ? LEADER_TASK_COLUMNS : []),
+      TRIAL_COLUMN
+    ].join(", ");
+    const { rows, error } = await fetchAllPages(DB_PAGE_SIZE, (from, to, withCount) => {
+      let query = supabase
+        .from("tasks")
+        .select(columns, withCount ? { count: "exact" } : undefined)
+        .order("stt", { ascending: true })
+        .order("id", { ascending: true });
+      query = query.eq("campaign_id", campaignId);
+      query = trialRunId
+        ? query.or(`trial_run_id.is.null,trial_run_id.eq.${trialRunId}`)
+        : query.is("trial_run_id", null);
+      return query.range(from, to);
+    });
 
     if (
       error &&
@@ -310,18 +308,11 @@ const listTasks = async (
       )
     ) {
       supportsLeaderColumns = false;
-      rows.length = 0;
-      page = 0;
       continue;
     }
     if (error) return { data: [], error: error.message };
-
-    rows.push(...((data ?? []) as unknown as DbTask[]));
-    if (!data || data.length < DB_PAGE_SIZE) break;
-    page += 1;
+    return { data: rows as DbTask[], error: null };
   }
-
-  return { data: rows, error: null };
 };
 
 const listProgress = async (
@@ -329,52 +320,41 @@ const listProgress = async (
   campaignId: string,
   trialRunId: string | null
 ): Promise<{ readonly data: DbProgress[]; readonly error: string | null }> => {
-  const rows: DbProgress[] = [];
-  let page = 0;
   let columnMode: "full" | "photos" | "legacy" = "full";
 
   while (true) {
-    const from = page * DB_PAGE_SIZE;
-    const to = from + DB_PAGE_SIZE - 1;
-    let query = supabase
-      .from("progress")
-      .select(
-        columnMode === "full"
-          ? "campaign_id, reporter_member_id, task_id, user_id, report_date, percent, note, photo_path, photo_paths, submitted_at, submitted_by, trial_run_id"
-          : columnMode === "photos"
-            ? "campaign_id, reporter_member_id, task_id, user_id, report_date, percent, note, photo_path, photo_paths, submitted_at, trial_run_id"
-            : "campaign_id, reporter_member_id, task_id, user_id, report_date, percent, note, photo_path, submitted_at, trial_run_id"
-      )
-      .order("submitted_at", { ascending: false })
-      .order("report_date", { ascending: false })
-      .order("task_id", { ascending: true })
-      .order("user_id", { ascending: true });
-    query = query.eq("campaign_id", campaignId);
-    query = trialRunId
-      ? query.or(`trial_run_id.is.null,trial_run_id.eq.${trialRunId}`)
-      : query.is("trial_run_id", null);
-    const { data, error } = await query.range(from, to);
+    const columns =
+      columnMode === "full"
+        ? "campaign_id, reporter_member_id, task_id, user_id, report_date, percent, note, photo_path, photo_paths, submitted_at, submitted_by, trial_run_id"
+        : columnMode === "photos"
+          ? "campaign_id, reporter_member_id, task_id, user_id, report_date, percent, note, photo_path, photo_paths, submitted_at, trial_run_id"
+          : "campaign_id, reporter_member_id, task_id, user_id, report_date, percent, note, photo_path, submitted_at, trial_run_id";
+    const { rows, error } = await fetchAllPages(DB_PAGE_SIZE, (from, to, withCount) => {
+      let query = supabase
+        .from("progress")
+        .select(columns, withCount ? { count: "exact" } : undefined)
+        .order("submitted_at", { ascending: false })
+        .order("report_date", { ascending: false })
+        .order("task_id", { ascending: true })
+        .order("user_id", { ascending: true });
+      query = query.eq("campaign_id", campaignId);
+      query = trialRunId
+        ? query.or(`trial_run_id.is.null,trial_run_id.eq.${trialRunId}`)
+        : query.is("trial_run_id", null);
+      return query.range(from, to);
+    });
 
     if (error && columnMode === "full" && error.message.toLowerCase().includes("submitted_by")) {
       columnMode = "photos";
-      rows.length = 0;
-      page = 0;
       continue;
     }
     if (error && columnMode !== "legacy" && error.message.toLowerCase().includes("photo_paths")) {
       columnMode = "legacy";
-      rows.length = 0;
-      page = 0;
       continue;
     }
     if (error) return { data: [], error: error.message };
-
-    rows.push(...((data ?? []) as unknown as DbProgress[]));
-    if (!data || data.length < DB_PAGE_SIZE) break;
-    page += 1;
+    return { data: rows as DbProgress[], error: null };
   }
-
-  return { data: rows, error: null };
 };
 
 const findProfileByResourceName = (
@@ -629,6 +609,9 @@ export const GET = async (request: Request): Promise<NextResponse> => {
   const auth = await getAuthenticatedAccount(request, supabase);
   if (!auth.ok) return toErrorResponse(auth.error, auth.status);
 
+  // scope=session: chỉ trả phiên, tài khoản, đợt BDTT; bỏ tasks/progress (trang chủ, đăng nhập).
+  const sessionOnly = new URL(request.url).searchParams.get("scope") === "session";
+
   let campaignData: CampaignData;
   let trialRun;
   try {
@@ -638,7 +621,9 @@ export const GET = async (request: Request): Promise<NextResponse> => {
       profileId: auth.profile.id,
       requestedCampaignId: getRequestedCampaignId(request)
     });
-    trialRun = await getActiveBdttTrialRun(supabase, campaignData.selectedCampaign.id);
+    trialRun = sessionOnly
+      ? null
+      : await getActiveBdttTrialRun(supabase, campaignData.selectedCampaign.id);
   } catch (error) {
     return toErrorResponse(
       error instanceof Error ? error.message : "Không đọc được dữ liệu đợt BDTT.",
@@ -656,16 +641,22 @@ export const GET = async (request: Request): Promise<NextResponse> => {
   ] =
     await Promise.all([
       listProfiles(supabase),
-      listTasks(supabase, campaignData.selectedCampaign.id, trialRun?.id ?? null),
-      listProgress(supabase, campaignData.selectedCampaign.id, trialRun?.id ?? null),
-      supabase
-        .from("import_batches")
-        .select("id, file_name, imported_at, row_count")
-        .eq("campaign_id", campaignData.selectedCampaign.id)
-        .eq("status", "applied")
-        .order("imported_at", { ascending: false })
-        .limit(1)
-        .maybeSingle()
+      sessionOnly
+        ? { data: [] as DbTask[], error: null }
+        : listTasks(supabase, campaignData.selectedCampaign.id, trialRun?.id ?? null),
+      sessionOnly
+        ? { data: [] as DbProgress[], error: null }
+        : listProgress(supabase, campaignData.selectedCampaign.id, trialRun?.id ?? null),
+      sessionOnly
+        ? { data: null, error: null }
+        : supabase
+            .from("import_batches")
+            .select("id, file_name, imported_at, row_count")
+            .eq("campaign_id", campaignData.selectedCampaign.id)
+            .eq("status", "applied")
+            .order("imported_at", { ascending: false })
+            .limit(1)
+            .maybeSingle()
     ]);
 
   if (profilesResult.error) {
@@ -779,6 +770,7 @@ export const GET = async (request: Request): Promise<NextResponse> => {
     data: responseData,
     meta: {
       source: "supabase",
+      scope: sessionOnly ? "session" : "full",
       taskCount: responseData.tasks.length,
       progressCount: responseData.progress.length
     }

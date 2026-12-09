@@ -10,6 +10,9 @@ import { getTaskReportingProgress } from "@/lib/progress";
 import type { ProgressRecord, Task } from "@/types/domain";
 import type { WorkerTaskGroup } from "@/components/worker/taskView";
 
+// Khoảng 8 thẻ đầu nằm trong màn hình đầu của điện thoại; các thẻ sau hoãn dựng (content-visibility).
+const DEFERRED_CARD_START_INDEX = 8;
+
 interface WorkerGroupedTaskListProps {
   readonly taskGroups: readonly WorkerTaskGroup[];
   readonly progress: readonly ProgressRecord[];
@@ -116,8 +119,9 @@ const TaskGroupItems = ({
 }): React.ReactElement => {
   return (
     <>
-      {tasks.map((task) => (
+      {tasks.map((task, index) => (
         <TaskCard
+          deferRendering={index >= DEFERRED_CARD_START_INDEX}
           key={task.id}
           onCancel={() => onCancel(task.id)}
           onChange={(update) => onChange(task.id, update)}

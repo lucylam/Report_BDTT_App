@@ -64,7 +64,8 @@ interface UseAppDataResult {
   ) => void;
   readonly flushQueue: (syncedItemIds?: readonly string[]) => void;
   readonly createSnapshot: (reportDate: string) => void;
-  readonly refreshRemoteData: () => Promise<void>;
+  /** background: lần làm mới định kỳ, gửi với ưu tiên mạng thấp. */
+  readonly refreshRemoteData: (options?: { readonly background?: boolean }) => Promise<void>;
   readonly selectCampaign: (campaignId: string) => Promise<void>;
 }
 
@@ -95,6 +96,41 @@ interface RemoteAppDataResult {
   readonly data: AppData | null;
   readonly unauthorized: boolean;
   readonly unavailable: boolean;
+  /** Nội dung JSON gốc, dùng để nhận ra lần làm mới không có gì thay đổi. */
+  readonly text?: string;
+}
+
+/**
+ * Lần dữ liệu máy chủ gần nhất đã đưa vào state. Khi lần làm mới định kỳ trả về
+ * đúng nội dung cũ và state vẫn là bản đã dựng từ nội dung đó, bỏ qua việc dựng lại,
+ * ghi localStorage và render lại toàn trang.
+ */
+let lastAppliedRemote: { readonly text: string; readonly data: AppData } | null = null;
+
+/**
+ * Dữ liệu đầy đủ đã được máy chủ xác minh trong phiên tab này, giữ trong bộ nhớ
+ * để chuyển trang (client-side) hiện ngay thay vì chờ tải lại toàn bộ.
+ * Không ghi ra đĩa; tải lại trang (F5) là mất. Xóa khi đăng xuất hoặc máy chủ báo
+ * phiên không hợp lệ (data.activeUserId = null).
+ */
+const MEMORY_FRESH_MS = 20_000;
+let memoryAppData: AppData | null = null;
+let memoryRemoteAt = 0;
+
+const markRemoteApplied = (data: AppData, text: string | undefined): void => {
+  lastAppliedRemote = text === undefined ? null : { text, data };
+  memoryRemoteAt = Date.now();
+};
+
+/** Dữ liệu chỉ có phiên (scope=session): tasks/progress là bản lưu máy, không dùng để tính. */
+const sessionOnlyAppData = new WeakSet<AppData>();
+
+export const isSessionOnlyAppData = (data: AppData | null): boolean =>
+  Boolean(data && sessionOnlyAppData.has(data));
+
+interface UseAppDataOptions {
+  /** Chỉ cần biết ai đang đăng nhập (trang chủ, đăng nhập): không tải tasks/progress. */
+  readonly sessionOnly?: boolean;
 }
 
 const shouldUseRemoteData = (localData: AppData, remoteData: AppData): boolean => {
@@ -117,20 +153,29 @@ const mergeRemoteAppData = (localData: AppData, remoteData: AppData): AppData =>
   });
 };
 
-const fetchRemoteAppData = async (campaignId?: string | null): Promise<RemoteAppDataResult> => {
+const fetchRemoteAppData = async (
+  campaignId?: string | null,
+  sessionOnly = false,
+  priority: RequestPriority = "auto"
+): Promise<RemoteAppDataResult> => {
   try {
-    const query = campaignId ? `?campaignId=${encodeURIComponent(campaignId)}` : "";
-    const response = await fetch(`/api/app-data${query}`, { cache: "no-store" });
+    const params = new URLSearchParams();
+    if (campaignId) params.set("campaignId", campaignId);
+    if (sessionOnly) params.set("scope", "session");
+    const query = params.size > 0 ? `?${params.toString()}` : "";
+    const response = await fetch(`/api/app-data${query}`, { cache: "no-store", priority });
     if (response.status === 401) {
       return { data: null, unauthorized: true, unavailable: false };
     }
     if (!response.ok) return { data: null, unauthorized: false, unavailable: true };
 
-    const payload = (await response.json()) as RemoteAppDataResponse;
+    const text = await response.text();
+    const payload = JSON.parse(text) as RemoteAppDataResponse;
     return {
       data: payload.ok && payload.data ? payload.data : null,
       unauthorized: false,
-      unavailable: false
+      unavailable: false,
+      text
     };
   } catch (error) {
     console.warn("[useAppData.fetchRemoteAppData]", error);
@@ -180,42 +225,88 @@ const withAccountPasswordState = (
   )
 });
 
-export const useAppData = (): UseAppDataResult => {
-  const [data, setData] = useState<AppData | null>(null);
+export const useAppData = ({ sessionOnly = false }: UseAppDataOptions = {}): UseAppDataResult => {
+  const [data, setData] = useState<AppData | null>(() => memoryAppData);
   const currentAccount =
     data?.accounts.find((account) => account.id === data.activeUserId) ?? null;
   const currentProfile =
     data?.profiles.find((profile) => profile.id === data.activeUserId) ?? null;
 
   useEffect(() => {
+    // Giữ bản đầy đủ đã xác minh để trang sau dùng ngay; xóa khi phiên kết thúc.
+    if (!data) return;
+    if (!data.activeUserId) {
+      memoryAppData = null;
+      return;
+    }
+    if (!sessionOnlyAppData.has(data)) {
+      memoryAppData = data;
+    } else if (memoryAppData && memoryAppData.activeUserId !== data.activeUserId) {
+      memoryAppData = null;
+    }
+  }, [data]);
+
+  useEffect(() => {
+    // Vừa tải từ máy chủ trong 20 giây qua: dùng luôn dữ liệu trong bộ nhớ, không gọi lại.
+    const memoryAtMount = memoryAppData;
+    if (memoryAtMount && Date.now() - memoryRemoteAt < MEMORY_FRESH_MS) return;
+
     let cancelled = false;
     const timerId = window.setTimeout(() => {
       const localData = loadAppData();
       if (cancelled) return;
+      const campaignId = memoryAtMount?.selectedCampaign?.id ?? localData.selectedCampaign?.id;
 
-      void fetchRemoteAppData(localData.selectedCampaign?.id).then(async (initialResult) => {
+      void fetchRemoteAppData(campaignId, sessionOnly).then(async (initialResult) => {
         const remoteResult =
-          !initialResult.data && localData.selectedCampaign?.id
-            ? await fetchRemoteAppData()
+          !initialResult.data && campaignId
+            ? await fetchRemoteAppData(undefined, sessionOnly)
             : initialResult;
         if (cancelled) return;
         if (remoteResult.unauthorized) {
+          memoryAppData = null;
           setData(localData.activeUserId ? logoutAccount(localData) : localData);
           return;
         }
         if (!remoteResult.data) {
           // Cache local chỉ là dữ liệu hỗ trợ offline, không phải bằng chứng đăng nhập.
           // Khi máy chủ không xác minh được cookie, tuyệt đối không dựng phiên từ localStorage.
+          memoryAppData = null;
           setData({ ...localData, activeUserId: null });
           return;
         }
         const remoteData = remoteResult.data;
+        const remoteText = remoteResult.text;
         setData((current) => {
           const base = current ?? localData;
+
+          if (sessionOnly) {
+            // Phiên vẫn của cùng người: giữ bản đầy đủ đang có trong bộ nhớ.
+            if (current && current === memoryAtMount && current.activeUserId === remoteData.activeUserId) {
+              return current;
+            }
+            if (!shouldUseRemoteData(base, remoteData)) return base;
+            // Không ghi localStorage: bản này không có tasks/progress mới.
+            const merged = mergeRemoteAppData(base, remoteData);
+            const nextData: AppData = { ...merged, tasks: base.tasks, progress: base.progress };
+            sessionOnlyAppData.add(nextData);
+            return nextData;
+          }
+
+          if (
+            current &&
+            remoteText !== undefined &&
+            lastAppliedRemote?.data === current &&
+            lastAppliedRemote.text === remoteText
+          ) {
+            memoryRemoteAt = Date.now();
+            return current;
+          }
           if (!shouldUseRemoteData(base, remoteData)) return base;
 
           const nextData = mergeRemoteAppData(base, remoteData);
           saveAppData(nextData);
+          markRemoteApplied(nextData, remoteText);
           return nextData;
         });
       });
@@ -224,6 +315,8 @@ export const useAppData = (): UseAppDataResult => {
       cancelled = true;
       window.clearTimeout(timerId);
     };
+    // Chỉ chạy khi gắn trang; sessionOnly cố định theo trang.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const login = async (
@@ -265,6 +358,7 @@ export const useAppData = (): UseAppDataResult => {
     }
     const verifiedData = mergeRemoteAppData(nextData, remoteResult.data);
     saveAppData(verifiedData);
+    markRemoteApplied(verifiedData, remoteResult.text);
     setData(verifiedData);
     return (
       verifiedData.accounts.find((account) => account.id === localAccount.id) ??
@@ -273,6 +367,8 @@ export const useAppData = (): UseAppDataResult => {
   };
 
   const logout = (): void => {
+    memoryAppData = null;
+    lastAppliedRemote = null;
     void fetch("/api/auth/logout", { method: "POST" }).catch((error) => {
       console.warn("[useAppData.logout]", error);
     });
@@ -355,16 +451,33 @@ export const useAppData = (): UseAppDataResult => {
     setData((current) => createDailySnapshot(current ?? loadAppData(), reportDate));
   };
 
-  const refreshRemoteData = useCallback(async (): Promise<void> => {
-    const remoteResult = await fetchRemoteAppData(data?.selectedCampaign?.id);
+  const refreshRemoteData = useCallback(async (
+    options?: { readonly background?: boolean }
+  ): Promise<void> => {
+    const remoteResult = await fetchRemoteAppData(
+      data?.selectedCampaign?.id,
+      false,
+      options?.background ? "low" : "auto"
+    );
     if (!remoteResult.data) {
       throw new Error("Không tải lại được dữ liệu mới nhất từ máy chủ.");
     }
     const remoteData = remoteResult.data;
+    const remoteText = remoteResult.text;
     setData((current) => {
+      if (
+        current &&
+        remoteText !== undefined &&
+        lastAppliedRemote?.data === current &&
+        lastAppliedRemote.text === remoteText
+      ) {
+        memoryRemoteAt = Date.now();
+        return current;
+      }
       const base = current ?? loadAppData();
       const nextData = mergeRemoteAppData(base, remoteData);
       saveAppData(nextData);
+      markRemoteApplied(nextData, remoteText);
       return nextData;
     });
   }, [data?.selectedCampaign?.id]);
@@ -378,6 +491,7 @@ export const useAppData = (): UseAppDataResult => {
       const base = current ?? loadAppData();
       const nextData = mergeRemoteAppData(base, remoteResult.data as AppData);
       saveAppData(nextData);
+      markRemoteApplied(nextData, remoteResult.text);
       return nextData;
     });
   }, []);

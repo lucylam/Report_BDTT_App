@@ -1,4 +1,5 @@
 import type { Profile, ProgressRecord, Task } from "@/types/domain";
+import { getProgressForUser, getProgressForUserDate } from "@/lib/progressIndex";
 
 export const isReportablePersonnel = (profile: Profile): boolean =>
   profile.canLogin && !profile.isPlaceholder;
@@ -23,8 +24,9 @@ export const getActiveTasksByReporter = (
     .forEach((task) => {
       const reporterId = getTaskReporterId(task);
       if (!reporterId) return;
-      const current = result.get(reporterId) ?? [];
-      result.set(reporterId, [...current, task]);
+      const current = result.get(reporterId);
+      if (current) current.push(task);
+      else result.set(reporterId, [task]);
     });
   return result;
 };
@@ -41,8 +43,8 @@ export const hasSubmittedReportForDate = ({
   readonly reportDate: string;
 }): boolean => {
   const taskIds = new Set(activeTasks.map((task) => task.id));
-  return progress.some(
-    (record) => record.userId === profileId && record.reportDate === reportDate && taskIds.has(record.taskId)
+  return getProgressForUserDate(progress, profileId, reportDate).some((record) =>
+    taskIds.has(record.taskId)
   );
 };
 
@@ -56,5 +58,5 @@ export const hasSubmittedAnyReport = ({
   readonly profileId: string;
 }): boolean => {
   const taskIds = new Set(activeTasks.map((task) => task.id));
-  return progress.some((record) => record.userId === profileId && taskIds.has(record.taskId));
+  return getProgressForUser(progress, profileId).some((record) => taskIds.has(record.taskId));
 };
