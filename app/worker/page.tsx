@@ -364,7 +364,7 @@ const WorkerPage = (): React.ReactElement => {
       }
 
       refreshDataInFlightRef.current = true;
-      void refreshRemoteData()
+      void refreshRemoteData({ background: true })
         .catch((error: unknown) => {
           console.warn("[WorkerPage.refreshRemoteData]", error);
         })

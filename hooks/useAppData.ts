@@ -64,7 +64,8 @@ interface UseAppDataResult {
   ) => void;
   readonly flushQueue: (syncedItemIds?: readonly string[]) => void;
   readonly createSnapshot: (reportDate: string) => void;
-  readonly refreshRemoteData: () => Promise<void>;
+  /** background: lần làm mới định kỳ, gửi với ưu tiên mạng thấp. */
+  readonly refreshRemoteData: (options?: { readonly background?: boolean }) => Promise<void>;
   readonly selectCampaign: (campaignId: string) => Promise<void>;
 }
 
@@ -154,14 +155,15 @@ const mergeRemoteAppData = (localData: AppData, remoteData: AppData): AppData =>
 
 const fetchRemoteAppData = async (
   campaignId?: string | null,
-  sessionOnly = false
+  sessionOnly = false,
+  priority: RequestPriority = "auto"
 ): Promise<RemoteAppDataResult> => {
   try {
     const params = new URLSearchParams();
     if (campaignId) params.set("campaignId", campaignId);
     if (sessionOnly) params.set("scope", "session");
     const query = params.size > 0 ? `?${params.toString()}` : "";
-    const response = await fetch(`/api/app-data${query}`, { cache: "no-store" });
+    const response = await fetch(`/api/app-data${query}`, { cache: "no-store", priority });
     if (response.status === 401) {
       return { data: null, unauthorized: true, unavailable: false };
     }
@@ -449,8 +451,14 @@ export const useAppData = ({ sessionOnly = false }: UseAppDataOptions = {}): Use
     setData((current) => createDailySnapshot(current ?? loadAppData(), reportDate));
   };
 
-  const refreshRemoteData = useCallback(async (): Promise<void> => {
-    const remoteResult = await fetchRemoteAppData(data?.selectedCampaign?.id);
+  const refreshRemoteData = useCallback(async (
+    options?: { readonly background?: boolean }
+  ): Promise<void> => {
+    const remoteResult = await fetchRemoteAppData(
+      data?.selectedCampaign?.id,
+      false,
+      options?.background ? "low" : "auto"
+    );
     if (!remoteResult.data) {
       throw new Error("Không tải lại được dữ liệu mới nhất từ máy chủ.");
     }

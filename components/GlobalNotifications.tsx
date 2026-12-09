@@ -55,7 +55,7 @@ const fetchNotificationsShared = (): NonNullable<typeof sharedRequest> => {
     return sharedRequest;
   }
   sharedRequestAt = Date.now();
-  const request = fetch("/api/notifications", { cache: "no-store" }).then(async (response) => ({
+  const request = fetch("/api/notifications", { cache: "no-store", priority: "low" }).then(async (response) => ({
     ok: response.ok,
     payload: (await response.json().catch(() => null)) as NotificationsResponse | null
   }));

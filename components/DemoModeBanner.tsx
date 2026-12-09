@@ -80,7 +80,9 @@ export const DemoModeBanner = (): React.ReactElement | null => {
     if (details) query.set("details", "1");
     if (campaignId) query.set("campaignId", campaignId);
     const response = await fetch(`/api/demo-mode${query.size ? `?${query}` : ""}`, {
-      cache: "no-store"
+      cache: "no-store",
+      // Kiểm tra nền định kỳ: nhường băng thông cho dữ liệu trang đang cần.
+      priority: "low"
     });
     if (response.status === 401) {
       setStatus(null);
