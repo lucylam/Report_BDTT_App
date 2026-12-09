@@ -5,6 +5,7 @@
 import {
   INFO_TAB,
   LIST_TAB,
+  SCDX_RESULT_NOT_OK,
   REQUIRED_TABS,
   WEEKLY_SECTIONS,
   YEAR_TAB,
@@ -22,7 +23,7 @@ import type {
   WeeklyParseResult,
   WeeklyRow
 } from "@/lib/xuong/weekly/types";
-import { isIsoWeek, toYmd } from "@/lib/xuong/weekly/week";
+import { isIsoWeek, toYmd, weekFriday, weekMonth } from "@/lib/xuong/weekly/week";
 
 export interface WeeklyParseContext {
   /** Đội của nguồn dữ liệu: ô `doi` phải khớp. */
@@ -157,6 +158,22 @@ const emptySections = (): Record<WeeklySectionKey, WeeklyRow[]> =>
   Object.fromEntries(WEEKLY_SECTIONS.map((s) => [s.key, [] as WeeklyRow[]])) as Record<WeeklySectionKey, WeeklyRow[]>;
 
 // ---------- Tab 0_ThongTin ----------
+/** Khóa 0_ThongTin gõ tiếng Việt cũng nhận. */
+const INFO_KEY_ALIASES: ReadonlyMap<string, string> = new Map(
+  (
+    [
+      ["doi", ["doi", "ma doi"]],
+      ["tuan", ["tuan", "tuan bao cao"]],
+      ["ngay_chot", ["ngay chot", "ngay chot so", "ngay chot so bddk", "ngay bao cao"]],
+      ["bddk_ke_hoach", ["bddk ke hoach", "ke hoach bddk", "wo theo kh thang"]],
+      ["bddk_thuc_hien", ["bddk thuc hien", "thuc hien bddk", "wo da thuc hien trong thang"]],
+      ["nhan_xet", ["nhan xet", "nhan xet cua doi truong"]],
+      ["de_xuat", ["de xuat", "kien nghi", "kien nghi de xuat", "de xuat kien nghi"]],
+      ["de_xuat_len_xuong", ["de xuat len xuong", "len xuong"]]
+    ] as const
+  ).flatMap(([key, labels]) => labels.map((label) => [label, key] as const))
+);
+
 const parseInfo = (
   tabs: RawTabs,
   issues: WeeklyIssue[]
@@ -168,7 +185,8 @@ const parseInfo = (
   const raw = new Map<string, RawCell>();
   const rowOf = new Map<string, number>();
   tab.rows.forEach((row, index) => {
-    const key = norm(cellText(row[keyCol]));
+    const label = normHeader(cellText(row[keyCol]));
+    const key = INFO_KEY_ALIASES.get(label) ?? label.replace(/ /g, "_");
     if (key && !raw.has(key)) {
       raw.set(key, row[valueCol]);
       rowOf.set(key, index + 2);
@@ -197,30 +215,24 @@ const parseInfo = (
 
   const ngayRaw = raw.get("ngay_chot");
   const ngay = parseDateCell(ngayRaw);
-  if (ngay === "") issue("ngay_chot", "Chưa nhập ngày chốt số BDĐK");
-  else if (ngay === null) issue("ngay_chot", `Ngày chốt "${cellText(ngayRaw)}" không đúng dạng ngày (dd/mm/yyyy)`);
+  if (ngay === null) issue("ngay_chot", `Ngày chốt "${cellText(ngayRaw)}" không đúng dạng ngày (dd/mm/yyyy)`);
 
   const info: WeeklyInfo = {
     doi: norm(cellText(raw.get("doi"))),
     tuan: tuan && isIsoWeek(tuan) ? tuan : null,
     ngayChot: ngay || null,
-    bddkKeHoach: num("bddk_ke_hoach", "KH BDĐK tháng", true),
-    bddkThucHien: num("bddk_thuc_hien", "TH BDĐK lũy kế tháng", true),
-    scdxTong: num("scdx_tong", "tổng SCĐX tuần", true),
-    scdxDat: num("scdx_dat", "SCĐX đạt", true),
-    scdxChuaDat: num("scdx_chua_dat", "SCĐX chưa đạt", true),
-    scdxTheoDoi: num("scdx_theo_doi", "SCĐX theo dõi", true),
+    // KH/TH: ưu tiên cộng từ tab 1_BDDK; số SCĐX: web tự đếm từ tab 4_SCDX (xem parseWeeklyTabs).
+    bddkKeHoach: num("bddk_ke_hoach", "KH BDĐK tháng", false),
+    bddkThucHien: num("bddk_thuc_hien", "TH BDĐK lũy kế tháng", false),
+    // Số SCĐX gõ tay (đếm từ hệ thống WO) nếu đội có; không có thì web đếm dòng tab 4_SCDX.
+    scdxTong: num("scdx_tong", "tổng SCĐX tuần", false),
+    scdxDat: num("scdx_dat", "SCĐX đạt", false),
+    scdxChuaDat: num("scdx_chua_dat", "SCĐX chưa đạt", false),
+    scdxTheoDoi: num("scdx_theo_doi", "SCĐX theo dõi", false),
     nhanXet: cellText(raw.get("nhan_xet")),
     deXuat: cellText(raw.get("de_xuat")),
     deXuatLenXuong: isTruthyFlag(raw.get("de_xuat_len_xuong"))
   };
-  if (info.bddkKeHoach !== null && info.bddkThucHien !== null && info.bddkThucHien > info.bddkKeHoach) {
-    issue("bddk_thuc_hien", "Thực hiện BDĐK lớn hơn kế hoạch");
-  }
-  const { scdxTong: t, scdxDat: d, scdxChuaDat: cd, scdxTheoDoi: td } = info;
-  if (t !== null && d !== null && cd !== null && td !== null && d + cd + td !== t) {
-    issue("scdx_tong", `SCĐX: đạt ${d} + chưa đạt ${cd} + theo dõi ${td} ≠ tổng ${t}`);
-  }
   if (info.ngayChot && info.tuan === null) issue("tuan", "Tuần không đúng dạng YYYY-Www");
   return { info, rowOf };
 };
@@ -288,19 +300,15 @@ const parseCell = (
     case "flag":
       return isTruthyFlag(raw) ? "x" : "";
     case "emp": {
+      // Báo cáo thật ghi tên người, tên tổ, tên đội (nhiều tên xuống dòng): nhận chữ tự do.
+      // Chỉ phần là mã số mới kiểm với danh sách Xưởng (cảnh báo).
       if (!text) return "";
-      const parts = text.split(/[,;/+\n]+|\s{1,}(?=\d)/).map((p) => p.trim()).filter(Boolean);
-      const codes: string[] = [];
-      for (const part of parts) {
-        if (!/^\d{3,6}$/.test(part)) {
-          report(`phu_trach ghi mã NV (6 số), không ghi tên: "${part}"`);
-          continue;
+      for (const part of text.split(/[,;/+\n]+/).map((p) => p.trim())) {
+        if (/^\d{3,6}$/.test(part) && !ctx.employeeIds.has(normalizeEmployeeCode(part))) {
+          report(`Mã NV ${normalizeEmployeeCode(part)} không có trong danh sách Xưởng`, "canh_bao");
         }
-        const code = normalizeEmployeeCode(part);
-        if (!ctx.employeeIds.has(code)) report(`Mã NV ${code} không có trong danh sách Xưởng`);
-        else codes.push(code);
       }
-      return codes.join(", ");
+      return text;
     }
     default: {
       if (column.list && text) {
@@ -309,7 +317,7 @@ const parseCell = (
         if (list) {
           const hit = list.get(norm(text));
           if (!hit) {
-            report(`"${text}" không có trong danh mục ${listName}`);
+            report(`"${text}" không có trong danh mục ${listName}`, "canh_bao");
             return text;
           }
           return hit;
@@ -321,87 +329,220 @@ const parseCell = (
 };
 
 /** tien_do: số 0–100; "85%" được; số lẻ ≤ 1 (ô định dạng %) đổi ×100 kèm cảnh báo. */
+/** Mốc mô tả thay cho số % (N/A, Thường xuyên…): coi là trống, không cảnh báo. */
+const PCT_PLACEHOLDER = /^(n\/?a|tx|thường xuyên|hàng (ngày|tuần|tháng|quý|năm)|-+|—|…|\.\.\.)$/i;
+
 const parsePct = (raw: RawCell, report: (msg: string, level?: WeeklyIssue["level"]) => void): number | null => {
   const text = cellText(raw);
-  if (!text) return null;
+  if (!text || PCT_PLACEHOLDER.test(text)) return null;
+  if (/^(đã )?hoàn thành$|^xong$/i.test(text)) return 100;
   const hasPercentSign = /%$/.test(text);
-  let value = parseNumberCell(hasPercentSign ? text.slice(0, -1) : raw);
+  let value = parseNumberCell(hasPercentSign ? text.slice(0, -1).trim() : raw);
   if (value === null) return null;
   if (Number.isNaN(value)) {
-    report(`tien_do "${text}" không phải số 0–100`);
+    report(`Mức độ hoàn thành "${text}" không phải số, web bỏ qua`, "canh_bao");
     return null;
   }
   // Báo cáo các đội ghi mức độ hoàn thành dạng 0–1 (1 = xong). Số ≤ 1 không có dấu % → hiểu là phân số.
   if (!hasPercentSign && value >= 0 && value <= 1) value = value * 100;
   if (value < 0 || value > 100) {
-    report(`tien_do ${text} ngoài khoảng 0–100`);
+    report(`Mức độ hoàn thành ${text} ngoài khoảng 0–100%, web bỏ qua`, "canh_bao");
     return null;
   }
   return Math.round(value * 10) / 10;
 };
+
+/** Chuẩn hóa tiêu đề cột: bỏ dấu, đ→d, chữ thường, ký tự khác chữ/số thành khoảng trắng. */
+export const normHeader = (value: string): string =>
+  value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[đĐ]/g, "d")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+interface ResolvedHeader {
+  /** Chỉ số hàng tiêu đề trong bảng thô (0-based). */
+  readonly headerIndex: number;
+  /** tên cột mẫu → chỉ số cột. */
+  readonly cols: ReadonlyMap<string, number>;
+}
+
+const HEADER_SCAN_ROWS = 10;
+
+/** Khớp tiêu đề một hàng với cột mẫu: khớp đúng trước, rồi "bắt đầu bằng"; tên dài khớp trước để không bị tên ngắn chiếm. */
+const matchHeaderRow = (row: readonly RawCell[], columns: readonly WeeklyColumn[]): Map<string, number> => {
+  const labels = row.map((cell) => normHeader(cellText(cell)));
+  const pairs = columns
+    .flatMap((column) => [column.name, ...(column.aliases ?? [])].map((alias) => ({ column: column.name, alias: normHeader(alias) })))
+    .filter((pair) => pair.alias)
+    .sort((a, b) => b.alias.length - a.alias.length);
+  const cols = new Map<string, number>();
+  const used = new Set<number>();
+  for (const exact of [true, false]) {
+    for (const { column, alias } of pairs) {
+      if (cols.has(column)) continue;
+      const index = labels.findIndex(
+        (label, i) => !used.has(i) && label !== "" && (exact ? label === alias : label.startsWith(`${alias} `))
+      );
+      if (index >= 0) {
+        cols.set(column, index);
+        used.add(index);
+      }
+    }
+  }
+  return cols;
+};
+
+/** Hàng tiêu đề = hàng (trong 10 hàng đầu) khớp nhiều cột mẫu nhất. Đội dán cả tiêu đề mục phía trên vẫn đọc được. */
+const resolveHeader = (values: readonly (readonly RawCell[])[], spec: WeeklySectionSpec): ResolvedHeader => {
+  let best: ResolvedHeader = { headerIndex: 0, cols: new Map() };
+  for (let i = 0; i < Math.min(HEADER_SCAN_ROWS, values.length); i += 1) {
+    const cols = matchHeaderRow(values[i] ?? [], spec.columns);
+    if (cols.size > best.cols.size) best = { headerIndex: i, cols };
+  }
+  return best;
+};
+
+/** Dòng tổng / tiêu đề nhóm của bảng gốc: không phải một việc. */
+const SUMMARY_ROW = /^(tong|tong cong|ket qua|cong)\b/;
+
+/** "Tháng 11", "BDĐK tháng 11", "Tháng 12/2026" → số tháng (dòng nhóm trong bảng BDĐK). */
+const monthHeading = (text: string): number | null => {
+  const m = /thang\s*(\d{1,2})(?:\s*(?:\/|nam)\s*(\d{4}))?\b/.exec(normHeader(text));
+  const month = m ? Number(m[1]) : NaN;
+  return month >= 1 && month <= 12 ? month : null;
+};
+
+const slugId = (value: string): string =>
+  normHeader(value)
+    .replace(/\s+/g, "-")
+    .slice(0, 48);
 
 const parseSection = (
   spec: WeeklySectionSpec,
   tabs: RawTabs,
   ctx: WeeklyParseContext,
   lists: Map<string, Map<string, string>>,
-  issues: WeeklyIssue[]
+  issues: WeeklyIssue[],
+  reportYear: number | null
 ): WeeklyRow[] => {
-  const tab = readTab(tabs, spec.tab);
-  if (!tab) return [];
-  for (const column of spec.columns) {
-    if (!tab.header.has(norm(column.name))) {
-      issues.push({ level: "loi", tab: spec.tab, row: 1, col: column.name, msg: `Thiếu cột "${column.name}" ở hàng 1 (không đổi tên cột)` });
-    }
+  const key = Object.keys(tabs).find((k) => norm(k) === norm(spec.tab));
+  if (!key) return [];
+  const values = tabs[key] ?? [];
+  const { headerIndex, cols } = resolveHeader(values, spec);
+  if (!spec.main.some((name) => cols.has(name))) {
+    const labels = spec.main
+      .map((name) => spec.columns.find((column) => column.name === name)?.aliases?.[0] ?? name)
+      .join("” hoặc “");
+    issues.push({ level: "loi", tab: spec.tab, row: headerIndex + 1, col: null, msg: `Không nhận ra hàng tiêu đề: cần cột “${labels}”` });
+    return [];
   }
+  const label = (name: string): string => spec.columns.find((column) => column.name === name)?.aliases?.[0] ?? name;
   const seen = new Map<string, number>();
-  const out: WeeklyRow[] = [];
-  tab.rows.forEach((row, index) => {
+  const out: { id: string; row: number; v: Record<string, string>; pct: number | null }[] = [];
+  let groupMonth: string | null = null;
+
+  values.slice(headerIndex + 1).forEach((row, index) => {
     if (isBlankRow(row)) return;
-    const sheetRow = index + 2;
+    const sheetRow = headerIndex + index + 2;
     const get = (name: string): RawCell => {
-      const i = tab.header.get(norm(name));
+      const i = cols.get(name);
       return i === undefined ? undefined : row[i];
     };
-    // Chỉ xét cột của mẫu: dòng chỉ có cột riêng của đội (bên phải) được bỏ qua.
+    // Chỉ xét cột của mẫu: dòng chỉ có cột riêng của đội được bỏ qua.
     if (spec.columns.every((column) => cellText(get(column.name)) === "")) return;
-    const id = cellText(get("ID"));
-    if (!id) {
-      issues.push({ level: "loi", tab: spec.tab, row: sheetRow, col: "ID", msg: "Thiếu ID (đội tự đặt, không đổi khi sửa dòng)" });
+    const mainText = spec.main.map((name) => cellText(get(name))).find(Boolean) ?? "";
+    const sttText = cellText(get("stt"));
+    const explicitId = cellText(get("ID"));
+
+    // Dòng nhóm "Tháng 11" / dòng tổng của bảng gốc: không phải việc.
+    const hasNumbers = spec.columns.some((column) => column.kind === "num" && parseNumberCell(get(column.name)) !== null);
+    const headingMonth = monthHeading(`${sttText} ${mainText}`);
+    if (spec.key === "bddk" && headingMonth !== null && !hasNumbers) {
+      groupMonth = reportYear ? `${reportYear}-${String(headingMonth).padStart(2, "0")}` : null;
       return;
     }
-    const key = norm(id);
-    if (seen.has(key)) {
-      issues.push({ level: "loi", tab: spec.tab, row: sheetRow, col: "ID", msg: `Trùng ID ${id} (hàng ${seen.get(key)})` });
+    if (!explicitId && !/^\d/.test(sttText) && SUMMARY_ROW.test(normHeader(mainText || sttText))) return;
+
+    // Dòng con: không STT, không tên việc, không ID → bước của việc phía trên (gộp nội dung, tình hình).
+    const previous = out[out.length - 1];
+    if (!explicitId && !sttText && !mainText && previous) {
+      for (const name of ["noi_dung", "tinh_hinh", "noi_dung_yeu_cau", "tinh_trang", "xu_ly_hien_tai"]) {
+        const text = cellText(get(name));
+        if (text && cols.has(name)) previous.v[name] = previous.v[name] ? `${previous.v[name]}\n• ${text}` : `• ${text}`;
+      }
       return;
     }
-    seen.set(key, sheetRow);
+    if (!mainText && !explicitId) {
+      issues.push({ level: "canh_bao", tab: spec.tab, row: sheetRow, col: spec.main[0], msg: `Dòng không có ${label(spec.main[0])}, web bỏ qua` });
+      return;
+    }
+
     const v: Record<string, string> = {};
     let pct: number | null = null;
+    let pctText = "";
     for (const column of spec.columns) {
-      if (column.kind === "id") continue;
+      if (column.kind === "id" || column.name === "stt" || !cols.has(column.name)) continue;
       const report = (msg: string, level: WeeklyIssue["level"] = "loi"): void => {
-        issues.push({ level, tab: spec.tab, row: sheetRow, col: column.name, msg });
+        issues.push({ level, tab: spec.tab, row: sheetRow, col: label(column.name), msg });
       };
       const raw = get(column.name);
       if (isExcelError(raw)) report(`Ô lỗi công thức ${String(raw).trim()}, web coi là trống`, "canh_bao");
       if (column.kind === "pct") {
-        pct = parsePct(raw, report);
-        v[column.name] = pct === null ? "" : String(pct);
+        // Ô mức độ chứa câu mô tả (đội ghi tình hình vào đây): chuyển sang Tình hình, không cảnh báo.
+        const text = cellText(raw);
+        if (text.length > 12 && Number.isNaN(parseNumberCell(text.replace(/%$/, "")) ?? 0)) {
+          pctText = text;
+          continue;
+        }
+        const value = parsePct(raw, report);
+        // Cột mức độ phụ (vd. "chi tiết") chỉ dùng khi cột chính trống.
+        if (pct === null) pct = value;
+        v[column.name] = value === null ? "" : String(value);
         continue;
       }
       v[column.name] = parseCell(column, raw, ctx, lists, report);
-      if (column.required && !v[column.name]) report(`Chưa nhập ${column.name}`, "canh_bao");
+      if (column.required && !v[column.name]) report(`Chưa nhập ${label(column.name)}`, "canh_bao");
     }
-    if (spec.key === "khmt") pct = khmtPercent(v);
+    if (pctText) v.tinh_hinh = v.tinh_hinh ? `${pctText}\n${v.tinh_hinh}` : pctText;
+    if (spec.key === "bddk") {
+      if (!v.thang && groupMonth) v.thang = groupMonth;
+      const kh = Number(v.ke_hoach);
+      if (v.ke_hoach && v.thuc_hien && kh > 0) pct = Math.round((Number(v.thuc_hien) / kh) * 1000) / 10;
+    }
+
+    // ID: đội đặt thì giữ (trùng là lỗi chặn); không đặt thì web tự sinh từ tên việc + WO để so với tuần trước.
+    let id = explicitId;
+    if (id) {
+      const k = norm(id);
+      if (seen.has(k)) {
+        issues.push({ level: "loi", tab: spec.tab, row: sheetRow, col: "ID", msg: `Trùng ID ${id} (hàng ${seen.get(k)})` });
+        return;
+      }
+      seen.set(k, sheetRow);
+    } else {
+      const base = `${spec.idPrefix}-${slugId([v.thang ?? "", mainText, v.wo ?? ""].filter(Boolean).join(" ")) || sheetRow}`;
+      id = base;
+      for (let n = 2; seen.has(norm(id)); n += 1) id = `${base}-${n}`;
+      seen.set(norm(id), sheetRow);
+      v.id_tu_dong = "x";
+    }
     out.push({ id, row: sheetRow, v, pct });
   });
-  return out;
+
+  return out.map((row) => {
+    if (spec.key !== "khmt") return row;
+    const v = /thường xuyên|hàng (ngày|tuần|tháng|quý)/i.test(row.v.ket_thuc ?? "") ? { ...row.v, thuong_xuyen: "x" } : row.v;
+    // % KHMT: tích lũy ÷ kế hoạch nếu có; không thì lấy mức độ hoàn thành đội ghi.
+    return { ...row, v, pct: v.thuong_xuyen === "x" ? null : (khmtPercent(v) ?? row.pct) };
+  });
 };
 
 /** % KHMT = tích lũy ÷ kế hoạch, làm tròn, cho phép > 100%; thường xuyên → null (docs/06 mục 2). */
 export const khmtPercent = (v: Readonly<Record<string, string>>): number | null => {
-  if (v.thuong_xuyen === "x") return null;
+  if (v.thuong_xuyen === "x" || /thường xuyên|hàng (ngày|tuần|tháng|quý)/i.test(v.ket_thuc ?? "")) return null;
   const kh = Number(v.ke_hoach);
   const tl = Number(v.tich_luy);
   if (!v.ke_hoach || !v.tich_luy || !Number.isFinite(kh) || !Number.isFinite(tl) || kh <= 0) return null;
@@ -435,8 +576,112 @@ export const parseWeeklyTabs = (tabs: RawTabs, ctx: WeeklyParseContext): WeeklyP
   const lists = readLists(tabs);
   const year = parseYear(tabs, issues);
   const sections = emptySections();
-  for (const spec of WEEKLY_SECTIONS) sections[spec.key] = parseSection(spec, tabs, ctx, lists, issues);
-  return { data: { info, year, sections }, issues, fatal: null };
+  const reportYear = Number(info.tuan.slice(0, 4));
+  for (const spec of WEEKLY_SECTIONS) sections[spec.key] = parseSection(spec, tabs, ctx, lists, issues, reportYear);
+  const missingTabs = WEEKLY_SECTIONS.filter((spec) => !readTab(tabs, spec.tab)).map((spec) => spec.tab);
+  if (missingTabs.length) {
+    issues.push({ level: "canh_bao", tab: INFO_TAB, row: null, col: null, msg: `Không có tab ${missingTabs.join(", ")}: coi như tuần này không có mục đó` });
+  }
+  const finalInfo = finishInfo(info, info.tuan, sections, Boolean(readTab(tabs, "4_SCDX")), issues);
+  return { data: { info: finalInfo, year, sections }, issues, fatal: null };
+};
+
+/**
+ * Số tổng do web tính (quy tắc dự án: tổng, % không gõ tay):
+ * - BDĐK tháng: cộng các dòng tab 1_BDDK của tháng báo cáo (dòng tháng trước giữ để xem, không cộng).
+ * - SCĐX: đội gõ số (đếm từ WO) ở 0_ThongTin thì dùng; không thì đếm dòng tab 4_SCDX. Không ghi Kết quả thì: 100% = Đạt; chưa xong mà quá hạn = Chưa đạt; còn lại = Đang xử lý.
+ * - Ngày chốt trống: lấy thứ Sáu của tuần (docs/06 mục 4).
+ */
+const finishInfo = (
+  info: WeeklyInfo,
+  tuan: NonNullable<WeeklyInfo["tuan"]>,
+  sections: Record<WeeklySectionKey, WeeklyRow[]>,
+  hasScdxTab: boolean,
+  issues: WeeklyIssue[]
+): WeeklyInfo => {
+  const ngayChot = info.ngayChot ?? weekFriday(tuan);
+  const month = weekMonth(tuan);
+
+  let keHoach = info.bddkKeHoach;
+  let thucHien = info.bddkThucHien;
+  const current = sections.bddk.filter((row) => !row.v.thang || row.v.thang === month);
+  const sum = (name: string): number | null => {
+    const values = current.map((row) => row.v[name]).filter((value): value is string => Boolean(value));
+    return values.length ? values.reduce((total, value) => total + Number(value), 0) : null;
+  };
+  const rowsKh = sum("ke_hoach");
+  const rowsTh = sum("thuc_hien");
+  if (rowsKh !== null || rowsTh !== null) {
+    if ((keHoach !== null && keHoach !== rowsKh) || (thucHien !== null && thucHien !== rowsTh)) {
+      issues.push({
+        level: "canh_bao",
+        tab: INFO_TAB,
+        row: null,
+        col: "bddk_ke_hoach",
+        msg: `Số BDĐK gõ ở 0_ThongTin khác tổng tab 1_BDDK (${rowsTh ?? 0}/${rowsKh ?? 0}): web dùng tổng tab 1_BDDK`
+      });
+    }
+    keHoach = rowsKh;
+    thucHien = rowsTh;
+  }
+  if (keHoach === null || thucHien === null) {
+    issues.push({
+      level: "loi",
+      tab: "1_BDDK",
+      row: null,
+      col: null,
+      msg: `Chưa có số BDĐK tháng ${Number(month.slice(5))}: nhập tab 1_BDDK (WO theo KH tháng, WO đã thực hiện trong tháng)`
+    });
+  } else if (thucHien > keHoach) {
+    issues.push({ level: "loi", tab: "1_BDDK", row: null, col: null, msg: `Thực hiện BDĐK (${thucHien}) lớn hơn kế hoạch (${keHoach})` });
+  }
+
+  let tong: number | null = null;
+  let dat = 0;
+  let chuaDat = 0;
+  let theoDoi = 0;
+  if (hasScdxTab) {
+    sections.scdx = sections.scdx.map((row) => {
+      let ketQua = row.v.ket_qua;
+      const auto = !ketQua;
+      if (auto) {
+        const overdue = /^\d{4}-\d{2}-\d{2}$/.test(row.v.ket_thuc ?? "") && (row.v.ket_thuc ?? "") < ngayChot;
+        ketQua = row.pct === 100 ? "Đạt" : overdue ? SCDX_RESULT_NOT_OK : "Đang xử lý";
+      }
+      if (ketQua === "Đạt") dat += 1;
+      else if (ketQua === SCDX_RESULT_NOT_OK) chuaDat += 1;
+      else theoDoi += 1;
+      return auto ? { ...row, v: { ...row.v, ket_qua: ketQua, ket_qua_tu_dong: "x" } } : row;
+    });
+    tong = sections.scdx.length;
+  }
+  if (info.scdxTong !== null) {
+    // Đội gõ số SCĐX (đếm từ hệ thống WO): dùng số đội gõ, kiểm cộng đúng (cảnh báo).
+    const typed = [info.scdxDat, info.scdxChuaDat, info.scdxTheoDoi];
+    if (typed.every((value) => value !== null) && typed.reduce<number>((a, b) => a + (b ?? 0), 0) !== info.scdxTong) {
+      issues.push({ level: "canh_bao", tab: INFO_TAB, row: null, col: "scdx_tong", msg: `SCĐX: đạt + chưa đạt + theo dõi ≠ tổng ${info.scdxTong}` });
+    }
+    return {
+      ...info,
+      ngayChot,
+      bddkKeHoach: keHoach,
+      bddkThucHien: thucHien,
+      scdxDat: info.scdxDat ?? 0,
+      scdxChuaDat: info.scdxChuaDat ?? 0,
+      scdxTheoDoi: info.scdxTheoDoi ?? 0
+    };
+  }
+
+  return {
+    ...info,
+    ngayChot,
+    bddkKeHoach: keHoach,
+    bddkThucHien: thucHien,
+    scdxTong: tong,
+    scdxDat: tong === null ? null : dat,
+    scdxChuaDat: tong === null ? null : chuaDat,
+    scdxTheoDoi: tong === null ? null : theoDoi
+  };
 };
 
 export const countBlocking = (issues: readonly WeeklyIssue[]): number => issues.filter((i) => i.level === "loi").length;

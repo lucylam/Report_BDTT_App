@@ -122,30 +122,36 @@ describe("đọc mẫu chung: tuần 49 thật của 3 đội", () => {
     expect(parseWeeklyTabs({}, { unitId: "tbch", employeeIds: EMPLOYEES }).fatal).toMatch(/0_ThongTin/);
   });
 
-  it("báo lỗi từng ô: thiếu ID, % không phải số, mã NV không tồn tại, sai danh mục, tổng SCĐX lệch", () => {
+  it("lỗi chặn: TH > KH, ngày chốt sai; còn lại chỉ cảnh báo (ID trống, % chữ, mã NV lạ, ngoài danh mục)", () => {
     const r = parse("tbch-2026-W50-loi", "tbch");
     expect(r.fatal).toBeNull();
-    const msgs = r.issues.filter((i) => i.level === "loi").map((i) => `${i.tab}!${i.col}:${i.msg}`);
-    expect(msgs.some((m) => m.startsWith("4_SCDX!ID:Thiếu ID"))).toBe(true);
-    expect(msgs.some((m) => m.startsWith("4_SCDX!tien_do:") && m.includes("abc"))).toBe(true);
-    expect(msgs.some((m) => m.includes("Mã NV 999999"))).toBe(true);
-    expect(msgs.some((m) => m.includes('"Tốt" không có trong danh mục ket_qua'))).toBe(true);
-    expect(msgs.some((m) => m.startsWith("0_ThongTin!scdx_tong:SCĐX"))).toBe(true);
-    // Hàng báo lỗi đúng số hàng trên sheet (hàng 1 là tiêu đề)
-    expect(r.issues.find((i) => i.col === "ID")?.row).toBe(2);
+    const loi = r.issues.filter((i) => i.level === "loi").map((i) => `${i.tab}!${i.col}:${i.msg}`);
+    const canhBao = r.issues.filter((i) => i.level === "canh_bao").map((i) => `${i.tab}!${i.col}:${i.msg}`);
+    expect(loi.some((m) => m.includes("Thực hiện BDĐK (700) lớn hơn kế hoạch (640)"))).toBe(true);
+    expect(loi.some((m) => m.startsWith("0_ThongTin!ngay_chot:"))).toBe(true);
+    expect(canhBao.some((m) => m.startsWith("4_SCDX!") && m.includes("abc"))).toBe(true);
+    expect(canhBao.some((m) => m.includes("Mã NV 999999"))).toBe(true);
+    expect(canhBao.some((m) => m.includes('"Tốt" không có trong danh mục ket_qua'))).toBe(true);
+    expect(canhBao.some((m) => m.startsWith("0_ThongTin!scdx_tong:SCĐX"))).toBe(true);
+    // Dòng không có ID: web tự sinh ID từ hạng mục + WO.
+    expect(r.data.sections.scdx[0].id).toBe("SC-w08301-n-a");
+    expect(r.data.sections.scdx[0].v.id_tu_dong).toBe("x");
   });
 
-  it("thiếu cột, trùng ID, phụ trách ghi tên", () => {
+  it("không nhận ra cột chính là lỗi chặn; trùng ID đội đặt là lỗi; phụ trách ghi tên được nhận", () => {
     const tabs = fixture("tbhtdk-2026-W49") as Record<string, unknown[][]>;
     const scdx = tabs["4_SCDX"].map((row) => [...row]);
-    scdx[0][2] = "wo_doi_ten";
     scdx[2][0] = scdx[1][0];
-    scdx[1][10] = "Nguyễn Văn A";
-    const r = parseWeeklyTabs({ ...tabs, "4_SCDX": scdx } as RawTabs, { unitId: "tbhtdk", employeeIds: EMPLOYEES });
+    scdx[1][10] = "Nguyễn Văn A\nTổ TBHTPC";
+    let r = parseWeeklyTabs({ ...tabs, "4_SCDX": scdx } as RawTabs, { unitId: "tbhtdk", employeeIds: EMPLOYEES });
     const msgs = r.issues.filter((i) => i.level === "loi").map((i) => i.msg);
-    expect(msgs).toContain('Thiếu cột "wo" ở hàng 1 (không đổi tên cột)');
     expect(msgs.some((m) => m.startsWith("Trùng ID"))).toBe(true);
-    expect(msgs.some((m) => m.includes("không ghi tên"))).toBe(true);
+    expect(r.data.sections.scdx[0].v.phu_trach).toBe("Nguyễn Văn A\nTổ TBHTPC");
+    const renamed = scdx.map((row) => [...row]);
+    renamed[0][1] = "x1";
+    renamed[0][3] = "x2";
+    r = parseWeeklyTabs({ ...tabs, "4_SCDX": renamed } as RawTabs, { unitId: "tbhtdk", employeeIds: EMPLOYEES });
+    expect(r.issues.some((i) => i.level === "loi" && i.tab === "4_SCDX" && i.msg.startsWith("Không nhận ra hàng tiêu đề"))).toBe(true);
   });
 
   it("dữ liệu kiểu báo cáo thật: mức độ 0–1, ô #DIV/0!, ngày ddmmyyyy, mốc chữ, file .xls", () => {
@@ -181,6 +187,88 @@ describe("đọc mẫu chung: tuần 49 thật của 3 đội", () => {
     const read = readWeeklyXlsx(new Uint8Array(xls));
     expect(read["0_ThongTin"]?.[1]?.[1]).toBe("tbhtdk");
     expect(read["0_ThongTin"]?.[2]?.[1]).toBe("#DIV/0!");
+  });
+});
+
+describe("dán thẳng bảng từ báo cáo tuần thật (anh Vinh chọn 09/12/2026)", () => {
+  it("TBCH tuần 48: tiêu đề tiếng Việt, tự tìm hàng tiêu đề, BDĐK theo tổ, SCĐX tự đếm, dòng con", () => {
+    const r = parse("tbch-2026-W48-that", "tbch");
+    expect(r.fatal).toBeNull();
+    expect(r.issues.filter((i) => i.level === "loi")).toEqual([]);
+    expect(r.data.info).toMatchObject({
+      tuan: "2026-W48",
+      ngayChot: "2026-11-26",
+      bddkKeHoach: 689,
+      bddkThucHien: 652,
+      scdxTong: 7,
+      scdxDat: 6,
+      scdxChuaDat: 0,
+      scdxTheoDoi: 1,
+      deXuat: "- Không"
+    });
+    const { bddk, scdx, phat_sinh, khmt, du_an, chuyen_nganh, tuan_toi } = r.data.sections;
+    expect(bddk.map((x) => [x.v.to, x.v.ke_hoach, x.v.thuc_hien, x.pct])).toEqual([
+      ["ĐB-XH", "234", "230", 98.3],
+      ["VAN-JB", "231", "229", 99.1],
+      ["PHÂN TÍCH", "116", "116", 100],
+      ["NPK", "108", "77", 71.3]
+    ]);
+    expect(scdx[0]).toMatchObject({ id: "SC-w08301-n-a", pct: 20, v: { ket_qua: "Đang xử lý", ket_thuc: "N/A", phu_trach: "Đội TBCH" } });
+    // 48WT-48101 có một dòng con (STT, hạng mục trống) → gộp vào việc phía trên.
+    expect(phat_sinh).toHaveLength(4);
+    expect(phat_sinh[2].v.noi_dung).toContain("• Thay các ống luồn cáp");
+    expect(phat_sinh[2].v.bat_dau).toBe("2026-11-17");
+    // KHMT: mức độ 0–1, "N/A" + "Thường xuyên" → không tính %.
+    expect(khmt.map((x) => x.pct)).toEqual([100, 86.2, 100, 75, 87.5, null, 100, null, null]);
+    // Dự án: 1 việc 10 bước; % lấy cột "chung", trống thì "chi tiết"; câu mô tả trong ô % chuyển sang Tình hình.
+    expect(du_an.map((x) => x.pct)).toEqual([50, 75, 95, 100]);
+    expect(du_an[0].v.noi_dung.split("\n")).toHaveLength(10);
+    expect(du_an[1].v.tinh_hinh).toContain("Hoàn thành lập khái toán");
+    expect(chuyen_nganh.map((x) => x.id)).toEqual(["CN-ems-ww", "CN-ems-ww-2", "CN-ems-ww-3", "CN-ems-ww-4", "CN-ems-cw", "CN-ems-cw-2"]);
+    expect(tuan_toi).toHaveLength(16);
+  });
+
+  it("TB đo: bảng BDĐK có dòng nhóm Tháng 11/Tháng 12, dòng KẾT QUẢ, ô #DIV/0!; chỉ cộng tháng báo cáo", () => {
+    const tabs = fixture("tbdl-2026-W49") as Record<string, unknown[][]>;
+    const info = tabs["0_ThongTin"].filter((row) => !["bddk_ke_hoach", "bddk_thuc_hien"].includes(String(row[0])));
+    const H = ["TT", "Hạng mục công việc", "% WO thực hiện", "WO thực hiện tuần", "WO thực hiện tháng", "WO trong tháng", "WO chưa thực hiện theo KH", "Lý do\n (Các WO không thực hiện được)", null, "Chuyên môn", "Ghi chú"];
+    const bddk = [
+      ["1 Công tác bảo dưỡng định kỳ trong tháng"],
+      H,
+      ["Bảo dưỡng định kỳ tháng"],
+      ["Tháng 11"],
+      [1, "Bảo dưỡng thiết bị Nhiệt độ-độ rung", 0.8797, 8, 117, 133, 16, "8 hạng mục thuộc máy nén khí", null, "BEN-TT"],
+      [2, "Bảo dưỡng thiết bị tổ HC-SC", "#DIV/0!", 0, 0, 0, 0, null, null, "HCSC"],
+      [3, "Bảo dưỡng thiết bị Mức-Áp-Lưu Lượng", 0.9916, 7, 236, 238, 2, "Có 3 WO không thực hiện được", null, "MALL"],
+      ["KẾT QUẢ BẢO DƯỠNG THÁNG 11", null, 0.9515, 15, 353, 371, 18],
+      ["Tháng 12"],
+      [4, "Bảo dưỡng thiết bị Nhiệt độ-độ rung", 0.28125, 54, 54, 192, 138, null, null, "BEN-TT"],
+      [5, "Bảo dưỡng thiết bị tổ HC-SC", "#DIV/0!", 0, 0, 0, 0, null, null, "HCSC"],
+      [6, "Bảo dưỡng thiết bị Mức-Áp-Lưu Lượng", 0.1395, 30, 30, 215, 185, null, null, "MALL"],
+      ["KẾT QUẢ BẢO DƯỠNG THÁNG 12", null, 0.2064, 84, 84, 407, 323],
+      [7, "Bảo dưỡng NPK 12", "#DIV/0!", 0, 0, 0, 0, null, null, "TBĐL"]
+    ];
+    const r = parseWeeklyTabs({ ...tabs, "0_ThongTin": info, "1_BDDK": bddk } as RawTabs, { unitId: "tbdl", employeeIds: EMPLOYEES });
+    expect(r.issues.filter((i) => i.level === "loi")).toEqual([]);
+    expect(r.data.info.bddkKeHoach).toBe(407);
+    expect(r.data.info.bddkThucHien).toBe(84);
+    expect(r.data.sections.bddk.map((x) => x.v.thang)).toEqual(["2026-11", "2026-11", "2026-11", "2026-12", "2026-12", "2026-12", "2026-12"]);
+    expect(r.data.sections.bddk[0].v.ly_do).toBe("8 hạng mục thuộc máy nén khí");
+  });
+
+  it("file mẫu mới: mọi tab nhận ra hàng tiêu đề; mẫu trống chỉ thiếu số BDĐK", () => {
+    const tabs = readWeeklyXlsx(readFileSync(join(root, "docs/cong-quan-ly-xuong/reference/mau-bao-cao-tuan-doi.xlsx"))) as Record<string, unknown[][]>;
+    expect(Object.keys(tabs)).toEqual(expect.arrayContaining(["0_ThongTin", "1_BDDK", "4_SCDX", "9_TuanToi", "DanhMuc"]));
+    const r = parseWeeklyTabs(tabs as RawTabs, { unitId: "tbdl", employeeIds: EMPLOYEES });
+    expect(r.fatal).toBeNull();
+    expect(r.issues.filter((i) => i.level === "loi").map((i) => i.msg)).toEqual(["Chưa có số BDĐK tháng 12: nhập tab 1_BDDK (WO theo KH tháng, WO đã thực hiện trong tháng)"]);
+  });
+
+  it("thiếu số BDĐK (không có tab 1_BDDK, không gõ ở 0_ThongTin) là lỗi chặn", () => {
+    const tabs = fixture("tbdl-2026-W49") as Record<string, unknown[][]>;
+    const info = tabs["0_ThongTin"].filter((row) => !["bddk_ke_hoach", "bddk_thuc_hien"].includes(String(row[0])));
+    const r = parseWeeklyTabs({ ...tabs, "0_ThongTin": info } as RawTabs, { unitId: "tbdl", employeeIds: EMPLOYEES });
+    expect(r.issues.some((i) => i.level === "loi" && i.msg.startsWith("Chưa có số BDĐK tháng 12"))).toBe(true);
   });
 });
 
