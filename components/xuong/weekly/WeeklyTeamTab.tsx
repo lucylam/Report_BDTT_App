@@ -48,17 +48,19 @@ const rowAnchor = (section: string, id: string): string => `wr-${section}-${id}`
 
 /** Cột hiển thị ở chế độ Chi tiết (nhãn tiếng Việt). */
 const DETAIL_COLUMNS: Readonly<Record<WeeklySectionKey, readonly (readonly [string, string])[]>> = {
+  bddk: [["thang", "Tháng"], ["to_chuyen_mon", "Hạng mục"], ["to", "Tổ"], ["ke_hoach", "KH"], ["thuc_hien", "TH"], ["tuan", "Tuần"], ["ly_do", "Lý do chưa thực hiện"]],
   ton_dong: [["thang", "Tháng"], ["wo_tagname", "WO / tagname"], ["ly_do", "Lý do"], ["huong_xu_ly", "Hướng xử lý"], ["phu_trach", "Phụ trách"], ["da_xu_ly", "Đã xử lý"]],
-  scdx: [["hang_muc_tag", "Hạng mục / tag"], ["wo", "WO"], ["noi_dung", "Nội dung"], ["khu_vuc", "Khu vực"], ["bat_dau", "Bắt đầu"], ["ket_thuc", "Kết thúc"], ["ket_qua", "Kết quả"], ["tien_do", "%"], ["tinh_hinh", "Tình hình"], ["phu_trach", "Phụ trách"]],
-  phat_sinh: [["hang_muc", "Hạng mục"], ["wo", "WO"], ["noi_dung", "Nội dung"], ["bat_dau", "Bắt đầu"], ["ket_thuc", "Kết thúc"], ["tien_do", "%"], ["tinh_hinh", "Tình hình"], ["phu_trach", "Phụ trách"]],
-  khac: [["loai", "Loại"], ["noi_dung", "Nội dung"], ["bat_dau", "Bắt đầu"], ["ket_thuc", "Kết thúc"], ["tien_do", "%"], ["tinh_hinh", "Tình hình"]],
-  khmt: [["hang_muc", "Hạng mục"], ["noi_dung_yeu_cau", "Yêu cầu"], ["ke_hoach", "KH"], ["tich_luy", "Tích lũy"], ["don_vi", "Đơn vị"], ["pct", "%"], ["tinh_hinh", "Tình hình"], ["phu_trach", "Phụ trách"]],
-  du_an: [["loai", "Loại"], ["ten_cong_viec", "Tên công việc"], ["moc", "Mốc"], ["tien_do", "%"], ["tinh_hinh", "Tình hình"], ["phu_trach", "Phụ trách"], ["len_xuong", "Lên Xưởng"]],
+  scdx: [["hang_muc_tag", "Hạng mục / tag"], ["wo", "WO"], ["noi_dung", "Nội dung"], ["khu_vuc", "Khu vực"], ["bat_dau", "Bắt đầu"], ["ket_thuc", "Kết thúc"], ["ket_qua", "Kết quả"], ["tien_do", "%"], ["tinh_hinh", "Tình hình"], ["phu_trach", "Phụ trách"], ["ghi_chu", "Ghi chú"]],
+  phat_sinh: [["hang_muc", "Hạng mục"], ["wo", "WO"], ["noi_dung", "Nội dung"], ["bat_dau", "Bắt đầu"], ["ket_thuc", "Kết thúc"], ["tien_do", "%"], ["tinh_hinh", "Tình hình"], ["phu_trach", "Phụ trách"], ["ghi_chu", "Ghi chú"]],
+  khac: [["loai", "Loại"], ["noi_dung", "Nội dung"], ["bat_dau", "Bắt đầu"], ["ket_thuc", "Kết thúc"], ["tien_do", "%"], ["tinh_hinh", "Tình hình"], ["phu_trach", "Phụ trách"]],
+  khmt: [["hang_muc", "Hạng mục"], ["noi_dung_yeu_cau", "Yêu cầu"], ["ke_hoach", "KH"], ["tich_luy", "Tích lũy"], ["don_vi", "Đơn vị"], ["ket_thuc", "Thời hạn"], ["pct", "%"], ["tinh_hinh", "Tình hình"], ["phu_trach", "Phụ trách"]],
+  du_an: [["loai", "Loại"], ["ten_cong_viec", "Tên công việc"], ["noi_dung", "Nội dung"], ["moc", "Mốc"], ["tien_do", "%"], ["tinh_hinh", "Tình hình"], ["phu_trach", "Phụ trách"], ["len_xuong", "Lên Xưởng"]],
   chuyen_nganh: [["he_thong", "Hệ thống"], ["ton_dong_phat_sinh", "Loại"], ["thiet_bi", "Thiết bị"], ["wo", "WO"], ["tinh_trang", "Tình trạng"], ["ngay", "Từ ngày"], ["xu_ly_hien_tai", "Xử lý hiện tại"], ["giai_phap", "Giải pháp"], ["du_kien", "Dự kiến"], ["mua_sam", "Mua sắm"], ["tien_do", "%"], ["phu_trach", "Phụ trách"]],
   tuan_toi: [["noi_dung", "Nội dung"], ["phu_trach", "Phụ trách"], ["thoi_gian", "Thời gian"], ["lap_lai", "Lặp lại"]]
 };
 
 const DATE_COLS = new Set(["bat_dau", "ket_thuc", "ngay"]);
+const LONG_COLS = new Set(["noi_dung", "tinh_hinh", "ly_do", "huong_xu_ly", "noi_dung_yeu_cau", "tinh_trang", "xu_ly_hien_tai", "giai_phap", "ghi_chu"]);
 
 export const WeeklyTeamTab = ({
   unitId,
@@ -890,7 +892,7 @@ const TeamDetail = ({
         ) : null}
       </section>
       {WEEKLY_SECTIONS.map((spec) => {
-        const rows = data.sections[spec.key];
+        const rows = data.sections[spec.key] ?? [];
         const cols = DETAIL_COLUMNS[spec.key];
         const showChange = spec.key !== "tuan_toi" && spec.key !== "khac";
         return (
@@ -900,7 +902,7 @@ const TeamDetail = ({
                 <table className={s.t}>
                   <thead>
                     <tr>
-                      <th>ID</th>
+                      <th>ID / hàng</th>
                       {cols.map(([, label]) => (
                         <th key={label}>{label}</th>
                       ))}
@@ -912,9 +914,20 @@ const TeamDetail = ({
                       const change = showChange ? rowChangeOf(view, spec.key, r.id) : undefined;
                       return (
                         <tr id={rowAnchor(spec.key, r.id)} key={r.id}>
-                          <td className={s.nw}>{r.id}</td>
+                          <td className={s.nw} title={r.id}>{r.v.id_tu_dong ? `Hàng ${r.row}` : r.id}</td>
                           {cols.map(([key]) => (
-                            <td className={key === "tien_do" || key === "pct" || key === "ke_hoach" || key === "tich_luy" ? s.r : s.pre} key={key}>
+                            <td
+                              className={
+                                key === "tien_do" || key === "pct" || key === "ke_hoach" || key === "tich_luy" || key === "thuc_hien"
+                                  ? s.r
+                                  : DATE_COLS.has(key)
+                                    ? s.nw
+                                    : LONG_COLS.has(key)
+                                      ? `${s.pre} ${s.long}`
+                                      : s.pre
+                              }
+                              key={key}
+                            >
                               {key === "pct" || key === "tien_do" ? (
                                 <PctCell value={r.pct} />
                               ) : key === "phu_trach" ? (

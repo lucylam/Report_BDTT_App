@@ -80,9 +80,26 @@ test("Sheet có lỗi: báo lỗi từng ô, chặn gửi", async ({ page }, inf
   await expect(page.getByRole("button", { name: "Gửi Quản đốc" })).toBeDisabled();
   await page.getByRole("button", { name: /Thiếu số liệu/ }).first().click();
   const list = page.getByRole("list", { name: "Lỗi và lưu ý từ sheet" });
-  await expect(list).toContainText("4_SCDX · hàng 2 · ID: Thiếu ID");
+  await expect(list).toContainText("Thực hiện BDĐK (700) lớn hơn kế hoạch (640)");
   await expect(list).toContainText("Mã NV 999999");
   await expect(list).toContainText('"Tốt" không có trong danh mục ket_qua');
+});
+
+test("Dán thẳng bảng từ báo cáo tuần thật TBCH tuần 48: đọc được, không lỗi chặn, gửi được", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Đội trưởng trên máy tính");
+  const state = createWeeklyState();
+  await mockWeeklyApi(page, "leadTbch", state);
+  await page.goto("/xuong/bao-cao-tuan?tuan=2026-W48");
+  await page.getByTestId("weekly-file").setInputFiles(fixturePath("tbch-2026-W48-that"));
+  await expect(page.getByRole("status").filter({ hasText: "không có lỗi chặn" })).toBeVisible();
+  // KH 689, TH 652 cộng từ 4 tổ → 94,6%
+  await expect(page.getByRole("heading", { name: /BDĐK tháng 11 đạt 94,6%/ })).toBeVisible();
+  await page.screenshot({ fullPage: true, path: "e2e/.results/bao-cao-tuan-that-tong-quan.png" });
+  await page.getByRole("button", { name: "Chi tiết" }).click();
+  await expect(page.getByRole("cell", { name: "PHÂN TÍCH", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Đội TBCH", exact: true }).first()).toBeVisible();
+  await page.screenshot({ fullPage: true, path: "e2e/.results/bao-cao-tuan-that.png" });
+  await expect(page.getByRole("button", { name: "Gửi Quản đốc" })).toBeEnabled();
 });
 
 test("Điện thoại 390 px: KTV xem dashboard đội, không cuộn ngang, không có nút gửi", async ({ page }, info) => {

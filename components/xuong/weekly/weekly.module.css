@@ -304,6 +304,10 @@
 .pre {
   white-space: pre-line;
 }
+/* Cột chữ dài (nội dung, tình hình…): đủ rộng để đọc, bảng cuộn ngang thay vì bóp chữ. */
+.long {
+  min-width: 18rem;
+}
 .nw {
   white-space: nowrap;
 }
