@@ -65,7 +65,7 @@ export const getXuongNavigation = (
     {
       label: "Công việc",
       items: [
-        { key: "weekly", label: "Báo cáo tuần", shortLabel: "Báo cáo", icon: "chart", href: null, phase: "Giai đoạn 1T" },
+        { key: "weekly", label: "Báo cáo tuần", shortLabel: "Báo cáo", icon: "chart", href: "/xuong/bao-cao-tuan" },
         { key: "wo", label: "BDĐK & Sửa chữa đột xuất", shortLabel: "BDĐK", icon: "workorder", href: null, phase: "Giai đoạn 2" }
       ]
     },
