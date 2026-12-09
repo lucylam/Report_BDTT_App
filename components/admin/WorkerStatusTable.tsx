@@ -13,6 +13,7 @@ import {
 import { formatViDate, getAvailableReportDates, getPlanReportDates } from "@/lib/date";
 import { canReportBdttTask } from "@/lib/permissions";
 import { formatPercent, getTaskPercent, roundPercentToOneDecimal } from "@/lib/progress";
+import { getProgressForTask, getProgressForUserDate } from "@/lib/progressIndex";
 import { formatSubgroupLabel, getOrgTaskSubgroup } from "@/lib/organization";
 import {
   getReportablePersonnel,
@@ -103,9 +104,8 @@ const getLatestTaskRecord = (
   dateFilter: DateFilter,
   reportDates: readonly string[]
 ): ProgressRecord | null => {
-  const records = progress
+  const records = getProgressForTask(progress, taskId)
     .filter((record) => {
-      if (record.taskId !== taskId) return false;
       return dateFilter === "all-days"
         ? reportDates.includes(record.reportDate)
         : record.reportDate === dateFilter;
@@ -120,9 +120,10 @@ const createDayStatuses = (
   activeTasks: readonly Task[],
   reportDates: readonly string[]
 ): WorkerDayStatus[] => {
+  const activeTaskIds = new Set(activeTasks.map((task) => task.id));
   return reportDates.map((date) => {
-    const records = data.progress.filter(
-      (record) => record.userId === profile.id && record.reportDate === date && activeTasks.some((task) => task.id === record.taskId)
+    const records = getProgressForUserDate(data.progress, profile.id, date).filter(
+      (record) => activeTaskIds.has(record.taskId)
     );
     const percentSum = activeTasks.reduce<number>(
       (sum, task) => sum + getTaskPercent(data.progress, task.id, date),
