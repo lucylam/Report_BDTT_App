@@ -168,3 +168,16 @@ Mẫu chi tiết: `04-phu-luc-to-trinh.md`. Trên web: tab **Phụ lục tờ tr
 ## 9. Cấu hình
 
 `lv_codes` (thêm/bớt/đổi màu không sửa code), `lv_holidays` (theo năm), `lv_shift_patterns` (lịch ca theo kíp), quỹ phép (`lv_balances`, `lv_balance_adjustments`), hạn các bước (`core_settings`).
+
+## 10. Ghi chú triển khai GĐ1 (09/12/2026)
+
+| Điểm | Cách làm |
+|---|---|
+| Đường dẫn | `/xuong/nghi-phep?tab=bang\|duyet\|tra-cuu\|phu-luc\|danh-muc&thang=yyyy-mm&donVi=…`; API `/api/xuong/nghi-phep/*` |
+| Tạo bảng tháng | Tự tạo khi mở bảng (tháng trước … 2 tháng tới), điền sẵn theo mục 1.4; chưa có lịch tự động/nhắc |
+| Lưu | Tự lưu sau 0,7 giây; ghi qua server sau khi kiểm quyền; mỗi ô đổi ghi `core_audit_log`. Người sửa dòng của mình thì mất xác nhận |
+| Trưởng đơn vị sửa | Sửa mọi dòng của đơn vị khi bảng chưa được QĐ duyệt |
+| Mở lại bảng đã duyệt | QĐ, bắt buộc lý do → về **Đang nhập**, phải duyệt lại 2 cấp |
+| Chưa có quỹ phép năm | Chỉ **nhắc**, không chặn duyệt (Tổng hợp nhập quỹ ở màn Danh mục & quỹ phép, dán từ Excel) |
+| Đề nghị đổi được duyệt | Ghi vào ô, đánh dấu ô "đã điều chỉnh"; chặn duyệt nếu làm vượt phép/giờ nghỉ bù |
+| Nhật ký trong bảng | Trưởng đơn vị, QĐ xem; chỉ hiện ai làm gì lúc nào, không hiện nội dung ghi chú |
