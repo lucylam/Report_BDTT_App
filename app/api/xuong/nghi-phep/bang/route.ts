@@ -47,9 +47,14 @@ export const GET = (request: Request): Promise<NextResponse> =>
       units[0];
     if (wanted && wanted !== unit.id) return jsonError(403, "Bạn không xem được bảng của đơn vị này.");
 
-    const [config, peopleByUnit] = await Promise.all([loadMonthConfig(supabase, month), loadPeopleByUnit(supabase, month, unit.id)]);
+    // Cấu hình tháng, nhân sự và bảng có sẵn không phụ thuộc nhau: đọc song song.
+    const [config, peopleByUnit, existingPlan] = await Promise.all([
+      loadMonthConfig(supabase, month),
+      loadPeopleByUnit(supabase, month, unit.id),
+      findPlan(supabase, unit.id, month)
+    ]);
     const people = peopleByUnit.get(unit.id) ?? [];
-    let plan = await findPlan(supabase, unit.id, month);
+    let plan = existingPlan;
     const canCreate = !plan && canCreatePlanForMonth(month, today);
     if (!plan && canCreate) plan = await createPlanWithDefaults(supabase, actor, unit.id, month, people, config);
 
@@ -61,12 +66,26 @@ export const GET = (request: Request): Promise<NextResponse> =>
     // Người có dòng nhưng đã rời đơn vị: vẫn hiện (cuối bảng) để không mất dữ liệu.
     const listed = new Set(people.map((person) => person.id));
     const leftIds = rows.filter((row) => !listed.has(row.employee_id)).map((row) => row.employee_id);
-    const leftNames = await loadEmployeeNames(supabase, leftIds);
-    const allPeople = [
+    const planId = plan?.id ?? null;
+    const viewAudit =
+      Boolean(plan) && (isXuongManager(actor, today) || canXuong(actor, "plan.decideChange", { unitId: unit.id, today }));
+    // Sau khi có dòng: tên người đã rời, quỹ phép, tên người duyệt, đề nghị đổi, nhật ký — chạy song song.
+    const leftNamesPromise = loadEmployeeNames(supabase, leftIds);
+    const allPeoplePromise = leftNamesPromise.then((leftNames) => [
       ...people,
       ...leftIds.map((id) => ({ id, fullName: leftNames.get(id) ?? id, title: "", workMode: "HC" as const, crew: null }))
-    ];
-    const bases = await loadBalanceBases(supabase, allPeople.map((person) => person.id), month, config.codes);
+    ]);
+    const [allPeople, bases, names, changeRequests, audit] = await Promise.all([
+      allPeoplePromise,
+      loadBalanceBases(supabase, [...people.map((person) => person.id), ...leftIds], month, config.codes),
+      plan
+        ? loadEmployeeNames(supabase, [plan.l1_by, plan.qd_by, plan.returned_by, plan.reopened_by])
+        : Promise.resolve(new Map<string, string>()),
+      plan ? loadChangeRequests(supabase, actor, [plan], units) : Promise.resolve([]),
+      planId && viewAudit
+        ? allPeoplePromise.then((everyone) => loadPlanAudit(supabase, planId, everyone))
+        : Promise.resolve([])
+    ]);
     const rowById = new Map(rows.map((row) => [row.employee_id, row]));
     const planRef = plan ? { unitId: unit.id, status: plan.status } : null;
 
@@ -90,17 +109,6 @@ export const GET = (request: Request): Promise<NextResponse> =>
           })
       : [];
 
-    const names = plan
-      ? await loadEmployeeNames(supabase, [plan.l1_by, plan.qd_by, plan.returned_by, plan.reopened_by])
-      : new Map<string, string>();
-    const viewAudit =
-      Boolean(plan) && (isXuongManager(actor, today) || canXuong(actor, "plan.decideChange", { unitId: unit.id, today }));
-    const [changeRequests, audit] = plan
-      ? await Promise.all([
-          loadChangeRequests(supabase, actor, [plan], units),
-          viewAudit ? loadPlanAudit(supabase, plan.id, allPeople) : Promise.resolve([])
-        ])
-      : [[], []];
 
     const body: LeavePlanResponse = {
       ok: true,
