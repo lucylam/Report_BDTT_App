@@ -609,6 +609,9 @@ export const GET = async (request: Request): Promise<NextResponse> => {
   const auth = await getAuthenticatedAccount(request, supabase);
   if (!auth.ok) return toErrorResponse(auth.error, auth.status);
 
+  // scope=session: chỉ trả phiên, tài khoản, đợt BDTT; bỏ tasks/progress (trang chủ, đăng nhập).
+  const sessionOnly = new URL(request.url).searchParams.get("scope") === "session";
+
   let campaignData: CampaignData;
   let trialRun;
   try {
@@ -618,7 +621,9 @@ export const GET = async (request: Request): Promise<NextResponse> => {
       profileId: auth.profile.id,
       requestedCampaignId: getRequestedCampaignId(request)
     });
-    trialRun = await getActiveBdttTrialRun(supabase, campaignData.selectedCampaign.id);
+    trialRun = sessionOnly
+      ? null
+      : await getActiveBdttTrialRun(supabase, campaignData.selectedCampaign.id);
   } catch (error) {
     return toErrorResponse(
       error instanceof Error ? error.message : "Không đọc được dữ liệu đợt BDTT.",
@@ -636,16 +641,22 @@ export const GET = async (request: Request): Promise<NextResponse> => {
   ] =
     await Promise.all([
       listProfiles(supabase),
-      listTasks(supabase, campaignData.selectedCampaign.id, trialRun?.id ?? null),
-      listProgress(supabase, campaignData.selectedCampaign.id, trialRun?.id ?? null),
-      supabase
-        .from("import_batches")
-        .select("id, file_name, imported_at, row_count")
-        .eq("campaign_id", campaignData.selectedCampaign.id)
-        .eq("status", "applied")
-        .order("imported_at", { ascending: false })
-        .limit(1)
-        .maybeSingle()
+      sessionOnly
+        ? { data: [] as DbTask[], error: null }
+        : listTasks(supabase, campaignData.selectedCampaign.id, trialRun?.id ?? null),
+      sessionOnly
+        ? { data: [] as DbProgress[], error: null }
+        : listProgress(supabase, campaignData.selectedCampaign.id, trialRun?.id ?? null),
+      sessionOnly
+        ? { data: null, error: null }
+        : supabase
+            .from("import_batches")
+            .select("id, file_name, imported_at, row_count")
+            .eq("campaign_id", campaignData.selectedCampaign.id)
+            .eq("status", "applied")
+            .order("imported_at", { ascending: false })
+            .limit(1)
+            .maybeSingle()
     ]);
 
   if (profilesResult.error) {
@@ -759,6 +770,7 @@ export const GET = async (request: Request): Promise<NextResponse> => {
     data: responseData,
     meta: {
       source: "supabase",
+      scope: sessionOnly ? "session" : "full",
       taskCount: responseData.tasks.length,
       progressCount: responseData.progress.length
     }
