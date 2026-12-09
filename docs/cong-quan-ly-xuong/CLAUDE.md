@@ -17,16 +17,16 @@ Cổng quản lý Xưởng **không phải app mới**: nó được xây **bên
 | Dùng chung | Cùng Supabase project, cùng Vercel project, cùng biến môi trường, cùng Supabase Auth, cùng kết nối Google Sheets. **Không** tạo project/dịch vụ mới |
 | Giao diện | Dùng layout, điều hướng, component, theme **đang có trong repo**. Mockup quy định **hành vi và bố cục**, không bắt chép CSS. Nếu theme repo khác mockup → theo repo, báo anh Vinh chỗ khác biệt |
 | Đường dẫn | Module mới đặt dưới nhánh route riêng (đề xuất `/xuong/...`, ví dụ `/xuong/nghi-phep`, `/xuong/cong-viec`, `/xuong/bao-cao-tuan`); kiểm tra không trùng route BDTT |
-| Bảng dữ liệu | Bảng mới có tiền tố `core_`, `lv_`, `cv_`, `wr_`, `pr_`. Kiểm tra trùng tên với bảng BDTT và bảng `core_*` của kế hoạch tái cấu trúc; **không đổi/xóa bảng BDTT** |
+| Bảng dữ liệu | Bảng mới theo `docs/13-quy-uoc-du-lieu.md`: tên tiếng Anh, tiền tố `core_`, `lv_`, `wr_`, `task_`, đủ cột chuẩn, duyệt ghi `core_approvals`. Kiểm tra trùng tên với bảng BDTT và bảng `core_*` của kế hoạch tái cấu trúc; **không đổi/xóa bảng BDTT** |
 | Migration | Theo đúng cách repo đang quản lý migration (Supabase CLI hay SQL thủ công); đánh số lại file trong `supabase/migrations` cho khớp thứ tự của repo |
 | Người dùng | Tài khoản BDTT hiện có **nối vào** `core_employees` theo mã NV/email, không tạo tài khoản trùng. Quyền gắn cứng theo tên (nếu có) chuyển dần sang `core_role_assignments`, giữ tương thích cho BDTT trong lúc chuyển |
-| BDTT về sau | Giai đoạn 5: dữ liệu BDTT (chuẩn bị, tổng kết) sinh **công việc** trong `cv_tasks` (loại `du_an`, nhóm "Chuẩn bị/Tổng kết BDTT") thay vì nhập tay ở báo cáo tuần |
+| BDTT về sau | Giai đoạn 5: dữ liệu BDTT (chuẩn bị, tổng kết) sinh **công việc** trong `task_items` (loại `projects`, nhóm "Chuẩn bị/Tổng kết BDTT") thay vì nhập tay ở báo cáo tuần |
 
 ## Đọc theo thứ tự
 1. `docs/00-tong-quan.md`: mục tiêu, kiến trúc **một lõi Công việc, nhiều góc nhìn**, lộ trình.
 2. `docs/01-ra-soat-dac-ta-v1.md`: những gì đã đổi so với đặc tả v1 (đừng làm theo v1).
 3. Theo giai đoạn đang làm: `02` nền tảng → `03`, `04` nghỉ phép → `05` công việc → `06`, `07` báo cáo.
-4. `docs/08-du-lieu-supabase.md` + `supabase/`: schema đã chạy thử.
+4. `docs/13-quy-uoc-du-lieu.md` (quy ước tên, cột chuẩn, duyệt chung: **bắt buộc** cho mọi bảng mới) + `docs/08-du-lieu-supabase.md`. Schema thật: `supabase/migrations/2026120900*_xuong_*.sql` của repo; SQL trong `docs/cong-quan-ly-xuong/supabase/migrations/` là bản thiết kế gốc, tên cũ.
 5. `docs/09-giao-dien.md` + `mockup/mockup_cong_quan_ly_xuong.html`: **chuẩn giao diện và hành vi**.
 6. `docs/11-cac-diem-can-chot.md`: điểm chưa chốt. Gặp điểm "Mở" thì **hỏi anh Vinh**, không tự quyết; điểm "Tạm" thì làm theo giả định và để dễ đổi (cấu hình, không gắn cứng).
 

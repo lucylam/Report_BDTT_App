@@ -11,9 +11,9 @@ Nội dung thật tuần 49/2026 của 3 đội đã nạp sẵn trong mockup.
 | # | Mục | Nguồn | Hiển thị chính |
 |---|---|---|---|
 | 1 | BDĐK trong tháng | `wr_reports`: kế hoạch, thực hiện (lũy kế tháng), ngày chốt | %, nhịp đều theo ngày, chưa thực hiện, **ngày làm việc còn lại**, thực hiện từng tuần |
-| 2 | Lũy kế năm BDĐK | `wr_month_numbers` (KH/TH 12 tháng); tháng hiện tại lấy từ mục 1 | Đường % theo tháng, bảng KH/TH |
-| 3 | Tồn đọng BDĐK | `cv_tasks.kind='bddk_ton'` | Số mục, số mục quá 1 tháng, theo lý do |
-| 4 | Sửa chữa đột xuất | `kind='scdx'` + số tuần (tổng, đạt, chưa đạt, theo dõi) | % đạt tuần, biểu đồ 6 tuần, danh sách chưa đạt; Đo lường: SCĐX lũy kế năm theo khu vực |
+| 2 | Lũy kế năm BDĐK | `wr_pm_monthly` (`planned`/`done` 12 tháng); tháng hiện tại lấy từ mục 1 | Đường % theo tháng, bảng KH/TH |
+| 3 | Tồn đọng BDĐK | `task_items.kind='pm_backlog'` (GĐ chuyển tiếp: `wr_reports.data.sections.pm_backlog`) | Số mục, số mục quá 1 tháng, theo lý do |
+| 4 | Sửa chữa đột xuất | `kind='corrective'` + số tuần (tổng, đạt, chưa đạt, theo dõi) | % đạt tuần, biểu đồ 6 tuần, danh sách chưa đạt; Đo lường: SCĐX lũy kế năm theo khu vực |
 | 5 | Công việc phát sinh | `kind='phat_sinh'` | Danh sách, % |
 | 5b | Công việc khác (họp, học tập, hội nghị) | `kind='khac'` | Bảng ngắn |
 | 6 | Công việc theo KHMT | `kind='khmt'` (sau này: `kh_items`) | Thanh %, `tích lũy/kế hoạch đơn vị`, ▲ khi > 100%, "TX" khi thường xuyên |
@@ -53,14 +53,14 @@ Mọi biểu đồ có tooltip và "Xem dạng bảng". Nút **Xuất ảnh** (P
 
 | Trạng thái (`wr_reports.status`) | Ý nghĩa |
 |---|---|
-| `nhap` | Đang soạn (mặc định khi tuần mở) |
-| `da_gui` | Đội trưởng đã gửi → **chốt snapshot**, khóa |
-| `da_nhan` | QĐ đã xem và nhận |
-| `tra_lai` | QĐ trả lại (bắt buộc lý do) → mở khóa, khi gửi lại tạo snapshot mới |
+| `draft` | Đang soạn (mặc định khi tuần mở) |
+| `pending` | Đội trưởng đã gửi → **chốt snapshot**, khóa |
+| `approved` | QĐ đã xem và nhận |
+| `returned` | QĐ trả lại (bắt buộc lý do) → mở khóa, khi gửi lại tạo snapshot mới |
 
 | Thời điểm | Ai | Việc |
 |---|---|---|
-| T2 00:00 | Hệ thống | Mở tuần mới (`nhap`); ngày chốt mặc định = T6 tuần này |
+| T2 00:00 | Hệ thống | Mở tuần mới (`draft`); ngày chốt mặc định = T6 tuần này |
 | T2–T5 | CBCNV | Cập nhật việc được giao (`05-…`) |
 | T5 17:00 | Hệ thống | Nhắc người chưa cập nhật (trong web + email) |
 | T6 sáng | Đội trưởng | Nhập số BDĐK/SCĐX (giai đoạn 2: tự đếm từ WO), rà, nhận xét, đề xuất |
@@ -106,13 +106,14 @@ Quy tắc:
 |---|---|
 | Đường dẫn | Trang `/xuong/bao-cao-tuan?tab=doi\|xuong\|nguon&donVi=tbdl&tuan=2026-W50`. API `/api/xuong/bao-cao-tuan` (đội), `/xuong` (Tổng quan Xưởng), `/dong-bo`, `/tai-file`, `/hanh-dong` (gửi, nhận, trả lại), `/nguon` |
 | Code | `lib/xuong/weekly/`: `template.ts` (tab, cột, danh mục), `parse.ts` (đọc + lỗi từng ô), `compute.ts` (số mục 2, cần chú ý, gộp Xưởng), `access.ts` (quyền theo `02-…` mục 4), `server.ts` (DB), `xlsx.ts`. Giao diện `components/xuong/weekly/` |
-| Migration | `supabase/migrations/20261209002000_xuong_bao_cao_tuan.sql`: `wr_reports`, `wr_month_numbers`, `wr_gsheet_sources`; RLS, chỉ policy đọc; grant `service_role`. `pr_reports` để giai đoạn 3 |
+| Migration | `supabase/migrations/20261209002000_xuong_bao_cao_tuan.sql`: `wr_reports`, `wr_pm_monthly`, `wr_gsheet_sources`; RLS, chỉ policy đọc; grant `service_role`. Gửi/nhận/trả lại ghi `core_approvals`. `wr_workshop_reports` (báo cáo Xưởng) để giai đoạn 3 |
 | Đọc Google Sheet | Hàm mới `readSpreadsheetTabsReadonly` trong `lib/google/sheets.ts`, token scope **spreadsheets.readonly**, không sửa hàm BDTT. Mã sheet từng đội lưu ở `wr_gsheet_sources` (tab Nguồn dữ liệu, Quản trị sửa) |
 | Dự phòng | Chưa chia sẻ được sheet: Đội trưởng **tải file .xlsx cùng mẫu** (Tệp → Tải xuống). Cùng bộ đọc, cùng kiểm lỗi |
 | Tuần | Lấy từ ô `tuan` của sheet. Sheet của đội khác (`doi` sai), thiếu `0_ThongTin` hoặc `tuan` sai → không nhận |
 | Lỗi chặn gửi | Thiếu ID, trùng ID, thiếu/đổi tên cột, % không phải số 0–100, mã NV không có trong Xưởng hoặc ghi tên, sai danh mục (theo tab `DanhMuc` của chính sheet), thiếu KH/TH/ngày chốt/số SCĐX, đạt + chưa đạt + theo dõi ≠ tổng, TH > KH. Ngày/tháng sai dạng chỉ cảnh báo |
 | Phụ trách mục 9 | Nhận chữ tự do (báo cáo gốc ghi tên đội); mục 3–8 bắt buộc mã NV |
-| Lưu | Đồng bộ ghi `wr_reports.data` (bản chưa gửi) + `wr_month_numbers`. **Gửi** chép sang `snapshot`, khóa; đồng bộ sau đó bị từ chối đến khi QĐ trả lại. Xem tuần đã gửi = đọc snapshot |
+| Lưu | Đồng bộ ghi `wr_reports.data` (bản chưa gửi) + `wr_pm_monthly`. **Gửi** chép sang `snapshot`, khóa; đồng bộ sau đó bị từ chối đến khi QĐ trả lại. Xem tuần đã gửi = đọc snapshot |
+| Khóa dữ liệu | Tên tab/cột Google Sheet giữ nguyên (hợp đồng với Đội). Code đổi sang khóa tiếng Anh khi đọc (`template.ts`: `tien_do` → `progress`, mục `ton_dong` → `pm_backlog`…), JSON lưu trong `data`/`snapshot` chỉ có khóa tiếng Anh (`docs/13`) |
 | So với tuần trước | Khớp theo `ID` từng mục: Mới / Đã cập nhật (tiến độ, tình hình, kết quả, đã xử lý…) / Không đổi / đã bỏ. Thay cho "x/y dòng được giao đã cập nhật" (GĐ2 mới có giao việc) |
 | Lũy kế năm | Tháng đã chốt từ tab `2_LuyKeNam`; tháng hiện tại lấy từ mục 1. Đường % chỉ vẽ tháng đã chốt |
 | Tổng quan Xưởng | Chỉ cộng đội **đã gửi** (đã gửi / QĐ đã nhận); % tính lại từ tổng; nhịp đều theo ngày chốt sớm nhất, in ngày chốt từng đội |

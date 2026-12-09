@@ -78,18 +78,18 @@ Trên bảng web chỉ hiện cột tổng **có số** trong đơn vị (luôn 
 
 | Trường (`lv_balances`, người × năm) | Ý nghĩa | Ai nhập |
 |---|---|---|
-| `phep_duoc_nghi` | Số ngày phép được nghỉ trong năm, **gồm phép năm trước chuyển sang và ngày đi đường** | Tổng hợp, đầu năm |
+| `entitled_days` | Số ngày phép được nghỉ trong năm, **gồm phép năm trước chuyển sang và ngày đi đường** | Tổng hợp, đầu năm |
 | `start_month` | Tháng bắt đầu dùng web (ví dụ 2027-03) | Tổng hợp |
-| `ton_phep_dau` | Ngày phép còn lại tính đến **hết tháng trước `start_month`** | Tổng hợp, một lần |
-| `ton_gio_nb_dau` | Giờ nghỉ bù còn lại tính đến hết tháng trước `start_month` | Tổng hợp, một lần |
+| `opening_days` | Ngày phép còn lại tính đến **hết tháng trước `start_month`** | Tổng hợp, một lần |
+| `opening_comp_hours` | Giờ nghỉ bù còn lại tính đến hết tháng trước `start_month` | Tổng hợp, một lần |
 | `lv_balance_adjustments` | Cộng/trừ: giờ nghỉ bù phát sinh trong tháng, điều chỉnh phép | Tổng hợp, có lý do |
 
 Công thức cho tháng `m` (chỉ tính các bảng **đã duyệt** của các tháng trước `m`):
-- `Phép còn lại đến hết tháng m-1 = ton_phep_dau − Σ P(start_month..m-1) + Σ điều chỉnh phép(< m)`
-- `Giờ NB còn lại đến hết tháng m-1 = ton_gio_nb_dau − 8 × Σ (NBN+NBNB)(start_month..m-1) + Σ điều chỉnh giờ(< m)`
+- `Phép còn lại đến hết tháng m-1 = opening_days − Σ P(start_month..m-1) + Σ điều chỉnh phép(< m)`
+- `Giờ NB còn lại đến hết tháng m-1 = opening_comp_hours − 8 × Σ (NBN+NBNB)(start_month..m-1) + Σ điều chỉnh giờ(< m)`
 - `Phép đăng ký tháng m = số ô có mã gốc P`
 - `Phép còn lại đến hết tháng m = còn lại đến hết m-1 − đăng ký tháng m`
-- `Phép đã nghỉ (năm) = phep_duoc_nghi − phép còn lại đến hết tháng m`
+- `Phép đã nghỉ (năm) = entitled_days − phép còn lại đến hết tháng m`
 
 Web tự tính nên phát hiện sai trong tờ trình HTĐK 12/2026: Phan Trung Kiên (ghi 20, đúng 19), Nguyễn Mạnh Quỳnh (ghi 19, đúng 16).
 
@@ -133,19 +133,21 @@ Giao diện:
 
 | Trạng thái (`lv_plans.status`) | Ý nghĩa | Ai sửa ô |
 |---|---|---|
-| `nhap` | Đang nhập | CBCNV (dòng mình), trưởng đơn vị (cả bảng) |
-| `cho_qd` | Trưởng đơn vị đã duyệt, chờ QĐ | Trưởng đơn vị (đến khi QĐ duyệt), QĐ |
-| `da_duyet` | QĐ đã duyệt → khóa | Không ai (chỉ qua đề nghị đổi hoặc QĐ mở lại) |
-| `tra_lai` | Bị trả lại (có lý do) | Như `nhap` |
+| `draft` | Đang nhập | CBCNV (dòng mình), trưởng đơn vị (cả bảng) |
+| `pending` | Trưởng đơn vị đã duyệt, chờ QĐ | Trưởng đơn vị (đến khi QĐ duyệt), QĐ |
+| `approved` | QĐ đã duyệt → khóa | Không ai (chỉ qua đề nghị đổi hoặc QĐ mở lại) |
+| `returned` | Bị trả lại (có lý do) | Như `draft` |
 
 | Bước | Ai | Hạn (đề xuất, cần chốt) | Trạng thái |
 |---|---|---|---|
-| 1. Tạo bảng tháng sau, điền sẵn, báo mọi CBCNV | Hệ thống | Ngày 20 | `nhap` |
-| 2. CBCNV điền dòng mình, bấm **Xác nhận đã điền**; nhắc người chưa xác nhận 1 ngày trước hạn | CBCNV | Ngày 24 | `nhap` |
-| 3. Trưởng đơn vị rà, sửa, **Duyệt** (bị chặn nếu còn lỗi) | Đội/Tổ trưởng | Ngày 25 | `cho_qd` |
-| 4. QĐ **Duyệt** hoặc **Trả lại** (bắt buộc lý do). `nvx`: QĐ duyệt thẳng từ `nhap` | QĐ | Ngày 27 | `da_duyet` / `tra_lai` |
-| 5. Xuất **phụ lục PDF**, nhập số tờ trình, đính kèm tờ trình eOffice | Trưởng đơn vị / Tổng hợp | Ngày 28 | `da_duyet` |
-| 6. Trong tháng: **Đề nghị đổi** → trưởng đơn vị hoặc QĐ duyệt → ô đổi, ghi lịch sử | CBCNV → trưởng đơn vị/QĐ | Bất kỳ | `da_duyet` |
+| 1. Tạo bảng tháng sau, điền sẵn, báo mọi CBCNV | Hệ thống | Ngày 20 | `draft` |
+| 2. CBCNV điền dòng mình, bấm **Xác nhận đã điền**; nhắc người chưa xác nhận 1 ngày trước hạn | CBCNV | Ngày 24 | `draft` |
+| 3. Trưởng đơn vị rà, sửa, **Duyệt** (bị chặn nếu còn lỗi) | Đội/Tổ trưởng | Ngày 25 | `pending` |
+| 4. QĐ **Duyệt** hoặc **Trả lại** (bắt buộc lý do). `nvx`: QĐ duyệt thẳng từ `draft` | QĐ | Ngày 27 | `approved` / `returned` |
+| 5. Xuất **phụ lục PDF**, nhập số tờ trình, đính kèm tờ trình eOffice | Trưởng đơn vị / Tổng hợp | Ngày 28 | `approved` |
+| 6. Trong tháng: **Đề nghị đổi** → trưởng đơn vị hoặc QĐ duyệt → ô đổi, ghi lịch sử | CBCNV → trưởng đơn vị/QĐ | Bất kỳ | `approved` |
+
+Ai duyệt cấp 1, cấp 2, trả lại, mở lại, lúc nào, lý do: ghi `core_approvals` (`docs/13` mục 3), bảng `lv_plans` chỉ giữ `status` và `memo_no` (số tờ trình).
 
 **Đề nghị đổi** (`lv_change_requests`): CBCNV chọn ngày trên dòng mình ở bảng đã duyệt → chọn mã mới → lý do → gửi. Khi duyệt: ô đổi sang mã mới, ô được đánh dấu "đã điều chỉnh", số phép tính lại, nhật ký ghi cũ → mới.
 

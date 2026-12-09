@@ -35,8 +35,8 @@ Rủi ro ghi nhận (không sửa, theo quyết định anh Vinh): mật khẩu 
 | `core_has_role`, `core_unit_of` | | Sửa nhỏ | `current_date` theo UTC → dùng ngày `Asia/Ho_Chi_Minh` |
 | `app_modules` | Có | Dùng lại | Thêm dòng `xuong` → `/xuong` |
 | Tên file `0001…0004` | `YYYYMMDDhhmmss_*.sql` | Sửa | Đổi tên, thêm `public.`, `if not exists` |
-| `seed/01_core.sql` | Seed BDTT trong code | Sửa | Thêm bước nối `auth_user_id`; thiếu người `tong_hop` |
-| `lv_*`, `cv_*`, `wr_*`, `pr_reports` | Không có | Tạo mới ở giai đoạn sau | Không trùng tên |
+| `seed/01_core.sql` | Seed BDTT trong code | Sửa | Thêm bước nối `auth_user_id`; thiếu người `coordinator` (tổng hợp) |
+| `lv_*`, `task_*`, `wr_*` (gồm `wr_workshop_reports`) | Không có | Tạo mới ở giai đoạn sau | Không trùng tên |
 
 ## 3. Đề xuất kiến trúc
 

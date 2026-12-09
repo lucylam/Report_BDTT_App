@@ -34,10 +34,10 @@ Mọi người đều là **CBCNV** (không cần gán). Vai trò khác gán tro
 
 | Vai trò (`role`) | Phạm vi | Ai (hiện tại) |
 |---|---|---|
-| `quan_doc` | Toàn Xưởng | Quách Kía (000101) |
-| `pho_quan_doc` | Toàn Xưởng | Chưa có trong danh sách; gán khi bổ nhiệm hoặc ủy quyền |
-| `truong_don_vi` | 1 đơn vị | 3 Đội trưởng + người duyệt của Tổ trực ca |
-| `tong_hop` | Toàn Xưởng | **Người tổng hợp báo cáo Xưởng: cần tên** (mockup đang tạm gán Lâm Phùng Phước Vinh) |
+| `manager` (Quản đốc) | Toàn Xưởng | Quách Kía (000101) |
+| `deputy_manager` (PQĐ) | Toàn Xưởng | Chưa có trong danh sách; gán khi bổ nhiệm hoặc ủy quyền |
+| `unit_head` (trưởng đơn vị) | 1 đơn vị | 3 Đội trưởng + người duyệt của Tổ trực ca |
+| `coordinator` (tổng hợp) | Toàn Xưởng | **Người tổng hợp báo cáo Xưởng: cần tên** (mockup đang tạm gán Lâm Phùng Phước Vinh) |
 | `admin` | Cấu hình | Lâm Phùng Phước Vinh |
 
 **Ủy quyền:** một dòng `core_role_assignments` có `valid_from/valid_to` và `delegated_by`. Hết hạn thì tự hết quyền.

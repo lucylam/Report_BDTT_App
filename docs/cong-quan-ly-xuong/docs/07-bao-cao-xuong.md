@@ -31,11 +31,11 @@ Hành vi chuẩn: mockup → **Báo cáo tuần** → tab **Báo cáo Xưởng**
 
 ## 3. Trạng thái và quy trình
 
-| Trạng thái (`pr_reports.status`) | Ý nghĩa |
+| Trạng thái (`wr_workshop_reports.status`) | Ý nghĩa |
 |---|---|
-| `nhap` | Tự tạo khi có đội đầu tiên gửi; cập nhật khi đội gửi/gửi lại |
-| `cho_qd` | Người tổng hợp đã rà, chờ QĐ |
-| `da_gui` | QĐ duyệt → **snapshot**, gửi email GĐNM |
+| `draft` | Tự tạo khi có đội đầu tiên gửi; cập nhật khi đội gửi/gửi lại |
+| `pending` | Người tổng hợp đã rà, chờ QĐ |
+| `approved` | QĐ duyệt → **snapshot**, gửi email GĐNM |
 
 | Bước | Ai | Thời điểm (đề xuất, cần chốt) |
 |---|---|---|

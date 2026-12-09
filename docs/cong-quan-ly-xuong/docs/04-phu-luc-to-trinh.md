@@ -19,7 +19,7 @@ Bản web xuất thử, cùng dữ liệu: `reference/phu-luc-tu-web/`. Code tha
 
 Thứ tự từ trên xuống:
 1. Tiêu đề (đậm, giữa, 11,5 pt): `PHỤ LỤC: BẢNG KẾ HOẠCH LÀM VIỆC/NGHỈ PHÉP/NGHỈ BÙ VÀ TRỰC CA TĂNG CƯỜNG THÁNG MM/YYYY`. Riêng Tổ trực ca bỏ chữ "TĂNG CƯỜNG".
-2. Dòng phụ (đậm, giữa): `(Đính kèm tờ trình số 12/TTr-TBCH)`. Lấy từ `lv_plans.to_trinh_no`; trống thì in `……/TTr-<VIẾT TẮT>`.
+2. Dòng phụ (đậm, giữa): `(Đính kèm tờ trình số 12/TTr-TBCH)`. Lấy từ `lv_plans.memo_no`; trống thì in `……/TTr-<VIẾT TẮT>`.
 3. **Bảng chính.**
 4. Hàng dưới, chia 2 bên: trái là **Ký hiệu chấm công** (rộng 64 mm), phải là **Thông tin số ngày phép/giờ nghỉ bù**.
 
@@ -71,7 +71,7 @@ Theo mẫu **TBCH** (thống nhất cho mọi đơn vị). Hàng tiêu đề n�
 | Nhóm | Cột | Công thức (`03-…` mục 2) | Màu |
 |---|---|---|---|
 | | Stt · Mã NV · Họ và tên · Chức danh | | |
-| Số ngày phép được nghỉ | Năm YYYY | `phep_duoc_nghi` | nền xám `#eee`, số xanh đậm |
+| Số ngày phép được nghỉ | Năm YYYY | `entitled_days` | nền xám `#eee`, số xanh đậm |
 | Tích lũy số ngày phép/giờ nghỉ bù còn lại tính đến hết tháng M-1 | Ngày phép · Giờ nghỉ bù | còn lại đến hết M-1 | nền xám; giờ chữ đỏ |
 | Số ngày ĐK nghỉ/giờ nghỉ bù trong tháng M | Ngày phép · Giờ nghỉ bù | đăng ký tháng M | |
 | Số ngày phép/giờ nghỉ bù YYYY đã nghỉ và còn lại đến hết tháng M | Ngày phép đã nghỉ · Ngày phép còn lại · Giờ nghỉ bù còn lại | | nền xanh lá `#e2efda`; đã nghỉ và giờ chữ đỏ, còn lại chữ xanh |

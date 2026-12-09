@@ -29,7 +29,7 @@ Hiện trạng cần thay:
                 │ Nhật ký · Tệp · Thông báo                  │
                 └───────────────────────────────────────────┘
         ┌───────────────────┐        ┌─────────────────────────────┐
-        │ Kế hoạch nghỉ phép│        │ LÕI CÔNG VIỆC (cv_tasks)     │
+        │ Kế hoạch nghỉ phép│        │ LÕI CÔNG VIỆC (task_items)   │
         │ (lv_*)            │        │ giao việc · cập nhật % ·     │
         │ bảng tháng, duyệt,│        │ tình hình · ảnh · lịch sử    │
         │ phụ lục tờ trình  │        │ nguồn: web / Google Sheet /  │

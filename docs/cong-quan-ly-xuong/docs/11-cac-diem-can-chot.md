@@ -4,7 +4,7 @@ Trạng thái: **Mở** = chưa có câu trả lời; **Tạm** = đang chạy t
 
 | # | Nội dung | Ai chốt | Trạng thái | Đang dùng tạm / đề xuất |
 |---|---|---|---|---|
-| 1 | **Tên người tổng hợp báo cáo Xưởng** + form Excel báo cáo Xưởng (kèm 1 tuần số liệu) | QĐ | Mở | Mockup gán tạm anh Vinh; seed GĐ1 (`20261209001100`) gán vai trò `tong_hop` tạm cho 001496 nếu chưa có ai. Cần form để khớp mẫu đội với báo cáo Xưởng |
+| 1 | **Tên người tổng hợp báo cáo Xưởng** + form Excel báo cáo Xưởng (kèm 1 tuần số liệu) | QĐ | Mở | Mockup gán tạm anh Vinh; seed GĐ1 (`20261209001100`) gán vai trò `coordinator` (tổng hợp) tạm cho 001496 nếu chưa có ai. Cần form để khớp mẫu đội với báo cáo Xưởng |
 | 2 | Ai duyệt kế hoạch của Quản đốc | QĐ | **Chốt 08/12/2026** | Quản đốc tự duyệt (ngoại lệ duy nhất của "không tự duyệt"), vẫn ghi nhật ký |
 | 3 | Đề nghị đổi kế hoạch sau khi duyệt: đặt ở đâu khi đã bỏ tab "Của tôi" | Anh Vinh | Tạm (GĐ1, 09/12/2026) | Đã làm theo đề xuất: chọn ngày trên dòng của mình ở bảng đã duyệt → nút "Đề nghị đổi"; trưởng đơn vị/QĐ duyệt ở bảng hoặc màn Duyệt |
 | 4 | Người duyệt cấp 1 của Tổ trực ca (4 Tổ trưởng TCĐK) | QĐ | **Chốt 08/12/2026** | Trịnh Thạnh Lợi (000103) |
