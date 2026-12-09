@@ -11,7 +11,7 @@ import { loadRememberLoginPreference } from "@/lib/storage";
 
 const LoginPage = (): React.ReactElement => {
   const router = useRouter();
-  const { currentAccount, data, login } = useAppData();
+  const { currentAccount, data, login } = useAppData({ sessionOnly: true });
   const [username, setUsername] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [rememberLogin, setRememberLogin] = useState<boolean>(true);
