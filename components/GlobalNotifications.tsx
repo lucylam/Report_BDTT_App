@@ -38,6 +38,38 @@ const getNotificationDisplayMessage = (notification: AppNotification): string =>
   ].filter(Boolean).join("\n");
 };
 
+/**
+ * Một trang có thể gắn nhiều chuông (đầu trang desktop, thanh mobile, khung admin).
+ * Gộp các lần gọi trong 5 giây thành một request để không gọi API (và tạo nhắc việc)
+ * nhiều lần cùng lúc.
+ */
+const SHARED_FETCH_TTL_MS = 5_000;
+let sharedRequest: Promise<{
+  readonly ok: boolean;
+  readonly payload: NotificationsResponse | null;
+}> | null = null;
+let sharedRequestAt = 0;
+
+const fetchNotificationsShared = (): NonNullable<typeof sharedRequest> => {
+  if (sharedRequest && Date.now() - sharedRequestAt < SHARED_FETCH_TTL_MS) {
+    return sharedRequest;
+  }
+  sharedRequestAt = Date.now();
+  const request = fetch("/api/notifications", { cache: "no-store" }).then(async (response) => ({
+    ok: response.ok,
+    payload: (await response.json().catch(() => null)) as NotificationsResponse | null
+  }));
+  request.catch(() => {
+    if (sharedRequest === request) sharedRequestAt = 0;
+  });
+  sharedRequest = request;
+  return request;
+};
+
+const invalidateSharedNotifications = (): void => {
+  sharedRequestAt = 0;
+};
+
 export const GlobalNotifications = ({
   className
 }: {
@@ -57,11 +89,8 @@ export const GlobalNotifications = ({
 
   const refresh = useCallback(async (): Promise<void> => {
     try {
-      const response = await fetch("/api/notifications", { cache: "no-store" });
-      const payload = (await response.json().catch(() => null)) as
-        | NotificationsResponse
-        | null;
-      if (!response.ok) {
+      const { ok, payload } = await fetchNotificationsShared();
+      if (!ok) {
         throw new Error(payload?.error || "Không tải được thông báo.");
       }
       setNotifications(payload?.notifications ?? []);
@@ -150,12 +179,14 @@ export const GlobalNotifications = ({
         ids.includes(notification.id) ? { ...notification, readAt } : notification
       )
     );
+    invalidateSharedNotifications();
     await fetch("/api/notifications", {
       method: "POST",
       headers: { "content-type": "application/json" },
       keepalive: true,
       body: JSON.stringify(markAll ? { markAll: true } : { notificationIds: ids })
     }).catch(() => undefined);
+    invalidateSharedNotifications();
   };
 
   const toggle = (): void => {
