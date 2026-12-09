@@ -15,10 +15,10 @@ import { canGenerateDemoProgress, isDataAdminAccount } from "@/lib/permissions";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   getRequestedCampaignId,
-  loadCampaignData,
   resolveCampaignAccount,
   resolveDataAdminEditableCampaign,
-  resolveWritableCampaign
+  resolveWritableCampaign,
+  selectAccessibleCampaign
 } from "@/lib/api/campaigns";
 
 export const runtime = "nodejs";
@@ -323,13 +323,13 @@ export const GET = async (request: Request): Promise<NextResponse> => {
   if (!auth.ok) return errorResponse(auth.error, auth.status);
 
   try {
-    const campaignData = await loadCampaignData({
+    // Chỉ cần đợt đang chọn; không tải nhóm/thành viên/kế hoạch (banner gọi mỗi 30 giây).
+    const { selectedCampaign: campaign } = await selectAccessibleCampaign({
       supabase,
       account: auth.account,
       profileId: auth.profile.id,
       requestedCampaignId: getRequestedCampaignId(request)
     });
-    const campaign = campaignData.selectedCampaign;
     const campaignAccount = await resolveCampaignAccount({
       supabase,
       campaignId: campaign.id,
