@@ -1,0 +1,103 @@
+import { expect, type Page, test } from "@playwright/test";
+import { createWeeklyState, fixturePath, mockWeeklyApi } from "./fixtures/weekly-mock";
+
+const expectNoHorizontalScroll = async (page: Page): Promise<void> => {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+};
+
+test("Luồng báo cáo tuần: đội tải sheet → gửi QĐ → Tổng quan Xưởng tự cộng 3 đội → QĐ nhận", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Luồng Đội trưởng/QĐ trên máy tính");
+  const state = createWeeklyState();
+
+  // 1. Đội trưởng Đo lường: tuần 49 chưa có → tải file .xlsx theo mẫu chung (cùng dữ liệu đọc từ Google Sheet).
+  await mockWeeklyApi(page, "lead", state);
+  await page.goto("/xuong/bao-cao-tuan?tuan=2026-W49");
+  await expect(page.getByRole("heading", { name: "Tuần này chưa có báo cáo" })).toBeVisible();
+  await page.getByTestId("weekly-file").setInputFiles(fixturePath("tbdl-2026-W49"));
+  await expect(page.getByRole("status").filter({ hasText: "không có lỗi chặn" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /BDĐK tháng 12 đạt 20,6%/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Cần chú ý" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Hệ thống chuyên ngành/ })).toBeVisible();
+
+  // Chi tiết: bảng theo tab, có ID của đội.
+  await page.getByRole("button", { name: "Chi tiết" }).click();
+  await expect(page.getByRole("cell", { name: "TD-001", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Tổng quan", exact: true }).click();
+
+  // Gửi Quản đốc → khóa.
+  await page.getByRole("button", { name: "Gửi Quản đốc" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Gửi", exact: true }).click();
+  await expect.poll(() => state.reports.get("tbdl|2026-W49")?.status).toBe("da_gui");
+  await expect(page.getByText(/Đang xem bản đã chốt khi gửi/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tải file .xlsx" })).toHaveCount(0);
+  await page.screenshot({ fullPage: true, path: "e2e/.results/bao-cao-tuan-doi.png" });
+
+  // 2. Quản đốc: Tổng quan Xưởng tuần 49 = cộng 3 đội đã gửi.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await mockWeeklyApi(page, "qd", state);
+  await page.goto("/xuong/bao-cao-tuan?tab=xuong&tuan=2026-W49");
+  await expect(page.getByRole("heading", { name: "Tổng quan Xưởng" })).toBeVisible();
+  // KH 640 + 320 + 407 = 1.367; TH 150 + 27 + 84 = 261 → 19,1%
+  await expect(page.getByRole("heading", { name: /BDĐK Xưởng tháng 12 đạt 19,1%/ })).toBeVisible();
+  await expect(page.getByText("261 / 1.367 WO", { exact: false })).toBeVisible();
+  await expect(page.getByText("3/3 đội đã gửi", { exact: false })).toBeVisible();
+  await page.screenshot({ fullPage: true, path: "e2e/.results/bao-cao-tuan-xuong.png" });
+
+  // Bấm thẻ đội → báo cáo đội → Đã nhận.
+  await page.getByRole("button", { name: /Đội TB Đo lường/ }).first().click();
+  await expect(page.getByRole("heading", { name: "Báo cáo đội" })).toBeVisible();
+  await page.getByRole("button", { name: "Đã nhận" }).click();
+  await expect.poll(() => state.reports.get("tbdl|2026-W49")?.status).toBe("da_nhan");
+});
+
+test("Tuần 50: thực hiện tuần tính từ lũy kế tuần 49, so sánh theo ID; sheet đội khác bị từ chối", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Đội trưởng trên máy tính");
+  const state = createWeeklyState();
+  await mockWeeklyApi(page, "lead", state);
+  await page.goto("/xuong/bao-cao-tuan?tuan=2026-W49");
+  await page.getByTestId("weekly-file").setInputFiles(fixturePath("tbdl-2026-W49"));
+  await expect(page.getByRole("heading", { name: /BDĐK tháng 12 đạt 20,6%/ })).toBeVisible();
+  await page.getByTestId("weekly-file").setInputFiles(fixturePath("tbdl-2026-W50"));
+  await expect(page).toHaveURL(/tuan=2026-W50/);
+  await expect(page.getByRole("heading", { name: /BDĐK tháng 12 đạt 41,8%, đúng nhịp/ })).toBeVisible();
+  await expect(page.getByText("Thực hiện tuần này")).toBeVisible();
+  await expect(page.getByText("1 mới · 3 cập nhật", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Đề xuất.*cảm biến/ })).toBeVisible();
+
+  // File của đội khác → không nhận.
+  await page.getByTestId("weekly-file").setInputFiles(fixturePath("tbch-2026-W49"));
+  await expect(page.getByRole("status").filter({ hasText: "không phải đội tbdl" })).toBeVisible();
+});
+
+test("Sheet có lỗi: báo lỗi từng ô, chặn gửi", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Đội trưởng trên máy tính");
+  const state = createWeeklyState();
+  await mockWeeklyApi(page, "leadTbch", state);
+  await page.goto("/xuong/bao-cao-tuan?tuan=2026-W50");
+  await page.getByTestId("weekly-file").setInputFiles(fixturePath("tbch-2026-W50-loi"));
+  await expect(page.getByRole("status").filter({ hasText: "lỗi chặn gửi" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Gửi Quản đốc" })).toBeDisabled();
+  await page.getByRole("button", { name: /Thiếu số liệu/ }).first().click();
+  const list = page.getByRole("list", { name: "Lỗi và lưu ý từ sheet" });
+  await expect(list).toContainText("4_SCDX · hàng 2 · ID: Thiếu ID");
+  await expect(list).toContainText("Mã NV 999999");
+  await expect(list).toContainText('"Tốt" không có trong danh mục ket_qua');
+});
+
+test("Điện thoại 390 px: KTV xem dashboard đội, không cuộn ngang, không có nút gửi", async ({ page }, info) => {
+  test.skip(info.project.name !== "mobile-390", "Màn điện thoại");
+  const state = createWeeklyState();
+  await mockWeeklyApi(page, "lead", state);
+  await page.goto("/xuong/bao-cao-tuan?tuan=2026-W49");
+  await page.getByTestId("weekly-file").setInputFiles(fixturePath("tbdl-2026-W49"));
+  await expect(page.getByRole("heading", { name: /BDĐK tháng 12/ })).toBeVisible();
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await mockWeeklyApi(page, "ktv", state);
+  await page.goto("/xuong/bao-cao-tuan?tuan=2026-W49");
+  await expect(page.getByRole("heading", { name: /BDĐK tháng 12 đạt 20,6%/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Gửi Quản đốc" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Đồng bộ" })).toHaveCount(0);
+  await expectNoHorizontalScroll(page);
+  await page.screenshot({ fullPage: true, path: "e2e/.results/bao-cao-tuan-390.png" });
+});
