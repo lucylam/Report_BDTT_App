@@ -80,7 +80,7 @@ export const getXuongNavigation = (
       label: "Nhân sự",
       items: [
         { key: "people", label: "Danh sách nhân sự", shortLabel: "Nhân sự", icon: "people", href: "/xuong/nhan-su" },
-        { key: "leave", label: "Kế hoạch nghỉ phép", shortLabel: "Nghỉ phép", icon: "calendar", href: null, phase: "Giai đoạn 1" }
+        { key: "leave", label: "Kế hoạch nghỉ phép", shortLabel: "Nghỉ phép", icon: "calendar", href: "/xuong/nghi-phep" }
       ]
     }
   ];

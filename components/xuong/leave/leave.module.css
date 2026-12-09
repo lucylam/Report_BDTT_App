@@ -1,0 +1,437 @@
+/* Bảng kế hoạch tháng (docs/03 mục 4, mockup → Kế hoạch nghỉ phép → Bảng tháng). */
+
+.gridWrap {
+  position: relative;
+  overflow: auto;
+  max-height: 70vh;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.gridWrap:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 45%, transparent);
+}
+
+.grid {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.grid th,
+.grid td {
+  border-right: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
+  padding: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+.grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--surface-muted);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--foreground);
+  height: 26px;
+}
+.grid thead tr:nth-child(2) th {
+  top: 26px;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.grid th.name,
+.grid td.name {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  min-width: 200px;
+  max-width: 220px;
+  text-align: left;
+  padding: 4px 8px;
+  background: var(--surface);
+  border-right: 2px solid var(--line);
+}
+.grid thead th.name {
+  z-index: 4;
+  background: var(--surface-muted);
+}
+.name b {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.name small {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ok {
+  color: #13802a;
+  font-weight: 800;
+}
+:global(.dark) .ok {
+  color: #84cc16;
+}
+
+.day {
+  min-width: 40px;
+  width: 40px;
+  height: 40px;
+  position: relative;
+  cursor: cell;
+}
+.wk {
+  background: color-mix(in srgb, #dce6f2 60%, var(--surface));
+}
+.hol {
+  background: color-mix(in srgb, #fbe0e6 70%, var(--surface));
+}
+:global(.dark) .wk {
+  background: color-mix(in srgb, #3b5b86 30%, var(--surface));
+}
+:global(.dark) .hol {
+  background: color-mix(in srgb, #8a3047 30%, var(--surface));
+}
+.lock {
+  cursor: default;
+}
+.lock .chip {
+  opacity: 0.78;
+}
+.day[data-sel] {
+  background: color-mix(in srgb, var(--info) 22%, var(--surface));
+}
+.day[data-foc] {
+  box-shadow: inset 0 0 0 2px var(--info-strong, #1d4ed8);
+}
+:global(.dark) .day[data-foc] {
+  box-shadow: inset 0 0 0 2px #93c5fd;
+}
+.day[data-fill] {
+  background: color-mix(in srgb, var(--primary) 22%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+.pending::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #1d6fd8;
+}
+.adjusted {
+  box-shadow: inset 0 -3px 0 #b7791f;
+}
+
+/* Dòng của tôi: nền xanh lá nhạt, viền trên dưới, vạch đậm đầu dòng, tên màu xanh. */
+.me td {
+  border-top: 2px solid var(--primary);
+  border-bottom: 2px solid var(--primary);
+}
+.me td.name {
+  background: color-mix(in srgb, var(--primary) 16%, var(--surface));
+  box-shadow: inset 5px 0 0 var(--primary-strong);
+}
+.me td.name b {
+  color: var(--primary-strong);
+}
+.me .day:not(.wk):not(.hol):not([data-sel]) {
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+}
+
+.sum {
+  min-width: 38px;
+  padding: 0 4px !important;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.sumStrong {
+  color: var(--foreground);
+  font-weight: 700;
+}
+.bad {
+  color: #b91c1c;
+  font-weight: 800;
+  background: #fee2e2;
+}
+:global(.dark) .bad {
+  color: #fecaca;
+  background: rgb(248 113 113 / 0.25);
+}
+.groupStart {
+  border-left: 2px solid var(--line) !important;
+}
+
+.noteCell {
+  min-width: 220px;
+  padding: 2px 4px !important;
+  text-align: left !important;
+}
+.noteCell textarea {
+  width: 100%;
+  min-height: 34px;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 13px;
+  background: var(--surface);
+  color: var(--foreground);
+  user-select: text;
+}
+.noteMissing textarea {
+  border-color: #b7791f;
+  background: color-mix(in srgb, #fef3c7 60%, var(--surface));
+}
+
+.fillHandle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: var(--primary-strong);
+  border: 2px solid var(--surface);
+  cursor: crosshair;
+  z-index: 5;
+  display: none;
+}
+
+.editor {
+  position: absolute;
+  z-index: 6;
+  width: 240px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.18);
+  overflow: hidden;
+}
+.editorInput {
+  padding: 6px 10px;
+  font-weight: 800;
+  font-size: 15px;
+  border-bottom: 1px solid var(--line);
+  min-height: 32px;
+}
+.editorInput::after {
+  content: "▏";
+  animation: blink 1s steps(1) infinite;
+  color: var(--info);
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .editorInput::after {
+    animation: none;
+  }
+}
+.editor ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 260px;
+  overflow: auto;
+}
+.editor li {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  gap: 6px;
+  align-items: center;
+  padding: 5px 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.editor li[aria-selected="true"] {
+  background: color-mix(in srgb, var(--info) 18%, var(--surface));
+}
+
+/* Mã ô: màu cố định chữ tối (đủ tương phản trên cả 2 nền). */
+.chip {
+  display: inline-block;
+  min-width: 26px;
+  padding: 1px 3px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #111;
+}
+.chipCompound {
+  font-size: 10.5px;
+  letter-spacing: -0.2px;
+}
+.c-k {
+  color: var(--foreground);
+}
+.c-b {
+  background: #c9d8f2;
+  color: #8a0000;
+}
+.c-vp {
+  background: #b9c9ea;
+  color: #8a0000;
+}
+.c-dt {
+  background: #dedede;
+  color: #8a0000;
+}
+.c-ct {
+  background: #f8e3a6;
+  color: #8a0000;
+}
+.c-o {
+  background: #f7c9a3;
+}
+.c-n {
+  background: #fdf2c4;
+}
+.c-d {
+  background: #e6e3f7;
+}
+.c-r {
+  color: #c00000;
+}
+:global(.dark) .c-r {
+  color: #fca5a5;
+}
+
+.palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.palette button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 40px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 13px;
+  cursor: pointer;
+}
+.palette button:hover {
+  background: var(--surface-muted);
+}
+
+.help {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.help kbd {
+  display: inline-block;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  font: 600 12px var(--font-mono);
+  background: var(--surface);
+  color: var(--foreground);
+}
+
+.issues {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  max-height: 260px;
+  overflow: auto;
+}
+.issues button {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 14px;
+  cursor: pointer;
+  color: var(--foreground);
+  background: var(--surface-muted);
+}
+.issueError {
+  background: #fee2e2 !important;
+  color: #7f1d1d !important;
+}
+.issueWarn {
+  background: #fef3c7 !important;
+  color: #713f12 !important;
+}
+
+.timer {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--info-soft);
+  color: var(--foreground);
+}
+
+.annexFrame {
+  width: 100%;
+  min-height: 640px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.bigResult {
+  border-radius: 14px;
+  padding: 14px 16px;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.resultOk {
+  background: #e2efda;
+  color: #14532d;
+}
+.resultAdjusted {
+  background: #fef3c7;
+  color: #713f12;
+}
+.resultNo {
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+.strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+  font-size: 13px;
+}
+.strip > div {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 4px 2px;
+  min-height: 52px;
+}
+.stripCurrent {
+  border: 2px solid var(--info) !important;
+}

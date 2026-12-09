@@ -98,3 +98,15 @@ export const formatVnDateTime = (iso: string | null | undefined): string => {
   const get = (type: string): string => parts.find((part) => part.type === type)?.value ?? "";
   return `${get("day")}/${get("month")}/${get("year")} ${get("hour")}:${get("minute")}`;
 };
+
+/**
+ * Ngày mở bảng tháng sau (TẠM docs/11 #12). Bản gốc nằm ở core_settings 'leave.deadlines'.open;
+ * giao diện chỉ dùng số này để chọn tháng mặc định, đổi ở đây nếu đổi cấu hình.
+ */
+export const LEAVE_OPEN_DAY_DEFAULT = 20;
+
+/** Tháng mặc định khi mở màn nghỉ phép: từ ngày mở bảng trở đi là tháng sau. */
+export const defaultPlanMonth = (today: string, openDay: number = LEAVE_OPEN_DAY_DEFAULT): MonthKey => {
+  const month = dateToMonth(today);
+  return Number(today.slice(8, 10)) >= openDay ? shiftMonth(month, 1) : month;
+};

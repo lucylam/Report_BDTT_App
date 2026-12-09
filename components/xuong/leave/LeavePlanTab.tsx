@@ -1,0 +1,865 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Alert, Button, Dialog, EmptyState, Select, Textarea, Widget, WidgetHeader } from "@/components/ui";
+import { formatVnDateTime, monthLabel, type MonthKey } from "@/lib/xuong/leave/calendar";
+import { leaveRowIssues } from "@/lib/xuong/leave/checks";
+import { activeCodes, LEAVE_SUM_COLUMNS, parseLeaveInput } from "@/lib/xuong/leave/codes";
+import { leaveBalanceFromBase, leaveRowSums } from "@/lib/xuong/leave/sums";
+import type { LeaveIssue, LeaveSumColumn } from "@/lib/xuong/leave/types";
+import type { LeaveChangeRequestView, LeavePlanResponse, LeaveRowSaved, LeaveUnitRef } from "@/lib/xuong/leave/view";
+import { NVX_UNIT } from "@/lib/xuong/leave/workflow";
+import { CodeChip } from "./CodeChip";
+import { LeaveGrid, type CellChange, type GridRowData, type LeaveGridHandle } from "./LeaveGrid";
+import { fetchJson, PlanStatusBadge, PromptDialog, type PromptRequest, Toast, useToast } from "./shared";
+import styles from "./leave.module.css";
+
+interface LocalRow {
+  readonly cells: readonly string[];
+  readonly note: string;
+  readonly confirmedAt: string | null;
+}
+
+interface PendingRow {
+  days: Map<number, string>;
+  note?: string;
+}
+
+interface UndoEntry {
+  readonly done: readonly { employeeId: string; day: number; old: string; value: string }[];
+}
+
+const SAVE_DELAY_MS = 700;
+const ALWAYS_SUMS: readonly LeaveSumColumn[] = ["HC", "P", "TOT"];
+
+const formatTimer = (ms: number): string => {
+  const seconds = Math.round(ms / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+};
+
+const EMPTY_DAYS: ReadonlySet<number> = new Set();
+
+export const LeavePlanTab = ({
+  month,
+  unitId,
+  onUnitChange,
+  onOpenAnnex
+}: {
+  readonly month: MonthKey;
+  readonly unitId: string | null;
+  readonly onUnitChange: (unitId: string) => void;
+  readonly onOpenAnnex: (unitId: string) => void;
+}): React.ReactElement => {
+  const [data, setData] = useState<LeavePlanResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [local, setLocal] = useState<Map<string, LocalRow>>(new Map());
+  const [pendingDays, setPendingDays] = useState<ReadonlyMap<string, ReadonlySet<number>>>(new Map());
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [prompt, setPrompt] = useState<PromptRequest | null>(null);
+  const [timer, setTimer] = useState<{ start: number; end: number | null } | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const [changeDialog, setChangeDialog] = useState<{ days: number[] } | null>(null);
+  const toast = useToast();
+  const gridRef = useRef<LeaveGridHandle>(null);
+  const pending = useRef<Map<string, PendingRow>>(new Map());
+  const inflight = useRef<Map<string, PendingRow>>(new Map());
+  const saveTimer = useRef<number | null>(null);
+  const undo = useRef<UndoEntry[]>([]);
+  const redo = useRef<UndoEntry[]>([]);
+  const dataRef = useRef<LeavePlanResponse | null>(null);
+  const localRef = useRef(local);
+  useEffect(() => {
+    localRef.current = local;
+  }, [local]);
+
+  /** Chép danh sách ô chờ lưu (pending + đang gửi) ra state để vẽ chấm "chưa lưu". */
+  const syncPending = useCallback((): void => {
+    const next = new Map<string, Set<number>>();
+    for (const source of [pending.current, inflight.current]) {
+      for (const [employeeId, item] of source) {
+        const days = next.get(employeeId) ?? new Set<number>();
+        for (const day of item.days.keys()) days.add(day);
+        next.set(employeeId, days);
+      }
+    }
+    setPendingDays(next);
+  }, []);
+
+  const load = useCallback(async (): Promise<void> => {
+    setLoading(true);
+    const query = new URLSearchParams({ thang: month });
+    if (unitId) query.set("donVi", unitId);
+    const result = await fetchJson<LeavePlanResponse>(`/api/xuong/nghi-phep/bang?${query.toString()}`);
+    setLoading(false);
+    if (!result.ok) {
+      setError(result.error);
+      setData(null);
+      return;
+    }
+    setError(null);
+    dataRef.current = result.data;
+    setData(result.data);
+    setLocal(
+      new Map(result.data.rows.map((row) => [row.person.id, { cells: row.cells, note: row.note, confirmedAt: row.confirmedAt }]))
+    );
+    pending.current = new Map();
+    inflight.current = new Map();
+    undo.current = [];
+    redo.current = [];
+    syncPending();
+  }, [month, syncPending, unitId]);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(id);
+  }, [load]);
+
+  useEffect(() => {
+    if (!timer || timer.end) return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [timer]);
+
+  // Cảnh báo khi rời trang còn ô chưa lưu.
+  useEffect(() => {
+    const onBeforeUnload = (event: BeforeUnloadEvent): void => {
+      if (pending.current.size || inflight.current.size) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, []);
+
+  const flush = useCallback(async (): Promise<boolean> => {
+    if (saveTimer.current) {
+      window.clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    }
+    const plan = dataRef.current?.plan;
+    if (!plan || !pending.current.size) return true;
+    const batch = pending.current;
+    pending.current = new Map();
+    inflight.current = batch;
+    syncPending();
+    setSaveState("saving");
+    const changes: CellChange[] = [];
+    const notes: { employeeId: string; note: string }[] = [];
+    for (const [employeeId, item] of batch) {
+      for (const [day, value] of item.days) changes.push({ employeeId, day, value });
+      if (item.note !== undefined) notes.push({ employeeId, note: item.note });
+    }
+    const result = await fetchJson<{ saved: LeaveRowSaved[]; skipped: number }>("/api/xuong/nghi-phep/bang", {
+      method: "PATCH",
+      body: JSON.stringify({ planId: plan.id, changes, notes })
+    });
+    inflight.current = new Map();
+    if (!result.ok) {
+      // Giữ lại để lưu lần sau (không ghi đè thay đổi mới hơn).
+      for (const [employeeId, item] of batch) {
+        const current = pending.current.get(employeeId) ?? { days: new Map<number, string>() };
+        for (const [day, value] of item.days) if (!current.days.has(day)) current.days.set(day, value);
+        if (current.note === undefined && item.note !== undefined) current.note = item.note;
+        pending.current.set(employeeId, current);
+      }
+      syncPending();
+      setSaveState("error");
+      toast.show(`Chưa lưu được: ${result.error}`);
+      return false;
+    }
+    setLocal((prev) => {
+      const next = new Map(prev);
+      for (const saved of result.data.saved) {
+        const row = next.get(saved.employeeId);
+        if (row) next.set(saved.employeeId, { ...row, confirmedAt: saved.confirmedAt });
+      }
+      return next;
+    });
+    if (result.data.skipped) toast.show(`Bỏ qua ${result.data.skipped} ô không có quyền sửa`);
+    syncPending();
+    setSaveState(pending.current.size ? "saving" : "saved");
+    return true;
+  }, [syncPending, toast]);
+
+  const scheduleSave = useCallback(() => {
+    if (saveTimer.current) window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => {
+      void flush();
+    }, SAVE_DELAY_MS);
+  }, [flush]);
+
+  const editable = useMemo(() => new Map((data?.rows ?? []).map((row) => [row.person.id, row.canEdit])), [data]);
+
+  const applyChanges = useCallback(
+    (changes: readonly CellChange[], label?: string, fromHistory = false): void => {
+      const current = localRef.current;
+      let skipped = 0;
+      const done: { employeeId: string; day: number; old: string; value: string }[] = [];
+      const next = new Map(current);
+      for (const change of changes) {
+        if (!editable.get(change.employeeId)) {
+          skipped += 1;
+          continue;
+        }
+        const row = next.get(change.employeeId);
+        if (!row || change.day < 0 || change.day >= row.cells.length) continue;
+        const old = row.cells[change.day] ?? "";
+        if (old === change.value) continue;
+        const cells = [...row.cells];
+        cells[change.day] = change.value;
+        const meId = dataRef.current?.me.employeeId;
+        next.set(change.employeeId, {
+          ...row,
+          cells,
+          confirmedAt: change.employeeId === meId ? null : row.confirmedAt
+        });
+        done.push({ employeeId: change.employeeId, day: change.day, old, value: change.value });
+        const item = pending.current.get(change.employeeId) ?? { days: new Map<number, string>() };
+        item.days.set(change.day, change.value);
+        pending.current.set(change.employeeId, item);
+      }
+      if (done.length) {
+        localRef.current = next;
+        setLocal(next);
+        if (!fromHistory) {
+          undo.current.push({ done });
+          if (undo.current.length > 200) undo.current.shift();
+          redo.current = [];
+        }
+        const meId = dataRef.current?.me.employeeId;
+        if (done.some((item) => item.employeeId === meId)) setTimer((value) => value ?? { start: Date.now(), end: null });
+        syncPending();
+        setSaveState("saving");
+        scheduleSave();
+      }
+      if (skipped) toast.show(`Bỏ qua ${skipped} ô không có quyền sửa`);
+      else if (label && done.length > 1) toast.show(label);
+    },
+    [editable, scheduleSave, syncPending, toast]
+  );
+
+  const onNote = useCallback(
+    (employeeId: string, note: string): void => {
+      if (!editable.get(employeeId)) return;
+      setLocal((prev) => {
+        const row = prev.get(employeeId);
+        if (!row) return prev;
+        const next = new Map(prev);
+        next.set(employeeId, { ...row, note });
+        localRef.current = next;
+        return next;
+      });
+      const item = pending.current.get(employeeId) ?? { days: new Map<number, string>() };
+      item.note = note;
+      pending.current.set(employeeId, item);
+      setSaveState("saving");
+      scheduleSave();
+    },
+    [editable, scheduleSave]
+  );
+
+  const onUndo = useCallback(() => {
+    const entry = undo.current.pop();
+    if (!entry) return;
+    applyChanges(entry.done.map((item) => ({ employeeId: item.employeeId, day: item.day, value: item.old })), undefined, true);
+    redo.current.push(entry);
+    toast.show("Đã hoàn tác");
+  }, [applyChanges, toast]);
+
+  const onRedo = useCallback(() => {
+    const entry = redo.current.pop();
+    if (!entry) return;
+    applyChanges(entry.done.map((item) => ({ employeeId: item.employeeId, day: item.day, value: item.value })), undefined, true);
+    undo.current.push(entry);
+  }, [applyChanges]);
+
+  const codes = useMemo(() => data?.codes ?? [], [data]);
+  const holidays = useMemo(() => new Map((data?.holidays ?? []).map((item) => [item.day, item.name])), [data]);
+  const holidaySet = useMemo(() => new Set(holidays.keys()), [holidays]);
+
+  const rowState = useMemo(() => {
+    if (!data) return { gridRows: [] as GridRowData[], issues: [] as LeaveIssue[] };
+    const issues: LeaveIssue[] = [];
+    const gridRows = data.rows.map((row) => {
+      const current = local.get(row.person.id) ?? { cells: row.cells, note: row.note, confirmedAt: row.confirmedAt };
+      const rowIssues = leaveRowIssues({
+        person: row.person,
+        month: data.month,
+        cells: current.cells,
+        note: current.note,
+        balanceBase: row.balanceBase,
+        holidays: holidaySet,
+        codes
+      });
+      issues.push(...rowIssues);
+      return {
+        person: row.person,
+        cells: current.cells,
+        defaults: row.defaults,
+        note: current.note,
+        canEdit: row.canEdit,
+        confirmed: Boolean(current.confirmedAt),
+        adjustedDays: row.adjustedDays,
+        pendingDays: pendingDays.get(row.person.id) ?? EMPTY_DAYS,
+        balance: row.balanceBase ? leaveBalanceFromBase(row.balanceBase, current.cells, codes) : null,
+        noteMissing: rowIssues.some((issue) => issue.day === "note")
+      };
+    });
+    return { gridRows, issues };
+  }, [codes, data, holidaySet, local, pendingDays]);
+
+  const gridRows = rowState.gridRows;
+
+  const sumColumns = useMemo<readonly LeaveSumColumn[]>(() => {
+    const used = new Set<LeaveSumColumn>(ALWAYS_SUMS);
+    for (const row of gridRows) {
+      const sums = leaveRowSums(row.cells, codes);
+      for (const key of LEAVE_SUM_COLUMNS) if (sums[key]) used.add(key);
+    }
+    return LEAVE_SUM_COLUMNS.filter((key) => used.has(key));
+  }, [codes, gridRows]);
+
+  const runAction = useCallback(
+    async (action: string, extra: Record<string, unknown> = {}, success?: string): Promise<void> => {
+      const plan = dataRef.current?.plan;
+      if (!plan) return;
+      if (!(await flush())) return;
+      const result = await fetchJson<{ status: string }>("/api/xuong/nghi-phep/bang/hanh-dong", {
+        method: "POST",
+        body: JSON.stringify({ planId: plan.id, action, ...extra })
+      });
+      if (!result.ok) {
+        toast.show(result.error);
+        return;
+      }
+      if (success) toast.show(success);
+      if (action === "confirm") setTimer((value) => (value && !value.end ? { ...value, end: Date.now() } : value));
+      await load();
+    },
+    [flush, load, toast]
+  );
+
+  if (loading && !data) {
+    return <p className="text-sm font-semibold text-[var(--text-muted)]">Đang tải bảng tháng {monthLabel(month)}…</p>;
+  }
+  if (error) return <Alert tone="warning">{error}</Alert>;
+  if (!data) return <></>;
+
+  const { plan, permissions, me } = data;
+  const myRow = data.rows.find((row) => row.person.id === me.employeeId) ?? null;
+  const myLocal = myRow ? local.get(myRow.person.id) : undefined;
+  const status = plan?.status ?? null;
+  const open = status === "nhap" || status === "tra_lai";
+  const errors = rowState.issues.filter((issue) => issue.level === "error");
+  const confirmedCount = gridRows.filter((row) => row.confirmed).length;
+  const myIssues = rowState.issues.filter((issue) => issue.employeeId === me.employeeId);
+  const unitName = data.unit.name;
+  const qdCanApprove = permissions.approveL2 && (status === "cho_qd" || (data.unit.id === NVX_UNIT && open));
+
+  const confirm = (): void => {
+    const err = myIssues.find((issue) => issue.level === "error");
+    if (err) {
+      toast.show(err.message);
+      return;
+    }
+    if (myIssues.some((issue) => issue.day === "note")) {
+      toast.show("Nhập lý do, nơi nghỉ trước khi xác nhận");
+      return;
+    }
+    void runAction("confirm", {}, "Đã xác nhận. Trưởng đơn vị sẽ thấy bạn đã điền xong.");
+  };
+
+  const approveL1 = (): void => {
+    if (errors.length) {
+      toast.show(`Còn ${errors.length} lỗi: ${errors[0].message}`);
+      return;
+    }
+    const left = gridRows.length - confirmedCount;
+    setPrompt({
+      title: "Duyệt và gửi Quản đốc?",
+      description: `${left ? `Còn ${left} người chưa xác nhận. ` : ""}Sau khi QĐ duyệt, bảng sẽ khóa.`,
+      confirmLabel: "Duyệt & gửi Quản đốc",
+      needText: false,
+      onConfirm: () => void runAction("approveL1", {}, "Đã gửi Quản đốc")
+    });
+  };
+
+  const approveL2 = (): void => {
+    if (errors.length) {
+      toast.show(`Còn lỗi: ${errors[0].message}`);
+      return;
+    }
+    setPrompt({
+      title: "Quản đốc duyệt kế hoạch?",
+      description: `${unitName} · tháng ${monthLabel(data.month)}. Bảng sẽ khóa; muốn đổi phải qua đề nghị đổi hoặc mở lại.`,
+      confirmLabel: "Duyệt",
+      needText: false,
+      onConfirm: () => void runAction("approveL2", {}, "Đã duyệt. Phụ lục sẵn sàng xuất.")
+    });
+  };
+
+  const returnPlan = (): void =>
+    setPrompt({
+      title: "Trả lại kế hoạch",
+      description: "Trưởng đơn vị sẽ nhận lý do và sửa lại.",
+      confirmLabel: "Trả lại",
+      needText: true,
+      danger: true,
+      placeholder: "Lý do trả lại",
+      onConfirm: (reason) => void runAction("return", { reason }, "Đã trả lại")
+    });
+
+  const reopen = (): void =>
+    setPrompt({
+      title: "Mở lại bảng đã duyệt",
+      description: "Bảng về trạng thái đang nhập, phải duyệt lại 2 cấp. Ghi lý do vào nhật ký.",
+      confirmLabel: "Mở lại",
+      needText: true,
+      danger: true,
+      placeholder: "Lý do mở lại",
+      onConfirm: (reason) => void runAction("reopen", { reason }, "Đã mở lại bảng")
+    });
+
+  const openChangeRequest = (): void => {
+    const sel = gridRef.current?.getSelection();
+    const myIndex = gridRows.findIndex((row) => row.person.id === me.employeeId);
+    if (!sel || sel.r0 !== myIndex || sel.r1 !== myIndex) {
+      toast.show("Chọn các ngày trên dòng của bạn rồi bấm Đề nghị đổi");
+      gridRef.current?.focusCell(me.employeeId, sel?.fc ?? 0);
+      return;
+    }
+    const days: number[] = [];
+    for (let c = sel.c0; c <= sel.c1; c += 1) days.push(c + 1);
+    setChangeDialog({ days });
+  };
+
+  const units: readonly LeaveUnitRef[] = data.units;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {units.length > 1 ? (
+          <div aria-label="Chọn đơn vị" className="flex flex-wrap gap-1.5" role="group">
+            {units.map((unit) => (
+              <Button
+                aria-pressed={unit.id === data.unit.id}
+                key={unit.id}
+                onClick={() => onUnitChange(unit.id)}
+                size="sm"
+                variant={unit.id === data.unit.id ? "primary" : "secondary"}
+              >
+                {unit.name.replace("Đội TB ", "")}
+              </Button>
+            ))}
+          </div>
+        ) : (
+          <b>{unitName}</b>
+        )}
+        <span className="flex-1" />
+        <PlanStatusBadge status={status} />
+        {plan ? (
+          <span className="text-sm text-[var(--text-muted)]">
+            Đã xác nhận <b className="tabular-nums text-[var(--foreground)]">{confirmedCount}/{gridRows.length}</b>
+          </span>
+        ) : null}
+        <span aria-live="polite" className="text-sm font-semibold text-[var(--text-muted)]">
+          {saveState === "saving" ? "Đang lưu…" : saveState === "saved" ? "✓ Đã lưu" : saveState === "error" ? "⚠ Chưa lưu" : ""}
+        </span>
+        {timer ? (
+          <span className={styles.timer}>
+            {timer.end ? `Bạn điền xong trong ${formatTimer(timer.end - timer.start)}` : `Bấm giờ ${formatTimer(now - timer.start)}`}
+          </span>
+        ) : null}
+      </div>
+
+      {!plan ? (
+        <EmptyState
+          description={
+            data.canCreate
+              ? "Đang tạo bảng…"
+              : `Tháng ${monthLabel(data.month)} chưa có bảng kế hoạch. Bảng chỉ tạo được từ tháng trước đến 2 tháng tới.`
+          }
+          title="Chưa có bảng tháng"
+        />
+      ) : (
+        <>
+          {status === "tra_lai" && plan.returnReason ? (
+            <Alert tone="danger">
+              Quản đốc trả lại{plan.returnedAt ? ` lúc ${formatVnDateTime(plan.returnedAt)}` : ""}: {plan.returnReason}
+            </Alert>
+          ) : null}
+          {status === "nhap" && plan.reopenReason ? (
+            <Alert tone="warning">
+              {plan.reopenedByName ?? "Quản đốc"} mở lại bảng đã duyệt: {plan.reopenReason}
+            </Alert>
+          ) : null}
+
+          <div className="flex flex-wrap items-start gap-2">
+            {myRow && myRow.canEdit && myLocal ? (
+              <Textarea
+                aria-label="Lý do, nơi nghỉ của tôi"
+                className="min-h-12 flex-[1_1_18rem] py-2 text-sm"
+                onChange={(event) => onNote(me.employeeId, event.target.value)}
+                placeholder="Lý do, nơi nghỉ của tôi (Enter để xuống dòng)"
+                rows={Math.min(4, Math.max(2, myLocal.note.split("\n").length))}
+                value={myLocal.note}
+              />
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              {myRow && open && myRow.canEdit ? (
+                myLocal?.confirmedAt ? (
+                  <Button onClick={() => void runAction("unconfirm")} variant="secondary">
+                    ✓ Đã xác nhận · sửa lại
+                  </Button>
+                ) : (
+                  <Button onClick={confirm}>Xác nhận đã điền</Button>
+                )
+              ) : null}
+              {permissions.approveL1 && open ? <Button onClick={approveL1}>Duyệt &amp; gửi Quản đốc</Button> : null}
+              {qdCanApprove ? <Button onClick={approveL2}>Quản đốc duyệt</Button> : null}
+              {permissions.returnPlan && qdCanApprove ? (
+                <Button onClick={returnPlan} variant="danger">
+                  Trả lại
+                </Button>
+              ) : null}
+              {permissions.reopen && status === "da_duyet" ? (
+                <Button onClick={reopen} variant="secondary">
+                  Mở lại bảng
+                </Button>
+              ) : null}
+              {myRow?.canRequestChange ? (
+                <Button onClick={openChangeRequest} variant="secondary">
+                  Đề nghị đổi
+                </Button>
+              ) : null}
+              {permissions.exportAnnex ? (
+                <Button onClick={() => onOpenAnnex(data.unit.id)} variant="secondary">
+                  Xem phụ lục
+                </Button>
+              ) : null}
+            </div>
+          </div>
+
+          <div className={styles.help}>
+            <span>
+              Gõ mã rồi <kbd>Enter</kbd> (vd <kbd>P</kbd> <kbd>CT</kbd> <kbd>DT</kbd>=ĐT, <kbd>n.472</kbd>)
+            </span>
+            <span>Kéo chọn nhiều ngày rồi gõ 1 lần</span>
+            <span>
+              Kéo <b>ô vuông xanh</b> ở góc để chép
+            </span>
+            <span>
+              <kbd>Ctrl</kbd>+<kbd>V</kbd> dán từ Excel
+            </span>
+            <span>
+              <kbd>Delete</kbd> trả về mặc định
+            </span>
+            <span>
+              <kbd>Ctrl</kbd>+<kbd>Z</kbd>/<kbd>Y</kbd> hoàn tác
+            </span>
+          </div>
+
+          <LeaveGrid
+            codes={codes}
+            holidays={holidays}
+            meId={me.employeeId}
+            month={data.month}
+            onChange={applyChanges}
+            onNote={onNote}
+            onRedo={onRedo}
+            onToast={toast.show}
+            onUndo={onUndo}
+            ref={gridRef}
+            rows={gridRows}
+            sumColumns={sumColumns}
+          />
+
+          {gridRows.some((row) => row.canEdit) ? (
+            <div className={styles.palette}>
+              <span className="text-xs font-bold text-[var(--text-muted)]">Hoặc bấm mã:</span>
+              {activeCodes(codes).map((code) => (
+                <button
+                  key={code.code}
+                  onClick={() => gridRef.current?.applyCode(code.code)}
+                  onMouseDown={(event) => event.preventDefault()}
+                  title={`${code.name} · gõ ${code.typingKey}`}
+                  type="button"
+                >
+                  <CodeChip code={code.code} codes={new Map(codes.map((item) => [item.code, item]))} />
+                  {code.name}
+                </button>
+              ))}
+              <button onClick={() => gridRef.current?.applyCode("")} onMouseDown={(event) => event.preventDefault()} type="button">
+                Để trống
+              </button>
+            </div>
+          ) : null}
+
+          <div className="grid gap-3 lg:grid-cols-2">
+            <Widget>
+              <WidgetHeader
+                subtitle={errors.length ? `${errors.length} lỗi chặn duyệt` : "Không có lỗi chặn duyệt"}
+                title="Kiểm tra tự động"
+                tone={errors.length ? "danger" : "success"}
+              />
+              <ul className={`${styles.issues} mt-3`}>
+                {rowState.issues.length ? (
+                  rowState.issues.map((issue, index) => (
+                    <li key={`${issue.employeeId}-${index}`}>
+                      <button
+                        className={issue.level === "error" ? styles.issueError : styles.issueWarn}
+                        onClick={() => {
+                          if (issue.day === "note") {
+                            document.querySelector<HTMLTextAreaElement>(`textarea[data-note="${issue.employeeId}"]`)?.focus();
+                          } else {
+                            gridRef.current?.focusCell(issue.employeeId, Math.max(0, issue.day));
+                          }
+                        }}
+                        type="button"
+                      >
+                        {issue.level === "error" ? "⛔ Lỗi" : "⚠ Lưu ý"} · {issue.message}
+                      </button>
+                    </li>
+                  ))
+                ) : (
+                  <li className="text-sm text-[var(--text-muted)]">Không có lỗi.</li>
+                )}
+              </ul>
+            </Widget>
+            <Widget>
+              <WidgetHeader subtitle="Duyệt, trả lại, mở lại, sửa ô" title="Lịch sử" />
+              {permissions.viewAudit ? (
+                <ol className="mt-3 max-h-64 space-y-1 overflow-auto text-sm">
+                  {data.audit.length ? (
+                    data.audit.map((item, index) => (
+                      <li key={index}>
+                        <span className="tabular-nums text-[var(--text-muted)]">{item.at}</span> · <b>{item.actorName}</b>: {item.text}
+                      </li>
+                    ))
+                  ) : (
+                    <li className="text-[var(--text-muted)]">Chưa có.</li>
+                  )}
+                </ol>
+              ) : (
+                <p className="mt-3 text-sm text-[var(--text-muted)]">
+                  {plan.l1ByName ? `Trưởng đơn vị duyệt: ${plan.l1ByName} · ${formatVnDateTime(plan.l1At)}. ` : ""}
+                  {plan.qdByName ? `Quản đốc duyệt: ${plan.qdByName} · ${formatVnDateTime(plan.qdAt)}.` : ""}
+                  {!plan.l1ByName && !plan.qdByName ? "Chưa duyệt." : ""}
+                </p>
+              )}
+            </Widget>
+          </div>
+
+          {data.changeRequests.length ? (
+            <ChangeRequestList onDone={load} requests={data.changeRequests} toast={toast.show} />
+          ) : null}
+        </>
+      )}
+
+      {changeDialog && plan && myRow ? (
+        <ChangeRequestDialog
+          codes={codes}
+          days={changeDialog.days}
+          onClose={() => setChangeDialog(null)}
+          onSent={() => {
+            setChangeDialog(null);
+            toast.show("Đã gửi đề nghị đổi");
+            void load();
+          }}
+          planId={plan.id}
+          currentCells={myLocal?.cells ?? myRow.cells}
+        />
+      ) : null}
+      <PromptDialog onClose={() => setPrompt(null)} request={prompt} />
+      <Toast message={toast.message} />
+    </div>
+  );
+};
+
+export const ChangeRequestList = ({
+  requests,
+  onDone,
+  toast
+}: {
+  readonly requests: readonly LeaveChangeRequestView[];
+  readonly onDone: () => void | Promise<void>;
+  readonly toast: (message: string) => void;
+}): React.ReactElement => {
+  const [prompt, setPrompt] = useState<PromptRequest | null>(null);
+  const decide = async (id: string, decision: "duyet" | "tu_choi", note = ""): Promise<void> => {
+    const result = await fetchJson(`/api/xuong/nghi-phep/de-nghi-doi/${id}`, {
+      method: "POST",
+      body: JSON.stringify({ decision, note })
+    });
+    if (!result.ok) {
+      toast(result.error);
+      return;
+    }
+    toast(decision === "duyet" ? "Đã cập nhật kế hoạch, ô được đánh dấu điều chỉnh" : "Đã từ chối");
+    await onDone();
+  };
+  const statusText = { cho: "⏳ Chờ duyệt", duyet: "✓ Đã duyệt", tu_choi: "✕ Từ chối" } as const;
+  return (
+    <Widget>
+      <WidgetHeader subtitle="Sau khi bảng đã duyệt" title="Đề nghị đổi kế hoạch" />
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="text-xs uppercase text-[var(--text-muted)]">
+            <tr>
+              <th className="py-2 pr-3">Người</th>
+              <th className="py-2 pr-3">Ngày</th>
+              <th className="py-2 pr-3">Đổi</th>
+              <th className="py-2 pr-3">Lý do</th>
+              <th className="py-2 pr-3">Trạng thái</th>
+              <th className="py-2" />
+            </tr>
+          </thead>
+          <tbody>
+            {requests.map((request) => (
+              <tr className="border-t border-[var(--line)] align-top" key={request.id}>
+                <td className="py-2 pr-3">
+                  <b>{request.employeeName}</b>
+                  <div className="text-xs text-[var(--text-muted)]">
+                    {request.unitName} · {monthLabel(request.month)}
+                  </div>
+                </td>
+                <td className="py-2 pr-3 tabular-nums">{request.days.join(", ")}</td>
+                <td className="py-2 pr-3">
+                  {request.oldCodes.map((code) => code || "trống").join(", ")} → <b>{request.newCode || "trống"}</b>
+                </td>
+                <td className="py-2 pr-3">{request.reason}</td>
+                <td className="py-2 pr-3">
+                  {statusText[request.status]}
+                  {request.decidedByName ? (
+                    <div className="text-xs text-[var(--text-muted)]">
+                      {request.decidedByName}
+                      {request.decideNote ? `: ${request.decideNote}` : ""}
+                    </div>
+                  ) : null}
+                </td>
+                <td className="py-2">
+                  {request.canDecide ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      <Button onClick={() => void decide(request.id, "duyet")} size="sm">
+                        Duyệt
+                      </Button>
+                      <Button
+                        onClick={() =>
+                          setPrompt({
+                            title: "Từ chối đề nghị đổi",
+                            description: `${request.employeeName} · ngày ${request.days.join(", ")}`,
+                            confirmLabel: "Từ chối",
+                            needText: true,
+                            danger: true,
+                            placeholder: "Lý do từ chối",
+                            onConfirm: (note) => void decide(request.id, "tu_choi", note)
+                          })
+                        }
+                        size="sm"
+                        variant="danger"
+                      >
+                        Từ chối
+                      </Button>
+                    </div>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <PromptDialog onClose={() => setPrompt(null)} request={prompt} />
+    </Widget>
+  );
+};
+
+const ChangeRequestDialog = ({
+  planId,
+  days,
+  codes,
+  currentCells,
+  onClose,
+  onSent
+}: {
+  readonly planId: string;
+  readonly days: readonly number[];
+  readonly codes: LeavePlanResponse["codes"];
+  readonly currentCells: readonly string[];
+  readonly onClose: () => void;
+  readonly onSent: () => void;
+}): React.ReactElement => {
+  const [code, setCode] = useState("P");
+  const [custom, setCustom] = useState("");
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const value = custom.trim() ? parseLeaveInput(custom, codes) : code;
+  const submit = async (): Promise<void> => {
+    if (value === null) {
+      setError(`Không có mã "${custom}"`);
+      return;
+    }
+    setBusy(true);
+    const result = await fetchJson("/api/xuong/nghi-phep/de-nghi-doi", {
+      method: "POST",
+      body: JSON.stringify({ planId, days, newCode: value, reason })
+    });
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    onSent();
+  };
+  return (
+    <PromptlessDialog onClose={onClose} title="Đề nghị đổi kế hoạch">
+      <p className="text-sm">
+        Ngày <b className="tabular-nums">{days.join(", ")}</b> · hiện tại:{" "}
+        {days.map((day) => currentCells[day - 1] || "trống").join(", ")}
+      </p>
+      <label className="flex flex-col gap-1 text-sm font-semibold">
+        Mã mới
+        <Select onChange={(event) => setCode(event.target.value)} value={code}>
+          {activeCodes(codes).map((item) => (
+            <option key={item.code} value={item.code}>
+              {item.code} · {item.name}
+            </option>
+          ))}
+          <option value="">Để trống</option>
+        </Select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm font-semibold">
+        Hoặc gõ mã ghép (vd P N.472)
+        <input
+          className="focus-ring min-h-11 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3"
+          onChange={(event) => setCustom(event.target.value)}
+          value={custom}
+        />
+      </label>
+      <Textarea aria-label="Lý do" className="min-h-20" onChange={(event) => setReason(event.target.value)} placeholder="Lý do" value={reason} />
+      {error ? <Alert tone="danger">{error}</Alert> : null}
+      <div className="flex justify-end gap-2">
+        <Button onClick={onClose} variant="secondary">
+          Hủy
+        </Button>
+        <Button disabled={busy || !reason.trim()} onClick={() => void submit()}>
+          Gửi đề nghị
+        </Button>
+      </div>
+    </PromptlessDialog>
+  );
+};
+
+
+const PromptlessDialog = ({
+  title,
+  onClose,
+  children
+}: {
+  readonly title: string;
+  readonly onClose: () => void;
+  readonly children: React.ReactNode;
+}): React.ReactElement => (
+  <Dialog onClose={onClose} title={title}>
+    <div className="flex flex-col gap-3">{children}</div>
+  </Dialog>
+);
