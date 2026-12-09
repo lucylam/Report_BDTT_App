@@ -49,6 +49,8 @@ export const loadAppData = (): AppData => {
   if (typeof window === "undefined") {
     return createDemoData();
   }
+  // Đọc sau khi đã ghi xong bản đang chờ, để không đọc dữ liệu cũ.
+  flushDeferredSaveAppData();
 
   const rawValue = window.localStorage.getItem(STORAGE_KEY);
   if (!rawValue) {
@@ -242,8 +244,50 @@ export const changeAccountPassword = (
   return nextData;
 };
 
+// Ghi trễ (lúc trình duyệt rảnh) cho bản dữ liệu tải từ máy chủ: JSON.stringify cả khối
+// có thể mất hàng chục ms, không nên chặn giao diện ngay sau khi nhận dữ liệu.
+// Mọi lần ghi ngay (saveAppData) đều huỷ lần ghi trễ đang chờ, để không ghi đè bản mới hơn.
+let deferredSave: { readonly data: AppData; readonly cancel: () => void } | null = null;
+
+const cancelDeferredSave = (): void => {
+  deferredSave?.cancel();
+  deferredSave = null;
+};
+
+export const flushDeferredSaveAppData = (): void => {
+  const pending = deferredSave;
+  if (!pending) return;
+  cancelDeferredSave();
+  try {
+    saveAppData(pending.data);
+  } catch (error) {
+    console.error("[flushDeferredSaveAppData]", error);
+  }
+};
+
+export const scheduleSaveAppData = (data: AppData): void => {
+  if (typeof window === "undefined") return;
+  cancelDeferredSave();
+  const run = (): void => {
+    if (deferredSave?.data !== data) return;
+    flushDeferredSaveAppData();
+  };
+  if ("requestIdleCallback" in window) {
+    const id = window.requestIdleCallback(run, { timeout: 2_000 });
+    deferredSave = { data, cancel: () => window.cancelIdleCallback(id) };
+  } else {
+    const id = globalThis.setTimeout(run, 300);
+    deferredSave = { data, cancel: () => globalThis.clearTimeout(id) };
+  }
+};
+
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  window.addEventListener("pagehide", flushDeferredSaveAppData);
+}
+
 export const saveAppData = (data: AppData): void => {
   if (typeof window === "undefined") return;
+  cancelDeferredSave();
   const persistedData: AppData = {
     ...data,
     activeUserId: loadRememberLoginPreference() ? data.activeUserId : null
