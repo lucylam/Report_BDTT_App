@@ -37,6 +37,21 @@ const formatTimer = (ms: number): string => {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 };
 
+/** Đồng hồ bấm giờ tự đếm mỗi giây; tách riêng để không render lại cả bảng kế hoạch. */
+const FillTimer = ({ start, end }: { readonly start: number; readonly end: number | null }): React.ReactElement => {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (end) return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [end]);
+  return (
+    <span className={styles.timer}>
+      {end ? `Bạn điền xong trong ${formatTimer(end - start)}` : `Bấm giờ ${formatTimer(now - start)}`}
+    </span>
+  );
+};
+
 const EMPTY_DAYS: ReadonlySet<number> = new Set();
 
 export const LeavePlanTab = ({
@@ -58,7 +73,6 @@ export const LeavePlanTab = ({
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [prompt, setPrompt] = useState<PromptRequest | null>(null);
   const [timer, setTimer] = useState<{ start: number; end: number | null } | null>(null);
-  const [now, setNow] = useState(() => Date.now());
   const [changeDialog, setChangeDialog] = useState<{ days: number[] } | null>(null);
   const toast = useToast();
   const gridRef = useRef<LeaveGridHandle>(null);
@@ -114,12 +128,6 @@ export const LeavePlanTab = ({
     const id = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(id);
   }, [load]);
-
-  useEffect(() => {
-    if (!timer || timer.end) return;
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, [timer]);
 
   // Cảnh báo khi rời trang còn ô chưa lưu.
   useEffect(() => {
@@ -464,11 +472,7 @@ export const LeavePlanTab = ({
         <span aria-live="polite" className="text-sm font-semibold text-[var(--text-muted)]">
           {saveState === "saving" ? "Đang lưu…" : saveState === "saved" ? "✓ Đã lưu" : saveState === "error" ? "⚠ Chưa lưu" : ""}
         </span>
-        {timer ? (
-          <span className={styles.timer}>
-            {timer.end ? `Bạn điền xong trong ${formatTimer(timer.end - timer.start)}` : `Bấm giờ ${formatTimer(now - timer.start)}`}
-          </span>
-        ) : null}
+        {timer ? <FillTimer end={timer.end} start={timer.start} /> : null}
       </div>
 
       {!plan ? (
