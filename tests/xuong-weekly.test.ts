@@ -1,0 +1,274 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  ageLabel,
+  backlogSentence,
+  computeTeamWeek,
+  computeXuongWeek,
+  expectedPace,
+  isOldBacklog,
+  paceOf,
+  pctOf,
+  workDaysLeft
+} from "@/lib/xuong/weekly/compute";
+import {
+  cellText,
+  khmtPercent,
+  normalizeEmployeeCode,
+  parseDateCell,
+  parseMonthCell,
+  parseNumberCell,
+  parseWeeklyTabs
+} from "@/lib/xuong/weekly/parse";
+import type { RawTabs, WeeklyData } from "@/lib/xuong/weekly/types";
+import {
+  isIsoWeek,
+  isoWeekOf,
+  lateMinutes,
+  shiftWeek,
+  weekDeadline,
+  weekLabel,
+  weekMonday,
+  weekMonth
+} from "@/lib/xuong/weekly/week";
+import { readWeeklyXlsx } from "@/lib/xuong/weekly/xlsx";
+
+const root = join(__dirname, "..");
+const EMPLOYEES = new Set(
+  readFileSync(join(root, "docs/cong-quan-ly-xuong/reference/data/nhan-su.csv"), "utf8")
+    .split(/\r?\n/)
+    .slice(1)
+    .map((line) => line.split(",")[0]?.trim())
+    .filter((id): id is string => Boolean(id && /^\d{6}$/.test(id)))
+);
+const fixture = (name: string): RawTabs =>
+  readWeeklyXlsx(readFileSync(join(root, "e2e/fixtures/bao-cao-tuan", `${name}.xlsx`)));
+const parse = (name: string, unitId: string) => parseWeeklyTabs(fixture(name), { unitId, employeeIds: EMPLOYEES });
+const HOLIDAYS = new Set(["2027-01-01"]);
+
+describe("tuần ISO", () => {
+  it("thứ Hai, tháng của tuần, nhãn, chuyển tuần qua năm", () => {
+    expect(weekMonday("2026-W49")).toBe("2026-11-30");
+    expect(weekMonth("2026-W49")).toBe("2026-12");
+    expect(weekMonth("2026-W48")).toBe("2026-11");
+    expect(isoWeekOf("2026-12-09")).toBe("2026-W50");
+    expect(isoWeekOf("2027-01-01")).toBe("2026-W53");
+    expect(shiftWeek("2026-W53", 1)).toBe("2027-W01");
+    expect(weekLabel("2026-W49")).toBe("Tuần 49 (30/11–06/12/2026)");
+    expect(isIsoWeek("2026-W53")).toBe(true);
+    expect(isIsoWeek("2027-W53")).toBe(false);
+    expect(isIsoWeek("2026-W5")).toBe(false);
+  });
+
+  it("hạn gửi T6 14:00 giờ VN, số phút trễ", () => {
+    expect(weekDeadline("2026-W49")).toBe("2026-12-04T14:00:00+07:00");
+    expect(lateMinutes(new Date("2026-12-04T07:05:00Z"), weekDeadline("2026-W49"))).toBe(5);
+    expect(lateMinutes(new Date("2026-12-04T06:00:00Z"), weekDeadline("2026-W49"))).toBe(0);
+  });
+});
+
+describe("chuẩn hóa ô", () => {
+  it("ngày: dd/mm/yyyy, ISO, số seri; sai trả null", () => {
+    expect(parseDateCell("04/12/2026")).toBe("2026-12-04");
+    expect(parseDateCell("2026-12-04")).toBe("2026-12-04");
+    expect(parseDateCell(46360)).toBe("2026-12-04");
+    expect(parseDateCell("31/02/2026")).toBeNull();
+    expect(parseDateCell("")).toBe("");
+  });
+  it("tháng, số, mã NV", () => {
+    expect(parseMonthCell("03/2026")).toBe("2026-03");
+    expect(parseMonthCell("T11/2026")).toBe("2026-11");
+    expect(parseMonthCell("2026-1")).toBe("2026-01");
+    expect(parseNumberCell("12,5")).toBe(12.5);
+    expect(parseNumberCell("1.081")).toBe(1081);
+    expect(Number.isNaN(parseNumberCell("abc"))).toBe(true);
+    expect(normalizeEmployeeCode("329")).toBe("000329");
+    expect(cellText(0.1 + 0.2)).toBe("0.3");
+  });
+  it("% KHMT: tích lũy ÷ kế hoạch, cho > 100%, thường xuyên không tính", () => {
+    expect(khmtPercent({ ke_hoach: "30", tich_luy: "24" })).toBe(80);
+    expect(khmtPercent({ ke_hoach: "10", tich_luy: "12" })).toBe(120);
+    expect(khmtPercent({ ke_hoach: "10", tich_luy: "12", thuong_xuyen: "x" })).toBeNull();
+    expect(khmtPercent({ ke_hoach: "", tich_luy: "3" })).toBeNull();
+  });
+});
+
+describe("đọc mẫu chung: tuần 49 thật của 3 đội", () => {
+  it("HTĐK tuần 49: số mục 1, lũy kế năm, đủ dòng, không lỗi chặn", () => {
+    const r = parse("tbhtdk-2026-W49", "tbhtdk");
+    expect(r.fatal).toBeNull();
+    expect(r.issues.filter((i) => i.level === "loi")).toEqual([]);
+    expect(r.data.info).toMatchObject({ doi: "tbhtdk", tuan: "2026-W49", ngayChot: "2026-12-04", bddkKeHoach: 320, bddkThucHien: 27, scdxTong: 17, scdxDat: 16, scdxChuaDat: 1, scdxTheoDoi: 0 });
+    expect(r.data.year).toHaveLength(12);
+    expect(r.data.year[11]).toEqual({ thang: "2026-12", keHoach: null, thucHien: null });
+    expect(r.data.sections.scdx).toHaveLength(2);
+    expect(r.data.sections.khmt).toHaveLength(6);
+    expect(r.data.sections.chuyen_nganh[0].v.ngay).toBe("2013-01-11");
+    expect(r.data.sections.scdx[0].v.phu_trach).toBe("000330");
+  });
+
+  it("3 đội không có lỗi chặn", () => {
+    for (const unit of ["tbch", "tbhtdk", "tbdl"]) {
+      const r = parse(`${unit}-2026-W49`, unit);
+      expect(r.fatal, unit).toBeNull();
+      expect(r.issues.filter((i) => i.level === "loi"), unit).toEqual([]);
+    }
+  });
+
+  it("sheet của đội khác hoặc thiếu tab 0_ThongTin: không nhận", () => {
+    expect(parse("tbdl-2026-W49", "tbch").fatal).toMatch(/không phải đội tbch/);
+    expect(parseWeeklyTabs({}, { unitId: "tbch", employeeIds: EMPLOYEES }).fatal).toMatch(/0_ThongTin/);
+  });
+
+  it("báo lỗi từng ô: thiếu ID, % không phải số, mã NV không tồn tại, sai danh mục, tổng SCĐX lệch", () => {
+    const r = parse("tbch-2026-W50-loi", "tbch");
+    expect(r.fatal).toBeNull();
+    const msgs = r.issues.filter((i) => i.level === "loi").map((i) => `${i.tab}!${i.col}:${i.msg}`);
+    expect(msgs.some((m) => m.startsWith("4_SCDX!ID:Thiếu ID"))).toBe(true);
+    expect(msgs.some((m) => m.startsWith("4_SCDX!tien_do:") && m.includes("abc"))).toBe(true);
+    expect(msgs.some((m) => m.includes("Mã NV 999999"))).toBe(true);
+    expect(msgs.some((m) => m.includes('"Tốt" không có trong danh mục ket_qua'))).toBe(true);
+    expect(msgs.some((m) => m.startsWith("0_ThongTin!scdx_tong:SCĐX"))).toBe(true);
+    // Hàng báo lỗi đúng số hàng trên sheet (hàng 1 là tiêu đề)
+    expect(r.issues.find((i) => i.col === "ID")?.row).toBe(2);
+  });
+
+  it("thiếu cột, trùng ID, phụ trách ghi tên", () => {
+    const tabs = fixture("tbhtdk-2026-W49") as Record<string, unknown[][]>;
+    const scdx = tabs["4_SCDX"].map((row) => [...row]);
+    scdx[0][2] = "wo_doi_ten";
+    scdx[2][0] = scdx[1][0];
+    scdx[1][10] = "Nguyễn Văn A";
+    const r = parseWeeklyTabs({ ...tabs, "4_SCDX": scdx } as RawTabs, { unitId: "tbhtdk", employeeIds: EMPLOYEES });
+    const msgs = r.issues.filter((i) => i.level === "loi").map((i) => i.msg);
+    expect(msgs).toContain('Thiếu cột "wo" ở hàng 1 (không đổi tên cột)');
+    expect(msgs.some((m) => m.startsWith("Trùng ID"))).toBe(true);
+    expect(msgs.some((m) => m.includes("không ghi tên"))).toBe(true);
+  });
+});
+
+describe("số liệu docs/06 mục 2", () => {
+  it("%, nhịp đều, trạng thái nhịp", () => {
+    expect(pctOf(27, 320)).toBe(8.4);
+    expect(pctOf(5, 0)).toBe(0);
+    expect(expectedPace("2026-12-04")).toBe(12.9);
+    expect(paceOf(21.6, 25.8)).toEqual({ tone: "warn", label: "Chậm nhẹ" });
+    expect(paceOf(12, 25.8).label).toBe("Chậm");
+    expect(paceOf(30, 25.8).label).toBe("Đúng nhịp");
+  });
+  it("ngày làm việc còn lại: T2–T6 không phải lễ, sau ngày chốt", () => {
+    expect(workDaysLeft("2026-12-04", HOLIDAYS)).toBe(19);
+    expect(workDaysLeft("2026-12-31", HOLIDAYS)).toBe(0);
+    expect(workDaysLeft("2026-12-30", new Set(["2026-12-31"]))).toBe(0);
+    expect(workDaysLeft(null, HOLIDAYS)).toBeNull();
+  });
+  it("tuổi tồn đọng, tồn lâu", () => {
+    expect(ageLabel("2013-01-11", "2026-W49")?.label).toBe("13 năm");
+    expect(ageLabel("2025-08-07", "2026-W49")?.label).toBe("16 tháng");
+    expect(ageLabel("2026-11-20", "2026-W49")?.label).toBe("14 ngày");
+    const row = (thang: string) => ({ id: "x", row: 2, v: { thang }, pct: null });
+    expect(isOldBacklog(row("2026-10"), "2026-12")).toBe(true);
+    expect(isOldBacklog(row("2026-11"), "2026-12")).toBe(false);
+    expect(isOldBacklog(row("2026-11"), "2027-01")).toBe(true);
+  });
+  it("câu tồn đọng tự sinh", () => {
+    expect(backlogSentence(0, [])).toBe("Không còn mục BDĐK tồn đọng.");
+    expect(backlogSentence(3, [["Chờ vật tư", 2], ["Khác", 1]])).toBe("Còn 3 mục BDĐK tồn đọng, trong đó: 2 mục chờ vật tư; 1 mục khác.");
+  });
+});
+
+describe("dashboard đội và Tổng quan Xưởng", () => {
+  const data = (name: string, unit: string): WeeklyData => parse(name, unit).data;
+
+  it("Đo lường tuần 50 so với tuần 49: thực hiện tuần, tồn đọng, SCĐX chưa đạt, thay đổi theo ID", () => {
+    const w49 = data("tbdl-2026-W49", "tbdl");
+    const w50 = parse("tbdl-2026-W50", "tbdl");
+    const v = computeTeamWeek({ week: "2026-W50", data: w50.data, issues: w50.issues, status: "nhap", history: [{ week: "2026-W49", data: w49 }], holidays: HOLIDAYS });
+    expect(v.bddk).toMatchObject({ kh: 407, th: 170, pct: 41.8, weekDone: 86, notDone: 237, workDaysLeft: 14 });
+    expect(v.bddk.expected).toBe(35.5);
+    expect(v.bddk.pace.label).toBe("Đúng nhịp");
+    expect(v.scdx.pct).toBe(60);
+    expect(v.scdx.prevPct).toBe(0);
+    expect(v.notOk.map((r) => r.id)).toEqual(["SC-003"]);
+    expect(v.backlog.prevOpen).toBe(9);
+    expect(v.backlog.open).toHaveLength(7);
+    expect(v.changes.moi).toBe(1);
+    expect(v.changes.cap_nhat).toBe(3);
+    expect(v.weeksInMonth.map((w) => [w.week, w.done, w.cum])).toEqual([["2026-W49", 84, 84], ["2026-W50", 86, 170]]);
+    expect(v.year.months).toHaveLength(12);
+    expect(v.headline).toBe("BDĐK tháng 12 đạt 41,8%, đúng nhịp (35,5%)");
+    expect(v.attention.some((a) => a.label === "Đề xuất")).toBe(true);
+    expect(v.attention.filter((a) => a.label === "Tồn lâu").length).toBeGreaterThan(0);
+  });
+
+  it("Xưởng tuần 49: cộng 3 đội đã gửi, % tính từ tổng, đội chưa gửi ghi rõ", () => {
+    const team = (unitId: string, status: "da_gui" | "nhap") => {
+      const d = data(`${unitId}-2026-W49`, unitId);
+      const view = computeTeamWeek({ week: "2026-W49", data: d, issues: [], status, history: [], holidays: HOLIDAYS });
+      return { unitId, name: unitId.toUpperCase(), status, sentAt: null, lateMinutes: null, view, data: d };
+    };
+    const all = computeXuongWeek("2026-W49", [team("tbch", "da_gui"), team("tbhtdk", "da_gui"), team("tbdl", "da_gui")]);
+    expect(all.bddk.kh).toBe(640 + 320 + 407);
+    expect(all.bddk.th).toBe(150 + 27 + 84);
+    expect(all.bddk.pct).toBe(pctOf(261, 1367));
+    expect(all.scdx).toMatchObject({ total: 31, dat: 27, chuaDat: 1, theoDoi: 3 });
+    expect(all.missing).toEqual([]);
+    expect(all.year.months[0]).toMatchObject({ thang: "2026-01", kh: 856 + 255 + 699, th: 856 + 255 + 696 });
+    expect(all.backlog.total).toBe(9);
+    expect(all.headline).toMatch(/^BDĐK Xưởng tháng 12 đạt 19,1%/);
+
+    const two = computeXuongWeek("2026-W49", [team("tbch", "da_gui"), team("tbhtdk", "nhap"), team("tbdl", "da_gui")]);
+    expect(two.missing).toEqual(["TBHTDK"]);
+    expect(two.bddk.kh).toBe(640 + 407);
+    expect(two.attention[0]).toMatchObject({ label: "Chưa gửi", unitId: "tbhtdk" });
+  });
+});
+
+describe("quyền báo cáo tuần (docs/02 mục 4)", async () => {
+  const { weeklyVisibleTeams, canSyncWeekly, canSendWeekly, canReceiveWeekly, canViewXuongWeekly, canEditWeeklySources, weeklyTransitionError } =
+    await import("@/lib/xuong/weekly/access");
+  const role = (r: "quan_doc" | "pho_quan_doc" | "truong_don_vi" | "tong_hop" | "admin", scopeUnitId: string | null = null) =>
+    ({ role: r, scopeUnitId, validFrom: "2026-01-01", validTo: null });
+  const actor = (employeeId: string, unitId: string, roles: ReturnType<typeof role>[] = []) =>
+    ({ employeeId, profileId: `p-${employeeId}`, fullName: employeeId, title: "", workMode: "HC" as const, unitId, unitName: unitId, roles });
+  const T = "2026-12-09";
+  const qd = actor("000101", "nvx", [role("quan_doc")]);
+  const lead = actor("000332", "tbdl", [role("truong_don_vi", "tbdl")]);
+  const ktv = actor("000329", "tbdl");
+  const tongHop = actor("001496", "nvx", [role("tong_hop"), role("admin")]);
+  const admin = actor("009999", "nvx", [role("admin")]);
+  const tructa = actor("000103", "tructa", [role("truong_don_vi", "tructa")]);
+
+  it("xem: CBCNV, Đội trưởng đội mình; QĐ, Tổng hợp cả 3 đội; admin, Tổ trực ca không", () => {
+    expect(weeklyVisibleTeams(ktv, T)).toEqual(["tbdl"]);
+    expect(weeklyVisibleTeams(lead, T)).toEqual(["tbdl"]);
+    expect(weeklyVisibleTeams(qd, T)).toEqual(["tbch", "tbhtdk", "tbdl"]);
+    expect(weeklyVisibleTeams(tongHop, T)).toHaveLength(3);
+    expect(weeklyVisibleTeams(admin, T)).toEqual([]);
+    expect(weeklyVisibleTeams(tructa, T)).toEqual([]);
+  });
+  it("đồng bộ, gửi, nhận, Tổng quan Xưởng, sửa nguồn", () => {
+    expect(canSyncWeekly(lead, "tbdl", T)).toBe(true);
+    expect(canSyncWeekly(lead, "tbch", T)).toBe(false);
+    expect(canSyncWeekly(ktv, "tbdl", T)).toBe(false);
+    expect(canSyncWeekly(tongHop, "tbch", T)).toBe(true);
+    expect(canSendWeekly(lead, "tbdl", T)).toBe(true);
+    expect(canSendWeekly(qd, "tbdl", T)).toBe(false);
+    expect(canReceiveWeekly(qd, T)).toBe(true);
+    expect(canReceiveWeekly(lead, T)).toBe(false);
+    expect(canViewXuongWeekly(lead, T)).toBe(true);
+    expect(canViewXuongWeekly(ktv, T)).toBe(false);
+    expect(canViewXuongWeekly(admin, T)).toBe(false);
+    expect(canEditWeeklySources(admin, T)).toBe(true);
+    expect(canEditWeeklySources(qd, T)).toBe(false);
+  });
+  it("chuyển trạng thái: chặn gửi khi còn lỗi, trả lại phải có lý do", () => {
+    expect(weeklyTransitionError("gui", "nhap", { blocking: 2 })).toMatch(/2 lỗi chặn/);
+    expect(weeklyTransitionError("gui", "tra_lai", { blocking: 0 })).toBeNull();
+    expect(weeklyTransitionError("gui", "da_gui", { blocking: 0 })).toMatch(/đã gửi/);
+    expect(weeklyTransitionError("nhan", "nhap", { blocking: 0 })).not.toBeNull();
+    expect(weeklyTransitionError("tra_lai", "da_gui", { blocking: 0, reason: " " })).toMatch(/lý do/);
+    expect(weeklyTransitionError("tra_lai", "da_nhan", { blocking: 0, reason: "Thiếu số" })).toBeNull();
+  });
+});
