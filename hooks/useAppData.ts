@@ -95,7 +95,16 @@ interface RemoteAppDataResult {
   readonly data: AppData | null;
   readonly unauthorized: boolean;
   readonly unavailable: boolean;
+  /** Nội dung JSON gốc, dùng để nhận ra lần làm mới không có gì thay đổi. */
+  readonly text?: string;
 }
+
+/**
+ * Lần dữ liệu máy chủ gần nhất đã đưa vào state. Khi lần làm mới định kỳ trả về
+ * đúng nội dung cũ và state vẫn là bản đã dựng từ nội dung đó, bỏ qua việc dựng lại,
+ * ghi localStorage và render lại toàn trang.
+ */
+let lastAppliedRemote: { readonly text: string; readonly data: AppData } | null = null;
 
 const shouldUseRemoteData = (localData: AppData, remoteData: AppData): boolean => {
   if (remoteData.activeUserId) return true;
@@ -126,11 +135,13 @@ const fetchRemoteAppData = async (campaignId?: string | null): Promise<RemoteApp
     }
     if (!response.ok) return { data: null, unauthorized: false, unavailable: true };
 
-    const payload = (await response.json()) as RemoteAppDataResponse;
+    const text = await response.text();
+    const payload = JSON.parse(text) as RemoteAppDataResponse;
     return {
       data: payload.ok && payload.data ? payload.data : null,
       unauthorized: false,
-      unavailable: false
+      unavailable: false,
+      text
     };
   } catch (error) {
     console.warn("[useAppData.fetchRemoteAppData]", error);
@@ -216,6 +227,8 @@ export const useAppData = (): UseAppDataResult => {
 
           const nextData = mergeRemoteAppData(base, remoteData);
           saveAppData(nextData);
+          lastAppliedRemote =
+            remoteResult.text === undefined ? null : { text: remoteResult.text, data: nextData };
           return nextData;
         });
       });
@@ -361,10 +374,20 @@ export const useAppData = (): UseAppDataResult => {
       throw new Error("Không tải lại được dữ liệu mới nhất từ máy chủ.");
     }
     const remoteData = remoteResult.data;
+    const remoteText = remoteResult.text;
     setData((current) => {
+      if (
+        current &&
+        remoteText !== undefined &&
+        lastAppliedRemote?.data === current &&
+        lastAppliedRemote.text === remoteText
+      ) {
+        return current;
+      }
       const base = current ?? loadAppData();
       const nextData = mergeRemoteAppData(base, remoteData);
       saveAppData(nextData);
+      lastAppliedRemote = remoteText === undefined ? null : { text: remoteText, data: nextData };
       return nextData;
     });
   }, [data?.selectedCampaign?.id]);
