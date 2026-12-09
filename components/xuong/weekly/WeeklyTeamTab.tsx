@@ -162,8 +162,8 @@ export const WeeklyTeamTab = ({
             Tải file .xlsx
           </Button>
           <input
-            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            aria-label="Chọn file .xlsx báo cáo tuần"
+            accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+            aria-label="Chọn file Excel báo cáo tuần"
             className="sr-only"
             data-testid="weekly-file"
             onChange={(e) => {

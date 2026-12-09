@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import * as XLSX from "xlsx";
 import {
   ageLabel,
   backlogSentence,
@@ -145,6 +146,41 @@ describe("đọc mẫu chung: tuần 49 thật của 3 đội", () => {
     expect(msgs).toContain('Thiếu cột "wo" ở hàng 1 (không đổi tên cột)');
     expect(msgs.some((m) => m.startsWith("Trùng ID"))).toBe(true);
     expect(msgs.some((m) => m.includes("không ghi tên"))).toBe(true);
+  });
+
+  it("dữ liệu kiểu báo cáo thật: mức độ 0–1, ô #DIV/0!, ngày ddmmyyyy, mốc chữ, file .xls", () => {
+    expect(parseDateCell("26112026")).toBe("2026-11-26");
+    expect(parseDateCell(26112026)).toBe("2026-11-26");
+    expect(cellText("#DIV/0!")).toBe("");
+    const tabs = fixture("tbch-2026-W49") as Record<string, unknown[][]>;
+    const scdx = tabs["4_SCDX"].map((row) => [...row]);
+    const col = (name: string): number => scdx[0].indexOf(name);
+    scdx[1][col("tien_do")] = 1;
+    scdx[2][col("tien_do")] = 0.66;
+    scdx[3][col("tien_do")] = "#DIV/0!";
+    scdx[1][col("ket_thuc")] = "N/A";
+    scdx[2][col("ket_thuc")] = "15/5/206";
+    const r = parseWeeklyTabs({ ...tabs, "4_SCDX": scdx } as RawTabs, { unitId: "tbch", employeeIds: EMPLOYEES });
+    const rows = r.data.sections.scdx;
+    expect(rows[0].pct).toBe(100);
+    expect(rows[1].pct).toBe(66);
+    expect(rows[2].pct).toBeNull();
+    expect(rows[0].v.ket_thuc).toBe("N/A");
+    const scdxIssues = r.issues.filter((i) => i.tab === "4_SCDX");
+    expect(scdxIssues.some((i) => i.level === "canh_bao" && i.msg.includes("#DIV/0!"))).toBe(true);
+    expect(scdxIssues.some((i) => i.msg.includes('"N/A"'))).toBe(false);
+    expect(scdxIssues.some((i) => i.level === "canh_bao" && i.msg.includes("15/5/206"))).toBe(true);
+    expect(scdxIssues.some((i) => i.level === "loi" && i.col === "tien_do")).toBe(false);
+
+    // .xls (BIFF8) có ô lỗi công thức: đọc được, ô lỗi thành chữ, không thành số 7.
+    const wb = XLSX.utils.book_new();
+    const sheet = XLSX.utils.aoa_to_sheet([["khoa", "gia_tri"], ["doi", "tbhtdk"], ["bddk_ke_hoach", 0]]);
+    sheet.B3 = { t: "e", v: 7, w: "#DIV/0!" };
+    XLSX.utils.book_append_sheet(wb, sheet, "0_ThongTin");
+    const xls = XLSX.write(wb, { type: "array", bookType: "biff8" }) as ArrayBuffer;
+    const read = readWeeklyXlsx(new Uint8Array(xls));
+    expect(read["0_ThongTin"]?.[1]?.[1]).toBe("tbhtdk");
+    expect(read["0_ThongTin"]?.[2]?.[1]).toBe("#DIV/0!");
   });
 });
 

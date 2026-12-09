@@ -23,13 +23,13 @@ export const POST = (request: Request): Promise<NextResponse> =>
     const file = form.get("file");
     if (!isWeeklyTeam(unitId)) return jsonError(400, "Đội không hợp lệ.");
     if (!canSyncWeekly(actor, unitId, getXuongToday())) return jsonError(403, "Chỉ Đội trưởng, Tổng hợp, Quản đốc được tải dữ liệu.");
-    if (!(file instanceof File) || !/\.xlsx$/i.test(file.name)) return jsonError(400, "Chọn file .xlsx theo mẫu chung.");
+    if (!(file instanceof File) || !/\.xlsx?$/i.test(file.name)) return jsonError(400, "Chọn file Excel (.xlsx hoặc .xls) theo mẫu chung.");
     if (file.size > MAX_WEEKLY_XLSX_BYTES) return jsonError(413, "File quá 5 MB.");
     let tabs;
     try {
       tabs = readWeeklyXlsx(new Uint8Array(await file.arrayBuffer()));
     } catch {
-      return jsonError(400, "File không phải .xlsx hợp lệ.");
+      return jsonError(400, "File không phải Excel (.xlsx, .xls) hợp lệ.");
     }
     const outcome = await ingestWeeklyTabs(supabase, actor, unitId, tabs, "xlsx");
     const result: WeeklySyncResponse = {

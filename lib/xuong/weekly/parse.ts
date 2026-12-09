@@ -34,8 +34,13 @@ export interface WeeklyParseContext {
 // ---------- Chuẩn hóa ô ----------
 const TRUTHY = new Set(["x", "có", "co", "1", "true", "yes", "✓", "v"]);
 
+/** Ô lỗi công thức Excel/Google Sheets (#DIV/0!, #REF!, #N/A…): coi như trống. */
+const EXCEL_ERROR = /^#(DIV\/0!|REF!|N\/A|VALUE!|NAME\?|NUM!|NULL!|ERROR!|SPILL!|CALC!)$/i;
+export const isExcelError = (raw: RawCell): boolean => typeof raw === "string" && EXCEL_ERROR.test(raw.trim());
+
 export const cellText = (raw: RawCell): string => {
   if (raw === null || raw === undefined) return "";
+  if (isExcelError(raw)) return "";
   if (typeof raw === "number") return Number.isInteger(raw) ? String(raw) : String(Math.round(raw * 1e6) / 1e6);
   if (typeof raw === "boolean") return raw ? "x" : "";
   return String(raw).replace(/\r\n/g, "\n").trim();
@@ -50,11 +55,14 @@ const validYmd = (y: number, m: number, d: number): string | null => {
   return date.getUTCMonth() === m - 1 ? toYmd(date) : null;
 };
 
-/** yyyy-mm-dd | dd/mm/yyyy | d-m-yyyy | số seri → yyyy-mm-dd; trống → ""; sai → null. */
+/** yyyy-mm-dd | dd/mm/yyyy | d-m-yyyy | ddmmyyyy | số seri → yyyy-mm-dd; trống → ""; sai → null. */
 export const parseDateCell = (raw: RawCell): string | null => {
-  if (typeof raw === "number") return raw > 20000 && raw < 80000 ? serialToYmd(raw) : null;
+  if (typeof raw === "number" && raw > 20000 && raw < 80000) return serialToYmd(raw);
   const text = cellText(raw);
   if (!text) return "";
+  // ddmmyyyy gõ liền (báo cáo TBCH: 26112026).
+  const m8 = /^(\d{2})(\d{2})(\d{4})$/.exec(text);
+  if (m8) return validYmd(Number(m8[3]), Number(m8[2]), Number(m8[1]));
   let m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ].*)?$/.exec(text);
   if (m) return validYmd(Number(m[1]), Number(m[2]), Number(m[3]));
   m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(text);
@@ -256,6 +264,8 @@ const parseCell = (
   switch (column.kind) {
     case "date": {
       const d = parseDateCell(raw);
+      // Chữ không có số (N/A, Hàng tuần, BDCH, Thường xuyên…) là mốc mô tả, giữ nguyên, không cảnh báo.
+      if (d === null && !/\d/.test(text)) return text;
       if (d === null) {
         report(`"${text}" không đúng dạng ngày (dd/mm/yyyy)`, "canh_bao");
         return text;
@@ -321,10 +331,8 @@ const parsePct = (raw: RawCell, report: (msg: string, level?: WeeklyIssue["level
     report(`tien_do "${text}" không phải số 0–100`);
     return null;
   }
-  if (!hasPercentSign && typeof raw === "number" && value > 0 && value < 1) {
-    value = value * 100;
-    report("tien_do đang định dạng %, web đã đổi thành số 0–100", "canh_bao");
-  }
+  // Báo cáo các đội ghi mức độ hoàn thành dạng 0–1 (1 = xong). Số ≤ 1 không có dấu % → hiểu là phân số.
+  if (!hasPercentSign && value >= 0 && value <= 1) value = value * 100;
   if (value < 0 || value > 100) {
     report(`tien_do ${text} ngoài khoảng 0–100`);
     return null;
@@ -376,6 +384,7 @@ const parseSection = (
         issues.push({ level, tab: spec.tab, row: sheetRow, col: column.name, msg });
       };
       const raw = get(column.name);
+      if (isExcelError(raw)) report(`Ô lỗi công thức ${String(raw).trim()}, web coi là trống`, "canh_bao");
       if (column.kind === "pct") {
         pct = parsePct(raw, report);
         v[column.name] = pct === null ? "" : String(pct);
