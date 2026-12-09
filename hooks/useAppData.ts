@@ -12,6 +12,7 @@ import {
   queueProgressUpdate,
   replaceTasks,
   saveAppData,
+  scheduleSaveAppData,
   setAccountMustChangePassword,
   setAuthenticatedAccount,
   setTaskCancelled,
@@ -107,6 +108,12 @@ interface RemoteAppDataResult {
  */
 let lastAppliedRemote: { readonly text: string; readonly data: AppData } | null = null;
 
+/** Bản app-data đã nhận theo từng URL kèm ETag, để gửi If-None-Match và dùng lại khi máy chủ trả 304. */
+const remoteEtagCache = new Map<
+  string,
+  { readonly etag: string; readonly text: string; readonly data: AppData }
+>();
+
 /**
  * Dữ liệu đầy đủ đã được máy chủ xác minh trong phiên tab này, giữ trong bộ nhớ
  * để chuyển trang (client-side) hiện ngay thay vì chờ tải lại toàn bộ.
@@ -163,16 +170,30 @@ const fetchRemoteAppData = async (
     if (campaignId) params.set("campaignId", campaignId);
     if (sessionOnly) params.set("scope", "session");
     const query = params.size > 0 ? `?${params.toString()}` : "";
-    const response = await fetch(`/api/app-data${query}`, { cache: "no-store", priority });
+    const url = `/api/app-data${query}`;
+    const cached = remoteEtagCache.get(url);
+    const response = await fetch(url, {
+      cache: "no-store",
+      priority,
+      headers: cached ? { "if-none-match": cached.etag } : undefined
+    });
     if (response.status === 401) {
+      remoteEtagCache.clear();
       return { data: null, unauthorized: true, unavailable: false };
+    }
+    // 304: máy chủ xác nhận dữ liệu không đổi, dùng lại bản đã nhận.
+    if (response.status === 304 && cached) {
+      return { data: cached.data, unauthorized: false, unavailable: false, text: cached.text };
     }
     if (!response.ok) return { data: null, unauthorized: false, unavailable: true };
 
     const text = await response.text();
     const payload = JSON.parse(text) as RemoteAppDataResponse;
+    const data = payload.ok && payload.data ? payload.data : null;
+    const etag = response.headers.get("etag");
+    if (data && etag) remoteEtagCache.set(url, { etag, text, data });
     return {
-      data: payload.ok && payload.data ? payload.data : null,
+      data,
       unauthorized: false,
       unavailable: false,
       text
@@ -305,7 +326,7 @@ export const useAppData = ({ sessionOnly = false }: UseAppDataOptions = {}): Use
           if (!shouldUseRemoteData(base, remoteData)) return base;
 
           const nextData = mergeRemoteAppData(base, remoteData);
-          saveAppData(nextData);
+          scheduleSaveAppData(nextData);
           markRemoteApplied(nextData, remoteText);
           return nextData;
         });
@@ -369,6 +390,7 @@ export const useAppData = ({ sessionOnly = false }: UseAppDataOptions = {}): Use
   const logout = (): void => {
     memoryAppData = null;
     lastAppliedRemote = null;
+    remoteEtagCache.clear();
     void fetch("/api/auth/logout", { method: "POST" }).catch((error) => {
       console.warn("[useAppData.logout]", error);
     });
@@ -476,7 +498,7 @@ export const useAppData = ({ sessionOnly = false }: UseAppDataOptions = {}): Use
       }
       const base = current ?? loadAppData();
       const nextData = mergeRemoteAppData(base, remoteData);
-      saveAppData(nextData);
+      scheduleSaveAppData(nextData);
       markRemoteApplied(nextData, remoteText);
       return nextData;
     });
@@ -490,7 +512,7 @@ export const useAppData = ({ sessionOnly = false }: UseAppDataOptions = {}): Use
     setData((current) => {
       const base = current ?? loadAppData();
       const nextData = mergeRemoteAppData(base, remoteResult.data as AppData);
-      saveAppData(nextData);
+      scheduleSaveAppData(nextData);
       markRemoteApplied(nextData, remoteResult.text);
       return nextData;
     });

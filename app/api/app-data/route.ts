@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import {
   applyAccountProfileOverrides,
@@ -765,7 +766,7 @@ export const GET = async (request: Request): Promise<NextResponse> => {
     activeUserId: scopedAccount.id
   };
 
-  return NextResponse.json({
+  const body = JSON.stringify({
     ok: true,
     data: responseData,
     meta: {
@@ -775,4 +776,15 @@ export const GET = async (request: Request): Promise<NextResponse> => {
       progressCount: responseData.progress.length
     }
   });
+  // ETag theo nội dung: lần làm mới định kỳ không có gì mới thì trả 304, không gửi lại cả khối.
+  const etag = `"${createHash("sha1").update(body).digest("base64url")}"`;
+  const headers = {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "private, no-cache",
+    etag
+  };
+  if (request.headers.get("if-none-match") === etag) {
+    return new NextResponse(null, { status: 304, headers });
+  }
+  return new NextResponse(body, { status: 200, headers });
 };
