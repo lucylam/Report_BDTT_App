@@ -39,7 +39,7 @@ export const GET = (request: Request): Promise<NextResponse> =>
     const unitId: WeeklyTeamId =
       (asked as WeeklyTeamId | null) ?? (visible.includes(actor.unitId as WeeklyTeamId) ? (actor.unitId as WeeklyTeamId) : visible[0]);
     const weekParam = weekFromQuery(params.get("tuan"));
-    if (weekParam === "loi") return jsonError(400, "Tuần không hợp lệ (yyyy-Www).");
+    if (weekParam === "invalid") return jsonError(400, "Tuần không hợp lệ (yyyy-Www).");
 
     const currentWeek = currentIsoWeek();
     const [teams, weeksOfUnit, names, holidays, deadline, sources] = await Promise.all([

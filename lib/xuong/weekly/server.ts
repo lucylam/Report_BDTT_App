@@ -3,7 +3,9 @@
  * và đã kiểm quyền (lib/xuong/weekly/access.ts). Mọi ghi kèm core_audit_log.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { lastApproval, loadApprovals, recordApproval, type ApprovalRecord } from "@/lib/xuong/approvals";
 import { writeXuongAudit } from "@/lib/xuong/audit";
+import type { WeeklyAction } from "@/lib/xuong/weekly/access";
 import type { XuongActor } from "@/lib/xuong/types";
 import { computeTeamWeek, pctOf, type TeamWeekView } from "@/lib/xuong/weekly/compute";
 import { countBlocking, parseWeeklyTabs } from "@/lib/xuong/weekly/parse";
@@ -43,7 +45,8 @@ export const weeklyErrorResponse = (error: unknown): { readonly status: number; 
 };
 
 // ---------- Dòng DB ----------
-export interface DbReport {
+/** Cột của wr_reports. Ai gửi/nhận/trả lại nằm ở core_approvals (docs/13), ghép vào DbReport khi đọc. */
+interface DbReportRow {
   readonly id: string;
   readonly org_unit_id: string;
   readonly iso_week: string;
@@ -54,9 +57,12 @@ export interface DbReport {
   readonly error_count: number;
   readonly synced_at: string | null;
   readonly synced_by: string | null;
+  readonly late_minutes: number | null;
+}
+
+export interface DbReport extends DbReportRow {
   readonly sent_at: string | null;
   readonly sent_by: string | null;
-  readonly late_minutes: number | null;
   readonly received_at: string | null;
   readonly received_by: string | null;
   readonly returned_at: string | null;
@@ -64,8 +70,30 @@ export interface DbReport {
   readonly return_reason: string | null;
 }
 
-const REPORT_COLUMNS =
-  "id, org_unit_id, iso_week, status, source, data, snapshot, error_count, synced_at, synced_by, sent_at, sent_by, late_minutes, received_at, received_by, returned_at, returned_by, return_reason";
+const REPORT_COLUMNS = "id, org_unit_id, iso_week, status, source, data, snapshot, error_count, synced_at, synced_by, late_minutes";
+
+/** Ghép bước gửi/nhận/trả lại từ core_approvals (hàm thuần, có test). */
+export const withApprovalFields = (row: DbReportRow, records: readonly ApprovalRecord[]): DbReport => {
+  const sent = lastApproval(records, "submit");
+  const received = lastApproval(records, "approve", { after: sent });
+  const returned = lastApproval(records, "return");
+  return {
+    ...row,
+    sent_at: sent?.createdAt ?? null,
+    sent_by: sent?.createdBy ?? null,
+    received_at: received?.createdAt ?? null,
+    received_by: received?.createdBy ?? null,
+    returned_at: returned?.createdAt ?? null,
+    returned_by: returned?.createdBy ?? null,
+    return_reason: row.status === "returned" ? returned?.reason ?? null : null
+  };
+};
+
+const attachApprovals = async (supabase: SupabaseClient, rows: readonly DbReportRow[]): Promise<DbReport[]> => {
+  if (!rows.length) return [];
+  const records = await loadApprovals(supabase, "wr_reports", rows.map((row) => row.id));
+  return rows.map((row) => withApprovalFields(row, records.get(row.id) ?? []));
+};
 
 /** Bản để hiển thị/tính: đã gửi → snapshot (không đổi khi sheet đổi); chưa gửi → dữ liệu đồng bộ gần nhất. */
 export const storedOf = (report: DbReport | null): WeeklyStored | null => {
@@ -114,14 +142,16 @@ export const loadDeadlineConfig = async (supabase: SupabaseClient): Promise<Week
 };
 
 // ---------- Báo cáo ----------
-export const loadReport = async (supabase: SupabaseClient, unitId: string, week: IsoWeek): Promise<DbReport | null> =>
-  must<DbReport | null>(
+export const loadReport = async (supabase: SupabaseClient, unitId: string, week: IsoWeek): Promise<DbReport | null> => {
+  const row = must<DbReportRow | null>(
     await supabase.from("wr_reports").select(REPORT_COLUMNS).eq("org_unit_id", unitId).eq("iso_week", week).maybeSingle(),
     null
   );
+  return row ? (await attachApprovals(supabase, [row]))[0] : null;
+};
 
 export const loadReportsForWeek = async (supabase: SupabaseClient, week: IsoWeek): Promise<DbReport[]> =>
-  must<DbReport[]>(await supabase.from("wr_reports").select(REPORT_COLUMNS).eq("iso_week", week), []);
+  attachApprovals(supabase, must<DbReportRow[]>(await supabase.from("wr_reports").select(REPORT_COLUMNS).eq("iso_week", week), []));
 
 /** Báo cáo các tuần trước (tối đa `count` tuần), mới nhất trước. */
 export const loadHistoryReports = async (
@@ -131,7 +161,7 @@ export const loadHistoryReports = async (
   count = 6
 ): Promise<DbReport[]> => {
   const from = shiftWeek(week, -count);
-  return must<DbReport[]>(
+  const rows = must<DbReportRow[]>(
     await supabase
       .from("wr_reports")
       .select(REPORT_COLUMNS)
@@ -141,6 +171,7 @@ export const loadHistoryReports = async (
       .order("iso_week", { ascending: false }),
     []
   );
+  return attachApprovals(supabase, rows);
 };
 
 export const loadWeekList = async (supabase: SupabaseClient, unitIds: readonly string[]): Promise<IsoWeek[]> => {
@@ -200,8 +231,8 @@ export const toHistoryItem = (report: DbReport): WeeklyHistoryItem => {
   return {
     week: report.iso_week,
     status: report.status,
-    bddkPct: info?.bddkKeHoach ? pctOf(info.bddkThucHien ?? 0, info.bddkKeHoach) : null,
-    scdxPct: info?.scdxTong ? pctOf(info.scdxDat ?? 0, info.scdxTong) : null,
+    bddkPct: info?.pmPlanned ? pctOf(info.pmDone ?? 0, info.pmPlanned) : null,
+    scdxPct: info?.cmTotal ? pctOf(info.cmPassed ?? 0, info.cmTotal) : null,
     sentAt: report.sent_at,
     lateMinutes: report.late_minutes
   };
@@ -209,11 +240,11 @@ export const toHistoryItem = (report: DbReport): WeeklyHistoryItem => {
 
 // ---------- Nhật ký ----------
 const ACTION_TEXT: Readonly<Record<string, string>> = {
-  dong_bo: "Đồng bộ từ Google Sheet",
-  tai_file: "Tải file .xlsx",
-  gui: "Đội trưởng gửi Quản đốc",
-  nhan: "Quản đốc đã nhận",
-  tra_lai: "Quản đốc trả lại"
+  sync: "Đồng bộ từ Google Sheet",
+  upload: "Tải file .xlsx",
+  submit: "Đội trưởng gửi Quản đốc",
+  approve: "Quản đốc đã nhận",
+  return: "Quản đốc trả lại"
 };
 
 export const loadReportAudit = async (
@@ -221,23 +252,23 @@ export const loadReportAudit = async (
   reportId: string,
   names: Readonly<Record<string, string>>
 ): Promise<WeeklyAuditItem[]> => {
-  const rows = must<{ at: string; actor_id: string | null; action: string; new_value: unknown; reason: string | null }[]>(
+  const rows = must<{ created_at: string; created_by: string | null; action: string; new_value: unknown; reason: string | null }[]>(
     await supabase
       .from("core_audit_log")
-      .select("at, actor_id, action, new_value, reason")
+      .select("created_at, created_by, action, new_value, reason")
       .eq("entity", "wr_reports")
       .eq("entity_id", reportId)
-      .order("at", { ascending: false })
+      .order("created_at", { ascending: false })
       .limit(50),
     []
   );
   return rows.map((row) => {
-    const value = (row.new_value ?? {}) as { loi?: number; dong?: number; tre_phut?: number };
+    const value = (row.new_value ?? {}) as { errors?: number; rows?: number; lateMinutes?: number };
     let text = ACTION_TEXT[row.action] ?? row.action;
-    if (row.action === "dong_bo" || row.action === "tai_file") text += ` · ${value.dong ?? 0} dòng, ${value.loi ?? 0} lỗi chặn`;
-    if (row.action === "gui" && value.tre_phut) text += ` · trễ ${value.tre_phut} phút`;
+    if (row.action === "sync" || row.action === "upload") text += ` · ${value.rows ?? 0} dòng, ${value.errors ?? 0} lỗi chặn`;
+    if (row.action === "submit" && value.lateMinutes) text += ` · trễ ${value.lateMinutes} phút`;
     if (row.reason) text += `: ${row.reason}`;
-    return { at: row.at, actorName: row.actor_id ? names[row.actor_id] ?? row.actor_id : "Hệ thống", text };
+    return { at: row.created_at, actorName: row.created_by ? names[row.created_by] ?? row.created_by : "Hệ thống", text };
   });
 };
 
@@ -245,21 +276,21 @@ export const loadReportAudit = async (
 export interface DbSource {
   readonly org_unit_id: string;
   readonly sheet_id: string;
-  readonly enabled: boolean;
+  readonly active: boolean;
   readonly last_sync_at: string | null;
-  readonly last_status: "ok" | "loi" | null;
+  readonly last_status: "ok" | "error" | null;
   readonly last_errors: readonly WeeklyIssue[] | null;
 }
 
 export const loadSources = async (supabase: SupabaseClient): Promise<DbSource[]> =>
   must<DbSource[]>(
-    await supabase.from("wr_gsheet_sources").select("org_unit_id, sheet_id, enabled, last_sync_at, last_status, last_errors"),
+    await supabase.from("wr_gsheet_sources").select("org_unit_id, sheet_id, active, last_sync_at, last_status, last_errors"),
     []
   );
 
 export const toSourceInfo = (source: DbSource | undefined): WeeklySourceInfo => ({
   configured: Boolean(source?.sheet_id),
-  enabled: source?.enabled ?? false,
+  enabled: source?.active ?? false,
   lastSyncAt: source?.last_sync_at ?? null,
   lastStatus: source?.last_status ?? null
 });
@@ -272,7 +303,7 @@ export const saveSource = async (
   enabled: boolean
 ): Promise<void> => {
   const old = must<DbSource | null>(
-    await supabase.from("wr_gsheet_sources").select("org_unit_id, sheet_id, enabled, last_sync_at, last_status, last_errors").eq("org_unit_id", unitId).maybeSingle(),
+    await supabase.from("wr_gsheet_sources").select("org_unit_id, sheet_id, active, last_sync_at, last_status, last_errors").eq("org_unit_id", unitId).maybeSingle(),
     null
   );
   if (!sheetId) {
@@ -280,7 +311,7 @@ export const saveSource = async (
   } else {
     must(
       await supabase.from("wr_gsheet_sources").upsert(
-        { org_unit_id: unitId, sheet_id: sheetId, enabled, updated_by: actor.employeeId, updated_at: new Date().toISOString() },
+        { org_unit_id: unitId, sheet_id: sheetId, active: enabled, updated_by: actor.employeeId },
         { onConflict: "org_unit_id" }
       ),
       null
@@ -290,9 +321,9 @@ export const saveSource = async (
     actorId: actor.employeeId,
     entity: "wr_gsheet_sources",
     entityId: unitId,
-    action: sheetId ? "cap_nhat_nguon" : "xoa_nguon",
-    oldValue: old ? { sheet_id: old.sheet_id, enabled: old.enabled } : null,
-    newValue: sheetId ? { sheet_id: sheetId, enabled } : null
+    action: sheetId ? "update" : "delete",
+    oldValue: old ? { sheet_id: old.sheet_id, active: old.active } : null,
+    newValue: sheetId ? { sheet_id: sheetId, active: enabled } : null
   });
   if (error) throw new WeeklyDbError(error);
 };
@@ -307,7 +338,7 @@ export interface WeeklySyncOutcome {
 
 /**
  * Nhận dữ liệu đã đọc (Google Sheet hoặc .xlsx) cho một đội: kiểm lỗi, ghi wr_reports.data (chưa gửi),
- * cập nhật wr_month_numbers, ghi nhật ký. Báo cáo tuần đó đã gửi → từ chối (muốn sửa: QĐ trả lại).
+ * cập nhật wr_pm_monthly, ghi nhật ký. Báo cáo tuần đó đã gửi → từ chối (muốn sửa: QĐ trả lại).
  */
 export const ingestWeeklyTabs = async (
   supabase: SupabaseClient,
@@ -319,7 +350,7 @@ export const ingestWeeklyTabs = async (
   const employees = must<{ id: string }[]>(await supabase.from("core_employees").select("id"), []);
   const parsed = parseWeeklyTabs(tabs, { unitId, employeeIds: new Set(employees.map((e) => e.id)) });
   const now = new Date().toISOString();
-  const markSource = async (status: "ok" | "loi", errors: readonly WeeklyIssue[]): Promise<void> => {
+  const markSource = async (status: "ok" | "error", errors: readonly WeeklyIssue[]): Promise<void> => {
     if (source !== "gsheet") return;
     must(
       await supabase
@@ -329,12 +360,12 @@ export const ingestWeeklyTabs = async (
       null
     );
   };
-  if (parsed.fatal || !parsed.data.info.tuan) {
+  if (parsed.fatal || !parsed.data.info.week) {
     const message = parsed.fatal ?? "Sheet thiếu tuần báo cáo.";
-    await markSource("loi", [{ level: "loi", tab: "0_ThongTin", row: null, col: null, msg: message }]);
+    await markSource("error", [{ level: "error", tab: "0_ThongTin", row: null, col: null, msg: message }]);
     throw new WeeklyUserError(message, 422);
   }
-  const week = parsed.data.info.tuan;
+  const week = parsed.data.info.week;
   const existing = await loadReport(supabase, unitId, week);
   if (existing && isWeeklyLocked(existing.status)) {
     throw new WeeklyUserError(`Báo cáo ${week} đã gửi nên đã khóa. Muốn sửa: Quản đốc trả lại.`, 409);
@@ -347,22 +378,14 @@ export const ingestWeeklyTabs = async (
     org_unit_id: unitId,
     iso_week: week,
     week_start: weekMonday(week),
-    cutoff_date: info.ngayChot,
-    bddk_kh: info.bddkKeHoach,
-    bddk_th: info.bddkThucHien,
-    scdx_total: info.scdxTong,
-    scdx_dat: info.scdxDat,
-    scdx_chua_dat: info.scdxChuaDat,
-    scdx_theo_doi: info.scdxTheoDoi,
-    comment: info.nhanXet,
-    proposal: info.deXuat,
-    proposal_to_xuong: info.deXuatLenXuong,
+    cutoff_date: info.cutoffDate,
     source,
     data: stored,
     error_count: blocking,
     synced_at: now,
     synced_by: actor.employeeId,
-    updated_at: now
+    updated_by: actor.employeeId,
+    ...(existing ? {} : { created_by: actor.employeeId })
   };
   const saved = must<{ id: string } | null>(
     await supabase.from("wr_reports").upsert(values, { onConflict: "org_unit_id,iso_week" }).select("id").single(),
@@ -371,17 +394,17 @@ export const ingestWeeklyTabs = async (
   if (!saved) throw new WeeklyDbError("Không lưu được báo cáo tuần.");
 
   const months = parsed.data.year
-    .filter((m) => m.keHoach !== null && m.thucHien !== null)
-    .map((m) => ({ org_unit_id: unitId, month: `${m.thang}-01`, kh: m.keHoach, th: m.thucHien, updated_at: now }));
-  if (months.length) must(await supabase.from("wr_month_numbers").upsert(months, { onConflict: "org_unit_id,month" }), null);
+    .filter((m) => m.planned !== null && m.done !== null)
+    .map((m) => ({ org_unit_id: unitId, month: `${m.month}-01`, planned: m.planned, done: m.done, updated_by: actor.employeeId }));
+  if (months.length) must(await supabase.from("wr_pm_monthly").upsert(months, { onConflict: "org_unit_id,month" }), null);
 
-  await markSource(blocking ? "loi" : "ok", parsed.issues.filter((i) => i.level === "loi"));
+  await markSource(blocking ? "error" : "ok", parsed.issues.filter((i) => i.level === "error"));
   const { error } = await writeXuongAudit(supabase, {
     actorId: actor.employeeId,
     entity: "wr_reports",
     entityId: saved.id,
-    action: source === "gsheet" ? "dong_bo" : "tai_file",
-    newValue: { tuan: week, dong: rowCount, loi: blocking, canh_bao: parsed.issues.length - blocking }
+    action: source === "gsheet" ? "sync" : "upload",
+    newValue: { week, rows: rowCount, errors: blocking, warnings: parsed.issues.length - blocking }
   });
   if (error) throw new WeeklyDbError(error);
   return { week, blocking, warnings: parsed.issues.length - blocking, rows: rowCount };
@@ -392,49 +415,53 @@ export const applyWeeklyAction = async (
   supabase: SupabaseClient,
   actor: XuongActor,
   report: DbReport,
-  action: "gui" | "nhan" | "tra_lai",
+  action: WeeklyAction,
   reason: string,
   deadline: WeeklyDeadlineConfig
 ): Promise<void> => {
   const now = new Date();
   const at = now.toISOString();
   let patch: Record<string, unknown>;
-  let newValue: Record<string, unknown> = { trang_thai: "" };
-  if (action === "gui") {
+  let newValue: Record<string, unknown>;
+  if (action === "submit") {
     const late = lateMinutes(now, weekDeadline(report.iso_week, deadline.weekday, deadline.time));
     const stored = report.data;
     if (!stored) throw new WeeklyUserError("Chưa có dữ liệu. Bấm Đồng bộ trước khi gửi.");
-    patch = {
-      status: "da_gui",
-      sent_at: at,
-      sent_by: actor.employeeId,
-      late_minutes: late,
-      snapshot: { ...stored, frozenAt: at },
-      return_reason: null,
-      updated_at: at
-    };
-    newValue = { trang_thai: "da_gui", tre_phut: late };
-  } else if (action === "nhan") {
-    patch = { status: "da_nhan", received_at: at, received_by: actor.employeeId, updated_at: at };
-    newValue = { trang_thai: "da_nhan" };
+    patch = { status: "pending", late_minutes: late, snapshot: { ...stored, frozenAt: at } };
+    newValue = { status: "pending", lateMinutes: late };
+  } else if (action === "approve") {
+    patch = { status: "approved" };
+    newValue = { status: "approved" };
   } else {
-    patch = { status: "tra_lai", returned_at: at, returned_by: actor.employeeId, return_reason: reason.trim(), updated_at: at };
-    newValue = { trang_thai: "tra_lai" };
+    patch = { status: "returned" };
+    newValue = { status: "returned" };
   }
+  patch.updated_by = actor.employeeId;
   // Ghi có điều kiện trạng thái cũ để hai người bấm cùng lúc không đè nhau.
   const updated = must<{ id: string }[]>(
     await supabase.from("wr_reports").update(patch).eq("id", report.id).eq("status", report.status).select("id"),
     []
   );
   if (!updated.length) throw new WeeklyUserError("Báo cáo vừa được người khác thay đổi. Tải lại trang.", 409);
+  // Bảng chỉ giữ status; ai gửi/nhận/trả lại lúc nào ghi core_approvals (docs/13 mục 3).
+  const recorded = await recordApproval(supabase, {
+    entity: "wr_reports",
+    entityId: report.id,
+    action,
+    level: action === "submit" ? null : 2,
+    reason: action === "return" ? reason : null,
+    actorId: actor.employeeId,
+    at
+  });
+  if (recorded.error) throw new WeeklyDbError(recorded.error);
   const { error } = await writeXuongAudit(supabase, {
     actorId: actor.employeeId,
     entity: "wr_reports",
     entityId: report.id,
     action,
-    oldValue: { trang_thai: report.status },
+    oldValue: { status: report.status },
     newValue,
-    reason: action === "tra_lai" ? reason : null
+    reason: action === "return" ? reason : null
   });
   if (error) throw new WeeklyDbError(error);
 };

@@ -26,8 +26,8 @@ export const withWeekly = async (
 
 export const currentIsoWeek = (): IsoWeek => isoWeekOf(getXuongToday());
 
-/** ?tuan=yyyy-Www; trống → null (route tự chọn tuần mặc định); sai → "loi". */
-export const weekFromQuery = (value: string | null): IsoWeek | null | "loi" => {
+/** ?tuan=yyyy-Www; trống → null (route tự chọn tuần mặc định); sai → "invalid". */
+export const weekFromQuery = (value: string | null): IsoWeek | null | "invalid" => {
   if (!value) return null;
-  return isIsoWeek(value) ? value : "loi";
+  return isIsoWeek(value) ? value : "invalid";
 };

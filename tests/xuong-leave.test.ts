@@ -44,7 +44,7 @@ const loadTestData = (): Map<string, { unit: string; cells: string[]; note: stri
     });
   }
   const balRe =
-    /insert into lv_balances \(employee_id,year,phep_duoc_nghi,start_month,ton_phep_dau,ton_gio_nb_dau\) values \('(\d{6})',(\d+),([\d.]+),'([\d-]+)',([\d.]+),([\d.]+)\)/g;
+    /insert into lv_balances \(employee_id,year,entitled_days,start_month,opening_days,opening_comp_hours\) values \('(\d{6})',(\d+),([\d.]+),'([\d-]+)',([\d.]+),([\d.]+)\)/g;
   for (const match of sql.matchAll(balRe)) {
     const row = out.get(match[1]);
     if (!row) continue;
@@ -64,7 +64,7 @@ type Expected = Record<
   {
     sums: Record<string, number>;
     balance: Record<
-      "phep_duoc_nghi" | "phep_con_truoc" | "gio_nb_con_truoc" | "phep_dk" | "gio_nb_dk" | "phep_da_nghi" | "phep_con" | "gio_nb_con",
+      "entitled_days" | "prev_days_left" | "prev_comp_hours_left" | "planned_days" | "planned_comp_hours" | "used_days" | "days_left" | "comp_hours_left",
       number
     >;
   }
@@ -160,14 +160,14 @@ describe("quỹ phép khớp lv_balance_at (docs/03 mục 2)", () => {
       });
       const sql = expected[id].balance;
       expect(balance, id).toEqual({
-        phepDuocNghi: sql.phep_duoc_nghi,
-        phepConTruoc: sql.phep_con_truoc,
-        gioNbConTruoc: sql.gio_nb_con_truoc,
-        phepDk: sql.phep_dk,
-        gioNbDk: sql.gio_nb_dk,
-        phepDaNghi: sql.phep_da_nghi,
-        phepCon: sql.phep_con,
-        gioNbCon: sql.gio_nb_con
+        phepDuocNghi: sql.entitled_days,
+        phepConTruoc: sql.prev_days_left,
+        gioNbConTruoc: sql.prev_comp_hours_left,
+        phepDk: sql.planned_days,
+        gioNbDk: sql.planned_comp_hours,
+        phepDaNghi: sql.used_days,
+        phepCon: sql.days_left,
+        gioNbCon: sql.comp_hours_left
       });
     }
   });
@@ -198,13 +198,13 @@ describe("quỹ phép khớp lv_balance_at (docs/03 mục 2)", () => {
       month: "2027-04",
       balance,
       history: [
-        { month: "2027-01-01", status: "da_duyet", cells: ["P", "P"] },
-        { month: "2027-02-01", status: "da_duyet", cells: p3 },
-        { month: "2027-03-01", status: "cho_qd", cells: ["P"] }
+        { month: "2027-01-01", status: "approved", cells: ["P", "P"] },
+        { month: "2027-02-01", status: "approved", cells: p3 },
+        { month: "2027-03-01", status: "pending", cells: ["P"] }
       ],
       adjustments: [
-        { month: "2027-03-01", kind: "gio_nb", delta: 8 },
-        { month: "2027-04-01", kind: "phep", delta: 5 }
+        { month: "2027-03-01", kind: "comp_hours", delta: 8 },
+        { month: "2027-04-01", kind: "leave_days", delta: 5 }
       ],
       currentCells: ["P", "NBNB", ""],
       codes
@@ -232,7 +232,7 @@ describe("điền sẵn khi mở bảng (docs/03 mục 1.1)", () => {
   const pattern = { cycle: ["N", "N", "Đ", "Đ", "", "", "", ""], anchor: "2027-01-01", crewOffset: 2 };
 
   it("HC: T2–T6 NM, T7/CN trống, lễ H", () => {
-    const row = defaultLeaveRow({ workMode: "HC", crew: null }, "2027-02", holidays, pattern);
+    const row = defaultLeaveRow({ workMode: "office", crew: null }, "2027-02", holidays, pattern);
     expect(row).toHaveLength(28);
     expect(row[0]).toBe("NM"); // T2 01/02/2027
     expect(row[3]).toBe("H"); // 04/02 lễ
@@ -246,7 +246,7 @@ describe("điền sẵn khi mở bảng (docs/03 mục 1.1)", () => {
     expect(shiftCodeFor(pattern, 1, "2027-01-03")).toBe("Đ");
     expect(shiftCodeFor(pattern, 2, "2027-01-01")).toBe("Đ");
     expect(shiftCodeFor(pattern, 1, "2026-12-31")).toBe("");
-    const row = defaultLeaveRow({ workMode: "CA", crew: 1 }, "2027-02", holidays, pattern);
+    const row = defaultLeaveRow({ workMode: "shift", crew: 1 }, "2027-02", holidays, pattern);
     // 01/02/2027 cách mốc 31 ngày → vị trí 7 (nghỉ); 04/02 → vị trí 2 (Đ, giữ ca); 05/02 → vị trí 3 (Đ); 06/02 → nghỉ trùng lễ
     expect(row.slice(0, 7)).toEqual(["", "N", "N", "Đ", "Đ", "O/H", "O/H"]);
   });
@@ -257,9 +257,9 @@ describe("điền sẵn khi mở bảng (docs/03 mục 1.1)", () => {
 });
 
 describe("kiểm tra tự động (docs/03 mục 3)", () => {
-  const person: LeavePerson = { id: "000331", fullName: "Nguyễn Ngọc Sơn", title: "Kỹ thuật viên", workMode: "HC", crew: null };
+  const person: LeavePerson = { id: "000331", fullName: "Nguyễn Ngọc Sơn", title: "Kỹ thuật viên", workMode: "office", crew: null };
   const base = { phepDuocNghi: 12, phepConTruoc: 2, gioNbConTruoc: 8 };
-  const full = defaultLeaveRow({ workMode: "HC", crew: null }, "2027-03", new Set(), null);
+  const full = defaultLeaveRow({ workMode: "office", crew: null }, "2027-03", new Set(), null);
 
   it("phép vượt còn lại → lỗi chặn duyệt, chỉ tới ô phép đầu tiên", () => {
     const cells = [...full];
@@ -296,7 +296,7 @@ describe("kiểm tra tự động (docs/03 mục 3)", () => {
   });
 
   it("trực ca không bị nhắc ô trống", () => {
-    const shift: LeavePerson = { ...person, workMode: "CA", crew: 2 };
+    const shift: LeavePerson = { ...person, workMode: "shift", crew: 2 };
     const issues = leaveRowIssues({ person: shift, month: "2027-03", cells: Array(31).fill(""), note: "", balanceBase: base, holidays: new Set(), codes });
     expect(issues).toEqual([]);
   });
@@ -305,8 +305,8 @@ describe("kiểm tra tự động (docs/03 mục 3)", () => {
 describe("phụ lục tờ trình (docs/04)", () => {
   const data = loadTestData();
   const people: Record<string, LeavePerson> = {
-    "000126": { id: "000126", fullName: "Lý Ngọc Lĩnh", title: "Đội trưởng", workMode: "HC", crew: null },
-    "001422": { id: "001422", fullName: "Trương Đức Anh", title: "Kỹ thuật viên", workMode: "HC", crew: null }
+    "000126": { id: "000126", fullName: "Lý Ngọc Lĩnh", title: "Đội trưởng", workMode: "office", crew: null },
+    "001422": { id: "001422", fullName: "Trương Đức Anh", title: "Kỹ thuật viên", workMode: "office", crew: null }
   };
   const rows = Object.values(people).map((person) => {
     const row = data.get(person.id)!;

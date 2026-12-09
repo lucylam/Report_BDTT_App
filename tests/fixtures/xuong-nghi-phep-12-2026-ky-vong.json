@@ -7,14 +7,14 @@
             "TĐT": 2
         },
         "balance": {
-            "phep_dk": 1.0,
-            "phep_con": 21.0,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 0.0,
-            "phep_da_nghi": 14.5,
-            "phep_con_truoc": 22.0,
-            "phep_duoc_nghi": 35.5,
-            "gio_nb_con_truoc": 0.0
+            "planned_days": 1.0,
+            "days_left": 21.0,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 0.0,
+            "used_days": 14.5,
+            "prev_days_left": 22.0,
+            "entitled_days": 35.5,
+            "prev_comp_hours_left": 0.0
         }
     },
     "000126": {
@@ -24,14 +24,14 @@
             "TOT": 23
         },
         "balance": {
-            "phep_dk": 3.0,
-            "phep_con": 19.0,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 12.0,
-            "phep_da_nghi": 14.5,
-            "phep_con_truoc": 22.0,
-            "phep_duoc_nghi": 33.5,
-            "gio_nb_con_truoc": 12.0
+            "planned_days": 3.0,
+            "days_left": 19.0,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 12.0,
+            "used_days": 14.5,
+            "prev_days_left": 22.0,
+            "entitled_days": 33.5,
+            "prev_comp_hours_left": 12.0
         }
     },
     "000128": {
@@ -41,14 +41,14 @@
             "TOT": 23
         },
         "balance": {
-            "phep_dk": 2.0,
-            "phep_con": 24.5,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 0.0,
-            "phep_da_nghi": 16.5,
-            "phep_con_truoc": 26.5,
-            "phep_duoc_nghi": 41.0,
-            "gio_nb_con_truoc": 0.0
+            "planned_days": 2.0,
+            "days_left": 24.5,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 0.0,
+            "used_days": 16.5,
+            "prev_days_left": 26.5,
+            "entitled_days": 41.0,
+            "prev_comp_hours_left": 0.0
         }
     },
     "000172": {
@@ -58,14 +58,14 @@
             "TOT": 23
         },
         "balance": {
-            "phep_dk": 2.0,
-            "phep_con": 11.5,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 8.0,
-            "phep_da_nghi": 24.0,
-            "phep_con_truoc": 13.5,
-            "phep_duoc_nghi": 35.5,
-            "gio_nb_con_truoc": 8.0
+            "planned_days": 2.0,
+            "days_left": 11.5,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 8.0,
+            "used_days": 24.0,
+            "prev_days_left": 13.5,
+            "entitled_days": 35.5,
+            "prev_comp_hours_left": 8.0
         }
     },
     "000246": {
@@ -75,14 +75,14 @@
             "TOT": 23
         },
         "balance": {
-            "phep_dk": 2.0,
-            "phep_con": 10.0,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 3.0,
-            "phep_da_nghi": 17.0,
-            "phep_con_truoc": 12.0,
-            "phep_duoc_nghi": 27.0,
-            "gio_nb_con_truoc": 3.0
+            "planned_days": 2.0,
+            "days_left": 10.0,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 3.0,
+            "used_days": 17.0,
+            "prev_days_left": 12.0,
+            "entitled_days": 27.0,
+            "prev_comp_hours_left": 3.0
         }
     },
     "000247": {
@@ -92,14 +92,14 @@
             "TOT": 23
         },
         "balance": {
-            "phep_dk": 1.0,
-            "phep_con": 13.0,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 0.5,
-            "phep_da_nghi": 26.0,
-            "phep_con_truoc": 14.0,
-            "phep_duoc_nghi": 39.0,
-            "gio_nb_con_truoc": 0.5
+            "planned_days": 1.0,
+            "days_left": 13.0,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 0.5,
+            "used_days": 26.0,
+            "prev_days_left": 14.0,
+            "entitled_days": 39.0,
+            "prev_comp_hours_left": 0.5
         }
     },
     "000330": {
@@ -108,14 +108,14 @@
             "TOT": 23
         },
         "balance": {
-            "phep_dk": 0,
-            "phep_con": 9.0,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 0.0,
-            "phep_da_nghi": 21.5,
-            "phep_con_truoc": 9.0,
-            "phep_duoc_nghi": 30.5,
-            "gio_nb_con_truoc": 0.0
+            "planned_days": 0,
+            "days_left": 9.0,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 0.0,
+            "used_days": 21.5,
+            "prev_days_left": 9.0,
+            "entitled_days": 30.5,
+            "prev_comp_hours_left": 0.0
         }
     },
     "000331": {
@@ -125,14 +125,14 @@
             "TOT": 23
         },
         "balance": {
-            "phep_dk": 2.0,
-            "phep_con": 6.5,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 7.5,
-            "phep_da_nghi": 24.0,
-            "phep_con_truoc": 8.5,
-            "phep_duoc_nghi": 30.5,
-            "gio_nb_con_truoc": 7.5
+            "planned_days": 2.0,
+            "days_left": 6.5,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 7.5,
+            "used_days": 24.0,
+            "prev_days_left": 8.5,
+            "entitled_days": 30.5,
+            "prev_comp_hours_left": 7.5
         }
     },
     "000333": {
@@ -142,14 +142,14 @@
             "TOT": 23
         },
         "balance": {
-            "phep_dk": 4.0,
-            "phep_con": 17.5,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 8.0,
-            "phep_da_nghi": 14.0,
-            "phep_con_truoc": 21.5,
-            "phep_duoc_nghi": 31.5,
-            "gio_nb_con_truoc": 8.0
+            "planned_days": 4.0,
+            "days_left": 17.5,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 8.0,
+            "used_days": 14.0,
+            "prev_days_left": 21.5,
+            "entitled_days": 31.5,
+            "prev_comp_hours_left": 8.0
         }
     },
     "000465": {
@@ -158,14 +158,14 @@
             "TOT": 23
         },
         "balance": {
-            "phep_dk": 0,
-            "phep_con": 7.0,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 10.5,
-            "phep_da_nghi": 31.5,
-            "phep_con_truoc": 7.0,
-            "phep_duoc_nghi": 38.5,
-            "gio_nb_con_truoc": 10.5
+            "planned_days": 0,
+            "days_left": 7.0,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 10.5,
+            "used_days": 31.5,
+            "prev_days_left": 7.0,
+            "entitled_days": 38.5,
+            "prev_comp_hours_left": 10.5
         }
     },
     "000466": {
@@ -175,14 +175,14 @@
             "TOT": 23
         },
         "balance": {
-            "phep_dk": 1.0,
-            "phep_con": 12.5,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 2.5,
-            "phep_da_nghi": 17.5,
-            "phep_con_truoc": 13.5,
-            "phep_duoc_nghi": 30.0,
-            "gio_nb_con_truoc": 2.5
+            "planned_days": 1.0,
+            "days_left": 12.5,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 2.5,
+            "used_days": 17.5,
+            "prev_days_left": 13.5,
+            "entitled_days": 30.0,
+            "prev_comp_hours_left": 2.5
         }
     },
     "000469": {
@@ -191,14 +191,14 @@
             "TOT": 23
         },
         "balance": {
-            "phep_dk": 0,
-            "phep_con": 9.5,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 15.0,
-            "phep_da_nghi": 21.0,
-            "phep_con_truoc": 9.5,
-            "phep_duoc_nghi": 30.5,
-            "gio_nb_con_truoc": 15.0
+            "planned_days": 0,
+            "days_left": 9.5,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 15.0,
+            "used_days": 21.0,
+            "prev_days_left": 9.5,
+            "entitled_days": 30.5,
+            "prev_comp_hours_left": 15.0
         }
     },
     "000470": {
@@ -207,14 +207,14 @@
             "TOT": 23
         },
         "balance": {
-            "phep_dk": 0,
-            "phep_con": 0.5,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 0.0,
-            "phep_da_nghi": 23.5,
-            "phep_con_truoc": 0.5,
-            "phep_duoc_nghi": 24.0,
-            "gio_nb_con_truoc": 0.0
+            "planned_days": 0,
+            "days_left": 0.5,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 0.0,
+            "used_days": 23.5,
+            "prev_days_left": 0.5,
+            "entitled_days": 24.0,
+            "prev_comp_hours_left": 0.0
         }
     },
     "001038": {
@@ -225,14 +225,14 @@
             "TOT": 25
         },
         "balance": {
-            "phep_dk": 6.0,
-            "phep_con": 22.5,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 265.0,
-            "phep_da_nghi": 14.0,
-            "phep_con_truoc": 28.5,
-            "phep_duoc_nghi": 36.5,
-            "gio_nb_con_truoc": 265.0
+            "planned_days": 6.0,
+            "days_left": 22.5,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 265.0,
+            "used_days": 14.0,
+            "prev_days_left": 28.5,
+            "entitled_days": 36.5,
+            "prev_comp_hours_left": 265.0
         }
     },
     "001088": {
@@ -242,14 +242,14 @@
             "TOT": 23
         },
         "balance": {
-            "phep_dk": 2.0,
-            "phep_con": 8.0,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 2.5,
-            "phep_da_nghi": 17.0,
-            "phep_con_truoc": 10.0,
-            "phep_duoc_nghi": 25.0,
-            "gio_nb_con_truoc": 2.5
+            "planned_days": 2.0,
+            "days_left": 8.0,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 2.5,
+            "used_days": 17.0,
+            "prev_days_left": 10.0,
+            "entitled_days": 25.0,
+            "prev_comp_hours_left": 2.5
         }
     },
     "001124": {
@@ -258,14 +258,14 @@
             "TOT": 23
         },
         "balance": {
-            "phep_dk": 0,
-            "phep_con": 36.0,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 0.0,
-            "phep_da_nghi": 18.0,
-            "phep_con_truoc": 36.0,
-            "phep_duoc_nghi": 54.0,
-            "gio_nb_con_truoc": 0.0
+            "planned_days": 0,
+            "days_left": 36.0,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 0.0,
+            "used_days": 18.0,
+            "prev_days_left": 36.0,
+            "entitled_days": 54.0,
+            "prev_comp_hours_left": 0.0
         }
     },
     "001207": {
@@ -275,14 +275,14 @@
             "TOT": 23
         },
         "balance": {
-            "phep_dk": 2.0,
-            "phep_con": 1.5,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 0.0,
-            "phep_da_nghi": 19.0,
-            "phep_con_truoc": 3.5,
-            "phep_duoc_nghi": 20.5,
-            "gio_nb_con_truoc": 0.0
+            "planned_days": 2.0,
+            "days_left": 1.5,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 0.0,
+            "used_days": 19.0,
+            "prev_days_left": 3.5,
+            "entitled_days": 20.5,
+            "prev_comp_hours_left": 0.0
         }
     },
     "001262": {
@@ -292,14 +292,14 @@
             "TOT": 23
         },
         "balance": {
-            "phep_dk": 4.0,
-            "phep_con": 28.0,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 0.0,
-            "phep_da_nghi": 12.5,
-            "phep_con_truoc": 32.0,
-            "phep_duoc_nghi": 40.5,
-            "gio_nb_con_truoc": 0.0
+            "planned_days": 4.0,
+            "days_left": 28.0,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 0.0,
+            "used_days": 12.5,
+            "prev_days_left": 32.0,
+            "entitled_days": 40.5,
+            "prev_comp_hours_left": 0.0
         }
     },
     "001270": {
@@ -308,14 +308,14 @@
             "TOT": 23
         },
         "balance": {
-            "phep_dk": 0,
-            "phep_con": 11.5,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 32.0,
-            "phep_da_nghi": 13.0,
-            "phep_con_truoc": 11.5,
-            "phep_duoc_nghi": 24.5,
-            "gio_nb_con_truoc": 32.0
+            "planned_days": 0,
+            "days_left": 11.5,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 32.0,
+            "used_days": 13.0,
+            "prev_days_left": 11.5,
+            "entitled_days": 24.5,
+            "prev_comp_hours_left": 32.0
         }
     },
     "001298": {
@@ -324,14 +324,14 @@
             "TOT": 23
         },
         "balance": {
-            "phep_dk": 0,
-            "phep_con": 11.5,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 0.0,
-            "phep_da_nghi": 16.0,
-            "phep_con_truoc": 11.5,
-            "phep_duoc_nghi": 27.5,
-            "gio_nb_con_truoc": 0.0
+            "planned_days": 0,
+            "days_left": 11.5,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 0.0,
+            "used_days": 16.0,
+            "prev_days_left": 11.5,
+            "entitled_days": 27.5,
+            "prev_comp_hours_left": 0.0
         }
     },
     "001304": {
@@ -341,14 +341,14 @@
             "TOT": 23
         },
         "balance": {
-            "phep_dk": 2.0,
-            "phep_con": 8.5,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 0.0,
-            "phep_da_nghi": 21.0,
-            "phep_con_truoc": 10.5,
-            "phep_duoc_nghi": 29.5,
-            "gio_nb_con_truoc": 0.0
+            "planned_days": 2.0,
+            "days_left": 8.5,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 0.0,
+            "used_days": 21.0,
+            "prev_days_left": 10.5,
+            "entitled_days": 29.5,
+            "prev_comp_hours_left": 0.0
         }
     },
     "001373": {
@@ -358,14 +358,14 @@
             "TOT": 23
         },
         "balance": {
-            "phep_dk": 2.0,
-            "phep_con": 6.5,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 0.0,
-            "phep_da_nghi": 23.0,
-            "phep_con_truoc": 8.5,
-            "phep_duoc_nghi": 29.5,
-            "gio_nb_con_truoc": 0.0
+            "planned_days": 2.0,
+            "days_left": 6.5,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 0.0,
+            "used_days": 23.0,
+            "prev_days_left": 8.5,
+            "entitled_days": 29.5,
+            "prev_comp_hours_left": 0.0
         }
     },
     "001416": {
@@ -374,14 +374,14 @@
             "TOT": 23
         },
         "balance": {
-            "phep_dk": 0,
-            "phep_con": 9.0,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 1.0,
-            "phep_da_nghi": 15.0,
-            "phep_con_truoc": 9.0,
-            "phep_duoc_nghi": 24.0,
-            "gio_nb_con_truoc": 1.0
+            "planned_days": 0,
+            "days_left": 9.0,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 1.0,
+            "used_days": 15.0,
+            "prev_days_left": 9.0,
+            "entitled_days": 24.0,
+            "prev_comp_hours_left": 1.0
         }
     },
     "001422": {
@@ -390,14 +390,14 @@
             "TOT": 23
         },
         "balance": {
-            "phep_dk": 0,
-            "phep_con": 0.5,
-            "gio_nb_dk": 0,
-            "gio_nb_con": 0.0,
-            "phep_da_nghi": 21.0,
-            "phep_con_truoc": 0.5,
-            "phep_duoc_nghi": 21.5,
-            "gio_nb_con_truoc": 0.0
+            "planned_days": 0,
+            "days_left": 0.5,
+            "planned_comp_hours": 0,
+            "comp_hours_left": 0.0,
+            "used_days": 21.0,
+            "prev_days_left": 0.5,
+            "entitled_days": 21.5,
+            "prev_comp_hours_left": 0.0
         }
     }
 }

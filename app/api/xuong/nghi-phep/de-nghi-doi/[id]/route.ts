@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
+import { recordApproval } from "@/lib/xuong/approvals";
 import { writeXuongAudit } from "@/lib/xuong/audit";
 import { leaveRowIssues } from "@/lib/xuong/leave/checks";
 import { asText, jsonError, readJson, withXuong } from "@/lib/xuong/leave/http";
 import { findPlanById, loadBalanceBases, loadMonthConfig, loadPeopleByUnit, loadPlanRows } from "@/lib/xuong/leave/server";
 import { canDecideLeaveChange } from "@/lib/xuong/leave/workflow";
-import { getXuongToday } from "@/lib/xuong/permissions";
+import { getXuongToday, isXuongManager } from "@/lib/xuong/permissions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,9 +24,9 @@ export const POST = (request: Request, { params }: { params: Promise<{ id: strin
     const { id } = await params;
     const body = await readJson<DecideBody>(request);
     const decision = body?.decision;
-    if (decision !== "duyet" && decision !== "tu_choi") return jsonError(400, "Chọn duyệt hoặc từ chối.");
+    if (decision !== "approved" && decision !== "rejected") return jsonError(400, "Chọn duyệt hoặc từ chối.");
     const note = asText(body?.note, 1000).trim();
-    if (decision === "tu_choi" && !note) return jsonError(400, "Nhập lý do từ chối.");
+    if (decision === "rejected" && !note) return jsonError(400, "Nhập lý do từ chối.");
 
     const found = await supabase
       .from("lv_change_requests")
@@ -37,7 +38,7 @@ export const POST = (request: Request, { params }: { params: Promise<{ id: strin
       id: string; plan_id: string; employee_id: string; days: number[]; old_codes: string[]; new_code: string; reason: string; status: string;
     } | null;
     if (!req) return jsonError(404, "Không tìm thấy đề nghị.");
-    if (req.status !== "cho") return jsonError(409, "Đề nghị đã được xử lý.");
+    if (req.status !== "pending") return jsonError(409, "Đề nghị đã được xử lý.");
     const plan = await findPlanById(supabase, req.plan_id);
     if (!plan) return jsonError(404, "Không tìm thấy bảng kế hoạch.");
     const today = getXuongToday();
@@ -46,7 +47,7 @@ export const POST = (request: Request, { params }: { params: Promise<{ id: strin
     }
     const now = new Date().toISOString();
 
-    if (decision === "duyet") {
+    if (decision === "approved") {
       const month = plan.month.slice(0, 7);
       const [row] = (await loadPlanRows(supabase, [plan.id])).filter((item) => item.employee_id === req.employee_id);
       if (!row) return jsonError(404, "Không tìm thấy dòng của người đề nghị.");
@@ -87,16 +88,26 @@ export const POST = (request: Request, { params }: { params: Promise<{ id: strin
 
     const decided = await supabase
       .from("lv_change_requests")
-      .update({ status: decision, decided_by: actor.employeeId, decided_at: now, decide_note: note || null })
+      .update({ status: decision, updated_by: actor.employeeId })
       .eq("id", req.id)
-      .eq("status", "cho");
+      .eq("status", "pending");
     if (decided.error) return jsonError(500, decided.error.message);
+    const recorded = await recordApproval(supabase, {
+      entity: "lv_change_requests",
+      entityId: req.id,
+      action: decision === "approved" ? "approve" : "reject",
+      level: isXuongManager(actor, today) ? 2 : 1,
+      reason: note || null,
+      actorId: actor.employeeId,
+      at: now
+    });
+    if (recorded.error) return jsonError(500, `Đã cập nhật nhưng chưa ghi được bước duyệt: ${recorded.error}`);
     await writeXuongAudit(supabase, {
       actorId: actor.employeeId,
       entity: "lv_change_requests",
       entityId: req.id,
-      action: decision === "duyet" ? "approve" : "reject",
-      oldValue: { status: "cho" },
+      action: decision === "approved" ? "approve" : "reject",
+      oldValue: { status: "pending" },
       newValue: { status: decision },
       reason: note || null
     });

@@ -1,11 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
 
-type Role = "quan_doc" | "truong_don_vi" | "admin";
+type Role = "manager" | "unit_head" | "admin";
 
 const meFor = (kind: "ktv" | "qd" | "admin") => {
   const base = {
     ktv: { employeeId: "000329", fullName: "Huỳnh Chí Hiền", title: "Kỹ thuật viên", unitId: "tbdl", unitName: "Đội TB Đo lường", roles: [] as { role: Role; label: string; scopeUnitId: string | null; validTo: string | null }[] },
-    qd: { employeeId: "000101", fullName: "Quách Kía", title: "Quản đốc", unitId: "nvx", unitName: "Nhân viên Xưởng", roles: [{ role: "quan_doc" as Role, label: "Quản đốc", scopeUnitId: null, validTo: null }] },
+    qd: { employeeId: "000101", fullName: "Quách Kía", title: "Quản đốc", unitId: "nvx", unitName: "Nhân viên Xưởng", roles: [{ role: "manager" as Role, label: "Quản đốc", scopeUnitId: null, validTo: null }] },
     admin: { employeeId: "001496", fullName: "Lâm Phùng Phước Vinh", title: "Kỹ sư", unitId: "nvx", unitName: "Nhân viên Xưởng", roles: [{ role: "admin" as Role, label: "Quản trị cấu hình", scopeUnitId: null, validTo: null }] }
   }[kind];
   return {
@@ -20,14 +20,14 @@ const personnel = (showRoles: boolean) => ({
   ok: true,
   showRoles,
   units: [
-    { id: "xdk", name: "Xưởng Điều khiển", shortName: "XĐK", kind: "xuong", parentId: null, sort: 0 },
-    { id: "tbch", name: "Đội TB Chấp hành", shortName: "TBCH", kind: "doi", parentId: "xdk", sort: 1 },
-    { id: "tbdl", name: "Đội TB Đo lường", shortName: "TBĐL", kind: "doi", parentId: "xdk", sort: 3 }
+    { id: "xdk", name: "Xưởng Điều khiển", shortName: "XĐK", kind: "workshop", parentId: null, sort: 0 },
+    { id: "tbch", name: "Đội TB Chấp hành", shortName: "TBCH", kind: "team", parentId: "xdk", sort: 1 },
+    { id: "tbdl", name: "Đội TB Đo lường", shortName: "TBĐL", kind: "team", parentId: "xdk", sort: 3 }
   ],
   employees: [
-    { id: "000126", fullName: "Lý Ngọc Lĩnh", title: "Đội trưởng", workMode: "HC", unitId: "tbch", crew: null, hasAccount: true, roles: showRoles ? [{ role: "truong_don_vi", scopeUnitId: "tbch", validFrom: "2026-01-01", validTo: null }] : [] },
-    { id: "000332", fullName: "Nguyễn Thanh Hải", title: "Đội trưởng", workMode: "HC", unitId: "tbdl", crew: null, hasAccount: true, roles: showRoles ? [{ role: "truong_don_vi", scopeUnitId: "tbdl", validFrom: "2026-01-01", validTo: null }] : [] },
-    { id: "000329", fullName: "Huỳnh Chí Hiền", title: "Kỹ thuật viên", workMode: "HC", unitId: "tbdl", crew: null, hasAccount: false, roles: [] }
+    { id: "000126", fullName: "Lý Ngọc Lĩnh", title: "Đội trưởng", workMode: "office", unitId: "tbch", crew: null, hasAccount: true, roles: showRoles ? [{ role: "unit_head", scopeUnitId: "tbch", validFrom: "2026-01-01", validTo: null }] : [] },
+    { id: "000332", fullName: "Nguyễn Thanh Hải", title: "Đội trưởng", workMode: "office", unitId: "tbdl", crew: null, hasAccount: true, roles: showRoles ? [{ role: "unit_head", scopeUnitId: "tbdl", validFrom: "2026-01-01", validTo: null }] : [] },
+    { id: "000329", fullName: "Huỳnh Chí Hiền", title: "Kỹ thuật viên", workMode: "office", unitId: "tbdl", crew: null, hasAccount: false, roles: [] }
   ]
 });
 

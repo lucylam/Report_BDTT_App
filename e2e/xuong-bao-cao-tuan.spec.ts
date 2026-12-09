@@ -28,7 +28,7 @@ test("Luồng báo cáo tuần: đội tải sheet → gửi QĐ → Tổng quan
   // Gửi Quản đốc → khóa.
   await page.getByRole("button", { name: "Gửi Quản đốc" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Gửi", exact: true }).click();
-  await expect.poll(() => state.reports.get("tbdl|2026-W49")?.status).toBe("da_gui");
+  await expect.poll(() => state.reports.get("tbdl|2026-W49")?.status).toBe("pending");
   await expect(page.getByText(/Đang xem bản đã chốt khi gửi/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Tải file .xlsx" })).toHaveCount(0);
   await page.screenshot({ fullPage: true, path: "e2e/.results/bao-cao-tuan-doi.png" });
@@ -48,7 +48,7 @@ test("Luồng báo cáo tuần: đội tải sheet → gửi QĐ → Tổng quan
   await page.getByRole("button", { name: /Đội TB Đo lường/ }).first().click();
   await expect(page.getByRole("heading", { name: "Báo cáo đội" })).toBeVisible();
   await page.getByRole("button", { name: "Đã nhận" }).click();
-  await expect.poll(() => state.reports.get("tbdl|2026-W49")?.status).toBe("da_nhan");
+  await expect.poll(() => state.reports.get("tbdl|2026-W49")?.status).toBe("approved");
 });
 
 test("Tuần 50: thực hiện tuần tính từ lũy kế tuần 49, so sánh theo ID; sheet đội khác bị từ chối", async ({ page }, info) => {

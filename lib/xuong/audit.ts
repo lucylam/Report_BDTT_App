@@ -12,7 +12,7 @@ export interface XuongAuditEntry {
 }
 
 export interface XuongAuditRow {
-  readonly actor_id: string | null;
+  readonly created_by: string | null;
   readonly entity: string;
   readonly entity_id: string;
   readonly action: string;
@@ -29,7 +29,7 @@ export const toAuditRow = (entry: XuongAuditEntry): XuongAuditRow => {
     throw new Error("Nhật ký thiếu thực thể, mã hoặc hành động.");
   }
   return {
-    actor_id: entry.actorId,
+    created_by: entry.actorId,
     entity,
     entity_id: entityId,
     action,

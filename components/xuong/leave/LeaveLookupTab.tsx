@@ -25,7 +25,7 @@ const fmt = (value: number | null): string => (value === null ? "—" : String(v
 const dayVerdict = (day: LeaveLookupDay): { tone: string; text: string } => {
   const label = day.code ? `${day.code}${day.codeName ? ` · ${day.codeName}` : ""}` : "trống";
   if (!day.planStatus) return { tone: styles.resultNo, text: "Chưa có kế hoạch tháng này" };
-  const draft = day.planStatus !== "da_duyet" ? " (bảng chưa duyệt)" : "";
+  const draft = day.planStatus !== "approved" ? " (bảng chưa duyệt)" : "";
   if (day.away && day.adjusted) return { tone: styles.resultAdjusted, text: `Đã điều chỉnh: ${label}${draft}` };
   if (day.away) return { tone: styles.resultOk, text: `Có trong kế hoạch: ${label}${draft}` };
   return { tone: styles.resultNo, text: `Không có trong kế hoạch, kế hoạch ghi "${day.code || "trống"}"${draft}` };

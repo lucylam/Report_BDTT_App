@@ -32,8 +32,8 @@ const TABS: readonly TabDef[] = [
 
 const visibleTabs = (me: XuongMe, today: string): readonly TabDef[] => {
   const active = me.actor.roles.filter((role) => !role.validTo || role.validTo >= today).map((role) => role.role);
-  const leadOrManager = active.some((role) => role === "quan_doc" || role === "pho_quan_doc" || role === "truong_don_vi");
-  const annex = leadOrManager || active.includes("tong_hop");
+  const leadOrManager = active.some((role) => role === "manager" || role === "deputy_manager" || role === "unit_head");
+  const annex = leadOrManager || active.includes("coordinator");
   return TABS.filter((tab) => {
     if (tab.key === "duyet" || tab.key === "tra-cuu") return leadOrManager;
     if (tab.key === "phu-luc") return annex;

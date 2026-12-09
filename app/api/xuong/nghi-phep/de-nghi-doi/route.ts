@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordApproval } from "@/lib/xuong/approvals";
 import { writeXuongAudit } from "@/lib/xuong/audit";
 import { isValidLeaveCell, parseLeaveInput } from "@/lib/xuong/leave/codes";
 import { asText, jsonError, readJson, withXuong } from "@/lib/xuong/leave/http";
@@ -49,11 +50,19 @@ export const POST = (request: Request): Promise<NextResponse> =>
         old_codes: oldCodes,
         new_code: newCode,
         reason,
-        created_by: actor.employeeId
+        created_by: actor.employeeId,
+        updated_by: actor.employeeId
       })
       .select("id")
       .single();
     if (inserted.error) return jsonError(500, inserted.error.message);
+    const submitted = await recordApproval(supabase, {
+      entity: "lv_change_requests",
+      entityId: (inserted.data as { id: string }).id,
+      action: "submit",
+      actorId: actor.employeeId
+    });
+    if (submitted.error) return jsonError(500, submitted.error);
     await writeXuongAudit(supabase, {
       actorId: actor.employeeId,
       entity: "lv_change_requests",

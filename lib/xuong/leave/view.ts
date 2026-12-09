@@ -62,7 +62,7 @@ export interface LeaveChangeRequestView {
   readonly oldCodes: readonly string[];
   readonly newCode: string;
   readonly reason: string;
-  readonly status: "cho" | "duyet" | "tu_choi";
+  readonly status: "pending" | "approved" | "rejected";
   readonly createdAt: string;
   readonly decidedByName: string | null;
   readonly decidedAt: string | null;
@@ -154,7 +154,7 @@ export interface LeaveLookupDay {
 }
 
 export interface LeaveAdhocView {
-  readonly id: number;
+  readonly id: string;
   readonly employeeId: string;
   readonly employeeName: string;
   readonly unitName: string;
@@ -197,11 +197,11 @@ export interface LeaveBalanceRowView {
 }
 
 export interface LeaveAdjustmentView {
-  readonly id: number;
+  readonly id: string;
   readonly employeeId: string;
   readonly employeeName: string;
   readonly month: string;
-  readonly kind: "phep" | "gio_nb";
+  readonly kind: "leave_days" | "comp_hours";
   readonly delta: number;
   readonly reason: string;
   readonly createdByName: string | null;

@@ -62,7 +62,7 @@ export const computeLeaveBalance = (input: {
   let usedDays = 0;
   let usedHours = 0;
   for (const row of input.history) {
-    if (row.status !== "da_duyet" || !inRange(row.month)) continue;
+    if (row.status !== "approved" || !inRange(row.month)) continue;
     usedDays += leaveQuotaUsed(row.cells, codes, "day");
     usedHours += leaveQuotaUsed(row.cells, codes, "hour");
   }
@@ -70,7 +70,7 @@ export const computeLeaveBalance = (input: {
   let adjHours = 0;
   for (const adjustment of input.adjustments) {
     if (!inRange(adjustment.month)) continue;
-    if (adjustment.kind === "phep") adjDays += adjustment.delta;
+    if (adjustment.kind === "leave_days") adjDays += adjustment.delta;
     else adjHours += adjustment.delta;
   }
 

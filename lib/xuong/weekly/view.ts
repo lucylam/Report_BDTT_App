@@ -45,7 +45,7 @@ export interface WeeklySourceInfo {
   readonly configured: boolean;
   readonly enabled: boolean;
   readonly lastSyncAt: string | null;
-  readonly lastStatus: "ok" | "loi" | null;
+  readonly lastStatus: "ok" | "error" | null;
 }
 
 export interface WeeklyPermissions {
@@ -109,7 +109,7 @@ export interface WeeklySourceRow {
   readonly sheetId: string | null;
   readonly enabled: boolean;
   readonly lastSyncAt: string | null;
-  readonly lastStatus: "ok" | "loi" | null;
+  readonly lastStatus: "ok" | "error" | null;
   readonly lastErrorCount: number;
 }
 

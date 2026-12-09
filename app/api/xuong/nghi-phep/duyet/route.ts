@@ -1,15 +1,18 @@
 import { NextResponse } from "next/server";
 import { jsonError, monthFromQuery, withXuong } from "@/lib/xuong/leave/http";
 import {
+  approvalPeople,
   loadBalanceBases,
   loadChangeRequests,
   loadEmployeeNames,
   loadLeaveUnits,
   loadMonthConfig,
   loadPeopleByUnit,
+  loadPlanApprovalStates,
   loadPlanRows,
   loadPlansForMonth,
-  planIssues
+  planIssues,
+  toPlanHeader
 } from "@/lib/xuong/leave/server";
 import type { LeaveApprovalResponse, LeaveApprovalUnitView } from "@/lib/xuong/leave/view";
 import { canXuong, getXuongToday, isXuongManager } from "@/lib/xuong/permissions";
@@ -39,13 +42,15 @@ export const GET = (request: Request): Promise<NextResponse> =>
     const rows = await loadPlanRows(supabase, visiblePlans.map((plan) => plan.id));
     const people = units.flatMap((unit) => peopleByUnit.get(unit.id) ?? []);
     const bases = await loadBalanceBases(supabase, people.map((person) => person.id), month, config.codes);
-    const names = await loadEmployeeNames(supabase, visiblePlans.flatMap((plan) => [plan.l1_by, plan.qd_by]));
+    const states = await loadPlanApprovalStates(supabase, visiblePlans.map((plan) => plan.id));
+    const names = await loadEmployeeNames(supabase, approvalPeople([...states.values()]));
 
     const result: LeaveApprovalUnitView[] = units.map((unit) => {
       const plan = visiblePlans.find((item) => item.org_unit_id === unit.id) ?? null;
       const unitRows = plan ? rows.filter((row) => row.plan_id === plan.id) : [];
       const unitPeople = peopleByUnit.get(unit.id) ?? [];
       const issues = plan ? planIssues({ month, people: unitPeople, rows: unitRows, bases, config }) : [];
+      const header = plan ? toPlanHeader(plan, names, states.get(plan.id)) : null;
       return {
         unit,
         planId: plan?.id ?? null,
@@ -54,11 +59,11 @@ export const GET = (request: Request): Promise<NextResponse> =>
         total: plan ? unitRows.length : unitPeople.length,
         errors: issues.filter((issue) => issue.level === "error").length,
         warnings: issues.filter((issue) => issue.level === "warn").length,
-        l1ByName: plan?.l1_by ? names.get(plan.l1_by) ?? plan.l1_by : null,
-        l1At: plan?.l1_at ?? null,
-        qdByName: plan?.qd_by ? names.get(plan.qd_by) ?? plan.qd_by : null,
-        qdAt: plan?.qd_at ?? null,
-        returnReason: plan?.status === "tra_lai" ? plan.return_reason : null
+        l1ByName: header?.l1ByName ?? null,
+        l1At: header?.l1At ?? null,
+        qdByName: header?.qdByName ?? null,
+        qdAt: header?.qdAt ?? null,
+        returnReason: header?.returnReason ?? null
       };
     });
     const changeRequests = await loadChangeRequests(supabase, actor, visiblePlans, allUnits);

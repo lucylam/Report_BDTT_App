@@ -14,7 +14,7 @@ export const POST = (request: Request): Promise<NextResponse> =>
     const body = await readJson<{ employeeId?: unknown; month?: unknown; kind?: unknown; delta?: unknown; reason?: unknown }>(request);
     if (!body || typeof body.employeeId !== "string" || !/^\d{6}$/.test(body.employeeId)) return jsonError(400, "Mã NV không hợp lệ.");
     if (!isMonthKey(body.month)) return jsonError(400, "Tháng không hợp lệ (yyyy-mm).");
-    if (body.kind !== "phep" && body.kind !== "gio_nb") return jsonError(400, "Chọn loại: ngày phép hoặc giờ nghỉ bù.");
+    if (body.kind !== "leave_days" && body.kind !== "comp_hours") return jsonError(400, "Chọn loại: ngày phép hoặc giờ nghỉ bù.");
     const delta = typeof body.delta === "number" ? body.delta : Number(String(body.delta ?? "").replace(",", "."));
     if (!Number.isFinite(delta) || delta === 0 || Math.abs(delta) > 1000) return jsonError(400, "Số điều chỉnh không hợp lệ.");
     const reason = asText(body.reason, 500).trim();
@@ -32,7 +32,7 @@ export const POST = (request: Request): Promise<NextResponse> =>
     await writeXuongAudit(supabase, {
       actorId: actor.employeeId,
       entity: "lv_balance_adjustments",
-      entityId: String((inserted.data as { id: number }).id),
+      entityId: (inserted.data as { id: string }).id,
       action: "insert",
       newValue: row,
       reason

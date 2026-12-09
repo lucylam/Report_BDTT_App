@@ -91,7 +91,7 @@ export const XuongShell = ({
             profileId: "",
             fullName: me.actor.fullName,
             title: me.actor.title,
-            workMode: "HC",
+            workMode: "office",
             unitId: me.actor.unitId,
             unitName: me.actor.unitName,
             roles: me.actor.roles.map((item) => ({

@@ -22,7 +22,7 @@ export const canReceiveWeekly = (actor: XuongActor | null, today = getXuongToday
   canXuong(actor, "weekly.receive", { today });
 
 export const canViewXuongWeekly = (actor: XuongActor | null, today = getXuongToday()): boolean =>
-  isXuongViewer(actor, today) || WEEKLY_TEAM_IDS.some((id) => hasXuongRole(actor, "truong_don_vi", id, today));
+  isXuongViewer(actor, today) || WEEKLY_TEAM_IDS.some((id) => hasXuongRole(actor, "unit_head", id, today));
 
 export const canEditWeeklySources = (actor: XuongActor | null, today = getXuongToday()): boolean =>
   canXuong(actor, "config.edit", { today });
@@ -35,7 +35,7 @@ export const weeklyPermissions = (actor: XuongActor | null, unitId: string, toda
   editSources: canEditWeeklySources(actor, today)
 });
 
-export type WeeklyAction = "gui" | "nhan" | "tra_lai";
+export type WeeklyAction = "submit" | "approve" | "return";
 
 /** Chuyển trạng thái hợp lệ (docs/06 mục 4). Trả lỗi tiếng Việt hoặc null. */
 export const weeklyTransitionError = (
@@ -44,14 +44,14 @@ export const weeklyTransitionError = (
   options: { readonly blocking: number; readonly reason?: string }
 ): string | null => {
   switch (action) {
-    case "gui":
-      if (status === "da_gui" || status === "da_nhan") return "Báo cáo đã gửi. Muốn sửa: Quản đốc trả lại.";
+    case "submit":
+      if (status === "pending" || status === "approved") return "Báo cáo đã gửi. Muốn sửa: Quản đốc trả lại.";
       if (options.blocking > 0) return `Còn ${options.blocking} lỗi chặn gửi. Sửa trên Google Sheet rồi bấm Đồng bộ.`;
       return null;
-    case "nhan":
-      return status === "da_gui" ? null : "Chỉ nhận được báo cáo đội đã gửi.";
-    case "tra_lai":
-      if (status !== "da_gui" && status !== "da_nhan") return "Chỉ trả lại được báo cáo đã gửi.";
+    case "approve":
+      return status === "pending" ? null : "Chỉ nhận được báo cáo đội đã gửi.";
+    case "return":
+      if (status !== "pending" && status !== "approved") return "Chỉ trả lại được báo cáo đã gửi.";
       if (!options.reason?.trim()) return "Trả lại phải ghi lý do.";
       return null;
     default:

@@ -67,7 +67,7 @@ export const defaultLeaveRow = (
 ): string[] => {
   const total = daysInMonth(month);
   const cells: string[] = [];
-  const onShift = person.workMode === "CA" && person.crew !== null && pattern !== null;
+  const onShift = person.workMode === "shift" && person.crew !== null && pattern !== null;
   for (let day = 0; day < total; day += 1) {
     const iso = dayKey(month, day);
     const holiday = holidays.has(iso);

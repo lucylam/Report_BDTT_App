@@ -25,7 +25,7 @@ export const GET = (request: Request): Promise<NextResponse> =>
     const today = getXuongToday();
     if (!canViewXuongWeekly(actor, today)) return jsonError(403, "Tổng quan Xưởng dành cho Quản đốc, Tổng hợp và Đội trưởng.");
     const weekParam = weekFromQuery(new URL(request.url).searchParams.get("tuan"));
-    if (weekParam === "loi") return jsonError(400, "Tuần không hợp lệ (yyyy-Www).");
+    if (weekParam === "invalid") return jsonError(400, "Tuần không hợp lệ (yyyy-Www).");
     const currentWeek = currentIsoWeek();
     const [teams, weekList, names, holidays] = await Promise.all([
       loadWeeklyTeams(supabase),
@@ -58,7 +58,7 @@ export const GET = (request: Request): Promise<NextResponse> =>
       status: t.status,
       sentAt: t.sentAt,
       lateMinutes: t.lateMinutes,
-      bddkPct: t.view && t.data?.info.bddkKeHoach !== null ? t.view.bddk.pct : null,
+      bddkPct: t.view && t.data?.info.pmPlanned !== null ? t.view.bddk.pct : null,
       paceLabel: t.view?.bddk.pace.label ?? null,
       paceTone: t.view?.bddk.pace.tone ?? null,
       scdxPct: t.view?.scdx.pct ?? null,

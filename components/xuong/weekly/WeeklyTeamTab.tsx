@@ -48,17 +48,17 @@ const rowAnchor = (section: string, id: string): string => `wr-${section}-${id}`
 
 /** Cột hiển thị ở chế độ Chi tiết (nhãn tiếng Việt). */
 const DETAIL_COLUMNS: Readonly<Record<WeeklySectionKey, readonly (readonly [string, string])[]>> = {
-  ton_dong: [["thang", "Tháng"], ["wo_tagname", "WO / tagname"], ["ly_do", "Lý do"], ["huong_xu_ly", "Hướng xử lý"], ["phu_trach", "Phụ trách"], ["da_xu_ly", "Đã xử lý"]],
-  scdx: [["hang_muc_tag", "Hạng mục / tag"], ["wo", "WO"], ["noi_dung", "Nội dung"], ["khu_vuc", "Khu vực"], ["bat_dau", "Bắt đầu"], ["ket_thuc", "Kết thúc"], ["ket_qua", "Kết quả"], ["tien_do", "%"], ["tinh_hinh", "Tình hình"], ["phu_trach", "Phụ trách"]],
-  phat_sinh: [["hang_muc", "Hạng mục"], ["wo", "WO"], ["noi_dung", "Nội dung"], ["bat_dau", "Bắt đầu"], ["ket_thuc", "Kết thúc"], ["tien_do", "%"], ["tinh_hinh", "Tình hình"], ["phu_trach", "Phụ trách"]],
-  khac: [["loai", "Loại"], ["noi_dung", "Nội dung"], ["bat_dau", "Bắt đầu"], ["ket_thuc", "Kết thúc"], ["tien_do", "%"], ["tinh_hinh", "Tình hình"]],
-  khmt: [["hang_muc", "Hạng mục"], ["noi_dung_yeu_cau", "Yêu cầu"], ["ke_hoach", "KH"], ["tich_luy", "Tích lũy"], ["don_vi", "Đơn vị"], ["pct", "%"], ["tinh_hinh", "Tình hình"], ["phu_trach", "Phụ trách"]],
-  du_an: [["loai", "Loại"], ["ten_cong_viec", "Tên công việc"], ["moc", "Mốc"], ["tien_do", "%"], ["tinh_hinh", "Tình hình"], ["phu_trach", "Phụ trách"], ["len_xuong", "Lên Xưởng"]],
-  chuyen_nganh: [["he_thong", "Hệ thống"], ["ton_dong_phat_sinh", "Loại"], ["thiet_bi", "Thiết bị"], ["wo", "WO"], ["tinh_trang", "Tình trạng"], ["ngay", "Từ ngày"], ["xu_ly_hien_tai", "Xử lý hiện tại"], ["giai_phap", "Giải pháp"], ["du_kien", "Dự kiến"], ["mua_sam", "Mua sắm"], ["tien_do", "%"], ["phu_trach", "Phụ trách"]],
-  tuan_toi: [["noi_dung", "Nội dung"], ["phu_trach", "Phụ trách"], ["thoi_gian", "Thời gian"], ["lap_lai", "Lặp lại"]]
+  pm_backlog: [["month", "Tháng"], ["wo_tag", "WO / tagname"], ["reason", "Lý do"], ["action_plan", "Hướng xử lý"], ["owner", "Phụ trách"], ["resolved", "Đã xử lý"]],
+  corrective: [["item_tag", "Hạng mục / tag"], ["wo", "WO"], ["content", "Nội dung"], ["area", "Khu vực"], ["start_date", "Bắt đầu"], ["end_date", "Kết thúc"], ["result", "Kết quả"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"]],
+  adhoc: [["item", "Hạng mục"], ["wo", "WO"], ["content", "Nội dung"], ["start_date", "Bắt đầu"], ["end_date", "Kết thúc"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"]],
+  other: [["category", "Loại"], ["content", "Nội dung"], ["start_date", "Bắt đầu"], ["end_date", "Kết thúc"], ["progress", "%"], ["status_note", "Tình hình"]],
+  targets: [["item", "Hạng mục"], ["requirement", "Yêu cầu"], ["planned", "KH"], ["accumulated", "Tích lũy"], ["unit", "Đơn vị"], ["pct", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"]],
+  projects: [["category", "Loại"], ["title", "Tên công việc"], ["milestone", "Mốc"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"], ["to_workshop", "Lên Xưởng"]],
+  specialty: [["system", "Hệ thống"], ["origin", "Loại"], ["equipment", "Thiết bị"], ["wo", "WO"], ["condition", "Tình trạng"], ["date", "Từ ngày"], ["current_action", "Xử lý hiện tại"], ["solution", "Giải pháp"], ["expected", "Dự kiến"], ["procurement", "Mua sắm"], ["progress", "%"], ["owner", "Phụ trách"]],
+  next_week: [["content", "Nội dung"], ["owner", "Phụ trách"], ["timing", "Thời gian"], ["repeat", "Lặp lại"]]
 };
 
-const DATE_COLS = new Set(["bat_dau", "ket_thuc", "ngay"]);
+const DATE_COLS = new Set(["start_date", "end_date", "date"]);
 
 export const WeeklyTeamTab = ({
   unitId,
@@ -106,7 +106,7 @@ export const WeeklyTeamTab = ({
   const d = state.data;
   const report = d.report;
   const view = d.view;
-  const editable = !report || report.status === "nhap" || report.status === "tra_lai";
+  const editable = !report || report.status === "draft" || report.status === "returned";
   const teamName = d.teams.find((t) => t.id === d.unitId)?.name ?? d.unitId;
 
   const afterSync = async (result: { ok: true; data: WeeklySyncResponse } | { ok: false; error: string }): Promise<void> => {
@@ -134,14 +134,14 @@ export const WeeklyTeamTab = ({
     if (fileRef.current) fileRef.current.value = "";
   };
 
-  const act = async (action: "gui" | "nhan" | "tra_lai", lyDo = ""): Promise<void> => {
+  const act = async (action: "submit" | "approve" | "return", lyDo = ""): Promise<void> => {
     setBusy(true);
     const result = await fetchJson<{ ok: true }>("/api/xuong/bao-cao-tuan/hanh-dong", {
       method: "POST",
       body: JSON.stringify({ donVi: d.unitId, tuan: d.week, action, lyDo })
     });
     setBusy(false);
-    toast.show(result.ok ? (action === "gui" ? "Đã gửi Quản đốc" : action === "nhan" ? "Đã nhận báo cáo" : "Đã trả lại Đội trưởng") : result.error);
+    toast.show(result.ok ? (action === "submit" ? "Đã gửi Quản đốc" : action === "approve" ? "Đã nhận báo cáo" : "Đã trả lại Đội trưởng") : result.error);
     if (result.ok) await load();
   };
 
@@ -150,7 +150,7 @@ export const WeeklyTeamTab = ({
     setFlash(section === "info" || !rowId ? "wr-info" : rowAnchor(section, rowId));
   };
 
-  const blocking = d.issues.filter((i) => i.level === "loi").length;
+  const blocking = d.issues.filter((i) => i.level === "error").length;
   const actions = (
     <div className={`${s.acts} ${s.noPrint}`}>
       {d.permissions.sync && editable ? (
@@ -185,7 +185,7 @@ export const WeeklyTeamTab = ({
               description: `Gửi báo cáo ${weekLabel(d.week)}. Sau khi gửi, báo cáo bị khóa (đồng bộ sheet không đổi bản đã gửi).`,
               confirmLabel: "Gửi",
               needText: false,
-              onConfirm: () => void act("gui")
+              onConfirm: () => void act("submit")
             })
           }
           size="sm"
@@ -194,12 +194,12 @@ export const WeeklyTeamTab = ({
           Gửi Quản đốc
         </Button>
       ) : null}
-      {d.permissions.receive && report?.status === "da_gui" ? (
-        <Button disabled={busy} onClick={() => void act("nhan")} size="sm">
+      {d.permissions.receive && report?.status === "pending" ? (
+        <Button disabled={busy} onClick={() => void act("approve")} size="sm">
           Đã nhận
         </Button>
       ) : null}
-      {d.permissions.receive && (report?.status === "da_gui" || report?.status === "da_nhan") ? (
+      {d.permissions.receive && (report?.status === "pending" || report?.status === "approved") ? (
         <Button
           disabled={busy}
           onClick={() =>
@@ -210,7 +210,7 @@ export const WeeklyTeamTab = ({
               needText: true,
               placeholder: "Lý do trả lại",
               danger: true,
-              onConfirm: (text) => void act("tra_lai", text)
+              onConfirm: (text) => void act("return", text)
             })
           }
           size="sm"
@@ -268,7 +268,7 @@ export const WeeklyTeamTab = ({
 
   const notes = (
     <>
-      {report?.status === "tra_lai" && report.returnReason ? <Alert tone="danger">Quản đốc trả lại: {report.returnReason}</Alert> : null}
+      {report?.status === "returned" && report.returnReason ? <Alert tone="danger">Quản đốc trả lại: {report.returnReason}</Alert> : null}
       {report?.frozen ? (
         <Alert tone="info">
           Đang xem bản đã chốt khi gửi lúc {fmtDateTime(report.sentAt)}. Đồng bộ sheet sau đó không làm đổi bản này. Muốn sửa: Quản đốc trả lại.
@@ -500,7 +500,7 @@ const TeamDashboard = ({
           </div>
           <div className={s.v}>{view.notOk.length}</div>
           {view.notOk.length ? <ToneBadge tone="crit">Cần xử lý</ToneBadge> : <ToneBadge tone="good">Không có</ToneBadge>}
-          <div className={`${s.mut} ${s.sm}`}>{view.notOk.map((r) => r.v.hang_muc_tag || r.id).join(", ") || `${view.follow.length} đang theo dõi / xử lý`}</div>
+          <div className={`${s.mut} ${s.sm}`}>{view.notOk.map((r) => r.v.item_tag || r.id).join(", ") || `${view.follow.length} đang theo dõi / xử lý`}</div>
         </div>
         <div className={s.tile}>
           <div className={s.lb}>
@@ -641,42 +641,42 @@ const TeamDashboard = ({
           <ul className={`${s.issues} ${s.scrollBox}`}>
             {view.backlog.open.map((r) => (
               <li key={r.id}>
-                <button className={s.linkBtn} onClick={() => goto("ton_dong", r.id)} type="button">
-                  {r.v.thang ? `${r.v.thang.slice(5)}/${r.v.thang.slice(0, 4)}` : ""} · {r.v.wo_tagname}
+                <button className={s.linkBtn} onClick={() => goto("pm_backlog", r.id)} type="button">
+                  {r.v.month ? `${r.v.month.slice(5)}/${r.v.month.slice(0, 4)}` : ""} · {r.v.wo_tag}
                 </button>{" "}
-                <span className={s.mut}>{r.v.ly_do}</span>
+                <span className={s.mut}>{r.v.reason}</span>
               </li>
             ))}
           </ul>
         </Box>
-        <Box aside={`${sec.khmt.length} mục`} no={6} title="Công việc theo KHMT">
-          {sec.khmt.map((r) => (
+        <Box aside={`${sec.targets.length} mục`} no={6} title="Công việc theo KHMT">
+          {sec.targets.map((r) => (
             <div className={s.mrow} key={r.id}>
-              <span title={r.v.noi_dung_yeu_cau}>{r.v.hang_muc}</span>
-              {r.pct === null ? <span className={s.mut}>Thường xuyên</span> : <Meter label={`${r.v.hang_muc} ${r.pct}%`} pct={r.pct} />}
+              <span title={r.v.requirement}>{r.v.item}</span>
+              {r.pct === null ? <span className={s.mut}>Thường xuyên</span> : <Meter label={`${r.v.item} ${r.pct}%`} pct={r.pct} />}
               <span className={s.mv}>
                 {r.pct === null ? "TX" : `${r.pct}%${r.pct > 100 ? " ▲" : ""}`}
               </span>
             </div>
           ))}
-          {!sec.khmt.length ? <p className={`${s.mut} ${s.sm}`}>Không có.</p> : null}
+          {!sec.targets.length ? <p className={`${s.mut} ${s.sm}`}>Không có.</p> : null}
         </Box>
       </div>
 
       <div className={s.row2}>
         <Box aside={`${view.notOk.length} chưa đạt · ${view.follow.length} theo dõi / xử lý`} no={4} title="Sửa chữa đột xuất">
-          <RowList names={names} rows={sec.scdx} section="scdx" title={(r) => [r.v.hang_muc_tag, r.v.noi_dung].filter(Boolean).join(" · ")} view={view} />
+          <RowList names={names} rows={sec.corrective} section="corrective" title={(r) => [r.v.item_tag, r.v.content].filter(Boolean).join(" · ")} view={view} />
         </Box>
         <div className={s.stack}>
           <Box no={5} title="Công việc phát sinh">
-            <RowList names={names} rows={sec.phat_sinh} section="phat_sinh" title={(r) => r.v.hang_muc} view={view} />
+            <RowList names={names} rows={sec.adhoc} section="adhoc" title={(r) => r.v.item} view={view} />
           </Box>
           <Box no="5b" title="Công việc khác (họp, học tập, hội nghị)">
-            {sec.khac.length ? (
+            {sec.other.length ? (
               <ul className={s.issues}>
-                {sec.khac.map((r) => (
+                {sec.other.map((r) => (
                   <li key={r.id}>
-                    <b>{r.v.loai}</b> · {r.v.noi_dung} <span className={s.mut}>{[fmtDate(r.v.bat_dau), fmtDate(r.v.ket_thuc)].filter(Boolean).join(" → ")}</span>
+                    <b>{r.v.category}</b> · {r.v.content} <span className={s.mut}>{[fmtDate(r.v.start_date), fmtDate(r.v.end_date)].filter(Boolean).join(" → ")}</span>
                   </li>
                 ))}
               </ul>
@@ -687,28 +687,28 @@ const TeamDashboard = ({
         </div>
       </div>
 
-      <Box aside={`${sec.du_an.length} việc`} no={7} title="Dự án dài hạn, cải tiến, cải tạo, BDTT">
-        {sec.du_an.length ? (
+      <Box aside={`${sec.projects.length} việc`} no={7} title="Dự án dài hạn, cải tiến, cải tạo, BDTT">
+        {sec.projects.length ? (
           <div className={s.projects}>
-            {sec.du_an.map((r) => (
+            {sec.projects.map((r) => (
               <article className={s.proj} key={r.id}>
-                {/^https:\/\//.test(r.v.link_anh ?? "") ? (
+                {/^https:\/\//.test(r.v.photo_link ?? "") ? (
                   // eslint-disable-next-line @next/next/no-img-element -- ảnh ngoài do đội dán link (Drive), không qua next/image
-                  <img alt={`Ảnh: ${r.v.ten_cong_viec}`} loading="lazy" referrerPolicy="no-referrer" src={r.v.link_anh} />
+                  <img alt={`Ảnh: ${r.v.title}`} loading="lazy" referrerPolicy="no-referrer" src={r.v.photo_link} />
                 ) : null}
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone="neutral">{r.v.loai || "Khác"}</Badge>
-                  {r.v.len_xuong === "x" ? <Badge tone="info">Lên Xưởng</Badge> : null}
+                  <Badge tone="neutral">{r.v.category || "Khác"}</Badge>
+                  {r.v.to_workshop === "x" ? <Badge tone="info">Lên Xưởng</Badge> : null}
                 </div>
-                <b>{r.v.ten_cong_viec}</b>
+                <b>{r.v.title}</b>
                 <div className="flex items-center gap-3">
                   <span className={s.big}>{r.pct === null ? "—" : `${vn(r.pct, 0)}%`}</span>
                   <div className="flex-1">
-                    <Meter label={`${r.v.ten_cong_viec} ${r.pct ?? 0}%`} pct={r.pct ?? 0} />
+                    <Meter label={`${r.v.title} ${r.pct ?? 0}%`} pct={r.pct ?? 0} />
                   </div>
                 </div>
-                <span className={`${s.sm} ${s.pre}`}>{r.v.tinh_hinh}</span>
-                <span className={`${s.mut} ${s.sm}`}>{personText(r.v.phu_trach ?? "", names)}</span>
+                <span className={`${s.sm} ${s.pre}`}>{r.v.status_note}</span>
+                <span className={`${s.mut} ${s.sm}`}>{personText(r.v.owner ?? "", names)}</span>
               </article>
             ))}
           </div>
@@ -717,8 +717,8 @@ const TeamDashboard = ({
         )}
       </Box>
 
-      <Box aside={`${sec.chuyen_nganh.length} mục`} no={8} title={specialtyTitle}>
-        {sec.chuyen_nganh.length ? (
+      <Box aside={`${sec.specialty.length} mục`} no={8} title={specialtyTitle}>
+        {sec.specialty.length ? (
           <div className={s.scroll}>
             <table className={s.t}>
               <thead>
@@ -731,15 +731,15 @@ const TeamDashboard = ({
                 </tr>
               </thead>
               <tbody>
-                {sec.chuyen_nganh.map((r) => {
-                  const age = ageLabel(r.v.ngay ?? "", view.week);
+                {sec.specialty.map((r) => {
+                  const age = ageLabel(r.v.date ?? "", view.week);
                   return (
                     <tr key={r.id}>
-                      <td>{r.v.he_thong}</td>
-                      <td>{r.v.thiet_bi}</td>
-                      <td className={s.pre}>{r.v.tinh_trang}</td>
-                      <td className={s.pre}>{r.v.xu_ly_hien_tai}</td>
-                      <td className={s.nw}>{age ? <Badge tone={age.days >= 365 ? "danger" : "neutral"}>{`${r.v.ton_dong_phat_sinh || "Tồn đọng"} ${age.label}`}</Badge> : "—"}</td>
+                      <td>{r.v.system}</td>
+                      <td>{r.v.equipment}</td>
+                      <td className={s.pre}>{r.v.condition}</td>
+                      <td className={s.pre}>{r.v.current_action}</td>
+                      <td className={s.nw}>{age ? <Badge tone={age.days >= 365 ? "danger" : "neutral"}>{`${r.v.origin || "Tồn đọng"} ${age.label}`}</Badge> : "—"}</td>
                     </tr>
                   );
                 })}
@@ -752,16 +752,16 @@ const TeamDashboard = ({
       </Box>
 
       <div className={s.row2}>
-        <Box aside={`${sec.tuan_toi.length} việc`} no={9} title="Kế hoạch tuần tới">
-          {sec.tuan_toi.length ? (
+        <Box aside={`${sec.next_week.length} việc`} no={9} title="Kế hoạch tuần tới">
+          {sec.next_week.length ? (
             <ul className={s.issues}>
-              {sec.tuan_toi.map((r) => (
+              {sec.next_week.map((r) => (
                 <li key={r.id}>
-                  <b className={s.pre}>{r.v.noi_dung}</b>{" "}
+                  <b className={s.pre}>{r.v.content}</b>{" "}
                   <span className={`${s.mut} ${s.sm}`}>
-                    {personText(r.v.phu_trach ?? "", names)}
-                    {r.v.thoi_gian ? ` · ${r.v.thoi_gian}` : ""}
-                    {r.v.lap_lai === "x" ? " · hằng tuần" : ""}
+                    {personText(r.v.owner ?? "", names)}
+                    {r.v.timing ? ` · ${r.v.timing}` : ""}
+                    {r.v.repeat === "x" ? " · hằng tuần" : ""}
                   </span>
                 </li>
               ))}
@@ -772,12 +772,12 @@ const TeamDashboard = ({
         </Box>
         <Box no={10} title="Nhận xét, đề xuất của Đội trưởng">
           <p className={s.pre} style={{ margin: "0 0 8px" }}>
-            {data.info.nhanXet || <span className={s.mut}>Chưa có nhận xét.</span>}
+            {data.info.comment || <span className={s.mut}>Chưa có nhận xét.</span>}
           </p>
-          {data.info.deXuat ? (
+          {data.info.proposal ? (
             <div>
-              <b className={s.sm}>Đề xuất</b> {data.info.deXuatLenXuong ? <Badge tone="info">Lên Xưởng</Badge> : null}
-              <p className={`${s.sm} ${s.pre}`}>{data.info.deXuat}</p>
+              <b className={s.sm}>Đề xuất</b> {data.info.proposalToWorkshop ? <Badge tone="info">Lên Xưởng</Badge> : null}
+              <p className={`${s.sm} ${s.pre}`}>{data.info.proposal}</p>
             </div>
           ) : null}
         </Box>
@@ -807,14 +807,14 @@ const RowList = ({
           <li key={r.id}>
             <div className="flex flex-wrap items-center gap-2">
               <b>{title(r)}</b>
-              {r.v.ket_qua ? <ToneBadge tone={r.v.ket_qua === "Chưa đạt" ? "crit" : r.v.ket_qua === "Đạt" ? "good" : "warn"}>{r.v.ket_qua}</ToneBadge> : null}
+              {r.v.result ? <ToneBadge tone={r.v.result === "Chưa đạt" ? "crit" : r.v.result === "Đạt" ? "good" : "warn"}>{r.v.result}</ToneBadge> : null}
               {change && change !== "khong_doi" ? <Badge tone={CHANGE_TONE[change]}>{CHANGE_LABEL[change]}</Badge> : null}
               <span className={`${s.mut} ${s.sm}`}>
                 <PctCell value={r.pct} />
               </span>
             </div>
-            {r.v.tinh_hinh ? <div className={`${s.sm} ${s.pre}`}>{r.v.tinh_hinh}</div> : null}
-            {r.v.phu_trach ? <div className={`${s.mut} ${s.sm}`}>{personText(r.v.phu_trach, names)}</div> : null}
+            {r.v.status_note ? <div className={`${s.sm} ${s.pre}`}>{r.v.status_note}</div> : null}
+            {r.v.owner ? <div className={`${s.mut} ${s.sm}`}>{personText(r.v.owner, names)}</div> : null}
           </li>
         );
       })}
@@ -837,8 +837,8 @@ const TeamDetail = ({
   readonly specialtyTitle: string;
 }): React.ReactElement => {
   const i = data.info;
-  const blocking = issues.filter((x) => x.level === "loi");
-  const warns = issues.filter((x) => x.level === "canh_bao");
+  const blocking = issues.filter((x) => x.level === "error");
+  const warns = issues.filter((x) => x.level === "warn");
   return (
     <>
       <section className={s.card} id="wr-info">
@@ -854,18 +854,18 @@ const TeamDetail = ({
             <tbody>
               <tr>
                 <th>Ngày chốt</th>
-                <td>{fmtDate(i.ngayChot) || "—"}</td>
+                <td>{fmtDate(i.cutoffDate) || "—"}</td>
                 <th>KH BDĐK tháng</th>
-                <td className={s.r}>{i.bddkKeHoach ?? "—"}</td>
+                <td className={s.r}>{i.pmPlanned ?? "—"}</td>
                 <th>TH lũy kế</th>
-                <td className={s.r}>{i.bddkThucHien ?? "—"}</td>
+                <td className={s.r}>{i.pmDone ?? "—"}</td>
               </tr>
               <tr>
                 <th>SCĐX tuần</th>
-                <td className={s.r}>{i.scdxTong ?? "—"}</td>
+                <td className={s.r}>{i.cmTotal ?? "—"}</td>
                 <th>Đạt / Chưa đạt / Theo dõi</th>
                 <td className={s.r}>
-                  {i.scdxDat ?? "—"} / {i.scdxChuaDat ?? "—"} / {i.scdxTheoDoi ?? "—"}
+                  {i.cmPassed ?? "—"} / {i.cmFailed ?? "—"} / {i.cmMonitoring ?? "—"}
                 </td>
                 <th>Ngày làm việc còn lại</th>
                 <td className={s.r}>{view.bddk.workDaysLeft ?? "—"}</td>
@@ -877,7 +877,7 @@ const TeamDetail = ({
           <ul aria-label="Lỗi và lưu ý từ sheet" className={s.issues}>
             {[...blocking, ...warns].map((x, k) => (
               <li key={k}>
-                <ToneBadge tone={x.level === "loi" ? "crit" : "warn"}>{x.level === "loi" ? "Lỗi" : "Lưu ý"}</ToneBadge>{" "}
+                <ToneBadge tone={x.level === "error" ? "crit" : "warn"}>{x.level === "error" ? "Lỗi" : "Lưu ý"}</ToneBadge>{" "}
                 <b>
                   {x.tab}
                   {x.row ? ` · hàng ${x.row}` : ""}
@@ -892,9 +892,9 @@ const TeamDetail = ({
       {WEEKLY_SECTIONS.map((spec) => {
         const rows = data.sections[spec.key];
         const cols = DETAIL_COLUMNS[spec.key];
-        const showChange = spec.key !== "tuan_toi" && spec.key !== "khac";
+        const showChange = spec.key !== "next_week" && spec.key !== "other";
         return (
-          <Box aside={`${rows.length} dòng · tab ${spec.tab}`} key={spec.key} no={spec.no} title={spec.key === "chuyen_nganh" ? specialtyTitle : spec.title}>
+          <Box aside={`${rows.length} dòng · tab ${spec.tab}`} key={spec.key} no={spec.no} title={spec.key === "specialty" ? specialtyTitle : spec.title}>
             {rows.length ? (
               <div className={s.scroll}>
                 <table className={s.t}>
@@ -914,15 +914,15 @@ const TeamDetail = ({
                         <tr id={rowAnchor(spec.key, r.id)} key={r.id}>
                           <td className={s.nw}>{r.id}</td>
                           {cols.map(([key]) => (
-                            <td className={key === "tien_do" || key === "pct" || key === "ke_hoach" || key === "tich_luy" ? s.r : s.pre} key={key}>
-                              {key === "pct" || key === "tien_do" ? (
+                            <td className={key === "progress" || key === "pct" || key === "planned" || key === "accumulated" ? s.r : s.pre} key={key}>
+                              {key === "pct" || key === "progress" ? (
                                 <PctCell value={r.pct} />
-                              ) : key === "phu_trach" ? (
-                                personText(r.v.phu_trach ?? "", names)
+                              ) : key === "owner" ? (
+                                personText(r.v.owner ?? "", names)
                               ) : DATE_COLS.has(key) ? (
                                 fmtDate(r.v[key])
-                              ) : key === "thang" && r.v.thang ? (
-                                `${r.v.thang.slice(5)}/${r.v.thang.slice(0, 4)}`
+                              ) : key === "month" && r.v.month ? (
+                                `${r.v.month.slice(5)}/${r.v.month.slice(0, 4)}`
                               ) : r.v[key] === "x" ? (
                                 "✓"
                               ) : (

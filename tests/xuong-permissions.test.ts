@@ -13,17 +13,17 @@ const TODAY = "2026-12-09";
 const role = (r: XuongRoleAssignment["role"], scopeUnitId: string | null = null, validTo: string | null = null): XuongRoleAssignment =>
   ({ role: r, scopeUnitId, validFrom: "2026-01-01", validTo });
 const actor = (employeeId: string, unitId: string, roles: XuongRoleAssignment[] = []): XuongActor => ({
-  employeeId, profileId: `p-${employeeId}`, fullName: employeeId, title: "", workMode: "HC",
+  employeeId, profileId: `p-${employeeId}`, fullName: employeeId, title: "", workMode: "office",
   unitId, unitName: unitId, roles
 });
 
-const qd = actor("000101", "nvx", [role("quan_doc")]);
-const leadTbdl = actor("000332", "tbdl", [role("truong_don_vi", "tbdl")]);
+const qd = actor("000101", "nvx", [role("manager")]);
+const leadTbdl = actor("000332", "tbdl", [role("unit_head", "tbdl")]);
 const ktvTbdl = actor("000329", "tbdl");
 const ktvTbhtdk = actor("001207", "tbhtdk");
-const tongHop = actor("001160", "tbdl", [role("tong_hop")]);
+const tongHop = actor("001160", "tbdl", [role("coordinator")]);
 const admin = actor("001496", "nvx", [role("admin")]);
-const pqdExpired = actor("000200", "nvx", [role("pho_quan_doc", null, "2026-11-30")]);
+const pqdExpired = actor("000200", "nvx", [role("deputy_manager", null, "2026-11-30")]);
 const o = { today: TODAY };
 
 describe("ma trận quyền docs/02 mục 4", () => {
@@ -97,7 +97,7 @@ describe("ma trận quyền docs/02 mục 4", () => {
   });
 
   it("vai trò hết hạn (ủy quyền) tự hết quyền", () => {
-    expect(hasXuongRole(pqdExpired, "pho_quan_doc", null, TODAY)).toBe(false);
+    expect(hasXuongRole(pqdExpired, "deputy_manager", null, TODAY)).toBe(false);
     expect(canXuong(pqdExpired, "plan.approveL2", o)).toBe(false);
     expect(canXuong(pqdExpired, "plan.approveL2", { today: "2026-11-15" })).toBe(true);
   });
@@ -112,7 +112,7 @@ describe("phạm vi", () => {
   it("đơn vị xem được", () => {
     expect(getViewableUnitIds(qd, all, TODAY)).toEqual(all);
     expect(getViewableUnitIds(ktvTbdl, all, TODAY)).toEqual(["tbdl"]);
-    expect(getViewableUnitIds(actor("000103", "tructa", [role("truong_don_vi", "tructa")]), all, TODAY)).toEqual(["tructa"]);
+    expect(getViewableUnitIds(actor("000103", "tructa", [role("unit_head", "tructa")]), all, TODAY)).toEqual(["tructa"]);
     expect(getViewableUnitIds(admin, all, TODAY)).toEqual(["nvx"]);
   });
   it("nhãn phạm vi", () => {

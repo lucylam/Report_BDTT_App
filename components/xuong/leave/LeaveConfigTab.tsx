@@ -14,8 +14,8 @@ const fmt = (value: number | null): string => (value === null ? "—" : String(v
 const DEADLINE_LABELS: Readonly<Record<string, string>> = {
   open: "Mở bảng tháng sau",
   fill: "CBCNV điền xong",
-  l1: "Trưởng đơn vị duyệt",
-  qd: "Quản đốc duyệt",
+  unitHead: "Trưởng đơn vị duyệt",
+  manager: "Quản đốc duyệt",
   annex: "Xuất phụ lục"
 };
 
@@ -26,7 +26,7 @@ export const LeaveConfigTab = ({ month }: { readonly month: MonthKey }): React.R
   const [search, setSearch] = useState("");
   const [paste, setPaste] = useState("");
   const [holiday, setHoliday] = useState({ day: "", name: "" });
-  const [adj, setAdj] = useState({ employeeId: "", month: month as string, kind: "gio_nb" as "phep" | "gio_nb", delta: "", reason: "" });
+  const [adj, setAdj] = useState({ employeeId: "", month: month as string, kind: "comp_hours" as "leave_days" | "comp_hours", delta: "", reason: "" });
   const toast = useToast();
 
   const load = useCallback(async (): Promise<void> => {
@@ -237,9 +237,9 @@ export const LeaveConfigTab = ({ month }: { readonly month: MonthKey }): React.R
               ))}
             </Select>
             <Input aria-label="Tháng" onChange={(event) => setAdj({ ...adj, month: event.target.value })} type="month" value={adj.month} />
-            <Select aria-label="Loại" onChange={(event) => setAdj({ ...adj, kind: event.target.value as "phep" | "gio_nb" })} value={adj.kind}>
-              <option value="gio_nb">Giờ nghỉ bù</option>
-              <option value="phep">Ngày phép</option>
+            <Select aria-label="Loại" onChange={(event) => setAdj({ ...adj, kind: event.target.value as "leave_days" | "comp_hours" })} value={adj.kind}>
+              <option value="comp_hours">Giờ nghỉ bù</option>
+              <option value="leave_days">Ngày phép</option>
             </Select>
             <Input aria-label="Số cộng/trừ" inputMode="decimal" onChange={(event) => setAdj({ ...adj, delta: event.target.value })} placeholder="+8 hoặc -1" value={adj.delta} />
             <Input aria-label="Lý do" onChange={(event) => setAdj({ ...adj, reason: event.target.value })} placeholder="Lý do" value={adj.reason} />
@@ -255,7 +255,7 @@ export const LeaveConfigTab = ({ month }: { readonly month: MonthKey }): React.R
                 <b>{item.employeeName}</b> · tháng {item.month} ·{" "}
                 <b className="tabular-nums">
                   {item.delta > 0 ? "+" : ""}
-                  {fmt(item.delta)} {item.kind === "phep" ? "ngày phép" : "giờ NB"}
+                  {fmt(item.delta)} {item.kind === "leave_days" ? "ngày phép" : "giờ NB"}
                 </b>{" "}
                 · {item.reason}
                 <span className="text-xs text-[var(--text-muted)]">

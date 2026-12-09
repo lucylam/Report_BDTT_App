@@ -72,17 +72,17 @@ export const GET = (request: Request): Promise<NextResponse> =>
         unitId: unit.id,
         unitName: unit.name,
         year,
-        phepDuocNghi: balance ? Number(balance.phep_duoc_nghi) : null,
+        phepDuocNghi: balance ? Number(balance.entitled_days) : null,
         startMonth: balance ? balance.start_month.slice(0, 7) : null,
-        tonPhepDau: balance ? Number(balance.ton_phep_dau) : null,
-        tonGioNbDau: balance ? Number(balance.ton_gio_nb_dau) : null,
+        tonPhepDau: balance ? Number(balance.opening_days) : null,
+        tonGioNbDau: balance ? Number(balance.opening_comp_hours) : null,
         note: balance?.note ?? null,
         phepConTruoc: base?.phepConTruoc ?? null,
         gioNbConTruoc: base?.gioNbConTruoc ?? null
       };
     });
     const adjData = (adjustments.data ?? []) as {
-      id: number; employee_id: string; month: string; kind: "phep" | "gio_nb"; delta: number | string; reason: string; created_by: string | null; created_at: string;
+      id: string; employee_id: string; month: string; kind: "leave_days" | "comp_hours"; delta: number | string; reason: string; created_by: string | null; created_at: string;
     }[];
     const names = await loadEmployeeNames(supabase, adjData.map((row) => row.created_by));
     const nameOf = new Map(people.map((item) => [item.person.id, item.person.fullName]));

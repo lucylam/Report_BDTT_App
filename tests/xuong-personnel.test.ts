@@ -8,14 +8,14 @@ import type { XuongActor } from "@/lib/xuong/types";
 const TODAY = "2026-12-09";
 const rows: DbPersonnelRows = {
   units: [
-    { id: "xdk", name: "Xưởng Điều khiển", short_name: "XĐK", kind: "xuong", parent_id: null, sort: 0 },
-    { id: "tbch", name: "Đội TB Chấp hành", short_name: "TBCH", kind: "doi", parent_id: "xdk", sort: 1 },
-    { id: "tbdl", name: "Đội TB Đo lường", short_name: "TBĐL", kind: "doi", parent_id: "xdk", sort: 3 }
+    { id: "xdk", name: "Xưởng Điều khiển", short_name: "XĐK", kind: "workshop", parent_id: null, sort: 0 },
+    { id: "tbch", name: "Đội TB Chấp hành", short_name: "TBCH", kind: "team", parent_id: "xdk", sort: 1 },
+    { id: "tbdl", name: "Đội TB Đo lường", short_name: "TBĐL", kind: "team", parent_id: "xdk", sort: 3 }
   ],
   employees: [
-    { id: "000126", full_name: "Lý Ngọc Lĩnh", title: "Đội trưởng", work_mode: "HC", auth_user_id: "u1" },
-    { id: "000329", full_name: "Huỳnh Chí Hiền", title: "Kỹ thuật viên", work_mode: "HC", auth_user_id: null },
-    { id: "000332", full_name: "Nguyễn Thanh Hải", title: "Đội trưởng", work_mode: "HC", auth_user_id: "u3" }
+    { id: "000126", full_name: "Lý Ngọc Lĩnh", title: "Đội trưởng", work_mode: "office", auth_user_id: "u1" },
+    { id: "000329", full_name: "Huỳnh Chí Hiền", title: "Kỹ thuật viên", work_mode: "office", auth_user_id: null },
+    { id: "000332", full_name: "Nguyễn Thanh Hải", title: "Đội trưởng", work_mode: "office", auth_user_id: "u3" }
   ],
   assignments: [
     { employee_id: "000126", org_unit_id: "tbch", crew: null, valid_from: "2026-01-01", valid_to: null },
@@ -24,12 +24,12 @@ const rows: DbPersonnelRows = {
     { employee_id: "000332", org_unit_id: "tbdl", crew: null, valid_from: "2026-01-01", valid_to: null }
   ],
   roles: [
-    { employee_id: "000126", role: "truong_don_vi", scope_unit_id: "tbch", valid_from: "2026-01-01", valid_to: null },
-    { employee_id: "000332", role: "truong_don_vi", scope_unit_id: "tbdl", valid_from: "2026-01-01", valid_to: null }
+    { employee_id: "000126", role: "unit_head", scope_unit_id: "tbch", valid_from: "2026-01-01", valid_to: null },
+    { employee_id: "000332", role: "unit_head", scope_unit_id: "tbdl", valid_from: "2026-01-01", valid_to: null }
   ]
 };
 const mk = (employeeId: string, unitId: string, roles: XuongActor["roles"] = []): XuongActor => ({
-  employeeId, profileId: "p", fullName: "", title: "", workMode: "HC", unitId, unitName: null, roles
+  employeeId, profileId: "p", fullName: "", title: "", workMode: "office", unitId, unitName: null, roles
 });
 
 describe("danh sách nhân sự theo phạm vi", () => {
@@ -48,7 +48,7 @@ describe("danh sách nhân sự theo phạm vi", () => {
   });
 
   it("QĐ thấy toàn Xưởng, vai trò và tình trạng tài khoản", () => {
-    const qd = mk("000101", "nvx", [{ role: "quan_doc", scopeUnitId: null, validFrom: "2026-01-01", validTo: null }]);
+    const qd = mk("000101", "nvx", [{ role: "manager", scopeUnitId: null, validFrom: "2026-01-01", validTo: null }]);
     const view = buildPersonnelView(rows, qd, TODAY);
     expect(view.employees).toHaveLength(3);
     expect(view.showRoles).toBe(true);
@@ -75,7 +75,7 @@ describe("đơn vị hiện tại", () => {
 describe("nhật ký core_audit_log", () => {
   it("chuẩn hóa dòng nhật ký", () => {
     expect(toAuditRow({ actorId: "000101", entity: " lv_plans ", entityId: "1", action: "approve", reason: "  " }))
-      .toEqual({ actor_id: "000101", entity: "lv_plans", entity_id: "1", action: "approve", old_value: null, new_value: null, reason: null });
+      .toEqual({ created_by: "000101", entity: "lv_plans", entity_id: "1", action: "approve", old_value: null, new_value: null, reason: null });
     expect(() => toAuditRow({ actorId: null, entity: "", entityId: "1", action: "x" })).toThrow();
   });
 

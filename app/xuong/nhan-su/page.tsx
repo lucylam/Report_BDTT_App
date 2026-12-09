@@ -158,7 +158,7 @@ const XuongPersonnelPage = (): React.ReactElement => {
                           <td className="px-2 py-2">{employee.title}</td>
                           <td className="px-2 py-2">{unitNames.get(employee.unitId ?? "") ?? "—"}</td>
                           <td className="px-2 py-2">
-                            {employee.workMode === "CA" ? `Ca${employee.crew ? ` · kíp ${employee.crew}` : ""}` : "Hành chính"}
+                            {employee.workMode === "shift" ? `Ca${employee.crew ? ` · kíp ${employee.crew}` : ""}` : "Hành chính"}
                           </td>
                           <td className="px-2 py-2">
                             <div className="flex flex-wrap gap-1">

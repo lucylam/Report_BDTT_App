@@ -10,7 +10,7 @@ import { isIsoWeek } from "@/lib/xuong/weekly/week";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const ACTIONS: readonly WeeklyAction[] = ["gui", "nhan", "tra_lai"];
+const ACTIONS: readonly WeeklyAction[] = ["submit", "approve", "return"];
 
 /** Gửi QĐ (Đội trưởng) · Đã nhận / Trả lại (QĐ, PQĐ). Body: { donVi, tuan, action, lyDo? } */
 export const POST = (request: Request): Promise<NextResponse> =>
@@ -23,9 +23,9 @@ export const POST = (request: Request): Promise<NextResponse> =>
       return jsonError(400, "Thiếu đội, tuần hoặc thao tác.");
     }
     const today = getXuongToday();
-    const allowed = action === "gui" ? canSendWeekly(actor, unitId, today) : canReceiveWeekly(actor, today);
+    const allowed = action === "submit" ? canSendWeekly(actor, unitId, today) : canReceiveWeekly(actor, today);
     if (!allowed) {
-      return jsonError(403, action === "gui" ? "Chỉ Đội trưởng đội này được gửi báo cáo." : "Chỉ Quản đốc / PQĐ được nhận hoặc trả lại.");
+      return jsonError(403, action === "submit" ? "Chỉ Đội trưởng đội này được gửi báo cáo." : "Chỉ Quản đốc / PQĐ được nhận hoặc trả lại.");
     }
     const report = await loadReport(supabase, unitId, week);
     if (!report) return jsonError(404, "Tuần này chưa có báo cáo. Bấm Đồng bộ trước.");

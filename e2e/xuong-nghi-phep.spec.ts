@@ -67,7 +67,7 @@ test("Luồng nghỉ phép: KTV điền → xác nhận → trưởng đơn vị
   await page.goto(URL_BANG);
   await page.getByRole("button", { name: "Duyệt & gửi Quản đốc" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Duyệt & gửi Quản đốc" }).click();
-  await expect.poll(() => state.status).toBe("cho_qd");
+  await expect.poll(() => state.status).toBe("pending");
 
   // 3. QĐ xem màn Duyệt rồi duyệt.
   await page.unrouteAll({ behavior: "ignoreErrors" });
@@ -78,7 +78,7 @@ test("Luồng nghỉ phép: KTV điền → xác nhận → trưởng đơn vị
   await page.getByRole("button", { name: "Mở bảng" }).click();
   await page.getByRole("button", { name: "Quản đốc duyệt" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Duyệt" }).click();
-  await expect.poll(() => state.status).toBe("da_duyet");
+  await expect.poll(() => state.status).toBe("approved");
 
   // 4. Phụ lục: số tờ trình, xem trước, nút Xuất PDF.
   await page.getByRole("button", { name: "Xem phụ lục" }).click();
@@ -99,7 +99,7 @@ test("Tra cứu khi duyệt trên điện thoại: gõ không dấu, thấy kế
   const state = createLeaveState();
   state.rows.get("000329")!.cells[14] = "P";
   state.rows.get("000329")!.note = "Về quê";
-  state.status = "da_duyet";
+  state.status = "approved";
   await mockLeaveApi(page, "qd", state);
   const started = Date.now();
   await page.goto(`/xuong/nghi-phep?tab=tra-cuu`);

@@ -40,14 +40,14 @@ export interface ShiftPattern {
   readonly crewOffset: number;
 }
 
-export type LeavePlanStatus = "nhap" | "cho_qd" | "da_duyet" | "tra_lai";
+export type LeavePlanStatus = "draft" | "pending" | "approved" | "returned";
 
 /** Người trên bảng tháng (đơn vị tại tháng đó). */
 export interface LeavePerson {
   readonly id: string;
   readonly fullName: string;
   readonly title: string;
-  readonly workMode: "HC" | "CA";
+  readonly workMode: "office" | "shift";
   /** Kíp 1..4 (chỉ trực ca). */
   readonly crew: number | null;
 }
@@ -65,7 +65,7 @@ export interface LeaveBalanceInput {
 export interface LeaveAdjustment {
   /** yyyy-mm-01 */
   readonly month: string;
-  readonly kind: "phep" | "gio_nb";
+  readonly kind: "leave_days" | "comp_hours";
   readonly delta: number;
 }
 

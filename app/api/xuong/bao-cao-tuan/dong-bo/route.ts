@@ -21,7 +21,7 @@ export const POST = (request: Request): Promise<NextResponse> =>
     if (!canSyncWeekly(actor, unitId, getXuongToday())) return jsonError(403, "Chỉ Đội trưởng, Tổng hợp, Quản đốc được đồng bộ.");
     const source = (await loadSources(supabase)).find((s) => s.org_unit_id === unitId);
     if (!source?.sheet_id) throw new WeeklyUserError("Đội chưa gắn Google Sheet. Quản trị nhập mã sheet ở tab Nguồn dữ liệu.", 409);
-    if (!source.enabled) throw new WeeklyUserError("Nguồn Google Sheet của đội đang tắt.", 409);
+    if (!source.active) throw new WeeklyUserError("Nguồn Google Sheet của đội đang tắt.", 409);
     let tabs: RawTabs;
     try {
       tabs = await readSpreadsheetTabsReadonly(source.sheet_id, WEEKLY_TABS);

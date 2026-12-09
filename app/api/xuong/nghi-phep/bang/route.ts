@@ -15,6 +15,8 @@ import {
   loadLeaveUnits,
   loadMonthConfig,
   loadPeopleByUnit,
+  approvalPeople,
+  loadPlanApprovalStates,
   loadPlanAudit,
   loadPlanRows,
   toPlanHeader,
@@ -73,14 +75,15 @@ export const GET = (request: Request): Promise<NextResponse> =>
     const leftNamesPromise = loadEmployeeNames(supabase, leftIds);
     const allPeoplePromise = leftNamesPromise.then((leftNames) => [
       ...people,
-      ...leftIds.map((id) => ({ id, fullName: leftNames.get(id) ?? id, title: "", workMode: "HC" as const, crew: null }))
+      ...leftIds.map((id) => ({ id, fullName: leftNames.get(id) ?? id, title: "", workMode: "office" as const, crew: null }))
     ]);
-    const [allPeople, bases, names, changeRequests, audit] = await Promise.all([
+    const approvalPromise = planId ? loadPlanApprovalStates(supabase, [planId]).then((map) => map.get(planId)) : Promise.resolve(undefined);
+    const [allPeople, bases, [approvalState, names], changeRequests, audit] = await Promise.all([
       allPeoplePromise,
       loadBalanceBases(supabase, [...people.map((person) => person.id), ...leftIds], month, config.codes),
-      plan
-        ? loadEmployeeNames(supabase, [plan.l1_by, plan.qd_by, plan.returned_by, plan.reopened_by])
-        : Promise.resolve(new Map<string, string>()),
+      approvalPromise.then(async (state) =>
+        [state, state ? await loadEmployeeNames(supabase, approvalPeople([state])) : new Map<string, string>()] as const
+      ),
       plan ? loadChangeRequests(supabase, actor, [plan], units) : Promise.resolve([]),
       planId && viewAudit
         ? allPeoplePromise.then((everyone) => loadPlanAudit(supabase, planId, everyone))
@@ -115,7 +118,7 @@ export const GET = (request: Request): Promise<NextResponse> =>
       month,
       unit,
       units,
-      plan: plan ? toPlanHeader(plan, names) : null,
+      plan: plan ? toPlanHeader(plan, names, approvalState) : null,
       canCreate,
       rows: rowViews,
       codes: config.codes,

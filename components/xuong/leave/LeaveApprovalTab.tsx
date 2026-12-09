@@ -40,8 +40,8 @@ export const LeaveApprovalTab = ({
   if (error) return <Alert tone="warning">{error}</Alert>;
   if (!data) return <p className="text-sm font-semibold text-[var(--text-muted)]">Đang tải…</p>;
 
-  const pendingRequests = data.changeRequests.filter((item) => item.status === "cho");
-  const waitingQd = data.units.filter((item) => item.status === "cho_qd").length;
+  const pendingRequests = data.changeRequests.filter((item) => item.status === "pending");
+  const waitingQd = data.units.filter((item) => item.status === "pending").length;
 
   return (
     <div className="flex flex-col gap-4">
@@ -74,7 +74,7 @@ export const LeaveApprovalTab = ({
                   <td className="px-2 py-2 font-semibold">{item.unit.name}</td>
                   <td className="px-2 py-2">
                     <PlanStatusBadge status={item.status} />
-                    {item.returnReason && item.status === "tra_lai" ? (
+                    {item.returnReason && item.status === "returned" ? (
                       <div className="mt-1 text-xs text-[var(--danger-strong)]">Lý do: {item.returnReason}</div>
                     ) : null}
                   </td>

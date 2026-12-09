@@ -24,7 +24,7 @@ export interface DbPersonnelRows {
     readonly id: string;
     readonly full_name: string;
     readonly title: string;
-    readonly work_mode: "HC" | "CA";
+    readonly work_mode: "office" | "shift";
     readonly auth_user_id: string | null;
   }[];
   readonly assignments: readonly {
@@ -118,7 +118,7 @@ export const buildPersonnelView = (
     );
 
   return {
-    units: units.filter((unit) => viewable.has(unit.id) || unit.kind === "xuong"),
+    units: units.filter((unit) => viewable.has(unit.id) || unit.kind === "workshop"),
     employees,
     showRoles
   };

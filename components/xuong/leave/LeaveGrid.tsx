@@ -163,7 +163,7 @@ const GridRow = memo(function GridRow({
         <small>
           {person.id}
           {person.title ? ` · ${person.title}` : ""}
-          {person.workMode === "CA" && person.crew ? ` · kíp ${person.crew}` : ""}
+          {person.workMode === "shift" && person.crew ? ` · kíp ${person.crew}` : ""}
         </small>
       </td>
       {row.cells.map((cell, day) => {

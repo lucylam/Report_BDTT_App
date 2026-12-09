@@ -30,7 +30,7 @@ const activeRoles = (me: XuongMe, today: string): string[] =>
 
 const visibleTabs = (me: XuongMe, today: string): readonly TabDef[] => {
   const roles = activeRoles(me, today);
-  const xuong = roles.some((r) => r === "quan_doc" || r === "pho_quan_doc" || r === "tong_hop" || r === "truong_don_vi");
+  const xuong = roles.some((r) => r === "manager" || r === "deputy_manager" || r === "coordinator" || r === "unit_head");
   const admin = roles.includes("admin");
   const team = xuong || ["tbch", "tbhtdk", "tbdl"].includes(me.actor.unitId ?? "");
   return TABS.filter((tab) => (tab.key === "doi" ? team : tab.key === "xuong" ? xuong : xuong || admin));

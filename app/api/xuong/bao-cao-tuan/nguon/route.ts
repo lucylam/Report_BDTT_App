@@ -32,10 +32,10 @@ export const GET = (request: Request): Promise<NextResponse> =>
             unitName: team.name,
             // Admin chỉ thấy cấu hình + số lỗi, không thấy nội dung báo cáo.
             sheetId: canEdit || canViewXuongWeekly(actor, today) ? s?.sheet_id ?? null : s?.sheet_id ? "(đã gắn)" : null,
-            enabled: s?.enabled ?? false,
+            enabled: s?.active ?? false,
             lastSyncAt: s?.last_sync_at ?? null,
             lastStatus: s?.last_status ?? null,
-            lastErrorCount: s?.last_errors?.filter((e) => e.level === "loi").length ?? 0
+            lastErrorCount: s?.last_errors?.filter((e) => e.level === "error").length ?? 0
           };
         })
     };

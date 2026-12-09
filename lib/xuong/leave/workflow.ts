@@ -9,10 +9,10 @@ import type { LeavePlanStatus } from "@/lib/xuong/leave/types";
 export const NVX_UNIT = "nvx";
 
 export const LEAVE_STATUS_LABELS: Readonly<Record<LeavePlanStatus, string>> = {
-  nhap: "Đang nhập",
-  cho_qd: "Chờ Quản đốc",
-  da_duyet: "Đã duyệt",
-  tra_lai: "Bị trả lại"
+  draft: "Đang nhập",
+  pending: "Chờ Quản đốc",
+  approved: "Đã duyệt",
+  returned: "Bị trả lại"
 };
 
 export interface PlanRef {
@@ -20,7 +20,7 @@ export interface PlanRef {
   readonly status: LeavePlanStatus;
 }
 
-const isOpen = (status: LeavePlanStatus): boolean => status === "nhap" || status === "tra_lai";
+const isOpen = (status: LeavePlanStatus): boolean => status === "draft" || status === "returned";
 
 /**
  * Sửa ô/ghi chú một dòng:
@@ -35,7 +35,7 @@ export const canEditLeaveRow = (
   ownerId: string,
   today?: string
 ): boolean => {
-  if (!actor || plan.status === "da_duyet") return false;
+  if (!actor || plan.status === "approved") return false;
   if (canXuong(actor, "plan.editUnit", { unitId: plan.unitId, today })) return true;
   return isOpen(plan.status) && canXuong(actor, "plan.editOwnRow", { ownerId, today });
 };
@@ -86,27 +86,27 @@ export const checkPlanAction = (action: LeavePlanAction, context: PlanActionCont
       if (!canXuong(actor, "plan.approveL1", { unitId, today })) return deny("Chỉ trưởng đơn vị duyệt cấp 1.");
       if (!isOpen(plan.status)) return conflict("Bảng không ở trạng thái chờ trưởng đơn vị duyệt.");
       if (context.errorCount > 0) return { ok: false, status: 400, error: `Còn ${context.errorCount} lỗi, sửa trước khi duyệt.` };
-      return { ok: true, nextStatus: "cho_qd" };
+      return { ok: true, nextStatus: "pending" };
     case "approveL2": {
       if (!canXuong(actor, "plan.approveL2", { unitId, today })) return deny("Chỉ Quản đốc duyệt cấp 2.");
-      const ready = plan.status === "cho_qd" || (unitId === NVX_UNIT && isOpen(plan.status));
+      const ready = plan.status === "pending" || (unitId === NVX_UNIT && isOpen(plan.status));
       if (!ready) return conflict("Bảng chưa được trưởng đơn vị duyệt.");
       if (ownRow && !canApproveOwnPlan(actor, today)) return deny("Không tự duyệt kế hoạch có dòng của mình.");
       if (context.errorCount > 0) return { ok: false, status: 400, error: `Còn ${context.errorCount} lỗi, sửa trước khi duyệt.` };
-      return { ok: true, nextStatus: "da_duyet" };
+      return { ok: true, nextStatus: "approved" };
     }
     case "return":
       if (!isXuongManager(actor, today)) return deny("Chỉ Quản đốc trả lại kế hoạch.");
-      if (!(plan.status === "cho_qd" || (unitId === NVX_UNIT && isOpen(plan.status)))) {
+      if (!(plan.status === "pending" || (unitId === NVX_UNIT && isOpen(plan.status)))) {
         return conflict("Chỉ trả lại bảng đang chờ Quản đốc duyệt.");
       }
       if (!reason) return { ok: false, status: 400, error: "Nhập lý do trả lại." };
-      return { ok: true, nextStatus: "tra_lai" };
+      return { ok: true, nextStatus: "returned" };
     case "reopen":
       if (!isXuongManager(actor, today)) return deny("Chỉ Quản đốc mở lại bảng đã duyệt.");
-      if (plan.status !== "da_duyet") return conflict("Bảng chưa duyệt, không cần mở lại.");
+      if (plan.status !== "approved") return conflict("Bảng chưa duyệt, không cần mở lại.");
       if (!reason) return { ok: false, status: 400, error: "Nhập lý do mở lại." };
-      return { ok: true, nextStatus: "nhap" };
+      return { ok: true, nextStatus: "draft" };
     case "setToTrinh":
       if (!canXuong(actor, "annex.export", { unitId, today })) return deny("Bạn không xuất phụ lục của đơn vị này.");
       return { ok: true, nextStatus: plan.status };
@@ -117,7 +117,7 @@ export const checkPlanAction = (action: LeavePlanAction, context: PlanActionCont
 
 /** Đề nghị đổi: CBCNV, dòng mình, bảng đã duyệt. */
 export const canRequestLeaveChange = (actor: XuongActor | null, plan: PlanRef, ownerId: string, today?: string): boolean =>
-  plan.status === "da_duyet" && canXuong(actor, "plan.requestChange", { ownerId, today });
+  plan.status === "approved" && canXuong(actor, "plan.requestChange", { ownerId, today });
 
 /** Duyệt đề nghị đổi: trưởng đơn vị (đơn vị mình) hoặc QĐ; không tự duyệt của mình (trừ QĐ). */
 export const canDecideLeaveChange = (

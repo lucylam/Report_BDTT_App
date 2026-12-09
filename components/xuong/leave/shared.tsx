@@ -26,17 +26,17 @@ export const fetchJson = async <T,>(
 };
 
 const STATUS_TONE: Readonly<Record<LeavePlanStatus, "neutral" | "info" | "success" | "danger">> = {
-  nhap: "neutral",
-  cho_qd: "info",
-  da_duyet: "success",
-  tra_lai: "danger"
+  draft: "neutral",
+  pending: "info",
+  approved: "success",
+  returned: "danger"
 };
 
 const STATUS_ICON: Readonly<Record<LeavePlanStatus, string>> = {
-  nhap: "✎",
-  cho_qd: "⏳",
-  da_duyet: "✓",
-  tra_lai: "↩"
+  draft: "✎",
+  pending: "⏳",
+  approved: "✓",
+  returned: "↩"
 };
 
 /** Trạng thái luôn kèm biểu tượng + chữ (không chỉ màu, docs/09 mục 2). */

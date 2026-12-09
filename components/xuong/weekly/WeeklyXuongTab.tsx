@@ -253,7 +253,7 @@ export const WeeklyXuongTab = ({
             <ul className={s.issues}>
               {v.toXuong.map((x, i) => (
                 <li key={i}>
-                  <Badge tone={x.kind === "de_xuat" ? "info" : "neutral"}>{x.kind === "de_xuat" ? "Đề xuất" : "Dự án"}</Badge> <b>{x.title}</b>
+                  <Badge tone={x.kind === "proposal" ? "info" : "neutral"}>{x.kind === "proposal" ? "Đề xuất" : "Dự án"}</Badge> <b>{x.title}</b>
                   {x.pct !== null ? ` · ${vn(x.pct, 0)}%` : ""}
                   <div className={`${s.mut} ${s.sm}`}>{teamName(x.unitId)}</div>
                 </li>
@@ -283,12 +283,12 @@ export const WeeklyXuongTab = ({
                 {v.notOk.map(({ unitId, row }) => (
                   <tr key={`${unitId}-${row.id}`}>
                     <td className={s.nw}>{teamName(unitId)}</td>
-                    <td>{row.v.hang_muc_tag}</td>
-                    <td className={s.pre}>{row.v.noi_dung}</td>
-                    <td className={s.pre}>{row.v.tinh_hinh}</td>
+                    <td>{row.v.item_tag}</td>
+                    <td className={s.pre}>{row.v.content}</td>
+                    <td className={s.pre}>{row.v.status_note}</td>
                     <td className={s.r}>{row.pct ?? "—"}</td>
                     <td>
-                      {(row.v.phu_trach ?? "")
+                      {(row.v.owner ?? "")
                         .split(",")
                         .map((c) => c.trim())
                         .filter(Boolean)

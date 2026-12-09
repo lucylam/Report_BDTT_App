@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordApproval, type ApprovalInput } from "@/lib/xuong/approvals";
 import { writeXuongAudit } from "@/lib/xuong/audit";
 import { asText, jsonError, readJson, withXuong } from "@/lib/xuong/leave/http";
 import {
@@ -75,7 +76,7 @@ export const POST = (request: Request): Promise<NextResponse> =>
       }
       const result = await supabase
         .from("lv_plan_rows")
-        .update({ confirmed_at: action === "confirm" ? now : null })
+        .update({ confirmed_at: action === "confirm" ? now : null, updated_by: actor.employeeId })
         .eq("plan_id", plan.id)
         .eq("employee_id", actor.employeeId);
       if (result.error) return jsonError(500, result.error.message);
@@ -88,49 +89,43 @@ export const POST = (request: Request): Promise<NextResponse> =>
       return NextResponse.json({ ok: true, status: plan.status });
     }
 
-    const update: Record<string, unknown> = {};
+    // Bảng chỉ giữ status; ai duyệt/trả lại/mở lại lúc nào ghi core_approvals (docs/13 mục 3).
+    const update: Record<string, unknown> = { updated_by: actor.employeeId };
     let auditAction: string = action;
+    let approval: Omit<ApprovalInput, "entity" | "entityId" | "actorId" | "at"> | null = null;
     if (action === "approveL1") {
-      Object.assign(update, { status: check.nextStatus, l1_by: actor.employeeId, l1_at: now, return_reason: null });
+      update.status = check.nextStatus;
+      approval = { action: "approve", level: 1 };
       auditAction = "approve_l1";
     } else if (action === "approveL2") {
-      Object.assign(update, { status: check.nextStatus, qd_by: actor.employeeId, qd_at: now, return_reason: null });
+      update.status = check.nextStatus;
+      approval = { action: "approve", level: 2 };
       auditAction = "approve_l2";
     } else if (action === "return") {
-      Object.assign(update, {
-        status: check.nextStatus,
-        returned_by: actor.employeeId,
-        returned_at: now,
-        return_reason: reason,
-        l1_by: null,
-        l1_at: null
-      });
+      update.status = check.nextStatus;
+      approval = { action: "return", level: 2, reason };
     } else if (action === "reopen") {
-      Object.assign(update, {
-        status: check.nextStatus,
-        reopened_by: actor.employeeId,
-        reopened_at: now,
-        reopen_reason: reason,
-        qd_by: null,
-        qd_at: null,
-        l1_by: null,
-        l1_at: null
-      });
+      update.status = check.nextStatus;
+      approval = { action: "reopen", level: 2, reason };
     } else if (action === "setToTrinh") {
-      update.to_trinh_no = asText(body.toTrinhNo, 60).trim() || null;
-      auditAction = "set_to_trinh";
+      update.memo_no = asText(body.toTrinhNo, 60).trim() || null;
+      auditAction = "set_memo_no";
     }
 
     const result = await supabase.from("lv_plans").update(update).eq("id", plan.id).eq("status", plan.status).select("id");
     if (result.error) return jsonError(500, result.error.message);
     if (!result.data?.length) return jsonError(409, "Bảng vừa được người khác cập nhật. Tải lại rồi thử lại.");
+    if (approval) {
+      const recorded = await recordApproval(supabase, { ...approval, entity: "lv_plans", entityId: plan.id, actorId: actor.employeeId, at: now });
+      if (recorded.error) return jsonError(500, `Đã đổi trạng thái nhưng chưa ghi được bước duyệt: ${recorded.error}`);
+    }
     await writeXuongAudit(supabase, {
       actorId: actor.employeeId,
       entity: "lv_plans",
       entityId: plan.id,
       action: auditAction,
-      oldValue: { status: plan.status, to_trinh_no: plan.to_trinh_no },
-      newValue: { status: check.nextStatus, ...(action === "setToTrinh" ? { to_trinh_no: update.to_trinh_no } : {}) },
+      oldValue: { status: plan.status, memo_no: plan.memo_no },
+      newValue: { status: check.nextStatus, ...(action === "setToTrinh" ? { memo_no: update.memo_no } : {}) },
       reason: reason || null
     });
     return NextResponse.json({ ok: true, status: check.nextStatus });

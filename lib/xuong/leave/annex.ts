@@ -42,7 +42,7 @@ export const formatAnnexNumber = (value: number | null | undefined): string =>
 export const annexTitleCase = (title: string): string => (title === "Kỹ thuật viên" ? "KTV" : title);
 
 export const annexWorkMode = (person: LeavePerson): string =>
-  person.workMode === "CA" && person.crew ? `Kíp ${person.crew}` : "HC";
+  person.workMode === "shift" && person.crew ? `Kíp ${person.crew}` : "HC";
 
 export const annexFileName = (unitShortName: string, month: MonthKey): string =>
   `Phụ lục kế hoạch làm việc ${unitShortName} ${month.slice(5)}-${month.slice(0, 4)}.pdf`;

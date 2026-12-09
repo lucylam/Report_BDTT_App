@@ -127,14 +127,14 @@ export const GET = (request: Request): Promise<NextResponse> =>
     // Nghỉ đột xuất đã ghi nhận trong tháng (trong phạm vi người xem).
     const adhocRows = await supabase
       .from("lv_adhoc_logs")
-      .select("id, employee_id, day, note, logged_by")
+      .select("id, employee_id, day, note, created_by")
       .gte("day", `${month}-01`)
       .lt("day", `${shiftMonth(month, 1)}-01`)
       .in("employee_id", people.map((item) => item.id))
       .order("day");
     if (adhocRows.error) return jsonError(500, adhocRows.error.message);
-    const adhocData = (adhocRows.data ?? []) as { id: number; employee_id: string; day: string; note: string | null; logged_by: string | null }[];
-    const names = await loadEmployeeNames(supabase, adhocData.map((row) => row.logged_by));
+    const adhocData = (adhocRows.data ?? []) as { id: string; employee_id: string; day: string; note: string | null; created_by: string | null }[];
+    const names = await loadEmployeeNames(supabase, adhocData.map((row) => row.created_by));
     const counter = new Map<string, number>();
     const adhoc: LeaveAdhocView[] = adhocData.map((row) => {
       const nth = (counter.get(row.employee_id) ?? 0) + 1;
@@ -147,7 +147,7 @@ export const GET = (request: Request): Promise<NextResponse> =>
         unitName: who?.unitName ?? "",
         day: row.day,
         note: row.note,
-        loggedByName: row.logged_by ? names.get(row.logged_by) ?? row.logged_by : null,
+        loggedByName: row.created_by ? names.get(row.created_by) ?? row.created_by : null,
         nth
       };
     });

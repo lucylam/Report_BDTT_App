@@ -7,10 +7,10 @@ const qd: XuongActor = {
   profileId: "p1",
   fullName: "Quản đốc",
   title: "Quản đốc",
-  workMode: "HC",
+  workMode: "office",
   unitId: "XDK",
   unitName: "Xưởng Điều khiển",
-  roles: [{ role: "quan_doc", scopeUnitId: null, validFrom: "2026-01-01", validTo: null }]
+  roles: [{ role: "manager", scopeUnitId: null, validFrom: "2026-01-01", validTo: null }]
 };
 
 describe("getActiveNavKey", () => {

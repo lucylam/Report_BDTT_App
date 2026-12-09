@@ -23,11 +23,11 @@ export const POST = (request: Request): Promise<NextResponse> =>
     }
     const inserted = await supabase
       .from("lv_adhoc_logs")
-      .insert({ employee_id: body.employeeId, day, note, logged_by: actor.employeeId })
+      .insert({ employee_id: body.employeeId, day, note, created_by: actor.employeeId })
       .select("id")
       .single();
     if (inserted.error) return jsonError(500, inserted.error.message);
-    const id = String((inserted.data as { id: number }).id);
+    const id = (inserted.data as { id: string }).id;
     await writeXuongAudit(supabase, {
       actorId: actor.employeeId,
       entity: "lv_adhoc_logs",

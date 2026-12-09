@@ -8,7 +8,7 @@ interface DbEmployee {
   readonly id: string;
   readonly full_name: string;
   readonly title: string;
-  readonly work_mode: "HC" | "CA";
+  readonly work_mode: "office" | "shift";
   readonly active: boolean;
 }
 

@@ -1,8 +1,8 @@
 export type XuongRole =
-  | "quan_doc"
-  | "pho_quan_doc"
-  | "truong_don_vi"
-  | "tong_hop"
+  | "manager"
+  | "deputy_manager"
+  | "unit_head"
+  | "coordinator"
   | "admin";
 
 export interface XuongRoleAssignment {
@@ -17,7 +17,7 @@ export interface XuongOrgUnit {
   readonly id: string;
   readonly name: string;
   readonly shortName: string;
-  readonly kind: "xuong" | "doi" | "to" | "nhom";
+  readonly kind: "workshop" | "team" | "section" | "group";
   readonly parentId: string | null;
   readonly sort: number;
 }
@@ -28,7 +28,7 @@ export interface XuongActor {
   readonly profileId: string;
   readonly fullName: string;
   readonly title: string;
-  readonly workMode: "HC" | "CA";
+  readonly workMode: "office" | "shift";
   readonly unitId: string | null;
   readonly unitName: string | null;
   readonly roles: readonly XuongRoleAssignment[];
@@ -38,7 +38,7 @@ export interface XuongEmployeeRow {
   readonly id: string;
   readonly fullName: string;
   readonly title: string;
-  readonly workMode: "HC" | "CA";
+  readonly workMode: "office" | "shift";
   readonly unitId: string | null;
   readonly crew: number | null;
   readonly hasAccount: boolean;

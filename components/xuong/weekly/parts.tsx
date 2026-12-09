@@ -43,12 +43,12 @@ export const ToneBadge = ({ tone, children }: { readonly tone: Tone; readonly ch
   </Badge>
 );
 
-const STATUS_TONE: Readonly<Record<WeeklyStatus, BadgeTone>> = { nhap: "neutral", da_gui: "info", da_nhan: "success", tra_lai: "danger" };
-const STATUS_ICON: Readonly<Record<WeeklyStatus, string>> = { nhap: "✎", da_gui: "⏳", da_nhan: "✓", tra_lai: "↩" };
+const STATUS_TONE: Readonly<Record<WeeklyStatus, BadgeTone>> = { draft: "neutral", pending: "info", approved: "success", returned: "danger" };
+const STATUS_ICON: Readonly<Record<WeeklyStatus, string>> = { draft: "✎", pending: "⏳", approved: "✓", returned: "↩" };
 
 export const WeeklyStatusBadge = ({ status }: { readonly status: WeeklyStatus | null }): React.ReactElement =>
   status ? (
-    <Badge className={status === "tra_lai" ? DANGER_TEXT : undefined} tone={STATUS_TONE[status]}>
+    <Badge className={status === "returned" ? DANGER_TEXT : undefined} tone={STATUS_TONE[status]}>
       <span aria-hidden="true" className="mr-1">
         {STATUS_ICON[status]}
       </span>

@@ -36,18 +36,18 @@ const IDS = new Set(Object.keys(NAMES));
 export type WeeklyMockUser = "ktv" | "lead" | "leadTbch" | "qd";
 const r = (role: string, scopeUnitId: string | null = null) => ({ role, label: role, scopeUnitId, validTo: null });
 const USERS: Record<WeeklyMockUser, { actor: XuongActor; meRoles: unknown[] }> = {
-  ktv: { actor: { employeeId: "000329", profileId: "p1", fullName: NAMES["000329"], title: "KTV", workMode: "HC", unitId: "tbdl", unitName: "Đội TB Đo lường", roles: [] }, meRoles: [] },
+  ktv: { actor: { employeeId: "000329", profileId: "p1", fullName: NAMES["000329"], title: "KTV", workMode: "office", unitId: "tbdl", unitName: "Đội TB Đo lường", roles: [] }, meRoles: [] },
   lead: {
-    actor: { employeeId: "000332", profileId: "p2", fullName: NAMES["000332"], title: "Đội trưởng", workMode: "HC", unitId: "tbdl", unitName: "Đội TB Đo lường", roles: [{ role: "truong_don_vi", scopeUnitId: "tbdl", validFrom: "2026-01-01", validTo: null }] },
-    meRoles: [r("truong_don_vi", "tbdl")]
+    actor: { employeeId: "000332", profileId: "p2", fullName: NAMES["000332"], title: "Đội trưởng", workMode: "office", unitId: "tbdl", unitName: "Đội TB Đo lường", roles: [{ role: "unit_head", scopeUnitId: "tbdl", validFrom: "2026-01-01", validTo: null }] },
+    meRoles: [r("unit_head", "tbdl")]
   },
   leadTbch: {
-    actor: { employeeId: "000126", profileId: "p3", fullName: NAMES["000126"], title: "Đội trưởng", workMode: "HC", unitId: "tbch", unitName: "Đội TB Chấp hành", roles: [{ role: "truong_don_vi", scopeUnitId: "tbch", validFrom: "2026-01-01", validTo: null }] },
-    meRoles: [r("truong_don_vi", "tbch")]
+    actor: { employeeId: "000126", profileId: "p3", fullName: NAMES["000126"], title: "Đội trưởng", workMode: "office", unitId: "tbch", unitName: "Đội TB Chấp hành", roles: [{ role: "unit_head", scopeUnitId: "tbch", validFrom: "2026-01-01", validTo: null }] },
+    meRoles: [r("unit_head", "tbch")]
   },
   qd: {
-    actor: { employeeId: "000101", profileId: "p4", fullName: NAMES["000101"], title: "Quản đốc", workMode: "HC", unitId: "nvx", unitName: "Nhân viên Xưởng", roles: [{ role: "quan_doc", scopeUnitId: null, validFrom: "2026-01-01", validTo: null }] },
-    meRoles: [r("quan_doc")]
+    actor: { employeeId: "000101", profileId: "p4", fullName: NAMES["000101"], title: "Quản đốc", workMode: "office", unitId: "nvx", unitName: "Nhân viên Xưởng", roles: [{ role: "manager", scopeUnitId: null, validFrom: "2026-01-01", validTo: null }] },
+    meRoles: [r("manager")]
   }
 };
 
@@ -73,7 +73,7 @@ export const createWeeklyState = (): WeeklyMockState => {
   for (const unit of ["tbch", "tbhtdk"]) {
     const parsed = parseFile(readFileSync(fixturePath(`${unit}-2026-W49`)), unit);
     const stored = { data: parsed.data, issues: parsed.issues };
-    reports.set(`${unit}|2026-W49`, { status: "da_gui", stored, snapshot: stored, sentAt: "2026-12-04T06:20:00Z", returnReason: null, log: [] });
+    reports.set(`${unit}|2026-W49`, { status: "pending", stored, snapshot: stored, sentAt: "2026-12-04T06:20:00Z", returnReason: null, log: [] });
   }
   return { reports, actions: [] };
 };
@@ -99,7 +99,7 @@ const fileFromMultipart = (body: Buffer, contentType: string): Uint8Array | null
 };
 
 const holidays = new Set<string>();
-const storedOf = (rep: MockReport): WeeklyStored => (rep.status === "da_gui" || rep.status === "da_nhan") && rep.snapshot ? rep.snapshot : rep.stored;
+const storedOf = (rep: MockReport): WeeklyStored => (rep.status === "pending" || rep.status === "approved") && rep.snapshot ? rep.snapshot : rep.stored;
 
 const historyFor = (state: WeeklyMockState, unit: string, week: string) =>
   [...state.reports.entries()]
@@ -137,7 +137,7 @@ export const mockWeeklyApi = async (page: Page, user: WeeklyMockUser, state: Wee
       permissions: weeklyPermissions(actor, unit, "2026-12-09"),
       specialtyTitle: SPECIALTY_TITLES[unit],
       report: rep
-        ? { id: `${unit}-${week}`, status: rep.status, source: "xlsx", syncedAt: "2026-12-04T03:00:00Z", syncedByName: null, sentAt: rep.sentAt, sentByName: null, lateMinutes: 0, receivedAt: null, receivedByName: null, returnedAt: null, returnReason: rep.returnReason, frozen: rep.status === "da_gui" || rep.status === "da_nhan" }
+        ? { id: `${unit}-${week}`, status: rep.status, source: "xlsx", syncedAt: "2026-12-04T03:00:00Z", syncedByName: null, sentAt: rep.sentAt, sentByName: null, lateMinutes: 0, receivedAt: null, receivedByName: null, returnedAt: null, returnReason: rep.returnReason, frozen: rep.status === "pending" || rep.status === "approved" }
         : null,
       data: stored?.data ?? null,
       issues: stored?.issues ?? [],
@@ -145,8 +145,8 @@ export const mockWeeklyApi = async (page: Page, user: WeeklyMockUser, state: Wee
       history: history.map((h) => ({
         week: h.week,
         status: h.rep.status,
-        bddkPct: h.data.info.bddkKeHoach ? pctOf(h.data.info.bddkThucHien ?? 0, h.data.info.bddkKeHoach) : null,
-        scdxPct: h.data.info.scdxTong ? pctOf(h.data.info.scdxDat ?? 0, h.data.info.scdxTong) : null,
+        bddkPct: h.data.info.pmPlanned ? pctOf(h.data.info.pmDone ?? 0, h.data.info.pmPlanned) : null,
+        scdxPct: h.data.info.cmTotal ? pctOf(h.data.info.cmPassed ?? 0, h.data.info.cmTotal) : null,
         sentAt: h.rep.sentAt,
         lateMinutes: 0
       })),
@@ -203,15 +203,15 @@ export const mockWeeklyApi = async (page: Page, user: WeeklyMockUser, state: Wee
     if (!file) return json(route, { ok: false, error: "Không đọc được file" }, 400);
     if (!canSyncWeekly(actor, unit, "2026-12-09")) return json(route, { ok: false, error: "Không có quyền" }, 403);
     const parsed = parseFile(file, unit);
-    if (parsed.fatal || !parsed.data.info.tuan) return json(route, { ok: false, error: parsed.fatal }, 422);
-    const week = parsed.data.info.tuan;
+    if (parsed.fatal || !parsed.data.info.week) return json(route, { ok: false, error: parsed.fatal }, 422);
+    const week = parsed.data.info.week;
     const key = `${unit}|${week}`;
     const old = state.reports.get(key);
-    if (old && (old.status === "da_gui" || old.status === "da_nhan")) return json(route, { ok: false, error: `Báo cáo ${week} đã gửi nên đã khóa.` }, 409);
+    if (old && (old.status === "pending" || old.status === "approved")) return json(route, { ok: false, error: `Báo cáo ${week} đã gửi nên đã khóa.` }, 409);
     const blocking = countBlocking(parsed.issues);
     const rows = Object.values(parsed.data.sections).reduce((a, x) => a + x.length, 0);
     state.reports.set(key, {
-      status: old?.status ?? "nhap",
+      status: old?.status ?? "draft",
       stored: { data: parsed.data, issues: parsed.issues },
       snapshot: old?.snapshot ?? null,
       sentAt: old?.sentAt ?? null,
@@ -223,17 +223,17 @@ export const mockWeeklyApi = async (page: Page, user: WeeklyMockUser, state: Wee
   });
 
   await page.route("**/api/xuong/bao-cao-tuan/hanh-dong", async (route) => {
-    const body = route.request().postDataJSON() as { donVi: string; tuan: string; action: "gui" | "nhan" | "tra_lai"; lyDo?: string };
-    const allowed = body.action === "gui" ? canSendWeekly(actor, body.donVi, "2026-12-09") : canReceiveWeekly(actor, "2026-12-09");
+    const body = route.request().postDataJSON() as { donVi: string; tuan: string; action: "submit" | "approve" | "return"; lyDo?: string };
+    const allowed = body.action === "submit" ? canSendWeekly(actor, body.donVi, "2026-12-09") : canReceiveWeekly(actor, "2026-12-09");
     if (!allowed) return json(route, { ok: false, error: "Không có quyền" }, 403);
     const rep = state.reports.get(`${body.donVi}|${body.tuan}`);
     if (!rep) return json(route, { ok: false, error: "Chưa có báo cáo" }, 404);
     const problem = weeklyTransitionError(body.action, rep.status, { blocking: countBlocking(rep.stored.issues), reason: body.lyDo });
     if (problem) return json(route, { ok: false, error: problem }, 409);
     const at = new Date().toISOString();
-    if (body.action === "gui") Object.assign(rep, { status: "da_gui", sentAt: at, snapshot: rep.stored, returnReason: null });
-    if (body.action === "nhan") rep.status = "da_nhan";
-    if (body.action === "tra_lai") Object.assign(rep, { status: "tra_lai", returnReason: body.lyDo });
+    if (body.action === "submit") Object.assign(rep, { status: "pending", sentAt: at, snapshot: rep.stored, returnReason: null });
+    if (body.action === "approve") rep.status = "approved";
+    if (body.action === "return") Object.assign(rep, { status: "returned", returnReason: body.lyDo });
     rep.log.unshift({ at, actorName: actor.fullName, text: body.action });
     state.actions.push(`${body.action}:${body.donVi}|${body.tuan}`);
     return json(route, { ok: true });

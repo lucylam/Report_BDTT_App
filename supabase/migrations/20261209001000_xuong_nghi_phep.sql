@@ -4,8 +4,9 @@
 --   - chạy lại được (if not exists / create or replace / drop ... if exists)
 --   - hàm đặt search_path = public; không mở cho anon
 --   - cấp quyền service_role (Supabase không tự cấp cho bảng mới, changelog 45329)
--- Bổ sung so với gói: lv_plan_rows.adjusted_days (ô đã điều chỉnh qua đề nghị đổi),
---   lv_plans.reopen_* (QĐ mở lại bảng đã duyệt, bắt buộc lý do), chỉ mục theo người/tháng.
+-- Bổ sung so với gói: lv_plan_rows.adjusted_days (ô đã điều chỉnh qua đề nghị đổi), chỉ mục theo người/tháng.
+-- Quy ước dữ liệu (docs/13): tên tiếng Anh, cột chuẩn created_*/updated_*, status chung
+--   draft/pending/approved/returned/rejected; ai duyệt/trả lại/mở lại lúc nào ghi core_approvals.
 -- Nguyên tắc: RLS bật mọi bảng; không có policy ghi → client không ghi được. Ghi qua API server
 -- (service role) sau khi lib/xuong/permissions.ts kiểm quyền; mọi duyệt/trả lại/mở lại/sửa ghi core_audit_log.
 -- Không lưu số "còn lại": quỹ phép tính bằng lv_balance_at (và lib/xuong/leave/balance.ts).
@@ -21,12 +22,20 @@ create table if not exists public.lv_codes (
   away          boolean not null default false,   -- vắng mặt tại nhà máy (tra cứu)
   legend_style  text,                             -- lớp màu trên phụ lục: b, vp, dt, ct, o, n, d, r, k
   sort          smallint not null,
-  active        boolean not null default true
+  active        boolean not null default true,
+  created_at    timestamptz not null default now(),
+  created_by    text references public.core_employees(id),
+  updated_at    timestamptz not null default now(),
+  updated_by    text references public.core_employees(id)
 );
 
 create table if not exists public.lv_holidays (
-  day   date primary key,
-  name  text not null
+  day         date primary key,
+  name        text not null,
+  created_at  timestamptz not null default now(),
+  created_by  text references public.core_employees(id),
+  updated_at  timestamptz not null default now(),
+  updated_by  text references public.core_employees(id)
 );
 
 -- Lịch ca: ca của kíp k (1..4) ngày d = cycle[((d - anchor) + (k-1)*crew_offset) mod len]
@@ -35,34 +44,26 @@ create table if not exists public.lv_shift_patterns (
   cycle         text[] not null,                  -- vd {N,N,Đ,Đ,'','','',''}
   anchor        date not null,
   crew_offset   smallint not null default 2,
-  note          text
+  note          text,
+  created_at    timestamptz not null default now(),
+  created_by    text references public.core_employees(id),
+  updated_at    timestamptz not null default now(),
+  updated_by    text references public.core_employees(id)
 );
 
 create table if not exists public.lv_plans (
   id              uuid primary key default gen_random_uuid(),
   org_unit_id     text not null references public.core_org_units(id),
   month           date not null check (extract(day from month) = 1),
-  status          text not null default 'nhap' check (status in ('nhap','cho_qd','da_duyet','tra_lai')),
-  l1_by           text references public.core_employees(id),
-  l1_at           timestamptz,
-  qd_by           text references public.core_employees(id),
-  qd_at           timestamptz,
-  returned_by     text references public.core_employees(id),
-  returned_at     timestamptz,
-  return_reason   text,
-  reopened_by     text references public.core_employees(id),
-  reopened_at     timestamptz,
-  reopen_reason   text,
-  to_trinh_no     text,                           -- "12/TTr-TBCH" in trên phụ lục
+  -- draft: đang nhập (chờ trưởng đơn vị) · pending: trưởng đơn vị đã duyệt, chờ QĐ · approved · returned
+  status          text not null default 'draft' check (status in ('draft','pending','approved','returned')),
+  memo_no         text,                           -- số tờ trình "12/TTr-TBCH" in trên phụ lục
   created_at      timestamptz not null default now(),
+  created_by      text references public.core_employees(id),
   updated_at      timestamptz not null default now(),
-  unique (org_unit_id, month),
-  check (status <> 'tra_lai' or coalesce(return_reason,'') <> '')
+  updated_by      text references public.core_employees(id),
+  unique (org_unit_id, month)
 );
-alter table public.lv_plans add column if not exists reopened_by text references public.core_employees(id);
-alter table public.lv_plans add column if not exists reopened_at timestamptz;
-alter table public.lv_plans add column if not exists reopen_reason text;
-alter table public.lv_plans add column if not exists updated_at timestamptz not null default now();
 
 create table if not exists public.lv_plan_rows (
   plan_id        uuid not null references public.lv_plans(id) on delete cascade,
@@ -71,33 +72,34 @@ create table if not exists public.lv_plan_rows (
   note           text not null default '',        -- lý do, nơi nghỉ (nhiều dòng)
   confirmed_at   timestamptz,                     -- CBCNV bấm "Xác nhận đã điền"
   adjusted_days  smallint[] not null default '{}',-- ngày đổi qua đề nghị đổi đã duyệt
-  updated_by     text references public.core_employees(id),
+  created_at     timestamptz not null default now(),
+  created_by     text references public.core_employees(id),
   updated_at     timestamptz not null default now(),
+  updated_by     text references public.core_employees(id),
   primary key (plan_id, employee_id)
 );
-alter table public.lv_plan_rows add column if not exists adjusted_days smallint[] not null default '{}';
 create index if not exists lv_plan_rows_emp_idx on public.lv_plan_rows (employee_id);
 
 create table if not exists public.lv_balances (
   employee_id     text not null references public.core_employees(id),
-  year            smallint not null,
-  phep_duoc_nghi  numeric(5,1) not null default 0, -- gồm phép năm trước chuyển sang + ngày đi đường
-  start_month     date not null check (extract(day from start_month) = 1),
-  ton_phep_dau    numeric(5,1) not null default 0, -- còn lại đến hết tháng trước start_month
-  ton_gio_nb_dau  numeric(6,1) not null default 0,
-  note            text,
-  updated_by      text references public.core_employees(id),
-  updated_at      timestamptz not null default now(),
+  year                smallint not null,
+  entitled_days       numeric(5,1) not null default 0, -- phép được nghỉ: gồm phép năm trước chuyển sang + ngày đi đường
+  start_month         date not null check (extract(day from start_month) = 1),
+  opening_days        numeric(5,1) not null default 0, -- phép còn lại đến hết tháng trước start_month
+  opening_comp_hours  numeric(6,1) not null default 0, -- giờ nghỉ bù còn lại đến hết tháng trước start_month
+  note                text,
+  created_at          timestamptz not null default now(),
+  created_by          text references public.core_employees(id),
+  updated_at          timestamptz not null default now(),
+  updated_by          text references public.core_employees(id),
   primary key (employee_id, year)
 );
-alter table public.lv_balances add column if not exists updated_by text references public.core_employees(id);
-alter table public.lv_balances add column if not exists updated_at timestamptz not null default now();
 
 create table if not exists public.lv_balance_adjustments (
-  id           bigint generated always as identity primary key,
+  id           uuid primary key default gen_random_uuid(),
   employee_id  text not null references public.core_employees(id),
   month        date not null check (extract(day from month) = 1),
-  kind         text not null check (kind in ('phep','gio_nb')),
+  kind         text not null check (kind in ('leave_days','comp_hours')),
   delta        numeric(6,1) not null,
   reason       text not null check (btrim(reason) <> ''),
   created_by   text references public.core_employees(id),
@@ -113,23 +115,21 @@ create table if not exists public.lv_change_requests (
   old_codes    text[] not null,
   new_code     text not null,
   reason       text not null check (btrim(reason) <> ''),
-  status       text not null default 'cho' check (status in ('cho','duyet','tu_choi')),
-  decided_by   text references public.core_employees(id),
-  decided_at   timestamptz,
-  decide_note  text,
+  status       text not null default 'pending' check (status in ('pending','approved','rejected')),
+  created_at   timestamptz not null default now(),
   created_by   text references public.core_employees(id),
-  created_at   timestamptz not null default now()
+  updated_at   timestamptz not null default now(),
+  updated_by   text references public.core_employees(id)
 );
-alter table public.lv_change_requests add column if not exists created_by text references public.core_employees(id);
 create index if not exists lv_change_req_plan_idx on public.lv_change_requests (plan_id, status);
 
 create table if not exists public.lv_adhoc_logs (
-  id           bigint generated always as identity primary key,
+  id           uuid primary key default gen_random_uuid(),
   employee_id  text not null references public.core_employees(id),
   day          date not null,
-  logged_by    text references public.core_employees(id),
   note         text,
-  created_at   timestamptz not null default now()
+  created_at   timestamptz not null default now(),
+  created_by   text references public.core_employees(id)
 );
 create index if not exists lv_adhoc_emp_idx on public.lv_adhoc_logs (employee_id, day);
 
@@ -165,12 +165,15 @@ drop trigger if exists lv_rows_validate on public.lv_plan_rows;
 create trigger lv_rows_validate before insert or update on public.lv_plan_rows
   for each row execute function public.lv_rows_validate();
 
-drop trigger if exists lv_plans_touch on public.lv_plans;
-create trigger lv_plans_touch before update on public.lv_plans
-  for each row execute function public.core_touch();
-drop trigger if exists lv_balances_touch on public.lv_balances;
-create trigger lv_balances_touch before update on public.lv_balances
-  for each row execute function public.core_touch();
+-- updated_at tự đặt (lv_plan_rows đặt trong lv_rows_validate)
+do $$
+declare t text;
+begin
+  foreach t in array array['lv_codes','lv_holidays','lv_shift_patterns','lv_plans','lv_balances','lv_change_requests'] loop
+    execute format('drop trigger if exists %I on public.%I', t || '_touch', t);
+    execute format('create trigger %I before update on public.%I for each row execute function public.core_touch()', t || '_touch', t);
+  end loop;
+end $$;
 
 -- Cột tổng của một dòng: {"HC":20,"P":3,...,"TOT":23} (docs/03 mục 1.3; TOT không cộng RO, BDTT)
 create or replace function public.lv_sums(cells text[]) returns jsonb
@@ -193,17 +196,18 @@ language sql stable set search_path = public as $$
 $$;
 
 -- Bảng thông tin phép/giờ nghỉ bù của một người cho tháng m (docs/03 mục 2, docs/04 mục 4)
+drop function if exists public.lv_balance_at(text, date);  -- đổi tên cột kết quả không làm được bằng "or replace"
 create or replace function public.lv_balance_at(emp text, m date)
-returns table (phep_duoc_nghi numeric, phep_con_truoc numeric, gio_nb_con_truoc numeric,
-               phep_dk numeric, gio_nb_dk numeric, phep_da_nghi numeric, phep_con numeric, gio_nb_con numeric)
+returns table (entitled_days numeric, prev_days_left numeric, prev_comp_hours_left numeric,
+               planned_days numeric, planned_comp_hours numeric, used_days numeric, days_left numeric, comp_hours_left numeric)
 language sql stable set search_path = public as $$
   with b as (select * from public.lv_balances where employee_id = emp and year = extract(year from m)),
   prev as (
     select coalesce(sum(public.lv_quota_used(r.cells,'day')),0) d, coalesce(sum(public.lv_quota_used(r.cells,'hour')),0) h
     from public.lv_plan_rows r join public.lv_plans p on p.id = r.plan_id, b
-    where r.employee_id = emp and p.status = 'da_duyet' and p.month >= b.start_month and p.month < m),
+    where r.employee_id = emp and p.status = 'approved' and p.month >= b.start_month and p.month < m),
   adj as (
-    select coalesce(sum(delta) filter (where kind='phep'),0) d, coalesce(sum(delta) filter (where kind='gio_nb'),0) h
+    select coalesce(sum(delta) filter (where kind='leave_days'),0) d, coalesce(sum(delta) filter (where kind='comp_hours'),0) h
     from public.lv_balance_adjustments a, b
     where a.employee_id = emp and a.month >= b.start_month and a.month < m),
   cur as (
@@ -211,10 +215,10 @@ language sql stable set search_path = public as $$
     from public.lv_plan_rows r join public.lv_plans p on p.id = r.plan_id
     where r.employee_id = emp and p.month = m),
   t as (
-    select b.phep_duoc_nghi,
-           b.ton_phep_dau - prev.d + adj.d as pc, b.ton_gio_nb_dau - prev.h + adj.h as hc, cur.d, cur.h
+    select b.entitled_days as ent,
+           b.opening_days - prev.d + adj.d as pc, b.opening_comp_hours - prev.h + adj.h as hc, cur.d, cur.h
     from b, prev, adj, cur)
-  select phep_duoc_nghi, pc, hc, d, h, phep_duoc_nghi - (pc - d), pc - d, hc - h from t
+  select ent, pc, hc, d, h, ent - (pc - d), pc - d, hc - h from t
 $$;
 
 revoke execute on function public.lv_base_code(text)          from public, anon;
@@ -254,18 +258,18 @@ create policy read_unit on public.lv_plan_rows for select to authenticated
 drop policy if exists read_bal on public.lv_balances;
 create policy read_bal on public.lv_balances for select to authenticated
   using (employee_id = public.core_me() or public.core_is_xuong_viewer(public.core_me())
-         or public.core_has_role(public.core_me(),'truong_don_vi', public.core_unit_of(employee_id)));
+         or public.core_has_role(public.core_me(),'unit_head', public.core_unit_of(employee_id)));
 drop policy if exists read_bal on public.lv_balance_adjustments;
 create policy read_bal on public.lv_balance_adjustments for select to authenticated
   using (employee_id = public.core_me() or public.core_is_xuong_viewer(public.core_me()));
 drop policy if exists read_req on public.lv_change_requests;
 create policy read_req on public.lv_change_requests for select to authenticated
   using (employee_id = public.core_me() or public.core_is_xuong_viewer(public.core_me())
-         or public.core_has_role(public.core_me(),'truong_don_vi', public.core_unit_of(employee_id)));
+         or public.core_has_role(public.core_me(),'unit_head', public.core_unit_of(employee_id)));
 drop policy if exists read_adhoc on public.lv_adhoc_logs;
 create policy read_adhoc on public.lv_adhoc_logs for select to authenticated
-  using (public.core_has_role(public.core_me(),'quan_doc') or public.core_has_role(public.core_me(),'pho_quan_doc')
-         or public.core_has_role(public.core_me(),'truong_don_vi', public.core_unit_of(employee_id)));
+  using (public.core_has_role(public.core_me(),'manager') or public.core_has_role(public.core_me(),'deputy_manager')
+         or public.core_has_role(public.core_me(),'unit_head', public.core_unit_of(employee_id)));
 
 -- ---------- Quyền Data API: chỉ service_role ----------
 do $$

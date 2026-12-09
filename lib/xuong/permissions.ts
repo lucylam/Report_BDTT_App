@@ -71,14 +71,14 @@ export const hasXuongRole = (
 
 /** QĐ hoặc PQĐ (ủy quyền có thời hạn nằm trong roles). */
 export const isXuongManager = (actor: XuongActor | null, today?: string): boolean =>
-  hasXuongRole(actor, "quan_doc", null, today) ||
-  hasXuongRole(actor, "pho_quan_doc", null, today);
+  hasXuongRole(actor, "manager", null, today) ||
+  hasXuongRole(actor, "deputy_manager", null, today);
 
 export const isXuongViewer = (actor: XuongActor | null, today?: string): boolean =>
-  isXuongManager(actor, today) || hasXuongRole(actor, "tong_hop", null, today);
+  isXuongManager(actor, today) || hasXuongRole(actor, "coordinator", null, today);
 
 const isUnitLead = (actor: XuongActor | null, unitId: string | null | undefined, today?: string): boolean =>
-  Boolean(unitId) && hasXuongRole(actor, "truong_don_vi", unitId, today);
+  Boolean(unitId) && hasXuongRole(actor, "unit_head", unitId, today);
 
 const isOwnUnit = (actor: XuongActor | null, unitId: string | null | undefined): boolean =>
   Boolean(actor?.unitId && unitId && actor.unitId === unitId);
@@ -92,7 +92,7 @@ export const canXuong = (
   const { unitId, ownerId, assigneeId } = options;
   const today = options.today ?? getXuongToday();
   const manager = isXuongManager(actor, today);
-  const summarizer = hasXuongRole(actor, "tong_hop", null, today);
+  const summarizer = hasXuongRole(actor, "coordinator", null, today);
   const lead = isUnitLead(actor, unitId, today);
   const self = Boolean(ownerId && ownerId === actor.employeeId);
 
@@ -151,7 +151,7 @@ export const canXuong = (
  * của mình (anh Vinh chốt 08/12/2026, docs/02 mục 4).
  */
 export const canApproveOwnPlan = (actor: XuongActor | null, today?: string): boolean =>
-  hasXuongRole(actor, "quan_doc", null, today);
+  hasXuongRole(actor, "manager", null, today);
 
 /** Đơn vị người này được xem dữ liệu nghiệp vụ (null = toàn Xưởng). */
 export const getViewableUnitIds = (
@@ -170,10 +170,10 @@ export const getViewableUnitIds = (
 };
 
 export const XUONG_ROLE_LABELS: Readonly<Record<XuongRole, string>> = {
-  quan_doc: "Quản đốc",
-  pho_quan_doc: "Phó Quản đốc",
-  truong_don_vi: "Trưởng đơn vị",
-  tong_hop: "Tổng hợp",
+  manager: "Quản đốc",
+  deputy_manager: "Phó Quản đốc",
+  unit_head: "Trưởng đơn vị",
+  coordinator: "Tổng hợp",
   admin: "Quản trị cấu hình"
 };
 
@@ -181,9 +181,9 @@ export const getXuongScopeLabel = (actor: XuongActor | null, today?: string): st
   if (!actor) return "Phạm vi: chưa đăng nhập";
   if (isXuongViewer(actor, today)) return "Phạm vi: Toàn Xưởng";
   const leadUnits = actor.roles.filter(
-    (item) => item.role === "truong_don_vi" && item.scopeUnitId
+    (item) => item.role === "unit_head" && item.scopeUnitId
   );
-  if (leadUnits.some((item) => hasXuongRole(actor, "truong_don_vi", item.scopeUnitId, today))) {
+  if (leadUnits.some((item) => hasXuongRole(actor, "unit_head", item.scopeUnitId, today))) {
     return `Phạm vi: ${actor.unitName ?? "Đơn vị mình"}`;
   }
   if (hasXuongRole(actor, "admin", null, today)) return "Phạm vi: Cấu hình hệ thống";

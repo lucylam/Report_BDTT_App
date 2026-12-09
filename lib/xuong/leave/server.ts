@@ -3,6 +3,7 @@
  * SAU khi đã có XuongActor (getXuongContext). Quyền kiểm ở route bằng permissions.ts/workflow.ts.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { activeApproval, lastApproval, loadApprovals, type ApprovalRecord } from "@/lib/xuong/approvals";
 import { writeXuongAudit } from "@/lib/xuong/audit";
 import { canXuong, getViewableUnitIds, getXuongToday, isXuongManager } from "@/lib/xuong/permissions";
 import type { XuongActor } from "@/lib/xuong/types";
@@ -114,7 +115,7 @@ export const loadLeaveUnits = async (supabase: SupabaseClient): Promise<LeaveUni
     await supabase.from("core_org_units").select("id, name, short_name, kind").eq("active", true).order("sort"),
     []
   )
-    .filter((unit) => unit.kind !== "xuong")
+    .filter((unit) => unit.kind !== "workshop")
     .map((unit) => ({ id: unit.id, name: unit.name, shortName: unit.short_name }));
 
 /** Đơn vị người này xem được bảng kế hoạch (docs/02 mục 4). Admin thuần cấu hình: không có. */
@@ -147,7 +148,7 @@ interface DbAssignmentPerson {
     readonly id: string;
     readonly full_name: string;
     readonly title: string;
-    readonly work_mode: "HC" | "CA";
+    readonly work_mode: "office" | "shift";
     readonly active: boolean;
   } | null;
 }
@@ -193,19 +194,19 @@ export const loadPeopleByUnit = async (
 interface DbBalance {
   readonly employee_id: string;
   readonly year: number;
-  readonly phep_duoc_nghi: number | string;
+  readonly entitled_days: number | string;
   readonly start_month: string;
-  readonly ton_phep_dau: number | string;
-  readonly ton_gio_nb_dau: number | string;
+  readonly opening_days: number | string;
+  readonly opening_comp_hours: number | string;
   readonly note: string | null;
 }
 
 export const toBalanceInput = (row: DbBalance): LeaveBalanceInput => ({
   year: row.year,
-  phepDuocNghi: Number(row.phep_duoc_nghi),
+  phepDuocNghi: Number(row.entitled_days),
   startMonth: row.start_month,
-  tonPhepDau: Number(row.ton_phep_dau),
-  tonGioNbDau: Number(row.ton_gio_nb_dau)
+  tonPhepDau: Number(row.opening_days),
+  tonGioNbDau: Number(row.opening_comp_hours)
 });
 
 export const loadBalanceRows = async (
@@ -217,7 +218,7 @@ export const loadBalanceRows = async (
   return must<DbBalance[]>(
     await supabase
       .from("lv_balances")
-      .select("employee_id, year, phep_duoc_nghi, start_month, ton_phep_dau, ton_gio_nb_dau, note")
+      .select("employee_id, year, entitled_days, start_month, opening_days, opening_comp_hours, note")
       .eq("year", year)
       .in("employee_id", [...employeeIds]),
     []
@@ -244,7 +245,7 @@ export const loadBalanceBases = async (
   const ids = balances.map((row) => row.employee_id);
 
   const [plans, adjustments] = await Promise.all([
-    supabase.from("lv_plans").select("id, month, status").eq("status", "da_duyet").gte("month", minStart).lt("month", monthDate),
+    supabase.from("lv_plans").select("id, month, status").eq("status", "approved").gte("month", minStart).lt("month", monthDate),
     supabase
       .from("lv_balance_adjustments")
       .select("employee_id, month, kind, delta")
@@ -253,7 +254,7 @@ export const loadBalanceBases = async (
       .lt("month", monthDate)
   ]);
   const planRows = must<{ id: string; month: string; status: LeavePlanStatus }[]>(plans, []);
-  const adjRows = must<{ employee_id: string; month: string; kind: "phep" | "gio_nb"; delta: number | string }[]>(adjustments, []);
+  const adjRows = must<{ employee_id: string; month: string; kind: LeaveAdjustment["kind"]; delta: number | string }[]>(adjustments, []);
   const planById = new Map(planRows.map((plan) => [plan.id, plan]));
   let history: { plan_id: string; employee_id: string; cells: string[] }[] = [];
   if (planRows.length) {
@@ -272,7 +273,7 @@ export const loadBalanceBases = async (
       .filter((row) => row.employee_id === balance.employee_id)
       .map((row) => {
         const plan = planById.get(row.plan_id);
-        return { month: plan?.month ?? "", status: plan?.status ?? "nhap", cells: row.cells };
+        return { month: plan?.month ?? "", status: plan?.status ?? "draft", cells: row.cells };
       });
     const adj: LeaveAdjustment[] = adjRows
       .filter((row) => row.employee_id === balance.employee_id)
@@ -301,17 +302,7 @@ export interface DbPlan {
   readonly org_unit_id: string;
   readonly month: string;
   readonly status: LeavePlanStatus;
-  readonly l1_by: string | null;
-  readonly l1_at: string | null;
-  readonly qd_by: string | null;
-  readonly qd_at: string | null;
-  readonly returned_by: string | null;
-  readonly returned_at: string | null;
-  readonly return_reason: string | null;
-  readonly reopened_by: string | null;
-  readonly reopened_at: string | null;
-  readonly reopen_reason: string | null;
-  readonly to_trinh_no: string | null;
+  readonly memo_no: string | null;
 }
 
 export interface DbPlanRow {
@@ -324,8 +315,7 @@ export interface DbPlanRow {
   readonly updated_at: string | null;
 }
 
-const PLAN_COLUMNS =
-  "id, org_unit_id, month, status, l1_by, l1_at, qd_by, qd_at, returned_by, returned_at, return_reason, reopened_by, reopened_at, reopen_reason, to_trinh_no";
+const PLAN_COLUMNS = "id, org_unit_id, month, status, memo_no";
 const ROW_COLUMNS = "plan_id, employee_id, cells, note, confirmed_at, adjusted_days, updated_at";
 
 export const findPlan = async (supabase: SupabaseClient, unitId: string, month: MonthKey): Promise<DbPlan | null> =>
@@ -379,7 +369,7 @@ export const createPlanWithDefaults = async (
 ): Promise<DbPlan> => {
   const inserted = await supabase
     .from("lv_plans")
-    .insert({ org_unit_id: unitId, month: monthToDate(month) })
+    .insert({ org_unit_id: unitId, month: monthToDate(month), created_by: actor.employeeId, updated_by: actor.employeeId })
     .select(PLAN_COLUMNS)
     .single();
   if (inserted.error) {
@@ -409,7 +399,7 @@ export const insertMissingRows = async (
   month: MonthKey,
   config: LeaveMonthConfig
 ): Promise<DbPlanRow[]> => {
-  if (plan.status === "da_duyet") return [];
+  if (plan.status === "approved") return [];
   const have = new Set(existing.map((row) => row.employee_id));
   const missing = people.filter((person) => !have.has(person.id));
   if (!missing.length) return [];
@@ -428,25 +418,62 @@ export const insertMissingRows = async (
   return must<DbPlanRow[]>(result as unknown as Result<DbPlanRow[]>, []);
 };
 
-export const toPlanHeader = (plan: DbPlan, names: ReadonlyMap<string, string>): LeavePlanHeader => ({
-  id: plan.id,
-  unitId: plan.org_unit_id,
-  month: dateToMonth(plan.month),
-  status: plan.status,
-  l1By: plan.l1_by,
-  l1ByName: plan.l1_by ? names.get(plan.l1_by) ?? plan.l1_by : null,
-  l1At: plan.l1_at,
-  qdBy: plan.qd_by,
-  qdByName: plan.qd_by ? names.get(plan.qd_by) ?? plan.qd_by : null,
-  qdAt: plan.qd_at,
-  returnedByName: plan.returned_by ? names.get(plan.returned_by) ?? plan.returned_by : null,
-  returnedAt: plan.returned_at,
-  returnReason: plan.return_reason,
-  reopenedByName: plan.reopened_by ? names.get(plan.reopened_by) ?? plan.reopened_by : null,
-  reopenedAt: plan.reopened_at,
-  reopenReason: plan.reopen_reason,
-  toTrinhNo: plan.to_trinh_no
+/** Các bước duyệt còn hiệu lực của một bảng (đọc từ core_approvals). */
+export interface PlanApprovalState {
+  readonly l1: ApprovalRecord | null;
+  readonly qd: ApprovalRecord | null;
+  readonly returned: ApprovalRecord | null;
+  readonly reopened: ApprovalRecord | null;
+}
+
+export const planApprovalState = (records: readonly ApprovalRecord[]): PlanApprovalState => ({
+  l1: activeApproval(records, 1),
+  qd: activeApproval(records, 2),
+  returned: lastApproval(records, "return"),
+  reopened: lastApproval(records, "reopen")
 });
+
+/** Mã NV xuất hiện trong các bước duyệt (để nạp tên một lần). */
+export const approvalPeople = (states: readonly PlanApprovalState[]): string[] =>
+  states.flatMap((state) => [state.l1?.createdBy, state.qd?.createdBy, state.returned?.createdBy, state.reopened?.createdBy])
+    .filter((id): id is string => Boolean(id));
+
+export const loadPlanApprovalStates = async (
+  supabase: SupabaseClient,
+  planIds: readonly string[]
+): Promise<Map<string, PlanApprovalState>> => {
+  const records = await loadApprovals(supabase, "lv_plans", planIds);
+  return new Map([...records].map(([id, list]) => [id, planApprovalState(list)]));
+};
+
+const EMPTY_STATE: PlanApprovalState = { l1: null, qd: null, returned: null, reopened: null };
+
+export const toPlanHeader = (
+  plan: DbPlan,
+  names: ReadonlyMap<string, string>,
+  state: PlanApprovalState = EMPTY_STATE
+): LeavePlanHeader => {
+  const name = (id: string | null | undefined): string | null => (id ? names.get(id) ?? id : null);
+  return {
+    id: plan.id,
+    unitId: plan.org_unit_id,
+    month: dateToMonth(plan.month),
+    status: plan.status,
+    l1By: state.l1?.createdBy ?? null,
+    l1ByName: name(state.l1?.createdBy),
+    l1At: state.l1?.createdAt ?? null,
+    qdBy: state.qd?.createdBy ?? null,
+    qdByName: name(state.qd?.createdBy),
+    qdAt: state.qd?.createdAt ?? null,
+    returnedByName: name(state.returned?.createdBy),
+    returnedAt: state.returned?.createdAt ?? null,
+    returnReason: plan.status === "returned" ? state.returned?.reason ?? null : null,
+    reopenedByName: name(state.reopened?.createdBy),
+    reopenedAt: state.reopened?.createdAt ?? null,
+    reopenReason: plan.status === "draft" && !state.l1 ? state.reopened?.reason ?? null : null,
+    toTrinhNo: plan.memo_no
+  };
+};
 
 /** Kiểm tra tự động cả bảng (dùng khi duyệt và ở màn Duyệt). */
 export const planIssues = (input: {
@@ -481,10 +508,7 @@ interface DbChangeRequest {
   readonly old_codes: string[];
   readonly new_code: string;
   readonly reason: string;
-  readonly status: "cho" | "duyet" | "tu_choi";
-  readonly decided_by: string | null;
-  readonly decided_at: string | null;
-  readonly decide_note: string | null;
+  readonly status: "pending" | "approved" | "rejected";
   readonly created_at: string;
 }
 
@@ -498,15 +522,23 @@ export const loadChangeRequests = async (
   if (!plans.length) return [];
   let query = supabase
     .from("lv_change_requests")
-    .select("id, plan_id, employee_id, days, old_codes, new_code, reason, status, decided_by, decided_at, decide_note, created_at")
+    .select("id, plan_id, employee_id, days, old_codes, new_code, reason, status, created_at")
     .in("plan_id", plans.map((plan) => plan.id))
     .order("created_at", { ascending: false });
-  if (options.onlyPending) query = query.eq("status", "cho");
+  if (options.onlyPending) query = query.eq("status", "pending");
   const rows = must<DbChangeRequest[]>(await query, []);
   const today = getXuongToday();
   const planById = new Map(plans.map((plan) => [plan.id, plan]));
   const unitById = new Map(units.map((unit) => [unit.id, unit]));
-  const names = await loadEmployeeNames(supabase, [...rows.map((row) => row.employee_id), ...rows.map((row) => row.decided_by)]);
+  const approvals = await loadApprovals(supabase, "lv_change_requests", rows.filter((row) => row.status !== "pending").map((row) => row.id));
+  const decision = (id: string): ApprovalRecord | null => {
+    const list = approvals.get(id) ?? [];
+    return list.filter((item) => item.action === "approve" || item.action === "reject").pop() ?? null;
+  };
+  const names = await loadEmployeeNames(supabase, [
+    ...rows.map((row) => row.employee_id),
+    ...rows.map((row) => decision(row.id)?.createdBy)
+  ]);
   return rows
     .filter((row) => {
       const plan = planById.get(row.plan_id);
@@ -519,6 +551,7 @@ export const loadChangeRequests = async (
     })
     .map((row) => {
       const plan = planById.get(row.plan_id) as DbPlan;
+      const decided = decision(row.id);
       return {
         id: row.id,
         planId: row.plan_id,
@@ -533,18 +566,18 @@ export const loadChangeRequests = async (
         reason: row.reason,
         status: row.status,
         createdAt: row.created_at,
-        decidedByName: row.decided_by ? names.get(row.decided_by) ?? row.decided_by : null,
-        decidedAt: row.decided_at,
-        decideNote: row.decide_note,
-        canDecide: row.status === "cho" && canDecideLeaveChange(actor, plan.org_unit_id, row.employee_id, today)
+        decidedByName: decided?.createdBy ? names.get(decided.createdBy) ?? decided.createdBy : null,
+        decidedAt: decided?.createdAt ?? null,
+        decideNote: decided?.reason ?? null,
+        canDecide: row.status === "pending" && canDecideLeaveChange(actor, plan.org_unit_id, row.employee_id, today)
       };
     });
 };
 
 // ---------- Nhật ký ----------
 interface DbAudit {
-  readonly at: string;
-  readonly actor_id: string | null;
+  readonly created_at: string;
+  readonly created_by: string | null;
   readonly entity: string;
   readonly entity_id: string;
   readonly action: string;
@@ -572,16 +605,16 @@ export const loadPlanAudit = async (
   const rows = must<DbAudit[]>(
     await supabase
       .from("core_audit_log")
-      .select("at, actor_id, entity, entity_id, action, old_value, new_value, reason")
+      .select("created_at, created_by, entity, entity_id, action, old_value, new_value, reason")
       .or(`and(entity.eq.lv_plans,entity_id.eq.${planId}),and(entity.eq.lv_plan_rows,entity_id.like.${planId}:*)`)
-      .order("at", { ascending: false })
+      .order("created_at", { ascending: false })
       .limit(80),
     []
   );
-  const names = await loadEmployeeNames(supabase, rows.map((row) => row.actor_id));
+  const names = await loadEmployeeNames(supabase, rows.map((row) => row.created_by));
   const personName = new Map(people.map((person) => [person.id, person.fullName]));
   return rows.map((row) => {
-    const actorName = row.actor_id ? names.get(row.actor_id) ?? row.actor_id : "Hệ thống";
+    const actorName = row.created_by ? names.get(row.created_by) ?? row.created_by : "Hệ thống";
     let text: string;
     if (row.entity === "lv_plan_rows") {
       const owner = row.entity_id.split(":")[1] ?? "";
@@ -600,10 +633,10 @@ export const loadPlanAudit = async (
           approve_l2: "Quản đốc duyệt, khóa bảng",
           return: "Quản đốc trả lại",
           reopen: "Quản đốc mở lại bảng đã duyệt",
-          set_to_trinh: `Ghi số tờ trình ${String(row.new_value?.to_trinh_no ?? "")}`
+          set_memo_no: `Ghi số tờ trình ${String(row.new_value?.memo_no ?? "")}`
         }[row.action] ?? `${row.action}${label ? ` → ${label}` : ""}`;
     }
     if (row.reason) text += `. Lý do: ${row.reason}`;
-    return { at: formatVnDateTime(row.at), actorName, text };
+    return { at: formatVnDateTime(row.created_at), actorName, text };
   });
 };

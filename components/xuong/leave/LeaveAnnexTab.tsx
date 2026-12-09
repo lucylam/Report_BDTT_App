@@ -59,7 +59,7 @@ export const LeaveAnnexTab = ({
       unitShortName: data.unit.shortName,
       month: data.month as MonthKey,
       toTrinhNo: data.plan.toTrinhNo,
-      draft: !(status === "cho_qd" || status === "da_duyet"),
+      draft: !(status === "pending" || status === "approved"),
       holidays: new Set(data.holidays.map((item) => item.day)),
       codes,
       rows
@@ -155,9 +155,9 @@ export const LeaveAnnexTab = ({
             </Button>
           </div>
         ) : null}
-        {data.plan && data.plan.status !== "da_duyet" ? (
+        {data.plan && data.plan.status !== "approved" ? (
           <p className="mt-2 text-sm text-[var(--text-muted)]">
-            Bảng chưa được Quản đốc duyệt{annex && data.plan.status !== "cho_qd" ? "; phụ lục in dấu BẢN NHÁP" : ""}.
+            Bảng chưa được Quản đốc duyệt{annex && data.plan.status !== "pending" ? "; phụ lục in dấu BẢN NHÁP" : ""}.
           </p>
         ) : null}
       </Widget>

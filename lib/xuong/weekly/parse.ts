@@ -131,18 +131,18 @@ const readLists = (tabs: RawTabs): Map<string, Map<string, string>> => {
 };
 
 const EMPTY_INFO: WeeklyInfo = {
-  doi: "",
-  tuan: null,
-  ngayChot: null,
-  bddkKeHoach: null,
-  bddkThucHien: null,
-  scdxTong: null,
-  scdxDat: null,
-  scdxChuaDat: null,
-  scdxTheoDoi: null,
-  nhanXet: "",
-  deXuat: "",
-  deXuatLenXuong: false
+  team: "",
+  week: null,
+  cutoffDate: null,
+  pmPlanned: null,
+  pmDone: null,
+  cmTotal: null,
+  cmPassed: null,
+  cmFailed: null,
+  cmMonitoring: null,
+  comment: "",
+  proposal: "",
+  proposalToWorkshop: false
 };
 
 const emptySections = (): Record<WeeklySectionKey, WeeklyRow[]> =>
@@ -167,7 +167,7 @@ const parseInfo = (
     }
   });
   const at = (key: string): number | null => rowOf.get(key) ?? null;
-  const issue = (key: string, msg: string, level: WeeklyIssue["level"] = "loi"): void => {
+  const issue = (key: string, msg: string, level: WeeklyIssue["level"] = "error"): void => {
     issues.push({ level, tab: INFO_TAB, row: at(key), col: key, msg });
   };
   const num = (key: string, label: string, required: boolean): number | null => {
@@ -192,28 +192,29 @@ const parseInfo = (
   if (ngay === "") issue("ngay_chot", "Chưa nhập ngày chốt số BDĐK");
   else if (ngay === null) issue("ngay_chot", `Ngày chốt "${cellText(ngayRaw)}" không đúng dạng ngày (dd/mm/yyyy)`);
 
+  // Khóa ô ở sheet giữ tiếng Việt (hợp đồng với Đội); khóa lưu trữ tiếng Anh (docs/13).
   const info: WeeklyInfo = {
-    doi: norm(cellText(raw.get("doi"))),
-    tuan: tuan && isIsoWeek(tuan) ? tuan : null,
-    ngayChot: ngay || null,
-    bddkKeHoach: num("bddk_ke_hoach", "KH BDĐK tháng", true),
-    bddkThucHien: num("bddk_thuc_hien", "TH BDĐK lũy kế tháng", true),
-    scdxTong: num("scdx_tong", "tổng SCĐX tuần", true),
-    scdxDat: num("scdx_dat", "SCĐX đạt", true),
-    scdxChuaDat: num("scdx_chua_dat", "SCĐX chưa đạt", true),
-    scdxTheoDoi: num("scdx_theo_doi", "SCĐX theo dõi", true),
-    nhanXet: cellText(raw.get("nhan_xet")),
-    deXuat: cellText(raw.get("de_xuat")),
-    deXuatLenXuong: isTruthyFlag(raw.get("de_xuat_len_xuong"))
+    team: norm(cellText(raw.get("doi"))),
+    week: tuan && isIsoWeek(tuan) ? tuan : null,
+    cutoffDate: ngay || null,
+    pmPlanned: num("bddk_ke_hoach", "KH BDĐK tháng", true),
+    pmDone: num("bddk_thuc_hien", "TH BDĐK lũy kế tháng", true),
+    cmTotal: num("scdx_tong", "tổng SCĐX tuần", true),
+    cmPassed: num("scdx_dat", "SCĐX đạt", true),
+    cmFailed: num("scdx_chua_dat", "SCĐX chưa đạt", true),
+    cmMonitoring: num("scdx_theo_doi", "SCĐX theo dõi", true),
+    comment: cellText(raw.get("nhan_xet")),
+    proposal: cellText(raw.get("de_xuat")),
+    proposalToWorkshop: isTruthyFlag(raw.get("de_xuat_len_xuong"))
   };
-  if (info.bddkKeHoach !== null && info.bddkThucHien !== null && info.bddkThucHien > info.bddkKeHoach) {
+  if (info.pmPlanned !== null && info.pmDone !== null && info.pmDone > info.pmPlanned) {
     issue("bddk_thuc_hien", "Thực hiện BDĐK lớn hơn kế hoạch");
   }
-  const { scdxTong: t, scdxDat: d, scdxChuaDat: cd, scdxTheoDoi: td } = info;
+  const { cmTotal: t, cmPassed: d, cmFailed: cd, cmMonitoring: td } = info;
   if (t !== null && d !== null && cd !== null && td !== null && d + cd + td !== t) {
     issue("scdx_tong", `SCĐX: đạt ${d} + chưa đạt ${cd} + theo dõi ${td} ≠ tổng ${t}`);
   }
-  if (info.ngayChot && info.tuan === null) issue("tuan", "Tuần không đúng dạng YYYY-Www");
+  if (info.cutoffDate && info.week === null) issue("tuan", "Tuần không đúng dạng YYYY-Www");
   return { info, rowOf };
 };
 
@@ -230,18 +231,18 @@ const parseYear = (tabs: RawTabs, issues: WeeklyIssue[]): WeeklyMonthRow[] => {
     const sheetRow = index + 2;
     const thang = parseMonthCell(row[iT]);
     if (!thang) {
-      issues.push({ level: "loi", tab: YEAR_TAB, row: sheetRow, col: "thang", msg: `Tháng "${cellText(row[iT])}" không đúng dạng yyyy-mm` });
+      issues.push({ level: "error", tab: YEAR_TAB, row: sheetRow, col: "thang", msg: `Tháng "${cellText(row[iT])}" không đúng dạng yyyy-mm` });
       return;
     }
     const kh = parseNumberCell(row[iK]);
     const th = parseNumberCell(row[iH]);
     const bad = (v: number | null): boolean => v !== null && (Number.isNaN(v) || v < 0);
-    if (bad(kh)) issues.push({ level: "loi", tab: YEAR_TAB, row: sheetRow, col: "ke_hoach", msg: "Kế hoạch phải là số ≥ 0" });
-    if (bad(th)) issues.push({ level: "loi", tab: YEAR_TAB, row: sheetRow, col: "thuc_hien", msg: "Thực hiện phải là số ≥ 0" });
-    if (out.has(thang)) issues.push({ level: "loi", tab: YEAR_TAB, row: sheetRow, col: "thang", msg: `Trùng tháng ${thang}` });
-    out.set(thang, { thang, keHoach: bad(kh) ? null : kh, thucHien: bad(th) ? null : th });
+    if (bad(kh)) issues.push({ level: "error", tab: YEAR_TAB, row: sheetRow, col: "ke_hoach", msg: "Kế hoạch phải là số ≥ 0" });
+    if (bad(th)) issues.push({ level: "error", tab: YEAR_TAB, row: sheetRow, col: "thuc_hien", msg: "Thực hiện phải là số ≥ 0" });
+    if (out.has(thang)) issues.push({ level: "error", tab: YEAR_TAB, row: sheetRow, col: "thang", msg: `Trùng tháng ${thang}` });
+    out.set(thang, { month: thang, planned: bad(kh) ? null : kh, done: bad(th) ? null : th });
   });
-  return [...out.values()].sort((a, b) => a.thang.localeCompare(b.thang));
+  return [...out.values()].sort((a, b) => a.month.localeCompare(b.month));
 };
 
 // ---------- Tab 3–9 ----------
@@ -257,7 +258,7 @@ const parseCell = (
     case "date": {
       const d = parseDateCell(raw);
       if (d === null) {
-        report(`"${text}" không đúng dạng ngày (dd/mm/yyyy)`, "canh_bao");
+        report(`"${text}" không đúng dạng ngày (dd/mm/yyyy)`, "warn");
         return text;
       }
       return d;
@@ -265,7 +266,7 @@ const parseCell = (
     case "month": {
       const m = parseMonthCell(raw);
       if (m === null) {
-        report(`"${text}" không đúng dạng tháng (mm/yyyy)`, "canh_bao");
+        report(`"${text}" không đúng dạng tháng (mm/yyyy)`, "warn");
         return text;
       }
       return m;
@@ -323,7 +324,7 @@ const parsePct = (raw: RawCell, report: (msg: string, level?: WeeklyIssue["level
   }
   if (!hasPercentSign && typeof raw === "number" && value > 0 && value < 1) {
     value = value * 100;
-    report("tien_do đang định dạng %, web đã đổi thành số 0–100", "canh_bao");
+    report("tien_do đang định dạng %, web đã đổi thành số 0–100", "warn");
   }
   if (value < 0 || value > 100) {
     report(`tien_do ${text} ngoài khoảng 0–100`);
@@ -343,7 +344,7 @@ const parseSection = (
   if (!tab) return [];
   for (const column of spec.columns) {
     if (!tab.header.has(norm(column.name))) {
-      issues.push({ level: "loi", tab: spec.tab, row: 1, col: column.name, msg: `Thiếu cột "${column.name}" ở hàng 1 (không đổi tên cột)` });
+      issues.push({ level: "error", tab: spec.tab, row: 1, col: column.name, msg: `Thiếu cột "${column.name}" ở hàng 1 (không đổi tên cột)` });
     }
   }
   const seen = new Map<string, number>();
@@ -359,12 +360,12 @@ const parseSection = (
     if (spec.columns.every((column) => cellText(get(column.name)) === "")) return;
     const id = cellText(get("ID"));
     if (!id) {
-      issues.push({ level: "loi", tab: spec.tab, row: sheetRow, col: "ID", msg: "Thiếu ID (đội tự đặt, không đổi khi sửa dòng)" });
+      issues.push({ level: "error", tab: spec.tab, row: sheetRow, col: "ID", msg: "Thiếu ID (đội tự đặt, không đổi khi sửa dòng)" });
       return;
     }
     const key = norm(id);
     if (seen.has(key)) {
-      issues.push({ level: "loi", tab: spec.tab, row: sheetRow, col: "ID", msg: `Trùng ID ${id} (hàng ${seen.get(key)})` });
+      issues.push({ level: "error", tab: spec.tab, row: sheetRow, col: "ID", msg: `Trùng ID ${id} (hàng ${seen.get(key)})` });
       return;
     }
     seen.set(key, sheetRow);
@@ -372,19 +373,19 @@ const parseSection = (
     let pct: number | null = null;
     for (const column of spec.columns) {
       if (column.kind === "id") continue;
-      const report = (msg: string, level: WeeklyIssue["level"] = "loi"): void => {
+      const report = (msg: string, level: WeeklyIssue["level"] = "error"): void => {
         issues.push({ level, tab: spec.tab, row: sheetRow, col: column.name, msg });
       };
       const raw = get(column.name);
       if (column.kind === "pct") {
         pct = parsePct(raw, report);
-        v[column.name] = pct === null ? "" : String(pct);
+        v[column.key] = pct === null ? "" : String(pct);
         continue;
       }
-      v[column.name] = parseCell(column, raw, ctx, lists, report);
-      if (column.required && !v[column.name]) report(`Chưa nhập ${column.name}`, "canh_bao");
+      v[column.key] = parseCell(column, raw, ctx, lists, report);
+      if (column.required && !v[column.key]) report(`Chưa nhập ${column.name}`, "warn");
     }
-    if (spec.key === "khmt") pct = khmtPercent(v);
+    if (spec.key === "targets") pct = khmtPercent(v);
     out.push({ id, row: sheetRow, v, pct });
   });
   return out;
@@ -392,10 +393,10 @@ const parseSection = (
 
 /** % KHMT = tích lũy ÷ kế hoạch, làm tròn, cho phép > 100%; thường xuyên → null (docs/06 mục 2). */
 export const khmtPercent = (v: Readonly<Record<string, string>>): number | null => {
-  if (v.thuong_xuyen === "x") return null;
-  const kh = Number(v.ke_hoach);
-  const tl = Number(v.tich_luy);
-  if (!v.ke_hoach || !v.tich_luy || !Number.isFinite(kh) || !Number.isFinite(tl) || kh <= 0) return null;
+  if (v.recurring === "x") return null;
+  const kh = Number(v.planned);
+  const tl = Number(v.accumulated);
+  if (!v.planned || !v.accumulated || !Number.isFinite(kh) || !Number.isFinite(tl) || kh <= 0) return null;
   return Math.round((tl / kh) * 100);
 };
 
@@ -408,19 +409,19 @@ export const parseWeeklyTabs = (tabs: RawTabs, ctx: WeeklyParseContext): WeeklyP
     return { data: empty, issues, fatal: `Không thấy tab ${INFO_TAB}. Sheet phải theo mẫu chung (không đổi tên tab).` };
   }
   const { info } = infoResult;
-  if (info.doi !== ctx.unitId) {
+  if (info.team !== ctx.unitId) {
     return {
       data: empty,
       issues,
-      fatal: `Ô doi của sheet là "${info.doi || "(trống)"}", không phải đội ${ctx.unitId}. Kiểm tra lại sheet đã gắn cho đội.`
+      fatal: `Ô doi của sheet là "${info.team || "(trống)"}", không phải đội ${ctx.unitId}. Kiểm tra lại sheet đã gắn cho đội.`
     };
   }
-  if (!info.tuan) {
+  if (!info.week) {
     return { data: empty, issues, fatal: "Ô tuan (tab 0_ThongTin) trống hoặc sai dạng YYYY-Www, vd 2026-W50." };
   }
   for (const tab of REQUIRED_TABS) {
     if (tab !== INFO_TAB && !readTab(tabs, tab)) {
-      issues.push({ level: "loi", tab, row: null, col: null, msg: `Thiếu tab ${tab} (không đổi tên tab bắt đầu bằng số)` });
+      issues.push({ level: "error", tab, row: null, col: null, msg: `Thiếu tab ${tab} (không đổi tên tab bắt đầu bằng số)` });
     }
   }
   const lists = readLists(tabs);
@@ -430,4 +431,4 @@ export const parseWeeklyTabs = (tabs: RawTabs, ctx: WeeklyParseContext): WeeklyP
   return { data: { info, year, sections }, issues, fatal: null };
 };
 
-export const countBlocking = (issues: readonly WeeklyIssue[]): number => issues.filter((i) => i.level === "loi").length;
+export const countBlocking = (issues: readonly WeeklyIssue[]): number => issues.filter((i) => i.level === "error").length;

@@ -356,12 +356,12 @@ export const LeavePlanTab = ({
   const myRow = data.rows.find((row) => row.person.id === me.employeeId) ?? null;
   const myLocal = myRow ? local.get(myRow.person.id) : undefined;
   const status = plan?.status ?? null;
-  const open = status === "nhap" || status === "tra_lai";
+  const open = status === "draft" || status === "returned";
   const errors = rowState.issues.filter((issue) => issue.level === "error");
   const confirmedCount = gridRows.filter((row) => row.confirmed).length;
   const myIssues = rowState.issues.filter((issue) => issue.employeeId === me.employeeId);
   const unitName = data.unit.name;
-  const qdCanApprove = permissions.approveL2 && (status === "cho_qd" || (data.unit.id === NVX_UNIT && open));
+  const qdCanApprove = permissions.approveL2 && (status === "pending" || (data.unit.id === NVX_UNIT && open));
 
   const confirm = (): void => {
     const err = myIssues.find((issue) => issue.level === "error");
@@ -486,12 +486,12 @@ export const LeavePlanTab = ({
         />
       ) : (
         <>
-          {status === "tra_lai" && plan.returnReason ? (
+          {status === "returned" && plan.returnReason ? (
             <Alert tone="danger">
               Quản đốc trả lại{plan.returnedAt ? ` lúc ${formatVnDateTime(plan.returnedAt)}` : ""}: {plan.returnReason}
             </Alert>
           ) : null}
-          {status === "nhap" && plan.reopenReason ? (
+          {status === "draft" && plan.reopenReason ? (
             <Alert tone="warning">
               {plan.reopenedByName ?? "Quản đốc"} mở lại bảng đã duyệt: {plan.reopenReason}
             </Alert>
@@ -525,7 +525,7 @@ export const LeavePlanTab = ({
                   Trả lại
                 </Button>
               ) : null}
-              {permissions.reopen && status === "da_duyet" ? (
+              {permissions.reopen && status === "approved" ? (
                 <Button onClick={reopen} variant="secondary">
                   Mở lại bảng
                 </Button>
@@ -689,7 +689,7 @@ export const ChangeRequestList = ({
   readonly toast: (message: string) => void;
 }): React.ReactElement => {
   const [prompt, setPrompt] = useState<PromptRequest | null>(null);
-  const decide = async (id: string, decision: "duyet" | "tu_choi", note = ""): Promise<void> => {
+  const decide = async (id: string, decision: "approved" | "rejected", note = ""): Promise<void> => {
     const result = await fetchJson(`/api/xuong/nghi-phep/de-nghi-doi/${id}`, {
       method: "POST",
       body: JSON.stringify({ decision, note })
@@ -698,10 +698,10 @@ export const ChangeRequestList = ({
       toast(result.error);
       return;
     }
-    toast(decision === "duyet" ? "Đã cập nhật kế hoạch, ô được đánh dấu điều chỉnh" : "Đã từ chối");
+    toast(decision === "approved" ? "Đã cập nhật kế hoạch, ô được đánh dấu điều chỉnh" : "Đã từ chối");
     await onDone();
   };
-  const statusText = { cho: "⏳ Chờ duyệt", duyet: "✓ Đã duyệt", tu_choi: "✕ Từ chối" } as const;
+  const statusText = { pending: "⏳ Chờ duyệt", approved: "✓ Đã duyệt", rejected: "✕ Từ chối" } as const;
   return (
     <Widget>
       <WidgetHeader subtitle="Sau khi bảng đã duyệt" title="Đề nghị đổi kế hoạch" />
@@ -743,7 +743,7 @@ export const ChangeRequestList = ({
                 <td className="py-2">
                   {request.canDecide ? (
                     <div className="flex flex-wrap gap-1.5">
-                      <Button onClick={() => void decide(request.id, "duyet")} size="sm">
+                      <Button onClick={() => void decide(request.id, "approved")} size="sm">
                         Duyệt
                       </Button>
                       <Button
@@ -755,7 +755,7 @@ export const ChangeRequestList = ({
                             needText: true,
                             danger: true,
                             placeholder: "Lý do từ chối",
-                            onConfirm: (note) => void decide(request.id, "tu_choi", note)
+                            onConfirm: (note) => void decide(request.id, "rejected", note)
                           })
                         }
                         size="sm"

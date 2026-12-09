@@ -62,7 +62,7 @@ export const leaveRowIssues = (input: {
     issues.push({ level: "warn", employeeId: person.id, day: "note", message: `${person.fullName}: thiếu lý do, nơi nghỉ` });
   }
 
-  if (person.workMode === "HC") {
+  if (person.workMode === "office") {
     const total = daysInMonth(month);
     for (let day = 0; day < total && day < cells.length; day += 1) {
       if (!cells[day] && !isWeekend(month, day) && !input.holidays.has(dayKey(month, day))) {

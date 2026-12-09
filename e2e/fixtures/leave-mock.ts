@@ -15,12 +15,12 @@ export const LEAVE_MONTH: MonthKey = "2027-02";
 const UNIT = { id: "tbdl", name: "Đội TB Đo lường", shortName: "TBĐL" };
 
 const PEOPLE: readonly LeavePerson[] = [
-  { id: "000332", fullName: "Nguyễn Thanh Hải", title: "Đội trưởng", workMode: "HC", crew: null },
-  { id: "000901", fullName: "Trần Văn An", title: "Kỹ sư", workMode: "HC", crew: null },
-  { id: "000902", fullName: "Lê Thị Bình", title: "Kỹ thuật viên", workMode: "HC", crew: null },
-  { id: "000329", fullName: "Huỳnh Chí Hiền", title: "Kỹ thuật viên", workMode: "HC", crew: null },
-  { id: "000903", fullName: "Phạm Minh Châu", title: "Kỹ thuật viên", workMode: "HC", crew: null },
-  { id: "000904", fullName: "Võ Quốc Dũng", title: "Kỹ thuật viên", workMode: "HC", crew: null }
+  { id: "000332", fullName: "Nguyễn Thanh Hải", title: "Đội trưởng", workMode: "office", crew: null },
+  { id: "000901", fullName: "Trần Văn An", title: "Kỹ sư", workMode: "office", crew: null },
+  { id: "000902", fullName: "Lê Thị Bình", title: "Kỹ thuật viên", workMode: "office", crew: null },
+  { id: "000329", fullName: "Huỳnh Chí Hiền", title: "Kỹ thuật viên", workMode: "office", crew: null },
+  { id: "000903", fullName: "Phạm Minh Châu", title: "Kỹ thuật viên", workMode: "office", crew: null },
+  { id: "000904", fullName: "Võ Quốc Dũng", title: "Kỹ thuật viên", workMode: "office", crew: null }
 ];
 
 const HOLIDAYS = ["04", "05", "06", "07", "08", "09", "10"].map((d) => ({ day: `2027-02-${d}`, name: "Tết Nguyên đán" }));
@@ -33,7 +33,7 @@ const ME: Record<LeaveMockUser, { employeeId: string; fullName: string; title: s
     title: "Đội trưởng",
     unitId: "tbdl",
     unitName: UNIT.name,
-    roles: [{ role: "truong_don_vi", label: "Trưởng đơn vị", scopeUnitId: "tbdl", validTo: null }]
+    roles: [{ role: "unit_head", label: "Trưởng đơn vị", scopeUnitId: "tbdl", validTo: null }]
   },
   qd: {
     employeeId: "000101",
@@ -41,7 +41,7 @@ const ME: Record<LeaveMockUser, { employeeId: string; fullName: string; title: s
     title: "Quản đốc",
     unitId: "nvx",
     unitName: "Nhân viên Xưởng",
-    roles: [{ role: "quan_doc", label: "Quản đốc", scopeUnitId: null, validTo: null }]
+    roles: [{ role: "manager", label: "Quản đốc", scopeUnitId: null, validTo: null }]
   }
 };
 
@@ -56,7 +56,7 @@ export interface LeaveMockState {
 export const createLeaveState = (): LeaveMockState => {
   const holidays = new Set(HOLIDAYS.map((item) => item.day));
   return {
-    status: "nhap",
+    status: "draft",
     rows: new Map(
       PEOPLE.map((person) => [person.id, { cells: defaultLeaveRow(person, LEAVE_MONTH, holidays, null), note: "", confirmedAt: null }])
     ),
@@ -71,7 +71,7 @@ const defaults = (person: LeavePerson): string[] =>
 
 const planResponse = (state: LeaveMockState, user: LeaveMockUser): LeavePlanResponse => {
   const me = ME[user];
-  const open = state.status === "nhap" || state.status === "tra_lai";
+  const open = state.status === "draft" || state.status === "returned";
   const lead = user === "lead";
   const qd = user === "qd";
   return {
@@ -85,11 +85,11 @@ const planResponse = (state: LeaveMockState, user: LeaveMockUser): LeavePlanResp
       month: `${LEAVE_MONTH}-01`,
       status: state.status,
       l1By: null,
-      l1ByName: state.status !== "nhap" ? "Nguyễn Thanh Hải" : null,
-      l1At: state.status !== "nhap" ? "2027-01-25T02:00:00Z" : null,
+      l1ByName: state.status !== "draft" ? "Nguyễn Thanh Hải" : null,
+      l1At: state.status !== "draft" ? "2027-01-25T02:00:00Z" : null,
       qdBy: null,
-      qdByName: state.status === "da_duyet" ? "Quách Kía" : null,
-      qdAt: state.status === "da_duyet" ? "2027-01-27T02:00:00Z" : null,
+      qdByName: state.status === "approved" ? "Quách Kía" : null,
+      qdAt: state.status === "approved" ? "2027-01-27T02:00:00Z" : null,
       returnedByName: null,
       returnedAt: null,
       returnReason: null,
@@ -110,8 +110,8 @@ const planResponse = (state: LeaveMockState, user: LeaveMockUser): LeavePlanResp
         confirmedAt: row.confirmedAt,
         adjustedDays: [],
         balanceBase: { phepDuocNghi: 15 + index, phepConTruoc: 12 + index, gioNbConTruoc: index * 4 },
-        canEdit: state.status === "da_duyet" ? false : self ? open : lead || qd,
-        canRequestChange: self && state.status === "da_duyet",
+        canEdit: state.status === "approved" ? false : self ? open : lead || qd,
+        canRequestChange: self && state.status === "approved",
         updatedAt: null
       };
     }),
@@ -189,16 +189,16 @@ export const mockLeaveApi = async (page: Page, user: LeaveMockUser, state: Leave
         if (row) row.confirmedAt = null;
         break;
       case "approveL1":
-        state.status = "cho_qd";
+        state.status = "pending";
         break;
       case "approveL2":
-        state.status = "da_duyet";
+        state.status = "approved";
         break;
       case "return":
-        state.status = "tra_lai";
+        state.status = "returned";
         break;
       case "reopen":
-        state.status = "nhap";
+        state.status = "draft";
         break;
       case "setToTrinh":
         state.toTrinhNo = body.toTrinhNo || null;
@@ -223,8 +223,8 @@ export const mockLeaveApi = async (page: Page, user: LeaveMockUser, state: Leave
           total: PEOPLE.length,
           errors: 0,
           warnings: 1,
-          l1ByName: state.status !== "nhap" ? "Nguyễn Thanh Hải" : null,
-          l1At: state.status !== "nhap" ? "2027-01-25T02:00:00Z" : null,
+          l1ByName: state.status !== "draft" ? "Nguyễn Thanh Hải" : null,
+          l1At: state.status !== "draft" ? "2027-01-25T02:00:00Z" : null,
           qdByName: null,
           qdAt: null,
           returnReason: null

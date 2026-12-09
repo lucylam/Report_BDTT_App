@@ -2,29 +2,35 @@
 import type { WeeklySectionKey, WeeklyTeamId } from "@/lib/xuong/weekly/template";
 import type { IsoWeek } from "@/lib/xuong/weekly/week";
 
-export type WeeklyStatus = "nhap" | "da_gui" | "da_nhan" | "tra_lai";
+export type WeeklyStatus = "draft" | "pending" | "approved" | "returned";
 export type WeeklySource = "gsheet" | "xlsx" | "web";
 
+/** Tab 0_ThongTin, lưu trong wr_reports.data.info (khóa tiếng Anh, docs/13). */
 export interface WeeklyInfo {
-  readonly doi: string;
-  readonly tuan: IsoWeek | null;
-  readonly ngayChot: string | null;
-  readonly bddkKeHoach: number | null;
-  readonly bddkThucHien: number | null;
-  readonly scdxTong: number | null;
-  readonly scdxDat: number | null;
-  readonly scdxChuaDat: number | null;
-  readonly scdxTheoDoi: number | null;
-  readonly nhanXet: string;
-  readonly deXuat: string;
-  readonly deXuatLenXuong: boolean;
+  /** Ô `doi` của sheet (mã đội). */
+  readonly team: string;
+  readonly week: IsoWeek | null;
+  /** Ngày chốt số BDĐK (yyyy-mm-dd). */
+  readonly cutoffDate: string | null;
+  /** BDĐK (bảo dưỡng định kỳ): kế hoạch tháng / thực hiện lũy kế tháng. */
+  readonly pmPlanned: number | null;
+  readonly pmDone: number | null;
+  /** SCĐX (sửa chữa đột xuất) tuần: tổng, đạt, chưa đạt, theo dõi. */
+  readonly cmTotal: number | null;
+  readonly cmPassed: number | null;
+  readonly cmFailed: number | null;
+  readonly cmMonitoring: number | null;
+  readonly comment: string;
+  readonly proposal: string;
+  readonly proposalToWorkshop: boolean;
 }
 
+/** Tab 2_LuyKeNam: KH/TH BDĐK theo tháng. */
 export interface WeeklyMonthRow {
   /** yyyy-mm */
-  readonly thang: string;
-  readonly keHoach: number | null;
-  readonly thucHien: number | null;
+  readonly month: string;
+  readonly planned: number | null;
+  readonly done: number | null;
 }
 
 /** Một dòng của tab 3–9. Giá trị đã chuẩn hóa: ngày yyyy-mm-dd, tháng yyyy-mm, mã NV 6 số, cờ "x" hoặc "". */
@@ -33,7 +39,7 @@ export interface WeeklyRow {
   /** Số hàng trong sheet (1 = hàng tiêu đề) để báo lỗi. */
   readonly row: number;
   readonly v: Readonly<Record<string, string>>;
-  /** tien_do (0–100) hoặc % KHMT tự tính; null = trống / thường xuyên. */
+  /** progress (cột sheet tien_do, 0–100) hoặc % KHMT tự tính; null = trống / thường xuyên. */
   readonly pct: number | null;
 }
 
@@ -45,7 +51,7 @@ export interface WeeklyData {
   readonly sections: WeeklySections;
 }
 
-export type WeeklyIssueLevel = "loi" | "canh_bao";
+export type WeeklyIssueLevel = "error" | "warn";
 
 export interface WeeklyIssue {
   readonly level: WeeklyIssueLevel;
@@ -93,11 +99,11 @@ export interface WeeklyReportRecord {
 }
 
 export const WEEKLY_STATUS_LABELS: Readonly<Record<WeeklyStatus, string>> = {
-  nhap: "Đang soạn",
-  da_gui: "Đã gửi · chờ QĐ",
-  da_nhan: "QĐ đã nhận",
-  tra_lai: "Bị trả lại"
+  draft: "Đang soạn",
+  pending: "Đã gửi · chờ QĐ",
+  approved: "QĐ đã nhận",
+  returned: "Bị trả lại"
 };
 
-export const isWeeklyLocked = (status: WeeklyStatus): boolean => status === "da_gui" || status === "da_nhan";
+export const isWeeklyLocked = (status: WeeklyStatus): boolean => status === "pending" || status === "approved";
 export const isWeeklySent = isWeeklyLocked;

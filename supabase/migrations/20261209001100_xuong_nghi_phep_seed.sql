@@ -41,11 +41,11 @@ insert into public.lv_shift_patterns (id,cycle,anchor,crew_offset,note) values
 on conflict do nothing;
 
 insert into public.core_settings (key,value) values
-  ('leave.deadlines', '{"open":20,"fill":24,"l1":25,"qd":27,"annex":28,"note":"TẠM, docs/11 #12"}'::jsonb)
+  ('leave.deadlines', '{"open":20,"fill":24,"unitHead":25,"manager":27,"annex":28,"note":"TẠM, docs/11 #12"}'::jsonb)
 on conflict do nothing;
 
 insert into public.core_role_assignments (employee_id,role,scope_unit_id,valid_from,note)
-select '001496','tong_hop',null,'2026-12-01'::date,'TẠM theo mockup (docs/11 #1): nhập quỹ phép, xem toàn Xưởng'
+select '001496','coordinator',null,'2026-12-01'::date,'TẠM theo mockup (docs/11 #1): nhập quỹ phép, xem toàn Xưởng'
 where not exists (
   select 1 from public.core_role_assignments r
-  where r.role = 'tong_hop' and r.valid_to is null);
+  where r.role = 'coordinator' and r.valid_to is null);

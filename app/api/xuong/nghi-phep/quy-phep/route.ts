@@ -38,8 +38,8 @@ export const PUT = (request: Request): Promise<NextResponse> =>
     if (!input.length || input.length > 100) return jsonError(400, "Gửi từ 1 đến 100 dòng quỹ phép.");
 
     const rows: {
-      employee_id: string; year: number; phep_duoc_nghi: number; start_month: string;
-      ton_phep_dau: number; ton_gio_nb_dau: number; note: string | null; updated_by: string;
+      employee_id: string; year: number; entitled_days: number; start_month: string;
+      opening_days: number; opening_comp_hours: number; note: string | null; updated_by: string;
     }[] = [];
     for (const item of input) {
       const year = num(item.year, 2020, 2100);
@@ -56,10 +56,10 @@ export const PUT = (request: Request): Promise<NextResponse> =>
       rows.push({
         employee_id: item.employeeId,
         year,
-        phep_duoc_nghi: phep,
+        entitled_days: phep,
         start_month: `${item.startMonth}-01`,
-        ton_phep_dau: tonPhep,
-        ton_gio_nb_dau: tonGio,
+        opening_days: tonPhep,
+        opening_comp_hours: tonGio,
         note: asText(item.note, 500).trim() || null,
         updated_by: actor.employeeId
       });
