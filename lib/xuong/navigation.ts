@@ -13,6 +13,24 @@ export interface XuongNavItem {
   readonly phase?: string;
 }
 
+/** Công tác của cổng chung (app_modules) mà người dùng được cấp: BDTT, AM... */
+export interface XuongPortalLink {
+  readonly key: string;
+  readonly label: string;
+  readonly shortLabel: string;
+  readonly icon: IconName;
+  readonly href: string;
+}
+
+/** Lối về bảng điều hành chung cũ (trang "/" không tự chuyển sang /xuong khi có ?cong=chung). */
+export const PORTAL_HOME_HREF = "/?cong=chung";
+
+/** Nhãn hiển thị trong menu Xưởng cho từng công tác của cổng chung. */
+const PORTAL_LABELS: Readonly<Record<string, string>> = {
+  bdtt: "Bảo dưỡng tổng thể (BDTT)",
+  am: "Công tác AM"
+};
+
 export interface XuongNavGroup {
   readonly label: string;
   readonly items: readonly XuongNavItem[];
@@ -24,8 +42,18 @@ export interface XuongNavGroup {
  */
 export const getXuongNavigation = (
   actor: XuongActor | null,
-  bdttHref: string
+  portalModules: readonly XuongPortalLink[] = []
 ): readonly XuongNavGroup[] => {
+  // BDTT, AM là module của Cổng Xưởng: chỉ hiện công tác người dùng được cấp (/api/modules).
+  const moduleItems: XuongNavItem[] = portalModules
+    .filter((module) => module.key !== "xuong" && module.href && !module.href.startsWith("/xuong"))
+    .map((module) => ({
+      key: `module-${module.key}`,
+      label: PORTAL_LABELS[module.key] ?? module.label,
+      shortLabel: module.shortLabel,
+      icon: module.icon,
+      href: module.href
+    }));
   const groups: XuongNavGroup[] = [
     {
       label: "Chung",
@@ -44,8 +72,8 @@ export const getXuongNavigation = (
     {
       label: "Nhiệm vụ lớn",
       items: [
-        { key: "khmt", label: "Kế hoạch mục tiêu (KHMT)", shortLabel: "KHMT", icon: "data", href: null, phase: "Giai đoạn 4" },
-        { key: "bdtt", label: "Bảo dưỡng tổng thể (BDTT)", shortLabel: "BDTT", icon: "settings", href: bdttHref }
+        ...moduleItems,
+        { key: "khmt", label: "Kế hoạch mục tiêu (KHMT)", shortLabel: "KHMT", icon: "data", href: null, phase: "Giai đoạn 4" }
       ]
     },
     {
@@ -100,4 +128,17 @@ export const getActiveNavKey = (
     if (!best || score > best.score) best = { key: item.key, score };
   }
   return best?.key ?? null;
+};
+
+/**
+ * Trang "/" chuyển sang Cổng Xưởng khi người dùng được cấp công tác "xuong"
+ * (chỉ 55 người Xưởng), trừ khi mở bằng ?cong=chung (lối về bảng điều hành chung).
+ */
+export const getXuongPortalRedirect = (
+  modules: readonly { readonly key: string; readonly href: string }[],
+  search: string
+): string | null => {
+  if (new URLSearchParams(search).get("cong") === "chung") return null;
+  const xuong = modules.find((module) => module.key === "xuong");
+  return xuong?.href?.startsWith("/xuong") ? xuong.href : null;
 };

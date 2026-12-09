@@ -100,13 +100,14 @@ describe("nhật ký core_audit_log", () => {
 
 describe("menu Cổng Xưởng", () => {
   it("mục chưa làm không có đường dẫn; nhóm Quản trị chỉ cho người có quyền", () => {
-    const ktv = getXuongNavigation(mk("000329", "tbdl"), "/worker");
+    const ktv = getXuongNavigation(mk("000329", "tbdl"), [
+      { key: "bdtt", label: "Bảo dưỡng tổng thể", shortLabel: "BDTT", icon: "workorder", href: "/worker" }
+    ]);
     expect(ktv.map((g) => g.label)).toEqual(["Chung", "Công việc", "Nhiệm vụ lớn", "Nhân sự"]);
     expect(countUnavailable(ktv)).toBeGreaterThan(0);
-    expect(ktv.flatMap((g) => g.items).find((i) => i.key === "bdtt")?.href).toBe("/worker");
+    expect(ktv.flatMap((g) => g.items).find((i) => i.key === "module-bdtt")?.href).toBe("/worker");
     const admin = getXuongNavigation(
-      mk("001496", "nvx", [{ role: "admin", scopeUnitId: null, validFrom: "2026-01-01", validTo: null }]),
-      "/admin"
+      mk("001496", "nvx", [{ role: "admin", scopeUnitId: null, validFrom: "2026-01-01", validTo: null }])
     );
     expect(admin.map((g) => g.label)).toContain("Quản trị");
   });

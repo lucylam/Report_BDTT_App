@@ -34,6 +34,13 @@ const personnel = (showRoles: boolean) => ({
 const mockApi = async (page: Page, kind: "ktv" | "qd" | "admin"): Promise<void> => {
   await page.route("**/api/xuong/me", (route) => route.fulfill({ json: meFor(kind) }));
   await page.route("**/api/xuong/nhan-su", (route) => route.fulfill({ json: personnel(kind !== "ktv") }));
+  // Công tác cổng chung: KTV chỉ có BDTT; QĐ/admin có BDTT + AM. Ai cũng có Cổng Xưởng.
+  const modules = [
+    { key: "bdtt", label: "Bảo dưỡng tổng thể", shortLabel: "BDTT", description: "Cập nhật tiến độ, giám sát WorkOrder.", icon: "workorder", adminHref: "/admin", workerHref: "/worker", href: kind === "ktv" ? "/worker" : "/admin" },
+    ...(kind === "ktv" ? [] : [{ key: "am", label: "Công tác AM", shortLabel: "AM", description: "Giao việc, báo cáo cho Tổ AM.", icon: "calendar", adminHref: "/am", workerHref: "/am", href: "/am" }]),
+    { key: "xuong", label: "Cổng quản lý Xưởng", shortLabel: "Xưởng", description: "", icon: "dashboard", adminHref: "/xuong", workerHref: "/xuong", href: "/xuong" }
+  ];
+  await page.route("**/api/modules", (route) => route.fulfill({ json: { ok: true, modules } }));
 };
 
 const expectNoHorizontalScroll = async (page: Page): Promise<void> => {
@@ -121,4 +128,30 @@ test("QĐ: bấm Vai trò & phạm vi khi đang ở Nhân sự → lọc ngườ
   await expect(page.getByRole("heading", { name: "Vai trò & phạm vi" })).toBeVisible();
   await expect(page.locator('nav a[aria-current="page"]').filter({ visible: true })).toHaveCount(1);
   await expect(page.locator('nav a[aria-current="page"]').filter({ visible: true })).toHaveAttribute("href", "/xuong/nhan-su?xem=vai-tro");
+});
+
+test("BDTT, AM là module trong Cổng Xưởng, theo quyền", async ({ page }, info) => {
+  await mockApi(page, "qd");
+  await page.goto("/xuong");
+  const cards = page.getByRole("heading", { name: "Công tác được cấp" });
+  await expect(cards).toBeVisible();
+  await expect(page.locator('main a[href="/admin"]').filter({ hasText: "Bảo dưỡng tổng thể" }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.locator('a[href="/am"]').filter({ visible: true }).first()).toBeVisible();
+  // Không có thẻ trỏ lại chính Cổng Xưởng.
+  await expect(page.locator("main a").filter({ hasText: "Cổng quản lý Xưởng" })).toHaveCount(0);
+  if (info.project.name === "desktop") {
+    const sidebar = page.getByRole("complementary");
+    await expect(sidebar.getByRole("link", { name: /Bảo dưỡng tổng thể/ })).toHaveAttribute("href", "/admin");
+    await expect(sidebar.getByRole("link", { name: /Công tác AM/ })).toHaveAttribute("href", "/am");
+  } else {
+    await expectNoHorizontalScroll(page);
+  }
+  await page.screenshot({ fullPage: true, path: `e2e/.results/xuong-module-qd-${info.project.name}.png` });
+});
+
+test("KTV không được cấp AM thì không thấy AM trong Cổng Xưởng", async ({ page }) => {
+  await mockApi(page, "ktv");
+  await page.goto("/xuong");
+  await expect(page.locator('a[href="/worker"]').filter({ visible: true }).first()).toBeVisible();
+  await expect(page.locator('a[href="/am"]')).toHaveCount(0);
 });

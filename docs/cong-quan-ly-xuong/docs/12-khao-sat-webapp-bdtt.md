@@ -77,6 +77,8 @@ Rủi ro ghi nhận (không sửa, theo quyết định anh Vinh): mật khẩu 
 | 10 | Supabase gói Free, chưa có backup → backup thủ công trước mỗi migration |
 | 11 | Người duyệt Tổ trực ca: Trịnh Thạnh Lợi (000103). Quản đốc tự duyệt kế hoạch của mình |
 | 12 | Đưa gói tài liệu vào `docs/cong-quan-ly-xuong/` |
+| 13 | (09/12) BDTT và AM là 2 module của Cổng quản lý Xưởng: hiện trong menu "Nhiệm vụ lớn" và thẻ "Công tác được cấp" ở Tổng quan, theo quyền công tác sẵn có (`/api/modules`) |
+| 14 | (09/12) Trang mặc định là Cổng quản lý Xưởng: người được cấp công tác `xuong` (55 người Xưởng) mở `/` sẽ tự chuyển sang `/xuong`. Bảng điều hành chung cũ vẫn mở được bằng `/?cong=chung`. Người ngoài Xưởng (guest, zone) giữ trang chủ như cũ |
 
 ## 6. Ghi chú triển khai (09/12/2026)
 
@@ -86,3 +88,5 @@ Rủi ro ghi nhận (không sửa, theo quyết định anh Vinh): mật khẩu 
 | Nối tài khoản | `20261209000300`: ghép `profiles.employee_code` (bỏ ký tự không phải số, đệm 6 số) với `core_employees.id`; chỉ nối khi đúng 1 tài khoản còn hoạt động; mỗi lần nối ghi `core_audit_log`. Người chưa nối được liệt kê trong `chua-noi-tai-khoan.csv` |
 | Hướng dẫn nhanh BDTT | `components/FirstRunOnboarding.tsx` thêm `/xuong` vào danh sách đường dẫn không hiện (như `/login`). Trang BDTT không đổi |
 | Kiểm tra BDTT khi chạy migration | Script so số dòng mọi bảng BDTT trước/sau; riêng `profiles` cho phép +1 (tài khoản `baomt`) |
+| BDTT, AM trong Cổng Xưởng | Không sửa trang/route BDTT, AM. Menu Xưởng lấy danh sách công tác từ `/api/modules` (đúng quyền như trang chủ cũ). Từ BDTT/AM, nút "Tất cả công tác" về `/` → tự sang `/xuong` |
+| Trang mặc định | `app/page.tsx` thêm 1 đoạn chuyển trang khi danh sách công tác có `xuong` (bật/tắt bằng dữ liệu `app_modules`, migration `20261209000500`). Production: chỉ thêm dòng `xuong` sau khi deploy `/xuong` |

@@ -14,6 +14,7 @@ import { formatViDate, getOperationalReportDate } from "@/lib/date";
 import { calculateMetrics } from "@/lib/progress";
 import { isReadOnlyBdttAccount, isZoneViewerAccount } from "@/lib/permissions";
 import { cn } from "@/lib/ui";
+import { getXuongPortalRedirect } from "@/lib/xuong/navigation";
 
 interface CockpitResponse {
   readonly ok?: boolean;
@@ -47,6 +48,13 @@ const HomePage = (): React.ReactElement => {
   useEffect(() => {
     if (currentAccount?.mustChangePassword) router.replace("/change-password");
   }, [currentAccount, router]);
+
+  // Người Xưởng (được cấp công tác "xuong") mặc định vào Cổng Xưởng; "/?cong=chung" giữ trang này.
+  useEffect(() => {
+    if (!currentAccount || currentAccount.mustChangePassword || loading) return;
+    const target = getXuongPortalRedirect(modules, window.location.search);
+    if (target) router.replace(target);
+  }, [currentAccount, loading, modules, router]);
 
   useEffect(() => {
     if (!isExecutive) return;

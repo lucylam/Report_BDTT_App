@@ -8,7 +8,15 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { Alert, AppLoadingState, Badge, Button, Icon, PageHeader } from "@/components/ui";
 import type { useXuongMe, XuongMe } from "@/hooks/useXuongMe";
 import { cn } from "@/lib/ui";
-import { countUnavailable, getActiveNavKey, getXuongNavigation, type XuongNavItem } from "@/lib/xuong/navigation";
+import { usePortalModules } from "@/hooks/usePortalModules";
+import type { AccessiblePortalModule } from "@/lib/portalModules";
+import {
+  countUnavailable,
+  getActiveNavKey,
+  getXuongNavigation,
+  PORTAL_HOME_HREF,
+  type XuongNavItem
+} from "@/lib/xuong/navigation";
 import type { XuongActor } from "@/lib/xuong/types";
 
 interface XuongShellProps {
@@ -17,7 +25,8 @@ interface XuongShellProps {
   readonly title: string;
   readonly description?: string;
   readonly actions?: ReactNode;
-  readonly children: (me: XuongMe) => ReactNode;
+  /** modules: công tác của cổng chung người dùng được cấp (BDTT, AM...), trừ chính Cổng Xưởng. */
+  readonly children: (me: XuongMe, modules: readonly AccessiblePortalModule[]) => ReactNode;
 }
 
 const logout = async (): Promise<void> => {
@@ -95,7 +104,12 @@ export const XuongShell = ({
         : null,
     [me]
   );
-  const groups = useMemo(() => getXuongNavigation(navActor, "/"), [navActor]);
+  const portal = usePortalModules(state.status === "ready");
+  const modules = useMemo(
+    () => portal.modules.filter((module) => module.key !== "xuong" && !module.href.startsWith("/xuong")),
+    [portal.modules]
+  );
+  const groups = useMemo(() => getXuongNavigation(navActor, modules), [navActor, modules]);
   const availableItems = groups.flatMap((group) => group.items).filter((item) => item.href);
   const activeKey = getActiveNavKey(groups, pathname, search);
   const unavailableCount = countUnavailable(groups);
@@ -110,7 +124,7 @@ export const XuongShell = ({
         <CompanyBrand variant="compact" />
         <Alert tone={state.status === "forbidden" ? "warning" : "danger"}>{state.message}</Alert>
         <div className="flex flex-wrap gap-2">
-          <Link className="focus-ring pressable inline-flex min-h-11 items-center rounded-xl border border-[var(--line)] px-4 font-semibold no-underline" href="/">
+          <Link className="focus-ring pressable inline-flex min-h-11 items-center rounded-xl border border-[var(--line)] px-4 font-semibold no-underline" href={PORTAL_HOME_HREF}>
             Về trang chủ
           </Link>
           {state.status === "error" ? (
@@ -128,7 +142,7 @@ export const XuongShell = ({
     <main className="min-h-dvh w-full max-w-[100vw] overflow-x-hidden px-2 pb-6 pt-2 sm:px-3">
       <div className="app-shell desktop-shell-grid mx-auto min-h-[calc(100dvh-1rem)] w-full overflow-hidden rounded-[var(--radius-panel)] lg:grid">
         <aside className="hidden border-r border-[var(--line)] bg-[var(--surface)] p-4 lg:flex lg:flex-col">
-          <Link className="focus-ring p-1" href="/"><CompanyBrand variant="sidebar" /></Link>
+          <Link className="focus-ring p-1" href="/xuong"><CompanyBrand variant="sidebar" /></Link>
           <div className="mt-4 rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface-muted)] p-3">
             <p className="break-words text-sm font-semibold text-[var(--foreground)]">{readyMe.actor.fullName}</p>
             <p className="mt-0.5 text-xs font-semibold text-[var(--text-muted)]">
@@ -155,7 +169,7 @@ export const XuongShell = ({
 
         <section className="min-w-0">
           <header className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] px-4 py-3 lg:hidden">
-            <Link className="focus-ring" href="/"><CompanyBrand variant="compact" /></Link>
+            <Link className="focus-ring" href="/xuong"><CompanyBrand variant="compact" /></Link>
             <div className="ml-auto flex items-center gap-2">
               <ThemeToggle />
               <Button aria-label="Đăng xuất" onClick={() => void logout()} size="sm" variant="ghost">
@@ -201,7 +215,7 @@ export const XuongShell = ({
                 </div>
               </div>
             </div>
-            <div className="mt-4 flex min-w-0 flex-col gap-4">{children(readyMe)}</div>
+            <div className="mt-4 flex min-w-0 flex-col gap-4">{children(readyMe, modules)}</div>
           </div>
         </section>
       </div>
