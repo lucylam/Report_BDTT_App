@@ -1,0 +1,37 @@
+import { NextResponse } from "next/server";
+import { asText, readJson } from "@/lib/xuong/leave/http";
+import { getXuongToday } from "@/lib/xuong/permissions";
+import { canReceiveWeekly, canSendWeekly, weeklyTransitionError, type WeeklyAction } from "@/lib/xuong/weekly/access";
+import { jsonError, withWeekly } from "@/lib/xuong/weekly/http";
+import { applyWeeklyAction, loadDeadlineConfig, loadReport } from "@/lib/xuong/weekly/server";
+import { isWeeklyTeam } from "@/lib/xuong/weekly/template";
+import { isIsoWeek } from "@/lib/xuong/weekly/week";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const ACTIONS: readonly WeeklyAction[] = ["gui", "nhan", "tra_lai"];
+
+/** Gửi QĐ (Đội trưởng) · Đã nhận / Trả lại (QĐ, PQĐ). Body: { donVi, tuan, action, lyDo? } */
+export const POST = (request: Request): Promise<NextResponse> =>
+  withWeekly(request, async ({ supabase, actor }) => {
+    const body = await readJson<{ donVi?: string; tuan?: string; action?: string; lyDo?: unknown }>(request);
+    const unitId = body?.donVi;
+    const week = body?.tuan;
+    const action = body?.action as WeeklyAction | undefined;
+    if (!isWeeklyTeam(unitId) || !isIsoWeek(week) || !action || !ACTIONS.includes(action)) {
+      return jsonError(400, "Thiếu đội, tuần hoặc thao tác.");
+    }
+    const today = getXuongToday();
+    const allowed = action === "gui" ? canSendWeekly(actor, unitId, today) : canReceiveWeekly(actor, today);
+    if (!allowed) {
+      return jsonError(403, action === "gui" ? "Chỉ Đội trưởng đội này được gửi báo cáo." : "Chỉ Quản đốc / PQĐ được nhận hoặc trả lại.");
+    }
+    const report = await loadReport(supabase, unitId, week);
+    if (!report) return jsonError(404, "Tuần này chưa có báo cáo. Bấm Đồng bộ trước.");
+    const reason = asText(body?.lyDo, 1000);
+    const problem = weeklyTransitionError(action, report.status, { blocking: report.error_count, reason });
+    if (problem) return jsonError(409, problem);
+    await applyWeeklyAction(supabase, actor, report, action, reason, await loadDeadlineConfig(supabase));
+    return NextResponse.json({ ok: true });
+  });

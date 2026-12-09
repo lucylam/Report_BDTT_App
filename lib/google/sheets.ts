@@ -302,3 +302,108 @@ export const syncAbnormalitySheetValues = async (
   await ensureSheetExists(sheetName);
   return writeValues(values, clearRange, "A1", sheetName);
 };
+
+// ---------- Cổng Xưởng · báo cáo tuần chuyển tiếp (GĐ1T): CHỈ ĐỌC sheet của từng đội ----------
+// Hàm mới, không dùng lại token đọc/ghi của BDTT: xin token scope spreadsheets.readonly.
+const SHEETS_READONLY_SCOPE = "https://www.googleapis.com/auth/spreadsheets.readonly";
+
+const getReadonlyAccessToken = async (): Promise<string> => {
+  const { clientEmail, privateKey } = await getServiceAccountCredential();
+  const now = Math.floor(Date.now() / 1000);
+  const header = base64UrlEncode(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claim = base64UrlEncode(
+    JSON.stringify({ iss: clientEmail, scope: SHEETS_READONLY_SCOPE, aud: TOKEN_URL, exp: now + 3600, iat: now })
+  );
+  const unsigned = `${header}.${claim}`;
+  const signature = crypto
+    .createSign("RSA-SHA256")
+    .update(unsigned)
+    .sign(normalizePrivateKey(privateKey), "base64")
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/g, "");
+  const response = await fetch(TOKEN_URL, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion: `${unsigned}.${signature}`
+    })
+  });
+  const json = (await response.json()) as { access_token?: string; error?: string; error_description?: string };
+  if (!response.ok || !json.access_token) {
+    throw new Error(json.error_description || json.error || "Không lấy được Google access token.");
+  }
+  return json.access_token;
+};
+
+/** Email tài khoản dịch vụ (để đội chia sẻ quyền Xem). Không trả khóa. */
+export const getServiceAccountEmail = async (): Promise<string | null> => {
+  try {
+    return (await getServiceAccountCredential()).clientEmail;
+  } catch {
+    return null;
+  }
+};
+
+export const isValidSpreadsheetId = (value: string): boolean => /^[A-Za-z0-9_-]{20,100}$/.test(value);
+
+/** Lấy mã sheet từ link Google Sheet hoặc mã thuần. */
+export const extractSpreadsheetId = (value: string): string | null => {
+  const text = value.trim();
+  const match = /\/spreadsheets\/d\/([A-Za-z0-9_-]+)/.exec(text);
+  const id = match ? match[1] : text;
+  return isValidSpreadsheetId(id) ? id : null;
+};
+
+/**
+ * Đọc nhiều tab của một spreadsheet (giá trị thô: ngày là số seri). Tab không có trong sheet bị bỏ qua.
+ * Trả về { tên tab: hàng[] }. Chỉ đọc, không ghi.
+ */
+export const readSpreadsheetTabsReadonly = async (
+  spreadsheetId: string,
+  tabNames: readonly string[]
+): Promise<Record<string, ExportCellValue[][]>> => {
+  if (!isValidSpreadsheetId(spreadsheetId)) throw new Error("Mã Google Sheet không hợp lệ.");
+  const accessToken = await getReadonlyAccessToken();
+  const base = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}`;
+  const metaResponse = await fetch(`${base}?fields=sheets.properties.title`, {
+    headers: { authorization: `Bearer ${accessToken}` },
+    cache: "no-store"
+  });
+  const meta = (await metaResponse.json()) as {
+    sheets?: { properties?: { title?: string } }[];
+    error?: { message?: string; status?: string };
+  };
+  if (!metaResponse.ok) {
+    if (metaResponse.status === 403 || metaResponse.status === 404) {
+      throw new Error("Không mở được Google Sheet: chưa chia sẻ quyền Xem cho tài khoản dịch vụ, hoặc sai mã sheet.");
+    }
+    throw new Error(meta.error?.message || "Không đọc được thông tin Google Sheet.");
+  }
+  const wanted = new Map(tabNames.map((name) => [name.toLowerCase(), name]));
+  const titles = (meta.sheets ?? [])
+    .map((sheet) => sheet.properties?.title ?? "")
+    .filter((title) => wanted.has(title.trim().toLowerCase()));
+  if (titles.length === 0) return {};
+  const params = new URLSearchParams({
+    majorDimension: "ROWS",
+    valueRenderOption: "UNFORMATTED_VALUE",
+    dateTimeRenderOption: "SERIAL_NUMBER"
+  });
+  for (const title of titles) params.append("ranges", `'${title.replaceAll("'", "''")}'!A1:Z2000`);
+  const response = await fetch(`${base}/values:batchGet?${params.toString()}`, {
+    headers: { authorization: `Bearer ${accessToken}` },
+    cache: "no-store"
+  });
+  const payload = (await response.json()) as {
+    valueRanges?: { range?: string; values?: ExportCellValue[][] }[];
+    error?: { message?: string };
+  };
+  if (!response.ok) throw new Error(payload.error?.message || "Không đọc được dữ liệu Google Sheet.");
+  const out: Record<string, ExportCellValue[][]> = {};
+  (payload.valueRanges ?? []).forEach((range, index) => {
+    out[titles[index].trim()] = range.values ?? [];
+  });
+  return out;
+};
