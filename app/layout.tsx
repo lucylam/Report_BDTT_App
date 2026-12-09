@@ -3,7 +3,8 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import { FirstRunOnboarding } from "@/components/FirstRunOnboarding";
 import { DemoModeBanner } from "@/components/DemoModeBanner";
 import { PwaRuntime } from "@/components/PwaRuntime";
-import { getInitialTheme } from "@/lib/theme.server";
+import { SpeedInsights } from "@vercel/speed-insights/next";
+import { THEME_COOKIE_NAME } from "@/lib/theme";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -41,16 +42,21 @@ interface RootLayoutProps {
   readonly children: React.ReactNode;
 }
 
-const RootLayout = async ({ children }: RootLayoutProps): Promise<React.ReactElement> => {
-  const initialTheme = await getInitialTheme();
+// Đặt giao diện sáng/tối trước khi vẽ trang, đọc từ trình duyệt (localStorage, rồi cookie).
+// Nhờ vậy layout không phải đọc cookie trên máy chủ, các trang được dựng tĩnh và cache ở CDN.
+const themeBootScript = `(function(){try{var k=${JSON.stringify(THEME_COOKIE_NAME)};var t=localStorage.getItem(k);if(t!=="dark"&&t!=="light"){var m=document.cookie.match(new RegExp("(?:^|; )"+k+"=(dark|light)"));t=m?m[1]:"light";}var d=document.documentElement;if(t==="dark")d.classList.add("dark");d.style.colorScheme=t;}catch(e){}})();`;
 
+const RootLayout = ({ children }: RootLayoutProps): React.ReactElement => {
   return (
     <html
-      className={`${plusJakartaSans.variable} ${initialTheme === "dark" ? "dark" : ""}`}
+      className={plusJakartaSans.variable}
       lang="vi"
-      style={{ colorScheme: initialTheme }}
+      style={{ colorScheme: "light" }}
       suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+      </head>
       <body>
         <PwaRuntime />
         <FirstRunOnboarding />
@@ -62,6 +68,7 @@ const RootLayout = async ({ children }: RootLayoutProps): Promise<React.ReactEle
           Bỏ qua đến nội dung chính
         </a>
         <div id="main-content" tabIndex={-1}>{children}</div>
+        <SpeedInsights />
       </body>
     </html>
   );
