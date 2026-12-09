@@ -77,28 +77,35 @@ Khi gửi: lưu `wr_reports.snapshot` (jsonb) gồm số liệu, mọi công vi�
 
 Dùng khi lõi Công việc chưa chạy. Mỗi đội **giữ cách gom dữ liệu nội bộ** (Google Sheet riêng), chỉ thay **Excel dashboard đội** bằng **một Google Sheet theo mẫu chung**. Web đọc sheet này; người tổng hợp Xưởng **không gõ lại**.
 
-File mẫu: `reference/mau-bao-cao-tuan-doi.xlsx` (tải lên Google Drive → "Mở bằng Google Trang tính", mỗi đội một bản).
+File mẫu: `reference/mau-bao-cao-tuan-doi.xlsx` (**bản 2, 09/12/2026**; tải lên Google Drive → "Mở bằng Google Trang tính", mỗi đội một bản).
 
-| Tab | Cột (hàng 1, **không đổi tên**) |
+**Quyết định 09/12/2026 (anh Vinh):** giữ mẫu chung nhiều tab nhưng **tên cột theo đúng bảng các đội đang gõ** trong báo cáo tuần, để đội **dán thẳng** bảng từ sheet tuần sang, không gõ lại. Lý do và so sánh 3 file thật: `reference/phan-tich-bao-cao-tuan-that.md`.
+
+| Tab | Cột (tên như báo cáo của đội; tên cũ snake_case vẫn nhận) |
 |---|---|
-| `0_ThongTin` | Khóa / Giá trị: `doi`, `tuan` (YYYY-Www), `ngay_chot`, `bddk_ke_hoach`, `bddk_thuc_hien`, `scdx_tong`, `scdx_dat`, `scdx_chua_dat`, `scdx_theo_doi`, `nhan_xet`, `de_xuat`, `de_xuat_len_xuong` |
+| `0_ThongTin` | Khóa / Giá trị: `Đội` (tbch/tbhtdk/tbdl), `Tuần` (YYYY-Www), `Ngày chốt` (trống = T6), `Nhận xét`, `Kiến nghị, đề xuất`, `Đề xuất lên Xưởng`; không bắt buộc: `scdx_tong/dat/chua_dat/theo_doi` (số đếm từ hệ thống WO) |
+| `1_BDDK` | STT, Tháng, Hạng mục công việc, WO theo KH tháng, WO đã thực hiện trong tháng, WO thực hiện tuần, Lý do, Tổ chuyên môn |
 | `2_LuyKeNam` | `thang`, `ke_hoach`, `thuc_hien` |
-| `3_TonDongBDDK` | `ID`, `thang`, `wo_tagname`, `ly_do`, `huong_xu_ly`, `phu_trach`, `da_xu_ly` |
-| `4_SCDX` | `ID`, `hang_muc_tag`, `wo`, `noi_dung`, `khu_vuc`, `bat_dau`, `ket_thuc`, `ket_qua`, `tien_do`, `tinh_hinh`, `phu_trach` |
-| `5_PhatSinh` | `ID`, `hang_muc`, `wo`, `noi_dung`, `bat_dau`, `ket_thuc`, `tien_do`, `tinh_hinh`, `phu_trach` |
-| `5b_Khac` | `ID`, `loai`, `noi_dung`, `bat_dau`, `ket_thuc`, `tien_do`, `tinh_hinh` |
-| `6_KHMT` | `ID`, `hang_muc`, `noi_dung_yeu_cau`, `ke_hoach`, `tich_luy`, `don_vi`, `thuong_xuyen`, `tinh_hinh`, `phu_trach` |
-| `7_DuAn` | `ID`, `loai`, `ten_cong_viec`, `moc`, `tien_do`, `tinh_hinh`, `phu_trach`, `len_xuong`, `link_anh` |
-| `8_ChuyenNganh` | `ID`, `he_thong`, `ton_dong_phat_sinh`, `thiet_bi`, `wo`, `tinh_trang`, `ngay`, `xu_ly_hien_tai`, `giai_phap`, `du_kien`, `mua_sam`, `tien_do`, `phu_trach` |
-| `9_TuanToi` | `ID`, `noi_dung`, `phu_trach`, `thoi_gian`, `lap_lai` |
-| `DanhMuc` | Danh sách thả xuống: lý do, kết quả, khu vực, loại, KHMT |
+| `3_TonDongBDDK` | STT, Tháng, WO / Tagname, Lý do tồn đọng, Hướng xử lý, Đầu mối phụ trách, Đã xử lý |
+| `4_SCDX` | STT, Hạng mục công việc, WO, Nội dung yêu cầu thực hiện (hoặc Tình trạng sự cố), Khu vực, Thời gian bắt đầu, Thời hạn hoàn thành, Kết quả, Mức độ hoàn thành, Nội dung thực hiện xử lý / Tình hình thực hiện, Đầu mối phụ trách |
+| `5_PhatSinh`, `5b_Khac` | STT, Hạng mục công việc, WO, Nội dung yêu cầu thực hiện, Thời gian bắt đầu, Thời hạn hoàn thành, Mức độ hoàn thành, Tình hình thực hiện, Đầu mối phụ trách |
+| `6_KHMT` | STT, Hạng mục công việc, Nội dung yêu cầu thực hiện, Kế hoạch, Tích lũy, Thời hạn hoàn thành, Mức độ hoàn thành, Tình hình thực hiện |
+| `7_DuAn` | STT, Loại, Hạng mục công việc, Nội dung yêu cầu thực hiện, Thời gian bắt đầu, Thời hạn hoàn thành, Mức độ hoàn thành (chung / chi tiết), Tình hình thực hiện, Lên Xưởng, Link ảnh |
+| `8_ChuyenNganh` | STT, Hệ thống, Tên thiết bị, Tình trạng hỏng hóc, Ngày tồn đọng, Tình trạng xử lý hiện tại, Giải pháp thực hiện tiếp theo, Ngày dự kiến hoàn thành, Thông tin mua sắm |
+| `9_TuanToi` | STT, Hạng mục công việc, Đầu mối phụ trách, Thời hạn dự kiến hoàn thành |
+| `DanhMuc` | Danh sách thả xuống (chỉ để gợi ý; sai danh mục chỉ cảnh báo) |
 
-Quy tắc:
-- `ID` do đội tự đặt, **không đổi** khi sửa dòng (ví dụ `SC-031`). Web khớp theo ID → giữ lịch sử qua các tuần.
-- Thêm cột bên phải thoải mái (web bỏ qua). Thêm dòng thoải mái. Tab tự làm (biểu đồ riêng) đặt tên không bắt đầu bằng số.
-- `phu_trach` ghi **mã NV**. `tien_do` là số 0–100 hoặc 0–1 (KHMT để trống, web tự tính).
-- Đồng bộ: nút **Đồng bộ** trên web + tự động T6 14:00. Web báo lỗi từng ô (sai danh mục, % không phải số, thiếu ID, mã NV không tồn tại) và **không** nhận báo cáo có lỗi chặn.
-- Tài khoản dịch vụ Google của WebApp_BDTT được chia sẻ quyền **Xem** với từng sheet.
+Quy tắc đọc:
+- Hàng tiêu đề: web tìm trong **10 hàng đầu** (hàng khớp nhiều cột nhất). Tên cột so không dấu, cho phép dài hơn ("Tổng số WO theo KH tháng 12").
+- Mỗi tab cần **cột tên việc** (Hạng mục công việc / Tên thiết bị / …); thiếu là lỗi chặn. Cột khác thiếu thì bỏ qua.
+- `ID` **không bắt buộc**. Có thì giữ (trùng là lỗi chặn); không có thì web sinh từ tháng + tên việc + WO để so tuần trước.
+- **Dòng con** (STT, tên việc, ID trống) gộp vào việc phía trên (nội dung, tình hình thêm "• …"). Dòng nhóm "Tháng 11" và dòng "Tổng"/"KẾT QUẢ…" (không có STT số) bỏ qua.
+- **Mức độ hoàn thành** nhận 0–1, 0–100, "66%", "Hoàn thành"; N/A, Thường xuyên = không tính. Ô chứa câu mô tả → chuyển sang Tình hình.
+- **Phụ trách**: chữ tự do (tên người, tổ, đội). Chỉ phần là mã số mới kiểm với danh sách Xưởng (cảnh báo).
+- **BDĐK tháng** = cộng các dòng `1_BDDK` của tháng báo cáo; không có tab thì lấy `bddk_ke_hoach/bddk_thuc_hien` ở 0_ThongTin; không có cả hai là lỗi chặn.
+- **SCĐX**: có số gõ ở 0_ThongTin thì dùng; không thì web đếm dòng `4_SCDX`: Kết quả trống → 100% = Đạt, chưa xong và quá hạn (Thời hạn < ngày chốt) = Chưa đạt, còn lại = Đang xử lý.
+- **Lỗi chặn gửi** chỉ còn: sheet đội khác / thiếu 0_ThongTin / tuần sai, không nhận ra cột tên việc, trùng ID đội đặt, thiếu số BDĐK, TH > KH, ngày chốt sai dạng, tháng sai ở 2_LuyKeNam. Còn lại là cảnh báo.
+- Đồng bộ: nút **Đồng bộ** trên web (tự động T6 14:00: chưa làm). Tài khoản dịch vụ Google của WebApp_BDTT được chia sẻ quyền **Xem**; web chỉ đọc. Dự phòng: tải file .xlsx/.xls cùng mẫu.
 
 ## 7. Ghi chú triển khai GĐ1T (09/12/2026)
 
@@ -109,10 +116,10 @@ Quy tắc:
 | Migration | `supabase/migrations/20261209002000_xuong_bao_cao_tuan.sql`: `wr_reports`, `wr_month_numbers`, `wr_gsheet_sources`; RLS, chỉ policy đọc; grant `service_role`. `pr_reports` để giai đoạn 3 |
 | Đọc Google Sheet | Hàm mới `readSpreadsheetTabsReadonly` trong `lib/google/sheets.ts`, token scope **spreadsheets.readonly**, không sửa hàm BDTT. Mã sheet từng đội lưu ở `wr_gsheet_sources` (tab Nguồn dữ liệu, Quản trị sửa) |
 | Dự phòng | Chưa chia sẻ được sheet: Đội trưởng **tải file Excel cùng mẫu** (.xlsx hoặc .xls, Tệp → Tải xuống). Cùng bộ đọc, cùng kiểm lỗi |
-| Dữ liệu kiểu báo cáo thật (09/12) | Mức độ hoàn thành nhận 0–1 (1 = 100%), 0–100 hoặc "66%". Ô lỗi công thức (`#DIV/0!`, `#REF!`, `#N/A`…) coi là trống + cảnh báo. Ngày nhận thêm `ddmmyyyy` (26112026); mốc chữ không có số (N/A, Hàng tuần, BDCH) giữ nguyên, không cảnh báo. Phân tích 3 file thật: `xuong-gd1t/PHAN-TICH-BAO-CAO-TUAN-THAT.md` |
+| Dữ liệu kiểu báo cáo thật (09/12) | Mức độ hoàn thành nhận 0–1 (1 = 100%), 0–100 hoặc "66%". Ô lỗi công thức (`#DIV/0!`, `#REF!`, `#N/A`…) coi là trống + cảnh báo. Ngày nhận thêm `ddmmyyyy` (26112026); mốc chữ không có số (N/A, Hàng tuần, BDCH) giữ nguyên, không cảnh báo. Phân tích 3 file thật: `reference/phan-tich-bao-cao-tuan-that.md` |
 | Tuần | Lấy từ ô `tuan` của sheet. Sheet của đội khác (`doi` sai), thiếu `0_ThongTin` hoặc `tuan` sai → không nhận |
-| Lỗi chặn gửi | Thiếu ID, trùng ID, thiếu/đổi tên cột, % không phải số 0–100, mã NV không có trong Xưởng hoặc ghi tên, sai danh mục (theo tab `DanhMuc` của chính sheet), thiếu KH/TH/ngày chốt/số SCĐX, đạt + chưa đạt + theo dõi ≠ tổng, TH > KH. Ngày/tháng sai dạng chỉ cảnh báo |
-| Phụ trách mục 9 | Nhận chữ tự do (báo cáo gốc ghi tên đội); mục 3–8 bắt buộc mã NV |
+| Lỗi chặn gửi | Xem mục 6 "Quy tắc đọc" (bản 2, 09/12) |
+| Phụ trách | Chữ tự do mọi mục (bản 2, 09/12) |
 | Lưu | Đồng bộ ghi `wr_reports.data` (bản chưa gửi) + `wr_month_numbers`. **Gửi** chép sang `snapshot`, khóa; đồng bộ sau đó bị từ chối đến khi QĐ trả lại. Xem tuần đã gửi = đọc snapshot |
 | So với tuần trước | Khớp theo `ID` từng mục: Mới / Đã cập nhật (tiến độ, tình hình, kết quả, đã xử lý…) / Không đổi / đã bỏ. Thay cho "x/y dòng được giao đã cập nhật" (GĐ2 mới có giao việc) |
 | Lũy kế năm | Tháng đã chốt từ tab `2_LuyKeNam`; tháng hiện tại lấy từ mục 1. Đường % chỉ vẽ tháng đã chốt |
