@@ -57,7 +57,7 @@ export const ExcelLikeChart = ({
       );
     };
 
-    void import("echarts").then((echarts) => {
+    void import("@/lib/echartsCore").then(({ echarts }) => {
       if (cancelled || !containerRef.current) return;
       const existing = echarts.getInstanceByDom(containerRef.current);
       chartRef.current = existing ?? echarts.init(containerRef.current, undefined, { renderer: "svg" });
