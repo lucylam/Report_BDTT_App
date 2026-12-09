@@ -32,7 +32,8 @@ const HomePage = (): React.ReactElement => {
   const router = useRouter();
   // Trang chủ chỉ cần biết ai đang đăng nhập; riêng admin cần đủ dữ liệu để tính chỉ số BDTT.
   const { currentAccount, data, logout, refreshRemoteData } = useAppData({ sessionOnly: true });
-  const { modules, loading, error } = usePortalModules(Boolean(currentAccount));
+  // Gọi danh sách công tác ngay khi mở trang, song song với kiểm tra phiên (không chờ nhau).
+  const { modules, loading, error } = usePortalModules(!data || Boolean(currentAccount));
   const [cockpit, setCockpit] = useState<CockpitResponse | null>(null);
   const reportDate = getOperationalReportDate();
   const readOnlyZoneViewer = isZoneViewerAccount(currentAccount);
@@ -69,7 +70,8 @@ const HomePage = (): React.ReactElement => {
   }, [currentAccount, loading, modules, router]);
 
   useEffect(() => {
-    if (!isExecutive) return;
+    // Gọi cockpit ngay khi mở trang, song song với phiên và danh sách công tác.
+    // Máy chủ tự kiểm quyền (403 nếu không phải lãnh đạo); chỉ hiển thị khi isExecutive.
     let cancelled = false;
     void fetch("/api/cockpit", { cache: "no-store" })
       .then(async (response) => (await response.json().catch(() => ({ ok: false }))) as CockpitResponse)
@@ -80,7 +82,7 @@ const HomePage = (): React.ReactElement => {
         if (!cancelled) setCockpit({ ok: false, error: "Không kết nối được dữ liệu điều hành." });
       });
     return () => { cancelled = true; };
-  }, [isExecutive]);
+  }, []);
 
   return (
     <main className="mobile-native-page min-h-dvh w-full max-w-[100vw] overflow-x-hidden px-2 py-2 sm:px-3 sm:py-3 lg:p-4">
@@ -139,7 +141,7 @@ const HomePage = (): React.ReactElement => {
                 </p>
               </header>
 
-              {error ? <Alert className="m-3">{error}</Alert> : null}
+              {currentAccount && error ? <Alert className="m-3">{error}</Alert> : null}
 
               {currentAccount ? (
                 <div className="grid min-w-0 gap-3 p-3 sm:grid-cols-2">

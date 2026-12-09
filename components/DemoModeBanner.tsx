@@ -6,6 +6,9 @@ import { Alert, Button, Dialog, Icon, Input } from "@/components/ui";
 import { getOperationalReportDate } from "@/lib/date";
 import { loadAppData } from "@/lib/storage";
 
+// Tạm: kiểm tra chế độ Demo mỗi 2 phút (trước là 30 giây). Vẫn kiểm ngay khi quay lại tab.
+const DEMO_STATUS_POLL_MS = 120_000;
+
 interface TrialRunStatus {
   readonly id: string;
   readonly name: string;
@@ -101,7 +104,7 @@ export const DemoModeBanner = (): React.ReactElement | null => {
 
   useEffect(() => {
     const initialTimer = window.setTimeout(() => void loadStatus(), 0);
-    const timer = window.setInterval(() => void loadStatus(), 30_000);
+    const timer = window.setInterval(() => void loadStatus(), DEMO_STATUS_POLL_MS);
     const onVisible = (): void => {
       if (document.visibilityState === "visible") void loadStatus();
     };

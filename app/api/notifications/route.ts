@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { getAuthenticatedAccount } from "@/lib/api/session";
 import {
   createDueBdttReminderNotifications,
@@ -63,36 +63,88 @@ const getActiveCampaignId = async (
   return data?.id ? String(data.id) : null;
 };
 
-export const GET = async (request: Request): Promise<NextResponse> => {
-  const context = await getContext(request);
-  if (!context.ok) return context.response;
-  const activeCampaignId = await getActiveCampaignId(context.supabase);
+interface BdttNotificationScope {
+  readonly activeCampaignId: string | null;
+  readonly trialRun: Awaited<ReturnType<typeof getActiveBdttTrialRun>> | null;
+  readonly firstTaskStartDate: string | null | undefined;
+}
+
+// Đợt đang chạy, chế độ thử, ngày bắt đầu task đầu tiên: dữ liệu chung, ít đổi.
+// Giữ 60 giây trong bộ nhớ hàm để mỗi lượt đọc chuông không phải hỏi lại DB 3 lần.
+const SCOPE_CACHE_MS = 60_000;
+let scopeCache: { readonly at: number; readonly value: BdttNotificationScope } | null = null;
+
+const loadBdttNotificationScope = async (
+  supabase: NonNullable<Awaited<ReturnType<typeof createServerSupabaseClient>>>
+): Promise<BdttNotificationScope> => {
+  if (scopeCache && Date.now() - scopeCache.at < SCOPE_CACHE_MS) return scopeCache.value;
+  const activeCampaignId = await getActiveCampaignId(supabase);
   const trialRun = activeCampaignId
-    ? await getActiveBdttTrialRun(context.supabase, activeCampaignId)
+    ? await getActiveBdttTrialRun(supabase, activeCampaignId)
     : null;
   let firstTaskStartDate: string | null | undefined;
   if (activeCampaignId) {
     try {
       firstTaskStartDate = await getFirstBdttTaskStartDate(
-        context.supabase,
+        supabase,
         trialRun?.id ?? null,
         activeCampaignId
       );
-      if (!isGlobalReadOnlyAccount(context.account)) {
+    } catch (error) {
+      console.error(
+        "[api/notifications.first-task-start]",
+        error instanceof Error ? error.message : error
+      );
+    }
+  }
+  const value: BdttNotificationScope = { activeCampaignId, trialRun, firstTaskStartDate };
+  scopeCache = { at: Date.now(), value };
+  return value;
+};
+
+// Tạo nhắc việc chạy SAU khi đã trả lời (after), và mỗi người chỉ kiểm tối đa 5 phút/lần
+// trên cùng một phiên bản hàm. Nhắc việc có id cố định nên chạy lặp vẫn không tạo trùng.
+const REMINDER_CHECK_INTERVAL_MS = 5 * 60_000;
+const lastReminderCheckByProfile = new Map<string, number>();
+
+const shouldCheckReminders = (profileId: string): boolean => {
+  const now = Date.now();
+  const last = lastReminderCheckByProfile.get(profileId) ?? 0;
+  if (now - last < REMINDER_CHECK_INTERVAL_MS) return false;
+  lastReminderCheckByProfile.set(profileId, now);
+  if (lastReminderCheckByProfile.size > 2_000) lastReminderCheckByProfile.clear();
+  return true;
+};
+
+export const GET = async (request: Request): Promise<NextResponse> => {
+  const context = await getContext(request);
+  if (!context.ok) return context.response;
+  const { activeCampaignId, trialRun, firstTaskStartDate } = await loadBdttNotificationScope(
+    context.supabase
+  );
+  if (
+    activeCampaignId &&
+    firstTaskStartDate !== undefined &&
+    !isGlobalReadOnlyAccount(context.account) &&
+    shouldCheckReminders(context.profile.id)
+  ) {
+    const { supabase, profile } = context;
+    after(async () => {
+      try {
         await createDueBdttReminderNotifications(
-          context.supabase,
-          context.profile,
+          supabase,
+          profile,
           trialRun,
           firstTaskStartDate,
           activeCampaignId
         );
+      } catch (error) {
+        console.error(
+          "[api/notifications.bdtt-reminders]",
+          error instanceof Error ? error.message : error
+        );
       }
-    } catch (error) {
-      console.error(
-        "[api/notifications.bdtt-reminders]",
-        error instanceof Error ? error.message : error
-      );
-    }
+    });
   }
   const visibilityFilter = !activeCampaignId
     ? "module.eq.am"
