@@ -73,7 +73,6 @@ const XuongPersonnelPage = (): React.ReactElement => {
   return (
     <XuongShell
       description="Danh sách lấy từ danh sách nhân sự Xưởng. Chỉ đọc ở giai đoạn 0; không lưu CCCD, ngày sinh, địa chỉ."
-      eyebrow="Nhân sự"
       state={me}
       title={rolesOnly ? "Vai trò & phạm vi" : "Danh sách nhân sự"}
     >

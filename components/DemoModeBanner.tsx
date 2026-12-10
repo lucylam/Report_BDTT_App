@@ -218,6 +218,7 @@ export const DemoModeBanner = (): React.ReactElement | null => {
   };
 
   const isTrial = status.mode === "trial" && Boolean(status.run);
+
   return (
     <>
       <div
@@ -227,13 +228,15 @@ export const DemoModeBanner = (): React.ReactElement | null => {
             : "border-b border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-[var(--foreground)]"
         }
       >
-        <div className="mx-auto flex min-h-10 max-w-[1920px] flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2 text-sm font-bold">
-            <Icon name={isTrial ? "demo" : "shield"} />
-            <span className="truncate">
-              {isTrial ? `CHẾ ĐỘ DÙNG THỬ · ${status.run?.name}` : "Chế độ chính thức · Demo đang tắt"}
-            </span>
-          </div>
+        <div className={isTrial
+          ? "mx-auto flex min-h-10 max-w-[1920px] flex-wrap items-center justify-between gap-3"
+          : "mx-auto flex max-w-[1920px] justify-end"}>
+          {isTrial ? (
+            <div className="flex min-w-0 items-center gap-2 text-sm font-bold">
+              <Icon name="demo" />
+              <span className="truncate">CHẾ ĐỘ DÙNG THỬ · {status.run?.name}</span>
+            </div>
+          ) : null}
           {status.canManage || (isTrial && status.canGenerateProgress) ? (
             <Button
               className={isTrial ? "border-amber-900 bg-amber-50 text-amber-950 hover:bg-white" : ""}

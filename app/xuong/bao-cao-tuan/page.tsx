@@ -65,7 +65,7 @@ const XuongWeeklyPage = (): React.ReactElement => {
   const tab = tabs.find((item) => item.key === wanted) ?? tabs[0] ?? TABS[0];
 
   return (
-    <XuongShell description={tab.description} eyebrow="Báo cáo tuần" state={me} title={tab.label}>
+    <XuongShell description={tab.description} state={me} title={tab.label}>
       {() =>
         tabs.length === 0 ? (
           <p className="text-base">Đơn vị của bạn không lập báo cáo tuần. Theo mẫu hiện tại chỉ 3 đội lập báo cáo tuần gửi Quản đốc.</p>

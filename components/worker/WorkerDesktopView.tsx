@@ -878,14 +878,14 @@ const WorkspaceMetric = ({
     <>
       <div className="flex min-w-0 items-center gap-2 pr-6">
         <Icon name={icon} />
-        <span className="min-w-0 text-xs font-semibold uppercase leading-5 text-current opacity-80 [overflow-wrap:anywhere]">
+        <span className="min-w-0 text-xs font-semibold uppercase leading-5 text-current [overflow-wrap:anywhere]">
           {label}
         </span>
       </div>
       <div className="mt-2 flex min-w-0 items-end justify-between gap-3">
         <span className="block text-2xl font-semibold tabular-nums text-current">{value}</span>
         {percentage !== undefined ? (
-          <span className="shrink-0 text-sm font-semibold tabular-nums text-current opacity-80">
+          <span className="shrink-0 text-sm font-semibold tabular-nums text-current">
             {formatPercent(percentage)}
           </span>
         ) : null}

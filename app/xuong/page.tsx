@@ -11,22 +11,25 @@ const XuongHomePage = (): React.ReactElement => {
 
   return (
     <XuongShell
-      description="Mỗi việc nhập một lần, tại người làm; mọi báo cáo là góc nhìn của cùng dữ liệu."
-      eyebrow="Cổng quản lý Xưởng Điều khiển"
       state={state}
       title="Tổng quan"
     >
       {(me, modules) => (
         <>
-          <Widget>
-            <WidgetHeader icon="account" subtitle={`${me.actor.employeeId} · ${me.actor.title}`} title={me.actor.fullName} />
-            <dl className="grid gap-3 px-4 pb-4 sm:grid-cols-3">
+          <Widget variant="flat">
+            <WidgetHeader title="Việc cần làm" variant="flat" />
+            <p className="text-sm text-[var(--text-muted)]">Chưa có việc cần xử lý.</p>
+          </Widget>
+
+          <Widget variant="flat">
+            <WidgetHeader variant="flat" subtitle={`${me.actor.employeeId} · ${me.actor.title}`} title={me.actor.fullName} />
+            <dl className="grid gap-3 sm:grid-cols-2">
               <div>
-                <dt className="text-xs font-semibold uppercase text-[var(--text-soft)]">Đơn vị</dt>
+                <dt className="text-sm font-semibold text-[var(--text-soft)]">Đơn vị</dt>
                 <dd className="mt-1 font-semibold text-[var(--foreground)]">{me.actor.unitName ?? "Chưa phân công"}</dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold uppercase text-[var(--text-soft)]">Vai trò</dt>
+                <dt className="text-sm font-semibold text-[var(--text-soft)]">Vai trò</dt>
                 <dd className="mt-1 flex flex-wrap gap-1">
                   <Badge tone="neutral">CBCNV</Badge>
                   {me.actor.roles.map((item) => (
@@ -37,19 +40,15 @@ const XuongHomePage = (): React.ReactElement => {
                   ))}
                 </dd>
               </div>
-              <div>
-                <dt className="text-xs font-semibold uppercase text-[var(--text-soft)]">Phạm vi</dt>
-                <dd className="mt-1 font-semibold text-[var(--foreground)]">{me.scopeLabel.replace("Phạm vi: ", "")}</dd>
-              </div>
             </dl>
           </Widget>
 
-          <Widget>
-            <WidgetHeader icon="workorder" subtitle="Module của Cổng Xưởng, theo quyền đã cấp" title="Công tác được cấp" />
+          <Widget variant="flat">
+            <WidgetHeader title="Công tác được cấp" variant="flat" />
             {modules.length === 0 ? (
-              <SectionSkeleton className="px-4 pb-4" label="Đang tải công tác…" rows={2} trackProgress={false} variant="chips" />
+              <SectionSkeleton label="Đang tải công tác…" rows={2} trackProgress={false} variant="chips" />
             ) : (
-              <ul className="grid gap-2 px-4 pb-4 sm:grid-cols-2">
+              <ul className="grid gap-2 sm:grid-cols-2">
                 {modules.map((module) => (
                   <li key={module.key}>
                     <Link
@@ -71,13 +70,6 @@ const XuongHomePage = (): React.ReactElement => {
                 ))}
               </ul>
             )}
-          </Widget>
-
-          <Widget>
-            <WidgetHeader icon="check" subtitle="Điền kế hoạch, duyệt, gửi báo cáo sẽ hiện ở đây" title="Việc cần làm" />
-            <p className="px-4 pb-4 text-sm text-[var(--text-muted)]">
-              Chưa có việc nào. Kế hoạch nghỉ phép tháng (giai đoạn 1) sẽ là việc đầu tiên xuất hiện ở đây.
-            </p>
           </Widget>
 
           <p className="text-sm text-[var(--text-muted)]">

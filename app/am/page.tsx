@@ -466,7 +466,7 @@ const ActivityCard = ({
           disabled={!canEditReport}
           onBlur={() => onNoteBlur(activity.id)}
           onChange={(event) => onNoteChange(activity.id, event.target.value)}
-          placeholder="Nhập vật tư đã thay, vấn đề còn tồn tại, điều kiện hiện trường..."
+          placeholder="Nhập vật tư đã thay, vấn đề còn tồn tại, điều kiện hiện trường…"
           value={noteValue}
         />
       </Field>

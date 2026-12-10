@@ -219,25 +219,23 @@ export const ProgressCharts = ({
 
       <section className="grid min-w-0 items-stretch gap-3 xl:grid-cols-[minmax(520px,1.15fr)_minmax(0,0.85fr)]">
         <OverallPie
-          chartNumber={1}
           executive={dashboard.executive}
           reportYear={reportYear}
           row={dashboard.nominalOverall}
         />
-        <OwnerUnitProgressChart chartNumber={2} data={dashboard.byOwnerUnit} />
+        <OwnerUnitProgressChart data={dashboard.byOwnerUnit} />
       </section>
 
       <section className="grid min-w-0 items-stretch gap-3 xl:grid-cols-[minmax(360px,0.9fr)_minmax(0,1.1fr)]">
-        <LeadStatusColumns chartNumber={3} data={dashboard.leadStatus} />
+        <LeadStatusColumns data={dashboard.leadStatus} />
         <UnitSectionLeadChart
-          chartNumber={4}
           leadNames={dashboard.leadNames}
           sectionRows={dashboard.byUnitSectionAndLead}
           unitRows={dashboard.byOwnerUnitAndLead}
         />
       </section>
 
-      <SubgroupProgressChart chartNumber={5} groups={dashboard.subgroupsByLead} />
+      <SubgroupProgressChart groups={dashboard.subgroupsByLead} />
 
       <section className="glass-card min-w-0 rounded-[var(--radius-card)] p-4 sm:p-5">
         <SectionTitle
@@ -245,19 +243,19 @@ export const ProgressCharts = ({
           title="Tiến độ theo Nhóm và Phân nhóm chuyên môn"
         />
         <div className="mt-4 grid min-w-0 gap-3 xl:grid-cols-2">
-          {dashboard.operationalGroups.map((group, index) => (
+          {dashboard.operationalGroups.map((group) => (
             <div className="h-full min-w-0" key={group.key}>
-              <OperationalGroupChart chartNumber={index + 6} group={group} />
+              <OperationalGroupChart group={group} />
             </div>
           ))}
         </div>
       </section>
 
-      <ValveMilestoneChart chartNumber={13} rows={dashboard.valveMilestones} />
+      <ValveMilestoneChart rows={dashboard.valveMilestones} />
 
-      <PlanActualProgressChart chartNumber={14} groups={dashboard.planActualGroups} />
+      <PlanActualProgressChart groups={dashboard.planActualGroups} />
 
-      <ScopeChangesByGroupChart chartNumber={15} rows={dashboard.scopeChangesByGroup} />
+      <ScopeChangesByGroupChart rows={dashboard.scopeChangesByGroup} />
 
     </section>
   );
@@ -316,7 +314,7 @@ const Metric = ({
   <div className={cn("metric-card min-w-0 rounded-[var(--radius-card)] p-4", metricToneClasses[tone])}>
     <div className="flex min-w-0 items-center gap-2 pr-6">
       <Icon name={metricIcons[tone]} />
-      <p className="min-w-0 text-xs font-semibold uppercase leading-5 text-current opacity-80 [overflow-wrap:anywhere]" data-export-nowrap>
+      <p className="min-w-0 text-xs font-semibold uppercase leading-5 text-current [overflow-wrap:anywhere]" data-export-nowrap>
         {label}
       </p>
     </div>
@@ -369,18 +367,16 @@ const MiniStat = ({
   readonly value: number;
 }): React.ReactElement => (
   <div className={cn("min-w-0 border-l-2 px-3 py-1", miniStatToneClasses[tone])}>
-    <p className="break-words text-[11px] font-semibold uppercase leading-4 text-current opacity-80">{label}</p>
+    <p className="break-words text-[11px] font-semibold uppercase leading-4 text-current">{label}</p>
     <p className="mt-1 text-lg font-semibold tabular-nums">{formatNumber(value)}</p>
   </div>
 );
 
 const ChartShell = ({
-  chartNumber,
   children,
   subtitle,
   title
 }: {
-  readonly chartNumber?: number;
   readonly children: React.ReactNode;
   readonly subtitle?: string;
   readonly title: string;
@@ -388,7 +384,7 @@ const ChartShell = ({
   return (
     <section className="glass-card flex h-full min-w-0 flex-col rounded-[var(--radius-card)] p-4 sm:p-5">
       <div>
-        <SectionTitle chartNumber={chartNumber} subtitle={subtitle} title={title} />
+        <SectionTitle subtitle={subtitle} title={title} />
       </div>
       {children}
     </section>
@@ -396,11 +392,9 @@ const ChartShell = ({
 };
 
 const SectionTitle = ({
-  chartNumber,
   subtitle,
   title
 }: {
-  readonly chartNumber?: number;
   readonly subtitle?: string;
   readonly title: string;
 }): React.ReactElement => (
@@ -409,11 +403,6 @@ const SectionTitle = ({
       <Icon name="chart" />
     </span>
     <div className="min-w-0">
-      {chartNumber ? (
-        <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--primary-strong)]">
-          Biểu đồ {String(chartNumber).padStart(2, "0")}
-        </p>
-      ) : null}
       <h2 className="text-balance text-[15px] font-semibold leading-5 sm:text-base">
         {title}
       </h2>
@@ -545,12 +534,10 @@ const MobileStatusBars = ({
 };
 
 const OverallPie = ({
-  chartNumber,
   executive,
   reportYear,
   row
 }: {
-  readonly chartNumber: number;
   readonly executive: ExcelDashboardData["executive"];
   readonly reportYear: string;
   readonly row: CompletionRow;
@@ -558,7 +545,6 @@ const OverallPie = ({
   if (row.total <= 0) {
     return (
       <EmptyChart
-        chartNumber={chartNumber}
         subtitle="Chưa có hạng mục để tính tiến độ tổng."
         title={`Tiến độ BDTT ${reportYear} · Tổ TB ĐL&ĐK`}
       />
@@ -599,7 +585,6 @@ const OverallPie = ({
   };
   return (
     <ChartShell
-      chartNumber={chartNumber}
       title={`Tiến độ BDTT ${reportYear} · Tổ TB ĐL&ĐK`}
     >
       <div className="grid content-center gap-5 pt-3 sm:grid-cols-[minmax(17rem,1fr)_minmax(18rem,1fr)] sm:items-center">
@@ -624,17 +609,14 @@ const OverallPie = ({
 };
 
 const OwnerUnitProgressChart = ({
-  chartNumber,
   data
 }: {
-  readonly chartNumber: number;
   readonly data: readonly CompletionRow[];
 }): React.ReactElement => {
   const rows = data.filter((row) => row.total > 0);
   if (rows.length === 0) {
     return (
       <EmptyChart
-        chartNumber={chartNumber}
         subtitle="Chưa có dữ liệu Đơn vị chủ quản để tổng hợp."
         title="Tiến độ theo Đơn vị chủ quản"
       />
@@ -707,7 +689,6 @@ const OwnerUnitProgressChart = ({
 
   return (
     <ChartShell
-      chartNumber={chartNumber}
       title="Tiến độ theo Đơn vị chủ quản"
     >
       <MobileProgressBars
@@ -730,10 +711,8 @@ const OwnerUnitProgressChart = ({
 };
 
 const SubgroupProgressChart = ({
-  chartNumber,
   groups
 }: {
-  readonly chartNumber: number;
   readonly groups: readonly CompletionBreakdownGroup[];
 }): React.ReactElement => {
   const [selectedKey, setSelectedKey] = useState<PnGroupKey>(pnGroupDefinitions[0].key);
@@ -803,7 +782,6 @@ const SubgroupProgressChart = ({
 
   return (
     <ChartShell
-      chartNumber={chartNumber}
       subtitle="Chọn Nhóm để xem từng PN."
       title="Tiến độ theo Phân nhóm (PN)"
     >
@@ -856,17 +834,14 @@ const SubgroupProgressChart = ({
 };
 
 const LeadStatusColumns = ({
-  chartNumber,
   data
 }: {
-  readonly chartNumber: number;
   readonly data: readonly LeadStatusRow[];
 }): React.ReactElement => {
   const rows = data.filter((row) => row.total > 0);
   if (rows.length === 0) {
     return (
       <EmptyChart
-        chartNumber={chartNumber}
         subtitle="Chưa có hạng mục được phân vào bốn Nhóm phụ trách."
         title="Thống kê trạng thái theo bốn Nhóm"
       />
@@ -916,7 +891,6 @@ const LeadStatusColumns = ({
 
   return (
     <ChartShell
-      chartNumber={chartNumber}
       title="Thống kê trạng thái theo bốn Nhóm"
     >
       <MobileStatusBars rows={rows} />
@@ -931,12 +905,10 @@ const LeadStatusColumns = ({
 };
 
 const UnitSectionLeadChart = ({
-  chartNumber,
   leadNames,
   sectionRows,
   unitRows
 }: {
-  readonly chartNumber: number;
   readonly leadNames: readonly string[];
   readonly sectionRows: readonly UnitSectionLeadRow[];
   readonly unitRows: readonly UnitLeadRow[];
@@ -961,7 +933,6 @@ const UnitSectionLeadChart = ({
   if (unitNames.length === 0) {
     return (
       <EmptyChart
-        chartNumber={chartNumber}
         subtitle="Chưa có phân công đồng thời theo Đơn vị và Nhóm trưởng."
         title="Tiến độ theo Đơn vị và Section"
       />
@@ -1003,7 +974,6 @@ const UnitSectionLeadChart = ({
 
   return (
     <ChartShell
-      chartNumber={chartNumber}
       title="Tiến độ theo Đơn vị và Section"
     >
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -1065,17 +1035,14 @@ const UnitSectionLeadChart = ({
 };
 
 const OperationalGroupChart = ({
-  chartNumber,
   group
 }: {
-  readonly chartNumber: number;
   readonly group: ResourceGroupDashboard;
 }): React.ReactElement => {
   const rows = group.rows.filter((row) => row.total > 0);
   if (rows.length === 0) {
     return (
       <EmptyChart
-        chartNumber={chartNumber}
         subtitle="Chưa có hạng mục thuộc nhóm chuyên môn này trong dữ liệu hiện tại."
         title={group.title}
       />
@@ -1131,7 +1098,6 @@ const OperationalGroupChart = ({
 
   return (
     <ChartShell
-      chartNumber={chartNumber}
       subtitle={`${formatNumber(total)} WO · ${formatNumber(done)} đã thực hiện`}
       title={group.title}
     >
@@ -1155,17 +1121,14 @@ const OperationalGroupChart = ({
 };
 
 const ValveMilestoneChart = ({
-  chartNumber,
   rows
 }: {
-  readonly chartNumber: number;
   readonly rows: readonly MilestoneProgressRow[];
 }): React.ReactElement => {
   const total = rows[0]?.total ?? 0;
   if (total <= 0) {
     return (
       <EmptyChart
-        chartNumber={chartNumber}
         subtitle="Chưa có hạng mục của Hữu Văn Cưng để lập pipeline BDSC van."
         title="Phân nhóm BDSC cùng Cơ khí và giám sát Van"
       />
@@ -1217,7 +1180,6 @@ const ValveMilestoneChart = ({
 
   return (
     <ChartShell
-      chartNumber={chartNumber}
       subtitle="Các mốc được tính lũy kế."
       title="Phân nhóm BDSC cùng Cơ khí và giám sát Van"
     >
@@ -1242,10 +1204,8 @@ const ValveMilestoneChart = ({
 };
 
 const PlanActualProgressChart = ({
-  chartNumber,
   groups
 }: {
-  readonly chartNumber: number;
   readonly groups: readonly PlanActualProgressGroup[];
 }): React.ReactElement => {
   const [selectedKey, setSelectedKey] = useState<PlanActualScopeKey>("all");
@@ -1254,7 +1214,6 @@ const PlanActualProgressChart = ({
   if (!selectedGroup || selectedGroup.rows.length === 0) {
     return (
       <EmptyChart
-        chartNumber={chartNumber}
         subtitle="Chưa có ngày Start/Finish hợp lệ để lập tiến độ kế hoạch."
         title="Kế hoạch và thực tế tiến độ"
       />
@@ -1326,7 +1285,6 @@ const PlanActualProgressChart = ({
 
   return (
     <ChartShell
-      chartNumber={chartNumber}
       subtitle={`Kế hoạch ${planRange} · ${formatNumber(selectedGroup.total)} WO`}
       title="Kế hoạch và thực tế tiến độ"
     >
@@ -1375,10 +1333,8 @@ const PlanActualProgressChart = ({
 };
 
 const ScopeChangesByGroupChart = ({
-  chartNumber,
   rows
 }: {
-  readonly chartNumber: number;
   readonly rows: readonly ScopeChangeByGroupRow[];
 }): React.ReactElement => {
   const totalAdHoc = rows.reduce((sum, row) => sum + row.adHocWorkOrders, 0);
@@ -1387,7 +1343,6 @@ const ScopeChangesByGroupChart = ({
   if (totalAdHoc === 0 && totalCancelled === 0) {
     return (
       <EmptyChart
-        chartNumber={chartNumber}
         subtitle="Chưa có WO phát sinh hoặc Cancel trong dữ liệu hiện tại."
         title="WO phát sinh và Cancel theo từng Nhóm"
       />
@@ -1456,7 +1411,6 @@ const ScopeChangesByGroupChart = ({
 
   return (
     <ChartShell
-      chartNumber={chartNumber}
       subtitle={`${formatNumber(totalAdHoc)} WO phát sinh · ${formatNumber(totalCancelled)} WO Cancel`}
       title="WO phát sinh và Cancel theo từng Nhóm"
     >
@@ -1471,18 +1425,14 @@ const ScopeChangesByGroupChart = ({
 };
 
 const EmptyChart = ({
-  chartNumber,
   subtitle,
   title
 }: {
-  readonly chartNumber?: number;
   readonly subtitle: string;
   readonly title: string;
 }): React.ReactElement => (
-  <ChartShell chartNumber={chartNumber} subtitle={subtitle} title={title}>
-    <div className="mt-3 flex min-h-40 flex-1 items-center justify-center rounded-[var(--radius-card)] border border-dashed border-[var(--line)] bg-[var(--surface-muted)] p-4 text-center text-sm font-medium text-[var(--text-muted)] lg:mt-4 lg:min-h-[260px]">
-      Không có dữ liệu đủ ý nghĩa để hiển thị chart.
-    </div>
+  <ChartShell subtitle={subtitle} title={title}>
+    <p className="mt-3 text-sm text-[var(--text-muted)]">Chưa có dữ liệu để vẽ biểu đồ.</p>
   </ChartShell>
 );
 

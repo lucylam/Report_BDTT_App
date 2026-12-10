@@ -11,6 +11,15 @@ const expectNoHorizontalScroll = async (page: Page): Promise<void> => {
   expect(overflow).toBeLessThanOrEqual(1);
 };
 
+test("Bảng tháng 31 ngày: ngày cuối nằm trong vùng hiển thị ở 1366 px", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Kiểm bảng tháng trên máy tính");
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await mockLeaveApi(page, "ktv", createLeaveState());
+  await page.goto("/xuong/nghi-phep?thang=2026-12");
+  const day = page.getByRole("grid").getByRole("columnheader", { exact: true, name: "31" });
+  await expect(day).toBeInViewport({ ratio: 0.95 });
+});
+
 test("Luồng nghỉ phép: KTV điền → xác nhận → trưởng đơn vị duyệt → QĐ duyệt → phụ lục", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "Bảng tháng dùng trên máy tính");
   const state = createLeaveState();

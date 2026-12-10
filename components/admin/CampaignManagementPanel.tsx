@@ -149,7 +149,7 @@ export const CampaignManagementPanel = ({
           <div className="hidden xl:block" />
           <Field label="Ngày bắt đầu"><Input onChange={(event) => setStartDate(event.target.value)} type="date" value={startDate} /></Field>
           <Field label="Ngày kết thúc"><Input onChange={(event) => setFinishDate(event.target.value)} type="date" value={finishDate} /></Field>
-          <div className="flex items-end sm:col-span-2 xl:col-span-3"><Button disabled={busy !== ""} onClick={() => void createCampaign()}>{busy === "create" ? "Đang tạo..." : "Tạo bản nháp"}</Button></div>
+          <div className="flex items-end sm:col-span-2 xl:col-span-3"><Button disabled={busy !== ""} onClick={() => void createCampaign()}>{busy === "create" ? "Đang tạo…" : "Tạo bản nháp"}</Button></div>
         </div>
       ) : null}
 
@@ -188,10 +188,10 @@ export const CampaignManagementPanel = ({
             {selectedCampaign.status === "draft" ? <Button disabled={busy !== ""} onClick={() => void transition("activate")}>Kích hoạt</Button> : null}
             {selectedCampaign.status === "active" ? <Button disabled={busy !== ""} onClick={() => void loadPreflight()} variant="secondary">Kiểm tra trước archive</Button> : null}
             {selectedCampaign.status === "active" && preflight ? <Button disabled={busy !== "" || preflight.blockers.length > 0} onClick={() => void transition("lock")}>Khóa dữ liệu</Button> : null}
-            {selectedCampaign.status === "closing" ? <Button disabled={busy !== ""} onClick={() => void archiveCampaign()}>{busy === "archive" ? "Đang tạo archive..." : "Tạo archive"}</Button> : null}
+            {selectedCampaign.status === "closing" ? <Button disabled={busy !== ""} onClick={() => void archiveCampaign()}>{busy === "archive" ? "Đang tạo archive…" : "Tạo archive"}</Button> : null}
             {selectedCampaign.status === "closing" ? <Button disabled={busy !== "" || reason.trim().length < 3} onClick={() => void transition("unlock")} variant="secondary">Mở khóa</Button> : null}
             {selectedCampaign.status === "archived" ? <Button disabled={busy !== "" || reason.trim().length < 3} onClick={() => void transition("open_correction")} variant="secondary">Mở hiệu chỉnh</Button> : null}
-            {selectedCampaign.status === "correction" ? <Button disabled={busy !== ""} onClick={() => void archiveCampaign()}>{busy === "archive" ? "Đang lưu revision..." : "Đóng hiệu chỉnh & tạo revision"}</Button> : null}
+            {selectedCampaign.status === "correction" ? <Button disabled={busy !== ""} onClick={() => void archiveCampaign()}>{busy === "archive" ? "Đang lưu revision…" : "Đóng hiệu chỉnh & tạo revision"}</Button> : null}
           </div>
 
           {preflight ? (

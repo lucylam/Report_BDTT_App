@@ -58,8 +58,6 @@ export const WeeklyStatusBadge = ({ status }: { readonly status: WeeklyStatus | 
     <Badge tone="neutral">Chưa có báo cáo</Badge>
   );
 
-export const SectionNo = ({ no }: { readonly no: string | number }): React.ReactElement => <span className={s.sn}>{no}</span>;
-
 export const Meter = ({
   pct,
   marker,
@@ -175,7 +173,7 @@ export const Box = ({
   <section className={s.card} id={id}>
     <div className={s.ch}>
       <h3>
-        {no !== undefined ? <SectionNo no={no} /> : null}
+        {no !== undefined ? <span className={s.mut}>{no}.</span> : null}
         {title}
       </h3>
       {aside ? <span className={`${s.mut} ${s.sm}`}>{aside}</span> : null}

@@ -48,7 +48,7 @@ const expectNoHorizontalScroll = async (page: Page): Promise<void> => {
   expect(overflow).toBeLessThanOrEqual(1);
 };
 
-test("KTV: thấy tên, phạm vi của mình, mục chưa có bị khóa, không có nhóm Quản trị", async ({ page }, info) => {
+test("KTV: thấy tên, phạm vi của mình, sidebar chỉ hiện mục đang dùng, không có nhóm Quản trị", async ({ page }, info) => {
   await mockApi(page, "ktv");
   await page.goto("/xuong");
   await expect(page.getByRole("heading", { name: "Tổng quan" })).toBeVisible();
@@ -62,13 +62,29 @@ test("KTV: thấy tên, phạm vi của mình, mục chưa có bị khóa, khôn
   if (info.project.name === "desktop") {
     const sidebar = page.getByRole("complementary");
     await expect(sidebar.getByText("Kế hoạch nghỉ phép")).toBeVisible();
-    await expect(sidebar.locator('[aria-disabled="true"]').first()).toContainText("Chưa có");
+    await expect(sidebar.getByText("Chưa có", { exact: true })).toHaveCount(0);
     await expect(sidebar.getByText("Quản trị", { exact: true })).toHaveCount(0);
   } else {
     await expect(page.getByText(/chức năng sắp có/)).toBeVisible();
     await expectNoHorizontalScroll(page);
   }
   await page.screenshot({ fullPage: true, path: `e2e/.results/xuong-home-ktv-${info.project.name}.png` });
+});
+
+test("Menu tài khoản: đổi giao diện, Esc đóng và trả focus", async ({ page }) => {
+  await mockApi(page, "ktv");
+  await page.goto("/xuong");
+  const trigger = page.getByRole("button", { name: "Tài khoản", exact: true });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Huỳnh Chí Hiền" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Đăng xuất" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Chuyển sang giao diện tối" }).click();
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
+  await expect(trigger).toBeFocused();
 });
 
 test("QĐ: có nhóm Quản trị, phạm vi toàn Xưởng", async ({ page }, info) => {

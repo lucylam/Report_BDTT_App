@@ -45,16 +45,15 @@ export const LeaveApprovalTab = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <Widget>
+      <Widget variant="flat">
         <WidgetHeader
-          icon="check"
           subtitle={
             data.isManager
               ? `${waitingQd} đơn vị chờ Quản đốc duyệt · ${pendingRequests.length} đề nghị đổi chờ xử lý`
               : `${pendingRequests.length} đề nghị đổi chờ xử lý`
           }
           title={`Kế hoạch tháng ${monthLabel(month)}`}
-          tone="primary"
+          variant="flat"
         />
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[640px] border-collapse text-sm">
@@ -115,8 +114,8 @@ export const LeaveApprovalTab = ({
         </div>
       </Widget>
 
-      <Widget>
-        <WidgetHeader icon="history" subtitle="Đổi ngày sau khi bảng đã duyệt" title="Đề nghị đổi" tone="warning" />
+      <Widget variant="flat">
+        <WidgetHeader subtitle="Đổi ngày sau khi bảng đã duyệt" title="Đề nghị đổi" variant="flat" />
         <div className="mt-3">
           {data.changeRequests.length ? (
             <ChangeRequestList onDone={load} requests={data.changeRequests} toast={toast.show} />
