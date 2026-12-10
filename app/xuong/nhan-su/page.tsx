@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Badge, EmptyState, Input, Widget, WidgetHeader } from "@/components/ui";
+import { Alert, Badge, EmptyState, Input, SectionSkeleton, Widget, WidgetHeader } from "@/components/ui";
 import { XuongShell } from "@/components/xuong/XuongShell";
 import { useXuongMe } from "@/hooks/useXuongMe";
 import { cn } from "@/lib/ui";
@@ -128,7 +128,7 @@ const XuongPersonnelPage = (): React.ReactElement => {
               />
             </label>
 
-            {load.status === "loading" ? <p className="text-sm text-[var(--text-muted)]">Đang tải...</p> : null}
+            {load.status === "loading" ? <SectionSkeleton label="Đang tải danh sách nhân sự…" rows={6} /> : null}
             {load.status === "error" ? <Alert tone="danger">{load.message}</Alert> : null}
             {view && filtered.length === 0 ? (
               <EmptyState description="Thử bỏ bớt điều kiện lọc." title="Không có người phù hợp" />

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Badge, type BadgeTone } from "@/components/ui";
+import { Badge, SectionSkeleton, type BadgeTone } from "@/components/ui";
 import type { Tone } from "@/lib/xuong/weekly/compute";
 import { WEEKLY_STATUS_LABELS, type WeeklyStatus } from "@/lib/xuong/weekly/types";
 import { formatDmy, weekNumber } from "@/lib/xuong/weekly/week";
@@ -192,7 +192,5 @@ export const TableView = ({ children }: { readonly children: ReactNode }): React
 );
 
 export const Loading = ({ text = "Đang tải báo cáo tuần…" }: { readonly text?: string }): React.ReactElement => (
-  <p aria-busy="true" className={`${s.mut} ${s.sm}`} role="status">
-    {text}
-  </p>
+  <SectionSkeleton label={text} rows={5} />
 );
