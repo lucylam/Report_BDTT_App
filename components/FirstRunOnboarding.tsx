@@ -16,12 +16,13 @@ export const FirstRunOnboarding = (): React.ReactElement | null => {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    if (pathname.startsWith("/login") || pathname.startsWith("/change-password")) return;
+    if (pathname.startsWith("/login") || pathname.startsWith("/change-password") || pathname.startsWith("/xuong")) return;
     if (window.localStorage.getItem(STORAGE_KEY) === "1") return;
     const timer = window.setTimeout(() => setOpen(true), 300);
     return () => window.clearTimeout(timer);
   }, [pathname]);
-  if (!open) return null;
+  // Cổng Xưởng (/xuong) có màn hình riêng, không hiện hướng dẫn BDTT.
+  if (!open || pathname.startsWith("/xuong")) return null;
   const close = (): void => {
     window.localStorage.setItem(STORAGE_KEY, "1");
     setOpen(false);
