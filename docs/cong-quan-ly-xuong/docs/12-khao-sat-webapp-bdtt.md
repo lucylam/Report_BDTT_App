@@ -79,6 +79,7 @@ Rủi ro ghi nhận (không sửa, theo quyết định anh Vinh): mật khẩu 
 | 12 | Đưa gói tài liệu vào `docs/cong-quan-ly-xuong/` |
 | 13 | (09/12) BDTT và AM là 2 module của Cổng quản lý Xưởng: hiện trong menu "Nhiệm vụ lớn" và thẻ "Công tác được cấp" ở Tổng quan, theo quyền công tác sẵn có (`/api/modules`) |
 | 14 | (09/12) Trang mặc định là Cổng quản lý Xưởng: người được cấp công tác `xuong` (55 người Xưởng) mở `/` sẽ tự chuyển sang `/xuong`. Bảng điều hành chung cũ vẫn mở được bằng `/?cong=chung`. Người ngoài Xưởng (guest, zone) giữ trang chủ như cũ |
+| 15 | (10/12) Màu giao diện theo logo PVCFC (phương án B): xanh lá `#0b7a3c` + xanh PetroVietnam `#283888`; sửa tương phản chữ cảnh báo, huy hiệu, viền focus ở cả BDTT (chỉ đổi màu, không đổi hành vi). Bỏ khối "Lộ trình" ở Tổng quan. Tạm chưa làm lại giao diện điện thoại. Rà soát đầy đủ: `xuong-ra-soat-uiux/RA-SOAT-UIUX.md` (thư mục dự án) |
 
 ## 6. Ghi chú triển khai (09/12/2026)
 

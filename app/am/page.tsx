@@ -161,7 +161,7 @@ const AssigneePicker = ({
           <div className="space-y-1">
             {options.map((person) => (
               <label
-                className="focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-[rgba(111,165,31,0.35)] flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[var(--radius-field)] px-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+                className="focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)] flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[var(--radius-field)] px-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
                 key={person.id}
               >
                 <input
@@ -284,7 +284,7 @@ const PhotoStrip = ({
         <label
           aria-disabled={!canEdit || busy}
           className={cn(
-            "focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-[rgba(111,165,31,0.35)]",
+            "focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)]",
             "pressable inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--foreground)]",
             (!canEdit || busy) && "pointer-events-none opacity-50"
           )}
@@ -306,7 +306,7 @@ const PhotoStrip = ({
         <label
           aria-disabled={!canEdit || busy}
           className={cn(
-            "focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-[rgba(111,165,31,0.35)]",
+            "focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)]",
             "pressable inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--foreground)]",
             (!canEdit || busy) && "pointer-events-none opacity-50"
           )}

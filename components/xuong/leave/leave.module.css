@@ -1,6 +1,7 @@
 /* Bảng kế hoạch tháng (docs/03 mục 4, mockup → Kế hoạch nghỉ phép → Bảng tháng). */
 
 .gridWrap {
+  --leave-day-w: 40px;
   position: relative;
   overflow: auto;
   max-height: 70vh;
@@ -12,14 +13,22 @@
   -webkit-user-select: none;
   touch-action: manipulation;
 }
+/* Máy tính: ô ngày co theo bề rộng màn để thấy đủ 31 ngày khi menu thu gọn (1280–1440 px);
+   18.75rem = menu thu gọn + lề + cột họ tên. Điện thoại giữ ô 40 px cho dễ chạm. */
+@media (min-width: 1024px) {
+  .gridWrap {
+    --leave-day-w: clamp(30px, calc((100vw - 18.75rem) / 31), 36px);
+  }
+}
 .gridWrap:focus-visible {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 45%, transparent);
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .grid {
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 .grid th,
@@ -36,14 +45,14 @@
   z-index: 3;
   background: var(--surface-muted);
   font-weight: 700;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--foreground);
   height: 26px;
 }
 .grid thead tr:nth-child(2) th {
   top: 26px;
   font-weight: 600;
-  font-size: 12px;
+  font-size: 0.8125rem;
   color: var(--text-muted);
 }
 .grid th.name,
@@ -51,8 +60,8 @@
   position: sticky;
   left: 0;
   z-index: 2;
-  min-width: 200px;
-  max-width: 220px;
+  min-width: 168px;
+  max-width: 188px;
   text-align: left;
   padding: 4px 8px;
   background: var(--surface);
@@ -66,13 +75,13 @@
   display: flex;
   gap: 4px;
   align-items: center;
-  font-size: 14px;
+  font-size: 0.875rem;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .name small {
   display: block;
-  font-size: 12px;
+  font-size: 0.8125rem;
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -86,8 +95,8 @@
 }
 
 .day {
-  min-width: 40px;
-  width: 40px;
+  min-width: var(--leave-day-w);
+  width: var(--leave-day-w);
   height: 40px;
   position: relative;
   cursor: cell;
@@ -156,7 +165,7 @@
 .sum {
   min-width: 38px;
   padding: 0 4px !important;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--text-muted);
 }
 .sumStrong {
@@ -189,7 +198,7 @@
   border-radius: 8px;
   padding: 4px 6px;
   font: inherit;
-  font-size: 13px;
+  font-size: 0.875rem;
   background: var(--surface);
   color: var(--foreground);
   user-select: text;
@@ -223,7 +232,7 @@
 .editorInput {
   padding: 6px 10px;
   font-weight: 800;
-  font-size: 15px;
+  font-size: 0.9375rem;
   border-bottom: 1px solid var(--line);
   min-height: 32px;
 }
@@ -255,7 +264,7 @@
   gap: 6px;
   align-items: center;
   padding: 5px 10px;
-  font-size: 13px;
+  font-size: 0.875rem;
   cursor: pointer;
 }
 .editor li[aria-selected="true"] {
@@ -274,7 +283,7 @@
   color: #111;
 }
 .chipCompound {
-  font-size: 10.5px;
+  font-size: 11px;
   letter-spacing: -0.2px;
 }
 .c-k {
@@ -313,10 +322,21 @@
 }
 
 .palette {
+  display: grid;
+  gap: 6px;
+}
+/* Mỗi nhóm một hàng: nhãn nhóm cố định bên trái, các mã chảy tiếp. */
+.paletteGroup {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   align-items: center;
+}
+.paletteLabel {
+  flex: 0 0 4.5rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text-muted);
 }
 .palette button {
   display: inline-flex;
@@ -328,19 +348,43 @@
   border-radius: 10px;
   background: var(--surface);
   color: var(--foreground);
-  font-size: 13px;
+  font-size: 0.8125rem;
   cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
 }
 .palette button:hover {
   background: var(--surface-muted);
+  border-color: var(--border-strong);
+}
+.palette button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
+/* Hướng dẫn phím tắt: gọn một dòng, bấm để mở. */
 .help {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+.help summary {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+  border-radius: 6px;
+}
+.help summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.help ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
-  font-size: 13px;
-  color: var(--text-muted);
+  gap: 4px 18px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
 }
 .help kbd {
   display: inline-block;
@@ -368,7 +412,7 @@
   border: 0;
   border-radius: 8px;
   padding: 6px 8px;
-  font-size: 14px;
+  font-size: 0.875rem;
   cursor: pointer;
   color: var(--foreground);
   background: var(--surface-muted);
@@ -385,7 +429,7 @@
 .timer {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
-  font-size: 14px;
+  font-size: 0.875rem;
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--info-soft);
@@ -411,7 +455,7 @@
 .bigResult {
   border-radius: 14px;
   padding: 14px 16px;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 800;
   line-height: 1.35;
 }
@@ -432,7 +476,7 @@
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
   text-align: center;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .strip > div {
   display: flex;
@@ -446,11 +490,11 @@
   line-height: 1.2;
 }
 .strip small {
-  font-size: 11px;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 .strip b {
-  font-size: 13px;
+  font-size: 0.8125rem;
   overflow-wrap: anywhere;
 }
 .stripCurrent {

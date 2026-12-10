@@ -134,7 +134,7 @@ export const LeaveLookupTab = (): React.ReactElement => {
             {matches.map((item) => (
               <li key={item.id}>
                 <button
-                  className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-[var(--line)] px-3 py-2 text-left hover:bg-[var(--surface-muted)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                  className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-[var(--line)] px-3 py-2 text-left hover:bg-[var(--surface-muted)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]"
                   onClick={() => choose(item)}
                   type="button"
                 >

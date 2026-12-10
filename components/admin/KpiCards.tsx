@@ -61,7 +61,7 @@ export const KpiCards = ({ metrics }: KpiCardsProps): React.ReactElement => {
         >
           <div className="flex min-w-0 items-center gap-2 pr-6">
             <Icon name={card.icon} />
-            <p className="min-w-0 text-xs font-semibold uppercase leading-5 opacity-80 [overflow-wrap:anywhere]">{card.label}</p>
+            <p className="min-w-0 text-xs font-semibold uppercase leading-5 [overflow-wrap:anywhere]">{card.label}</p>
           </div>
           <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight">{card.value}</p>
           <p className="mt-2 text-xs font-semibold leading-5 text-[var(--text-muted)] [overflow-wrap:anywhere]">{card.helper}</p>

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Button, Dialog, EmptyState, SectionSkeleton, Select, Textarea, Widget, WidgetHeader } from "@/components/ui";
 import { formatVnDateTime, monthLabel, type MonthKey } from "@/lib/xuong/leave/calendar";
 import { leaveRowIssues } from "@/lib/xuong/leave/checks";
-import { activeCodes, LEAVE_SUM_COLUMNS, parseLeaveInput } from "@/lib/xuong/leave/codes";
+import { activeCodes, groupLeaveCodes, LEAVE_SUM_COLUMNS, parseLeaveInput } from "@/lib/xuong/leave/codes";
 import { leaveBalanceFromBase, leaveRowSums } from "@/lib/xuong/leave/sums";
 import type { LeaveIssue, LeaveSumColumn } from "@/lib/xuong/leave/types";
 import type { LeaveChangeRequestView, LeavePlanResponse, LeaveRowSaved, LeaveUnitRef } from "@/lib/xuong/leave/view";
@@ -281,6 +281,7 @@ export const LeavePlanTab = ({
   }, [applyChanges]);
 
   const codes = useMemo(() => data?.codes ?? [], [data]);
+  const codeLookup = useMemo(() => new Map(codes.map((item) => [item.code, item] as const)), [codes]);
   const holidays = useMemo(() => new Map((data?.holidays ?? []).map((item) => [item.day, item.name])), [data]);
   const holidaySet = useMemo(() => new Set(holidays.keys()), [holidays]);
 
@@ -503,7 +504,7 @@ export const LeavePlanTab = ({
                 aria-label="Lý do, nơi nghỉ của tôi"
                 className="!min-h-0 flex-[1_1_18rem] py-2 text-sm"
                 onChange={(event) => onNote(me.employeeId, event.target.value)}
-                placeholder="Lý do, nơi nghỉ của tôi (Enter để xuống dòng)"
+                placeholder="Lý do, nơi nghỉ (nếu có)…"
                 rows={Math.min(4, Math.max(1, myLocal.note.split("\n").length))}
                 value={myLocal.note}
               />
@@ -515,7 +516,10 @@ export const LeavePlanTab = ({
                     ✓ Đã xác nhận · sửa lại
                   </Button>
                 ) : (
-                  <Button onClick={confirm}>Xác nhận đã điền</Button>
+                  // Trưởng đơn vị: nút chính là "Duyệt & gửi", xác nhận dòng mình là nút phụ (tránh 2 nút chính cạnh nhau).
+                  <Button onClick={confirm} variant={permissions.approveL1 && open ? "secondary" : "primary"}>
+                    Xác nhận đã điền
+                  </Button>
                 )
               ) : null}
               {permissions.approveL1 && open ? <Button onClick={approveL1}>Duyệt &amp; gửi Quản đốc</Button> : null}
@@ -543,24 +547,27 @@ export const LeavePlanTab = ({
             </div>
           </div>
 
-          <div className={styles.help}>
-            <span>
-              Gõ mã rồi <kbd>Enter</kbd> (vd <kbd>P</kbd> <kbd>CT</kbd> <kbd>DT</kbd>=ĐT, <kbd>n.472</kbd>)
-            </span>
-            <span>Kéo chọn nhiều ngày rồi gõ 1 lần</span>
-            <span>
-              Kéo <b>ô vuông xanh</b> ở góc để chép
-            </span>
-            <span>
-              <kbd>Ctrl</kbd>+<kbd>V</kbd> dán từ Excel
-            </span>
-            <span>
-              <kbd>Delete</kbd> trả về mặc định
-            </span>
-            <span>
-              <kbd>Ctrl</kbd>+<kbd>Z</kbd>/<kbd>Y</kbd> hoàn tác
-            </span>
-          </div>
+          <details className={styles.help}>
+            <summary>Cách nhập nhanh: gõ mã, kéo chọn, dán từ Excel, hoàn tác</summary>
+            <ul>
+              <li>
+                Gõ mã rồi <kbd>Enter</kbd>, gõ không dấu được (vd <kbd>P</kbd> <kbd>CT</kbd> <kbd>DT</kbd>=ĐT, <kbd>n.472</kbd>)
+              </li>
+              <li>Kéo chọn nhiều ngày rồi gõ mã 1 lần</li>
+              <li>
+                Kéo <b>ô vuông xanh</b> ở góc ô để chép sang ô bên cạnh
+              </li>
+              <li>
+                <kbd>Ctrl</kbd>+<kbd>V</kbd> dán vùng chép từ Excel
+              </li>
+              <li>
+                <kbd>Delete</kbd> trả ô về mặc định
+              </li>
+              <li>
+                <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> hoàn tác, làm lại
+              </li>
+            </ul>
+          </details>
 
           <LeaveGrid
             codes={codes}
@@ -578,23 +585,29 @@ export const LeavePlanTab = ({
           />
 
           {gridRows.some((row) => row.canEdit) ? (
-            <div className={styles.palette}>
-              <span className="text-xs font-bold text-[var(--text-muted)]">Hoặc bấm mã:</span>
-              {activeCodes(codes).map((code) => (
-                <button
-                  key={code.code}
-                  onClick={() => gridRef.current?.applyCode(code.code)}
-                  onMouseDown={(event) => event.preventDefault()}
-                  title={`${code.name} · gõ ${code.typingKey}`}
-                  type="button"
-                >
-                  <CodeChip code={code.code} codes={new Map(codes.map((item) => [item.code, item]))} />
-                  {code.name}
-                </button>
+            <div aria-label="Bấm mã để điền vào các ô đang chọn" className={styles.palette} role="group">
+              {groupLeaveCodes(codes).map((group) => (
+                <div className={styles.paletteGroup} key={group.key}>
+                  <span className={styles.paletteLabel}>{group.label}</span>
+                  {group.codes.map((code) => (
+                    <button
+                      key={code.code}
+                      onClick={() => gridRef.current?.applyCode(code.code)}
+                      onMouseDown={(event) => event.preventDefault()}
+                      title={`${code.name} · gõ ${code.typingKey}`}
+                      type="button"
+                    >
+                      <CodeChip code={code.code} codes={codeLookup} />
+                      {code.name}
+                    </button>
+                  ))}
+                  {group.key === "work" ? (
+                    <button onClick={() => gridRef.current?.applyCode("")} onMouseDown={(event) => event.preventDefault()} type="button">
+                      Để trống
+                    </button>
+                  ) : null}
+                </div>
               ))}
-              <button onClick={() => gridRef.current?.applyCode("")} onMouseDown={(event) => event.preventDefault()} type="button">
-                Để trống
-              </button>
             </div>
           ) : null}
 

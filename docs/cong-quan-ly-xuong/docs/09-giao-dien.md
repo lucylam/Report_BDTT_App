@@ -10,6 +10,7 @@ Mockup là bản chạy thử một file (localStorage, shadow DOM): **dùng là
 |---|---|
 | Cột trái | Logo PVCFC, thẻ người dùng (tên, mã · chức danh, nhãn vai trò, nhãn đơn vị), menu theo nhóm: Chung · Công việc · Nhiệm vụ lớn · Nhân sự |
 | Chức năng chưa có | **Bôi xám** + nhãn "Chưa có"; trên điện thoại gom thành 1 dòng "+ n chức năng sắp có" |
+| Menu thu gọn | Tab **Bảng tháng** nghỉ phép: cột trái thành dải biểu tượng để thấy đủ 31 ngày (1280–1440 px); nút "Mở rộng menu", trình duyệt nhớ lựa chọn |
 | Thanh trên | Ô tìm kiếm, nhãn phạm vi ("Phạm vi: Toàn Xưởng" / "Dòng của tôi"), chuông, Đăng xuất |
 | Tiêu đề trang | Nhóm (chữ nhỏ, xanh) · tiêu đề lớn · một dòng mô tả quy trình |
 
@@ -17,11 +18,13 @@ Mockup là bản chạy thử một file (localStorage, shadow DOM): **dùng là
 
 | Token | Giá trị | Dùng cho |
 |---|---|---|
-| `--bg` | `#f2f2f0` | Nền trang |
-| `--sf` / `--sf2` | `#fff` / `#f0f2eb` | Thẻ / nền phụ |
-| `--ink` / `--mut` | `#111` / `#565a50` | Chữ / chữ phụ |
-| `--line` | `#d8dcd2` | Viền |
-| `--pri` / `--pri2` / `--pris` | `#537f16` / `#466b12` / `#e3efc4` | Màu chính (xanh lá PVCFC) |
+| `--background` | `#f3f5f4` | Nền trang |
+| `--surface` / `--surface-muted` | `#fff` / `#eef2f0` | Thẻ / nền phụ |
+| `--foreground` / `--text-muted` / `--text-soft` | `#101814` / `#46504b` / `#5b6560` | Chữ / chữ phụ (≥ 5,3:1) |
+| `--line` | `#d5ddd9` | Viền |
+| `--primary` / `--primary-strong` / `--primary-soft` | `#0b7a3c` / `#08672f` / `#dcefe2` | Màu chính: xanh lá logo PVCFC (phương án B, anh Vinh chốt 10/12/2026; thay xanh ô liu `#537f16`) |
+| `--info` / `--focus-ring` | `#283888` | Xanh PetroVietnam: thông tin, liên kết phụ, **viền focus bàn phím** (đặc, 10,4:1) |
+| Chữ cảnh báo / lỗi trên nền nhạt | `--warning-strong` `#854d0e` / `--danger-strong` `#b91c1c` | Không dùng `--warning` (vàng) làm màu chữ |
 | Dải tiêu đề dashboard | `#1f3d0a` | Nền dải trên cùng báo cáo |
 | Dữ liệu | `#257de0`; thanh bullet `#1b64be` (tương phản 4,22:1 trên nền rãnh) | Thanh, cột |
 | Ngữ cảnh | `#8f948a` | Số so sánh, lưới |

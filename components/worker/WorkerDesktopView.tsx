@@ -340,7 +340,7 @@ export const WorkerDesktopView = ({
                   className={`inline-flex min-h-8 items-center rounded-full px-3 text-xs font-semibold ${
                     isOnline
                       ? "bg-[var(--success-soft)] text-[var(--success)]"
-                      : "bg-[var(--warning-soft)] text-[var(--warning)]"
+                      : "bg-[var(--warning-soft)] text-[var(--warning-strong)]"
                   }`}
                 >
                   {isOnline ? "Trực tuyến" : "Ngoại tuyến"}
