@@ -9,7 +9,8 @@ import { LeaveApprovalTab } from "@/components/xuong/leave/LeaveApprovalTab";
 import { LeaveConfigTab } from "@/components/xuong/leave/LeaveConfigTab";
 import { LeaveLookupTab } from "@/components/xuong/leave/LeaveLookupTab";
 import { LeavePlanTab } from "@/components/xuong/leave/LeavePlanTab";
-import { useXuongMe, type XuongMe } from "@/hooks/useXuongMe";
+import { useXuongWorkspace } from "@/components/xuong/XuongWorkspace";
+import type { XuongMe } from "@/hooks/useXuongMe";
 import { cn } from "@/lib/ui";
 import { defaultPlanMonth, isMonthKey, monthLabel, shiftMonth, type MonthKey } from "@/lib/xuong/leave/calendar";
 import { getXuongToday } from "@/lib/xuong/permissions";
@@ -42,7 +43,7 @@ const visibleTabs = (me: XuongMe, today: string): readonly TabDef[] => {
 };
 
 const XuongLeavePage = (): React.ReactElement => {
-  const me = useXuongMe();
+  const { state: me } = useXuongWorkspace();
   const router = useRouter();
   const pathname = usePathname() ?? "/xuong/nghi-phep";
   const params = useSearchParams();
@@ -85,9 +86,7 @@ const XuongLeavePage = (): React.ReactElement => {
   return (
     <XuongShell
       actions={monthPicker}
-      compactNav={tab.key === "bang"}
       description={tab.description}
-      state={me}
       title={tab.label}
     >
       {() => (

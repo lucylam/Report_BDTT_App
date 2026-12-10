@@ -304,19 +304,95 @@ textarea {
   white-space: normal !important;
 }
 
-/* Shared desktop shell: keep navigation and account text fully readable.
-   Sidebar content must reflow; it must never be clipped or compressed into a
-   narrow text column. */
+.xuong-workspace {
+  min-height: 100dvh;
+  background: var(--surface);
+}
+
+/* Để sidebar bám theo cuộn trang, body không tạo vùng cuộn riêng. */
+body:has(> .xuong-workspace) {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+.xuong-workspace-sidebar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.xuong-workspace-sidebar-inner {
+  max-height: 50dvh;
+  overflow-y: auto;
+  padding: max(0.5rem, var(--safe-top)) 0.75rem 0.5rem;
+}
+
+.xuong-workspace-content {
+  min-width: 0;
+}
+
 @media (min-width: 1024px) {
   .desktop-shell-grid {
     grid-template-columns: var(--desktop-sidebar-width) minmax(0, 1fr);
   }
 
-  /* Menu thu gọn thành dải biểu tượng (Bảng tháng nghỉ phép cần đủ chỗ cho 31 ngày). */
-  .desktop-shell-grid.desktop-shell-grid-rail {
-    grid-template-columns: 4.5rem minmax(0, 1fr);
+  .xuong-workspace {
+    --xuong-workspace-inset: 0.75rem;
+    display: grid;
+    grid-template-columns: var(--desktop-sidebar-width) minmax(0, 1fr);
+    min-height: calc(100dvh - 2 * var(--xuong-workspace-inset));
+    margin: var(--xuong-workspace-inset);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-soft-md);
   }
 
+  .xuong-workspace-sidebar {
+    position: static;
+    border-bottom: 0;
+    border-right: 1px solid var(--line);
+    border-radius: var(--radius-panel) 0 0 var(--radius-panel);
+  }
+
+  .xuong-workspace-sidebar-inner {
+    position: sticky;
+    top: var(--xuong-workspace-inset);
+    max-height: calc(100dvh - 2 * var(--xuong-workspace-inset));
+    padding: 1rem;
+  }
+
+  .xuong-workspace-content > main.mobile-native-page,
+  .xuong-workspace-content > main.xuong-module-page {
+    min-height: 0;
+    padding: 0;
+  }
+
+  .xuong-workspace-content > main > .app-shell {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: calc(100dvh - 2 * var(--xuong-workspace-inset) - 2px);
+    border: 0;
+    border-radius: 0 var(--radius-panel) var(--radius-panel) 0;
+    box-shadow: none;
+  }
+
+  .xuong-workspace-content .loading-skeleton > aside {
+    display: none;
+  }
+}
+
+@media print {
+  .xuong-workspace {
+    display: block;
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .xuong-workspace-sidebar {
+    display: none;
+  }
 }
 
 h1,

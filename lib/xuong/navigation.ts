@@ -102,8 +102,19 @@ export const getXuongNavigation = (
 export const countUnavailable = (groups: readonly XuongNavGroup[]): number =>
   groups.reduce((sum, group) => sum + group.items.filter((item) => !item.href).length, 0);
 
+const isRouteUnder = (pathname: string, root: string): boolean =>
+  pathname === root || pathname.startsWith(`${root}/`);
+
+export const isXuongRoute = (pathname: string): boolean => isRouteUnder(pathname, "/xuong");
+
+const isBdttRoute = (pathname: string): boolean =>
+  isRouteUnder(pathname, "/admin") || isRouteUnder(pathname, "/worker") || pathname === "/task-info";
+
+export const isXuongWorkspaceRoute = (pathname: string): boolean =>
+  isXuongRoute(pathname) || isBdttRoute(pathname) || isRouteUnder(pathname, "/am");
+
 /**
- * Mục đang mở: chỉ xét link trong /xuong (link BDTT không bao giờ "đang mở").
+ * Mục BDTT đại diện cả Giám sát và Công việc.
  * Mục có ?query khớp được ưu tiên hơn mục cùng đường dẫn không có query.
  */
 export const getActiveNavKey = (
@@ -114,9 +125,10 @@ export const getActiveNavKey = (
   const params = new URLSearchParams(search);
   let best: { key: string; score: number } | null = null;
   for (const item of groups.flatMap((group) => group.items)) {
-    if (!item.href || !item.href.startsWith("/xuong")) continue;
+    if (!item.href) continue;
+    if (item.key === "module-bdtt" && isBdttRoute(pathname)) return item.key;
     const [path, query = ""] = item.href.split("?");
-    const pathMatch = path === "/xuong" ? pathname === "/xuong" : pathname === path || pathname.startsWith(`${path}/`);
+    const pathMatch = path === "/xuong" ? pathname === "/xuong" : isRouteUnder(pathname, path);
     if (!pathMatch) continue;
     const wanted = new URLSearchParams(query);
     let queryMatch = true;

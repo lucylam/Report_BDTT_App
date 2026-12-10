@@ -5,6 +5,7 @@ import { FirstRunOnboarding } from "@/components/FirstRunOnboarding";
 import { DemoModeBanner } from "@/components/DemoModeBanner";
 import { PwaRuntime } from "@/components/PwaRuntime";
 import { RouteProgress } from "@/components/RouteProgress";
+import { XuongWorkspace } from "@/components/xuong/XuongWorkspace";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { THEME_COOKIE_NAME } from "@/lib/theme";
 import "./globals.css";
@@ -75,7 +76,7 @@ const RootLayout = ({ children }: RootLayoutProps): React.ReactElement => {
         >
           Bỏ qua đến nội dung chính
         </a>
-        <div id="main-content" tabIndex={-1}>{children}</div>
+        <XuongWorkspace>{children}</XuongWorkspace>
         <SpeedInsights />
       </body>
     </html>

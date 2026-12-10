@@ -3,15 +3,11 @@
 import Link from "next/link";
 import { Badge, Icon, SectionSkeleton, Widget, WidgetHeader } from "@/components/ui";
 import { XuongShell } from "@/components/xuong/XuongShell";
-import { useXuongMe } from "@/hooks/useXuongMe";
 import { PORTAL_HOME_HREF } from "@/lib/xuong/navigation";
 
 const XuongHomePage = (): React.ReactElement => {
-  const state = useXuongMe();
-
   return (
     <XuongShell
-      state={state}
       title="Tổng quan"
     >
       {(me, modules) => (

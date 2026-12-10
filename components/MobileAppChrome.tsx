@@ -7,6 +7,7 @@ import { GlobalNotifications } from "@/components/GlobalNotifications";
 import { ModuleSwitcher } from "@/components/ModuleSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Icon, type IconName } from "@/components/ui";
+import { useXuongWorkspace } from "@/components/xuong/XuongWorkspace";
 import type { PortalModuleKey } from "@/lib/portalModules";
 import { cn } from "@/lib/ui";
 import type { AuthAccount } from "@/types/domain";
@@ -35,42 +36,42 @@ export const MobileAppHeader = ({
   onLogout,
   showInstallButton = false,
   title
-}: MobileAppHeaderProps): React.ReactElement => (
-  <header
-    className={cn(
-      "mobile-app-header mobile-topbar border-b border-[var(--line)] bg-[var(--surface)] px-3 py-3 lg:hidden",
-      className
-    )}
-  >
-    <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-      <div className="flex shrink-0 items-center gap-2">
-        <GlobalNotifications />
-        <ThemeToggle className="shrink-0" />
-        <AccountMenu
-          account={account}
-          compact
-          onLogout={onLogout}
-          showInstallButton={showInstallButton}
-          statusLabel={accountStatusLabel}
-          statusTone={accountStatusTone}
-        />
+}: MobileAppHeaderProps): React.ReactElement => {
+  const { hasNavigation } = useXuongWorkspace();
+  return (
+    <header
+      className={cn(
+        "mobile-app-header mobile-topbar border-b border-[var(--line)] bg-[var(--surface)] px-3 py-3 lg:hidden",
+        className
+      )}
+    >
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <div className="flex shrink-0 items-center gap-2">
+          <GlobalNotifications />
+          <ThemeToggle className="shrink-0" />
+          <AccountMenu
+            account={account}
+            compact
+            onLogout={onLogout}
+            showInstallButton={showInstallButton}
+            statusLabel={accountStatusLabel}
+            statusTone={accountStatusTone}
+          />
+        </div>
+        {!hasNavigation ? (
+          <ModuleSwitcher activeModule={activeModule} bdttHref={bdttHref} className="ml-auto" variant="toggle" />
+        ) : null}
       </div>
-      <ModuleSwitcher
-        activeModule={activeModule}
-        bdttHref={bdttHref}
-        className="ml-auto"
-        variant="toggle"
-      />
-    </div>
 
-    <div className="mt-2 min-w-0">
-      <h1 className="break-words px-1 text-base font-semibold leading-5 text-[var(--primary-strong)]">
-        {title}
-      </h1>
-    </div>
-    {contextAction ? <div className="mt-2 min-w-0 w-full">{contextAction}</div> : null}
-  </header>
-);
+      <div className="mt-2 min-w-0">
+        <h1 className="break-words px-1 text-base font-semibold leading-5 text-[var(--primary-strong)]">
+          {title}
+        </h1>
+      </div>
+      {contextAction ? <div className="mt-2 min-w-0 w-full">{contextAction}</div> : null}
+    </header>
+  );
+};
 
 export interface MobileNavItem {
   readonly active: boolean;

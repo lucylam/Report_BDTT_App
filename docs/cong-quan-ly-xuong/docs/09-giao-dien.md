@@ -10,7 +10,7 @@ Mockup là bản chạy thử một file (localStorage, shadow DOM): **dùng là
 |---|---|
 | Cột trái | Logo PVCFC, tên Xưởng Điều khiển, thẻ người dùng (tên, mã · chức danh, nhãn vai trò, nhãn đơn vị), menu theo nhóm: Chung · Công việc · Nhiệm vụ lớn · Nhân sự |
 | Chức năng chưa có | Ẩn khỏi menu máy tính. Điện thoại hiện một dòng "+ n chức năng sắp có". |
-| Menu thu gọn | Tab **Bảng tháng** nghỉ phép: cột trái thành dải biểu tượng để thấy đủ 31 ngày (1280–1440 px); nút "Mở rộng menu", trình duyệt nhớ lựa chọn |
+| Điều hướng dùng chung | Giữ nguyên cột trái và độ rộng khi chuyển giữa Cổng Xưởng, BDTT và AM. Trên điện thoại, các mục dùng chung nằm ở đầu trang. Bảng nghỉ phép co cột ngày theo vùng hiển thị và cuộn ngang trong bảng khi cần. |
 | Thanh trên | Menu Tài khoản chứa đổi giao diện và đăng xuất. Nhãn phạm vi và bộ lọc đặt cùng thao tác của trang. |
 | Tiêu đề trang | Tiêu đề và mô tả quy trình khi cần. Việc cần làm ở đầu trang Tổng quan. |
 

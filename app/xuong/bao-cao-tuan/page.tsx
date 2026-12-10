@@ -6,7 +6,8 @@ import { XuongShell } from "@/components/xuong/XuongShell";
 import { WeeklySourcesTab } from "@/components/xuong/weekly/WeeklySourcesTab";
 import { WeeklyTeamTab } from "@/components/xuong/weekly/WeeklyTeamTab";
 import { WeeklyXuongTab } from "@/components/xuong/weekly/WeeklyXuongTab";
-import { useXuongMe, type XuongMe } from "@/hooks/useXuongMe";
+import { useXuongWorkspace } from "@/components/xuong/XuongWorkspace";
+import type { XuongMe } from "@/hooks/useXuongMe";
 import { cn } from "@/lib/ui";
 import { getXuongToday } from "@/lib/xuong/permissions";
 import { isIsoWeek } from "@/lib/xuong/weekly/week";
@@ -37,7 +38,7 @@ const visibleTabs = (me: XuongMe, today: string): readonly TabDef[] => {
 };
 
 const XuongWeeklyPage = (): React.ReactElement => {
-  const me = useXuongMe();
+  const { state: me } = useXuongWorkspace();
   const router = useRouter();
   const pathname = usePathname() ?? "/xuong/bao-cao-tuan";
   const params = useSearchParams();
@@ -65,7 +66,7 @@ const XuongWeeklyPage = (): React.ReactElement => {
   const tab = tabs.find((item) => item.key === wanted) ?? tabs[0] ?? TABS[0];
 
   return (
-    <XuongShell description={tab.description} state={me} title={tab.label}>
+    <XuongShell description={tab.description} title={tab.label}>
       {() =>
         tabs.length === 0 ? (
           <p className="text-base">Đơn vị của bạn không lập báo cáo tuần. Theo mẫu hiện tại chỉ 3 đội lập báo cáo tuần gửi Quản đốc.</p>

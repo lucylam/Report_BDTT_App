@@ -23,6 +23,7 @@ import { WorkerDesktopTaskDetail } from "@/components/worker/WorkerDesktopTaskDe
 import { WorkerDesktopTaskList } from "@/components/worker/WorkerDesktopTaskList";
 import { WorkerPendingUpdateBar } from "@/components/worker/WorkerPendingUpdateBar";
 import { WorkerSearchControls } from "@/components/worker/WorkerSearchControls";
+import { useXuongWorkspace } from "@/components/xuong/XuongWorkspace";
 import { getStatus } from "@/components/admin/tasks/taskTableModel";
 import {
   getTaskColumnFilterCount,
@@ -159,6 +160,7 @@ export const WorkerDesktopView = ({
   onSubmitUpdates,
   onLogout
 }: WorkerDesktopViewProps): React.ReactElement => {
+  const { hasNavigation } = useXuongWorkspace();
   const isAdminAccount = account.role === "admin";
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(
     filteredTasks[0]?.id ?? null
@@ -279,50 +281,59 @@ export const WorkerDesktopView = ({
     setSelectedTaskId(null);
   };
 
+  const sectionTabs = (
+    <nav
+      aria-label="Điều hướng công việc"
+      className={hasNavigation ? "mt-3 flex flex-wrap gap-1 border-t border-[var(--line)] pt-2 [&>button]:w-auto" : "mt-4 flex-1 space-y-1"}
+    >
+      {tabs.map((item) => (
+        <DesktopNavButton
+          active={item.key === tab}
+          icon={item.icon}
+          key={item.key}
+          label={item.label}
+          onClick={() => setTab(item.key)}
+        />
+      ))}
+    </nav>
+  );
+
   return (
-    <main className="hidden min-h-dvh w-full max-w-[100vw] overflow-x-hidden p-3 lg:block 2xl:p-4">
+    <main className="xuong-module-page hidden min-h-dvh w-full max-w-[100vw] overflow-x-hidden p-3 lg:block 2xl:p-4">
       <div className="app-shell desktop-shell-grid mx-auto grid min-h-[calc(100dvh-1.5rem)] w-full max-w-none overflow-hidden rounded-[var(--radius-panel)] 2xl:min-h-[calc(100dvh-2rem)]">
-        <aside className="desktop-sidebar-safe flex border-r border-[var(--line)] bg-[var(--surface)] p-4">
-          <div className="flex min-h-full w-full flex-col">
-            <Link
-              className="focus-ring rounded-[var(--radius-card)] p-1"
-              href="/"
-            >
-              <CompanyBrand variant="sidebar" />
-            </Link>
-            <ModuleSwitcher
-              activeModule="bdtt"
-              bdttHref={isAdminAccount ? "/admin" : "/worker"}
-              className="mt-4"
-              compact
-            />
+        {!hasNavigation ? (
+          <aside className="desktop-sidebar-safe flex border-r border-[var(--line)] bg-[var(--surface)] p-4">
+            <div className="flex min-h-full w-full flex-col">
+              <Link
+                className="focus-ring rounded-[var(--radius-card)] p-1"
+                href="/"
+              >
+                <CompanyBrand variant="sidebar" />
+              </Link>
+              <ModuleSwitcher
+                activeModule="bdtt"
+                bdttHref={isAdminAccount ? "/admin" : "/worker"}
+                className="mt-4"
+                compact
+              />
 
-            <nav className="mt-4 flex-1 space-y-1" aria-label="Điều hướng công việc">
-              {tabs.map((item) => (
-                <DesktopNavButton
-                  active={item.key === tab}
-                  icon={item.icon}
-                  key={item.key}
-                  label={item.label}
-                  onClick={() => setTab(item.key)}
-                />
-              ))}
-            </nav>
+              {sectionTabs}
 
-            <div className="rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface-muted)] p-3">
-              <p className="text-[11px] font-semibold uppercase text-[var(--text-soft)]">
-                Phiên làm việc
-              </p>
-              <p className="mt-2 truncate text-sm font-semibold text-[var(--foreground)]">
-                {account.fullName}
-              </p>
-              <p className="mt-0.5 truncate text-xs font-semibold text-[var(--text-muted)]">
-                {worker.orgTitle}
-              </p>
+              <div className="rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface-muted)] p-3">
+                <p className="text-[11px] font-semibold uppercase text-[var(--text-soft)]">
+                  Phiên làm việc
+                </p>
+                <p className="mt-2 truncate text-sm font-semibold text-[var(--foreground)]">
+                  {account.fullName}
+                </p>
+                <p className="mt-0.5 truncate text-xs font-semibold text-[var(--text-muted)]">
+                  {worker.orgTitle}
+                </p>
+              </div>
+              <DeveloperMark className="mt-3" compact />
             </div>
-            <DeveloperMark className="mt-3" compact />
-          </div>
-        </aside>
+          </aside>
+        ) : null}
 
         <section className="min-w-0">
           <header className="border-b border-[var(--line)] bg-[var(--surface)]/96 px-5 py-5 backdrop-blur-xl">
@@ -357,6 +368,7 @@ export const WorkerDesktopView = ({
                 />
               </div>
             </div>
+            {hasNavigation ? sectionTabs : null}
           </header>
 
           <div className="min-w-0 px-5 pb-6 pt-4">
