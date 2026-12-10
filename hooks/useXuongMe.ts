@@ -32,7 +32,7 @@ type XuongMeState =
   | { readonly status: "unauthorized" }
   | { readonly status: "forbidden" | "error"; readonly message: string };
 
-export const useXuongMe = (): XuongMeState & { readonly reload: () => void } => {
+export const useXuongMe = (enabled = true): XuongMeState & { readonly reload: () => void } => {
   const [state, setState] = useState<XuongMeState>({ status: "loading" });
 
   const load = useCallback(async (): Promise<void> => {
@@ -72,9 +72,10 @@ export const useXuongMe = (): XuongMeState & { readonly reload: () => void } => 
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
     const timerId = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(timerId);
-  }, [load]);
+  }, [enabled, load]);
 
   return { ...state, reload: () => void load() };
 };

@@ -1,4 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
+import type { AppData, Profile } from "@/types/domain";
+import { createLeaveState, mockLeaveApi } from "./fixtures/leave-mock";
 
 type Role = "manager" | "unit_head" | "admin";
 
@@ -31,16 +33,54 @@ const personnel = (showRoles: boolean) => ({
   ]
 });
 
-const mockApi = async (page: Page, kind: "ktv" | "qd" | "admin"): Promise<void> => {
+const mockApi = async (page: Page, kind: "ktv" | "qd" | "admin", workshopAccess = true): Promise<void> => {
   await page.route("**/api/xuong/me", (route) => route.fulfill({ json: meFor(kind) }));
   await page.route("**/api/xuong/nhan-su", (route) => route.fulfill({ json: personnel(kind !== "ktv") }));
   // Công tác cổng chung: KTV chỉ có BDTT; QĐ/admin có BDTT + AM. Ai cũng có Cổng Xưởng.
   const modules = [
     { key: "bdtt", label: "Bảo dưỡng tổng thể", shortLabel: "BDTT", description: "Cập nhật tiến độ, giám sát WorkOrder.", icon: "workorder", adminHref: "/admin", workerHref: "/worker", href: kind === "ktv" ? "/worker" : "/admin" },
     ...(kind === "ktv" ? [] : [{ key: "am", label: "Công tác AM", shortLabel: "AM", description: "Giao việc, báo cáo cho Tổ AM.", icon: "calendar", adminHref: "/am", workerHref: "/am", href: "/am" }]),
-    { key: "xuong", label: "Cổng quản lý Xưởng", shortLabel: "Xưởng", description: "", icon: "dashboard", adminHref: "/xuong", workerHref: "/xuong", href: "/xuong" }
+    ...(workshopAccess ? [{ key: "xuong", label: "Cổng quản lý Xưởng", shortLabel: "Xưởng", description: "", icon: "dashboard", adminHref: "/xuong", workerHref: "/xuong", href: "/xuong" }] : [])
   ];
   await page.route("**/api/modules", (route) => route.fulfill({ json: { ok: true, modules } }));
+};
+
+const mockModuleData = async (page: Page): Promise<void> => {
+  const account: Profile = {
+    id: "test-account",
+    username: "test-admin",
+    email: "test-admin@example.test",
+    employeeCode: "000101",
+    fullName: "Quản đốc thử",
+    resourceName: "Quản đốc thử",
+    nhom: "",
+    nhomTruong: "",
+    role: "admin",
+    orgGroup: "",
+    subgroup: "",
+    orgRole: "supervisor",
+    orgTitle: "Quản đốc",
+    orgAssignment: "",
+    managedGroups: [],
+    managedSubgroups: [],
+    isPlaceholder: false,
+    canLogin: true,
+    mustChangePassword: false
+  };
+  const data: AppData = {
+    accounts: [account],
+    profiles: [account],
+    activeUserId: account.id,
+    tasks: [],
+    progress: [],
+    dailySnapshots: [],
+    offlineQueue: []
+  };
+  await page.addInitScript(() => localStorage.setItem("bdtt-onboarding-2026-complete", "1"));
+  await page.route(/\/api\/app-data(?:\?|$)/, (route) => route.fulfill({ json: { ok: true, data } }));
+  await page.route("**/api/am", (route) => route.fulfill({
+    json: { ok: true, activities: [], people: [], permissions: { canAccess: true, canAssign: true } }
+  }));
 };
 
 const expectNoHorizontalScroll = async (page: Page): Promise<void> => {
@@ -170,4 +210,63 @@ test("KTV không được cấp AM thì không thấy AM trong Cổng Xưởng",
   await page.goto("/xuong");
   await expect(page.locator('a[href="/worker"]').filter({ visible: true }).first()).toBeVisible();
   await expect(page.locator('a[href="/am"]')).toHaveCount(0);
+});
+
+test("Menu Xưởng giữ nguyên khi chuyển giữa Nghỉ phép, BDTT và AM", async ({ page }, info) => {
+  await mockLeaveApi(page, "qd", createLeaveState());
+  await mockApi(page, "qd");
+  await mockModuleData(page);
+  await page.goto("/xuong");
+  const navigation = page.getByRole("navigation", { name: "Điều hướng Cổng Xưởng" });
+  const original = await navigation.elementHandle();
+  const position = await navigation.boundingBox();
+  const assertNavigation = async (href: string): Promise<void> => {
+    await expect(navigation.locator('a[aria-current="page"]')).toHaveAttribute("href", href);
+    await expect(navigation).toHaveCount(1);
+    expect(await original.evaluate((node) => node.isConnected)).toBe(true);
+    expect(await navigation.boundingBox()).toMatchObject({ x: position?.x, width: position?.width });
+    await expectNoHorizontalScroll(page);
+  };
+
+  await navigation.locator('a[href="/xuong/nghi-phep"]').click();
+  await expect(page.getByRole("heading", { name: "Bảng tháng" })).toBeVisible();
+  await assertNavigation("/xuong/nghi-phep");
+
+  await navigation.locator('a[href="/admin"]').click();
+  const supervision = page.getByRole("navigation", { name: "Điều hướng giám sát" });
+  await expect(supervision.getByRole("link", { name: "WorkOrder" })).toBeVisible();
+  await assertNavigation("/admin");
+  const top = await navigation.evaluate((node) => node.getBoundingClientRect().top);
+  await page.evaluate(() => window.scrollTo(0, 350));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect.poll(() => navigation.evaluate((node) => node.getBoundingClientRect().top)).toBeCloseTo(top, -1);
+
+  const switcher = page.getByRole("navigation", { name: "Chuyển màn hình BDTT" });
+  await switcher.getByRole("link", { name: "Workspace" }).click();
+  const workerNavigation = page.getByRole("navigation", {
+    name: info.project.name === "desktop" ? "Điều hướng công việc" : "Điều hướng Workspace"
+  });
+  await expect(workerNavigation.getByRole("button", { name: "Lịch sử" })).toBeVisible();
+  await assertNavigation("/admin");
+
+  await navigation.locator('a[href="/am"]').click();
+  const amNavigation = page.getByRole("navigation", {
+    name: info.project.name === "desktop" ? "Chức năng AM" : "Điều hướng AM"
+  });
+  await expect(amNavigation.getByRole("button", { name: "Cập nhật" })).toBeVisible();
+  await assertNavigation("/am");
+
+  await navigation.locator('a[href="/xuong"]').click();
+  await expect(page.getByRole("heading", { name: "Tổng quan", exact: true })).toBeVisible();
+  await assertNavigation("/xuong");
+});
+
+test("BDTT giữ điều hướng riêng khi tài khoản ngoài Cổng Xưởng", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Kiểm tra sidebar BDTT trên máy tính");
+  await mockApi(page, "qd", false);
+  await mockModuleData(page);
+  await page.goto("/admin");
+  const sidebar = page.getByRole("complementary");
+  await expect(sidebar.getByRole("link", { name: "WorkOrder" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Điều hướng Cổng Xưởng" })).toHaveCount(0);
 });

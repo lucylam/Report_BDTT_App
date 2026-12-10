@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Badge, EmptyState, Input, SectionSkeleton, Widget, WidgetHeader } from "@/components/ui";
 import { XuongShell } from "@/components/xuong/XuongShell";
-import { useXuongMe } from "@/hooks/useXuongMe";
+import { useXuongWorkspace } from "@/components/xuong/XuongWorkspace";
 import { cn } from "@/lib/ui";
 import { XUONG_ROLE_LABELS } from "@/lib/xuong/permissions";
 import type { PersonnelView } from "@/lib/xuong/personnel";
@@ -18,7 +18,7 @@ const normalize = (value: string): string =>
   value.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 
 const XuongPersonnelPage = (): React.ReactElement => {
-  const me = useXuongMe();
+  const { state: me } = useXuongWorkspace();
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
   const [search, setSearch] = useState("");
   const [unitFilter, setUnitFilter] = useState("all");
@@ -73,7 +73,6 @@ const XuongPersonnelPage = (): React.ReactElement => {
   return (
     <XuongShell
       description="Danh sách lấy từ danh sách nhân sự Xưởng. Chỉ đọc ở giai đoạn 0; không lưu CCCD, ngày sinh, địa chỉ."
-      state={me}
       title={rolesOnly ? "Vai trò & phạm vi" : "Danh sách nhân sự"}
     >
       {() => (

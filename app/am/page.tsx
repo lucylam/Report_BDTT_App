@@ -13,6 +13,7 @@ import {
 } from "@/components/MobileAppChrome";
 import { ModuleSwitcher } from "@/components/ModuleSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { useXuongWorkspace } from "@/components/xuong/XuongWorkspace";
 import {
   Alert,
   AppLoadingState,
@@ -858,6 +859,7 @@ const PhotoLightbox = ({ photo, onClose }: PhotoLightboxProps): React.ReactEleme
 };
 
 const AmPage = (): React.ReactElement => {
+  const { hasNavigation } = useXuongWorkspace();
   const router = useRouter();
   const { currentAccount, data, logout } = useAppData();
   const am = useAmData();
@@ -1168,22 +1170,24 @@ const AmPage = (): React.ReactElement => {
   return (
     <main className="mobile-native-page am-mobile-page min-h-dvh w-full max-w-[100vw] overflow-x-hidden px-2 pb-[calc(var(--mobile-bottom-nav-height)+var(--safe-bottom)+0.75rem)] pt-2 sm:px-3 sm:pt-3 lg:p-3 2xl:p-4">
       <div className="app-shell mobile-native-shell desktop-shell-grid mx-auto grid min-h-[calc(100dvh-1rem)] w-full max-w-none overflow-hidden rounded-[var(--radius-panel)] lg:min-h-[calc(100dvh-1.5rem)] 2xl:min-h-[calc(100dvh-2rem)]">
-        <aside className="desktop-sidebar-safe hidden border-r border-[var(--line)] bg-[var(--surface)] p-4 lg:flex lg:flex-col">
-          <Link className="focus-ring rounded-[var(--radius-card)] p-1" href="/">
-            <CompanyBrand variant="sidebar" />
-          </Link>
-          <ModuleSwitcher activeModule="am" bdttHref={bdttHref} className="mt-4" compact />
+        {!hasNavigation ? (
+          <aside className="desktop-sidebar-safe hidden border-r border-[var(--line)] bg-[var(--surface)] p-4 lg:flex lg:flex-col">
+            <Link className="focus-ring rounded-[var(--radius-card)] p-1" href="/">
+              <CompanyBrand variant="sidebar" />
+            </Link>
+            <ModuleSwitcher activeModule="am" bdttHref={bdttHref} className="mt-4" compact />
 
-          <div className="mt-4 flex-1 border-t border-[var(--line)] pt-3">
-            <p className="text-xs font-medium uppercase tracking-[0.08em] text-[var(--text-soft)]">Quy trình AM</p>
-            <div className="mt-2 space-y-1.5 text-xs font-medium leading-5 text-[var(--text-muted)]">
-              <p>1. Giao nội dung, nhân sự, ngày thực hiện</p>
-              <p>2. Người thực hiện chụp ảnh trước và sau</p>
-              <p>3. Giám sát duyệt hoặc yêu cầu bổ sung</p>
-              <p>4. Xuất báo cáo tổng hợp</p>
+            <div className="mt-4 flex-1 border-t border-[var(--line)] pt-3">
+              <p className="text-xs font-medium uppercase tracking-[0.08em] text-[var(--text-soft)]">Quy trình AM</p>
+              <div className="mt-2 space-y-1.5 text-xs font-medium leading-5 text-[var(--text-muted)]">
+                <p>1. Giao nội dung, nhân sự, ngày thực hiện</p>
+                <p>2. Người thực hiện chụp ảnh trước và sau</p>
+                <p>3. Giám sát duyệt hoặc yêu cầu bổ sung</p>
+                <p>4. Xuất báo cáo tổng hợp</p>
+              </div>
             </div>
-          </div>
-        </aside>
+          </aside>
+        ) : null}
 
         <section className="min-w-0">
           <MobileAppHeader

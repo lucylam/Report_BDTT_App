@@ -33,7 +33,7 @@ export const CodeChip = memo(function CodeChip({
 }): React.ReactElement | null {
   if (!code) return null;
   return (
-    <span className={codeChipClass(code, codes)} title={title ?? (leaveBaseCode(code) !== code ? code : undefined)}>
+    <span className={codeChipClass(code, codes)} title={title ?? code}>
       {code}
     </span>
   );
