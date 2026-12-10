@@ -21,10 +21,10 @@ const solidClass: Record<BadgeTone, string> = {
 };
 
 const softClass: Record<BadgeTone, string> = {
-  success: "bg-[var(--success-soft)] text-[var(--success)]",
+  success: "bg-[var(--success-soft)] text-[var(--success-strong)]",
   warning: "bg-[var(--warning-soft)] text-[var(--warning-strong)]",
   accent: "bg-[var(--surface-warm)] text-[var(--accent-strong)]",
-  danger: "bg-[var(--danger-soft)] text-[var(--danger)]",
+  danger: "bg-[var(--danger-soft)] text-[var(--danger-strong)]",
   info: "bg-[var(--info-soft)] text-[var(--info-strong)]",
   neutral: "bg-[var(--line-soft)] text-[var(--text-muted)]",
   primary: "bg-[var(--primary-soft)] text-[var(--primary-strong)]"

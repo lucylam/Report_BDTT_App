@@ -6,28 +6,31 @@
   --font-sans: var(--font-plus-jakarta), "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
   --font-mono: "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 
-  /* Giao diện BDTT cũ: nền xám ấm, thẻ trắng, điểm nhấn lime/cam. */
-  --background: #f2f2f0;
-  --foreground: #111111;
-  --text-muted: #565a50;
-  --text-soft: #666b60;
+  /* Màu theo logo PVCFC (phương án B, anh Vinh chốt 10/12/2026): xanh lá logo cho thao tác chính,
+     xanh PetroVietnam cho thông tin/liên kết, cam giữ cho "phát sinh/quá hạn". Chữ đều ≥ 4,5:1. */
+  --background: #f3f5f4;
+  --foreground: #101814;
+  --text-muted: #46504b;
+  --text-soft: #5b6560;
   --surface: #ffffff;
-  --surface-muted: #f0f2eb;
-  --surface-elevated: #f3f4ef;
+  --surface-muted: #eef2f0;
+  --surface-elevated: #f1f4f2;
   --surface-glass: #ffffff;
   --surface-warm: #f5d5ad;
   --sidebar: #ffffff;
   --card: #ffffff;
-  --line: #d8dcd2;
-  --line-soft: #e2e5dd;
-  --border: rgba(17, 17, 17, 0.12);
-  --border-strong: rgba(17, 17, 17, 0.2);
+  --line: #d5ddd9;
+  --line-soft: #e3e9e6;
+  --border: rgba(16, 24, 20, 0.12);
+  --border-strong: rgba(16, 24, 20, 0.2);
 
-  --primary: #537f16;
-  --primary-strong: #466b12;
+  --primary: #0b7a3c;
+  --primary-strong: #08672f;
   --primary-contrast: #ffffff;
-  --primary-soft: #d6e8a8;
-  --primary-pale: #e3efc4;
+  --primary-soft: #dcefe2;
+  --primary-pale: #ebf6ee;
+  /* Viền focus bàn phím: màu đặc, ≥ 3:1 trên nền trắng và nền phụ. */
+  --focus-ring: #283888;
 
   --accent: #ad481b;
   --accent-strong: #9f3e17;
@@ -44,14 +47,14 @@
   --danger-soft: #fee2e2;
   --on-danger: #ffffff;
 
-  --success: #4d7c0f;
-  --success-strong: #3f6212;
-  --success-soft: #ecfccb;
+  --success: #0b7a3c;
+  --success-strong: #08672f;
+  --success-soft: #dcefe2;
   --on-success: #ffffff;
 
-  --info: #2563eb;
-  --info-strong: #1d4ed8;
-  --info-soft: #dbeafe;
+  --info: #283888;
+  --info-strong: #1f2c70;
+  --info-soft: #e3e7f6;
   --on-info: #ffffff;
 
   --yellow: #e7e94a;
@@ -62,19 +65,19 @@
   --purple: #7c5cff;
   --purple-soft: #f0edff;
 
-  --gradient-primary: linear-gradient(135deg, #537f16, #3b5c0d);
-  --gradient-panel: linear-gradient(135deg, #ffffff, #f0f2eb);
+  --gradient-primary: linear-gradient(135deg, #0b7a3c, #08672f);
+  --gradient-panel: linear-gradient(135deg, #ffffff, #eef2f0);
 
-  --chart-primary: #4d7c0f;
-  --chart-primary-soft: #d9f99d;
-  --chart-done-strong: #65a30d;
+  --chart-primary: #0b7a3c;
+  --chart-primary-soft: #bfe5cc;
+  --chart-done-strong: #1f9d55;
   --chart-done-text: #111111;
   --chart-remaining-strong: #cbd5e1;
   --chart-remaining-soft: #e2e8f0;
   --chart-accent: #ad481b;
   --chart-warning: #eab308;
   --chart-danger: #dc2626;
-  --chart-info: #2563eb;
+  --chart-info: #283888;
   --chart-muted: #72766d;
   --chart-grid: rgba(17, 17, 17, 0.14);
 
@@ -94,27 +97,28 @@
 }
 
 .dark {
-  --background: #151612;
-  --foreground: #f6f7ef;
-  --text-muted: #c0c4b7;
-  --text-soft: #a5aa9d;
-  --surface: #20211c;
-  --surface-muted: #2b2d25;
-  --surface-elevated: #2b2d25;
-  --surface-glass: #20211c;
+  --background: #121614;
+  --foreground: #eef3f0;
+  --text-muted: #c3ccc7;
+  --text-soft: #a3aea8;
+  --surface: #1b201d;
+  --surface-muted: #252b27;
+  --surface-elevated: #252b27;
+  --surface-glass: #1b201d;
   --surface-warm: rgb(255 183 102 / 0.14);
-  --sidebar: #20211c;
-  --card: #20211c;
+  --sidebar: #1b201d;
+  --card: #1b201d;
   --line: rgb(255 255 255 / 0.12);
   --line-soft: rgb(255 255 255 / 0.08);
   --border: rgb(255 255 255 / 0.1);
   --border-strong: rgb(255 255 255 / 0.16);
 
-  --primary: #b7e35a;
-  --primary-strong: #b7e35a;
-  --primary-contrast: #111111;
-  --primary-soft: rgb(183 227 90 / 0.14);
-  --primary-pale: rgb(183 227 90 / 0.09);
+  --primary: #5fd18b;
+  --primary-strong: #5fd18b;
+  --primary-contrast: #0b1a11;
+  --primary-soft: rgb(95 209 139 / 0.14);
+  --primary-pale: rgb(95 209 139 / 0.08);
+  --focus-ring: #a5b4fc;
 
   --accent: #ffb766;
   --accent-strong: #ff9f43;
@@ -131,14 +135,14 @@
   --danger-soft: rgb(248 113 113 / 0.18);
   --on-danger: #111111;
 
-  --success: #84cc16;
-  --success-strong: #bef264;
-  --success-soft: rgb(132 204 22 / 0.18);
+  --success: #5fd18b;
+  --success-strong: #9be7b6;
+  --success-soft: rgb(95 209 139 / 0.16);
   --on-success: #111111;
 
-  --info: #60a5fa;
-  --info-strong: #bfdbfe;
-  --info-soft: rgb(96 165 250 / 0.18);
+  --info: #a5b4fc;
+  --info-strong: #c7d2fe;
+  --info-soft: rgb(165 180 252 / 0.16);
   --on-info: #111111;
 
   --yellow: #eff26d;
@@ -149,19 +153,19 @@
   --purple: #b3a2ff;
   --purple-soft: rgb(179 162 255 / 0.14);
 
-  --gradient-primary: linear-gradient(135deg, #b7e35a, #8fbe37);
-  --gradient-panel: linear-gradient(135deg, #20211c, #2b2d25);
+  --gradient-primary: linear-gradient(135deg, #5fd18b, #3fb56f);
+  --gradient-panel: linear-gradient(135deg, #1b201d, #252b27);
 
-  --chart-primary: #84cc16;
-  --chart-primary-soft: rgb(132 204 22 / 0.24);
-  --chart-done-strong: #a3e635;
+  --chart-primary: #5fd18b;
+  --chart-primary-soft: rgb(95 209 139 / 0.24);
+  --chart-done-strong: #5fd18b;
   --chart-done-text: #111111;
   --chart-remaining-strong: #475569;
   --chart-remaining-soft: rgb(71 85 105 / 0.45);
   --chart-accent: #ffb766;
   --chart-warning: #facc15;
   --chart-danger: #f87171;
-  --chart-info: #60a5fa;
+  --chart-info: #a5b4fc;
   --chart-muted: #7f8377;
   --chart-grid: rgb(255 255 255 / 0.1);
 
@@ -307,6 +311,11 @@ textarea {
     grid-template-columns: var(--desktop-sidebar-width) minmax(0, 1fr);
   }
 
+  /* Menu thu gọn thành dải biểu tượng (Bảng tháng nghỉ phép cần đủ chỗ cho 31 ngày). */
+  .desktop-shell-grid.desktop-shell-grid-rail {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+  }
+
 }
 
 h1,
@@ -368,7 +377,7 @@ button:disabled {
 }
 
 .focus-ring:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--primary) 42%, transparent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 

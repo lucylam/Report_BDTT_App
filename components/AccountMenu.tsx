@@ -85,7 +85,7 @@ export const AccountMenu = ({
                   className={`mt-3 inline-flex min-h-8 items-center rounded-full px-3 text-xs font-semibold ${
                     statusTone === "success"
                       ? "bg-[var(--success-soft)] text-[var(--success)]"
-                      : "bg-[var(--warning-soft)] text-[var(--warning)]"
+                      : "bg-[var(--warning-soft)] text-[var(--warning-strong)]"
                   }`}
                 >
                   {statusLabel}

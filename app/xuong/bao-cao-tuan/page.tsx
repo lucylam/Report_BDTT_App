@@ -77,9 +77,9 @@ const XuongWeeklyPage = (): React.ReactElement => {
                   <button
                     aria-current={item.key === tab.key ? "page" : undefined}
                     className={cn(
-                      "min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]",
+                      "min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]",
                       item.key === tab.key
-                        ? "border-[var(--primary)] bg-[var(--primary)] text-white"
+                        ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-contrast)]"
                         : "border-[var(--line)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
                     )}
                     key={item.key}

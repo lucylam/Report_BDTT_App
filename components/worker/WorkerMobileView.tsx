@@ -224,7 +224,7 @@ export const WorkerMobileView = ({
           {!isOnline ? (
             <div
               aria-live="polite"
-              className="bg-[var(--warning-soft)] px-4 py-3 text-sm text-[var(--warning)]"
+              className="bg-[var(--warning-soft)] px-4 py-3 text-sm text-[var(--warning-strong)]"
             >
               Đang ngoại tuyến. Cập nhật sẽ được lưu tạm và đồng bộ khi có mạng.
             </div>

@@ -314,7 +314,7 @@ export const ProgressEditor = ({
             ))}
           </div>
           {task.progressMode !== "binary" ? <label
-            className={`mobile-manual-percent flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-2 rounded-[calc(var(--radius-field)-0.25rem)] border bg-[var(--surface)] px-3 py-2 shadow-sm transition focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-[rgba(111,165,31,0.35)] lg:min-h-9 ${
+            className={`mobile-manual-percent flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-2 rounded-[calc(var(--radius-field)-0.25rem)] border bg-[var(--surface)] px-3 py-2 shadow-sm transition focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)] lg:min-h-9 ${
               isManualPercent
                 ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary-strong)]"
                 : "border-transparent text-[var(--foreground)]"

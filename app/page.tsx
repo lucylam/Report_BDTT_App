@@ -264,7 +264,7 @@ const ExecutiveCockpit = ({
   const cockpitStatus = cockpit === null ? "loading" : cockpit.ok === false ? "error" : "ready";
   const toneClass = {
     danger: "text-[var(--danger)]",
-    warning: "text-[var(--warning)]",
+    warning: "text-[var(--warning-strong)]",
     info: "text-[var(--info)]",
     primary: "text-[var(--primary-strong)]"
   } as const;
