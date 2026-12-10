@@ -6,7 +6,7 @@ import { fetchJson } from "@/components/xuong/leave/shared";
 import type { Tone } from "@/lib/xuong/weekly/compute";
 import type { WeeklyXuongResponse } from "@/lib/xuong/weekly/view";
 import { weekLabel } from "@/lib/xuong/weekly/week";
-import { Box, Columns, fmtDate, fmtDateTime, HBars, LineMini, Loading, Meter, SectionNo, TableView, ToneBadge, vn, weekShort, WeeklyStatusBadge } from "./parts";
+import { Box, Columns, fmtDate, fmtDateTime, HBars, LineMini, Loading, Meter, TableView, ToneBadge, vn, weekShort, WeeklyStatusBadge } from "./parts";
 import s from "./weekly.module.css";
 
 /** Tổng quan Xưởng (docs/07 mục 2): tự cộng từ báo cáo đội đã gửi; người tổng hợp không gõ lại số. */
@@ -69,7 +69,6 @@ export const WeeklyXuongTab = ({
       <div className={s.row1}>
         <div className={s.tile}>
           <div className={s.lb}>
-            <SectionNo no={1} />
             BDĐK Xưởng tháng {m}
           </div>
           <div className={s.v}>{vn(v.bddk.pct)}%</div>
@@ -89,7 +88,6 @@ export const WeeklyXuongTab = ({
         </div>
         <div className={s.tile}>
           <div className={s.lb}>
-            <SectionNo no={4} />
             SCĐX đạt tuần
           </div>
           <div className={s.v}>{v.scdx.pct === null ? "—" : `${vn(v.scdx.pct)}%`}</div>
@@ -99,7 +97,6 @@ export const WeeklyXuongTab = ({
         </div>
         <div className={`${s.tile} ${v.notOk.length ? s.tileAlert : ""}`}>
           <div className={s.lb}>
-            <SectionNo no={6} />
             Chưa đạt
           </div>
           <div className={s.v}>{v.notOk.length}</div>
@@ -107,7 +104,6 @@ export const WeeklyXuongTab = ({
         </div>
         <div className={s.tile}>
           <div className={s.lb}>
-            <SectionNo no={3} />
             Tồn đọng BDĐK
           </div>
           <div className={s.v}>{v.backlog.total} mục</div>

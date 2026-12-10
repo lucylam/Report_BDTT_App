@@ -3,7 +3,7 @@
  * nên đi được cả luồng: điền → xác nhận → trưởng đơn vị duyệt → QĐ duyệt → phụ lục.
  */
 import type { Page, Route } from "@playwright/test";
-import { defaultLeaveRow, type MonthKey } from "@/lib/xuong/leave/calendar";
+import { defaultLeaveRow, isMonthKey, type MonthKey } from "@/lib/xuong/leave/calendar";
 import { DEFAULT_LEAVE_CODES } from "@/lib/xuong/leave/codes";
 import type { LeavePerson, LeavePlanStatus } from "@/lib/xuong/leave/types";
 import type { LeavePlanResponse } from "@/lib/xuong/leave/view";
@@ -66,23 +66,23 @@ export const createLeaveState = (): LeaveMockState => {
   };
 };
 
-const defaults = (person: LeavePerson): string[] =>
-  defaultLeaveRow(person, LEAVE_MONTH, new Set(HOLIDAYS.map((item) => item.day)), null);
+const defaults = (person: LeavePerson, month = LEAVE_MONTH): string[] =>
+  defaultLeaveRow(person, month, new Set(HOLIDAYS.map((item) => item.day)), null);
 
-const planResponse = (state: LeaveMockState, user: LeaveMockUser): LeavePlanResponse => {
+const planResponse = (state: LeaveMockState, user: LeaveMockUser, month: MonthKey): LeavePlanResponse => {
   const me = ME[user];
   const open = state.status === "draft" || state.status === "returned";
   const lead = user === "lead";
   const qd = user === "qd";
   return {
     ok: true,
-    month: LEAVE_MONTH,
+    month,
     unit: UNIT,
     units: qd ? [UNIT, { id: "tbch", name: "Đội TB Chấp hành", shortName: "TBCH" }] : [UNIT],
     plan: {
       id: "plan-tbdl",
       unitId: UNIT.id,
-      month: `${LEAVE_MONTH}-01`,
+      month: `${month}-01`,
       status: state.status,
       l1By: null,
       l1ByName: state.status !== "draft" ? "Nguyễn Thanh Hải" : null,
@@ -102,10 +102,11 @@ const planResponse = (state: LeaveMockState, user: LeaveMockUser): LeavePlanResp
     rows: PEOPLE.map((person, index) => {
       const row = state.rows.get(person.id)!;
       const self = person.id === me.employeeId;
+      const defaultCells = defaults(person, month);
       return {
         person,
-        cells: row.cells,
-        defaults: defaults(person),
+        cells: month === LEAVE_MONTH ? row.cells : defaultCells,
+        defaults: defaultCells,
         note: row.note,
         confirmedAt: row.confirmedAt,
         adjustedDays: [],
@@ -148,7 +149,10 @@ export const mockLeaveApi = async (page: Page, user: LeaveMockUser, state: Leave
   );
   await page.route("**/api/modules", (route) => json(route, { ok: true, modules: [] }));
 
-  await page.route(/\/api\/xuong\/nghi-phep\/bang\?/, (route) => json(route, planResponse(state, user)));
+  await page.route(/\/api\/xuong\/nghi-phep\/bang\?/, (route) => {
+    const month = new URL(route.request().url()).searchParams.get("thang");
+    return json(route, planResponse(state, user, month && isMonthKey(month) ? month : LEAVE_MONTH));
+  });
   // PATCH gửi tới /bang (không query).
   await page.route(/\/api\/xuong\/nghi-phep\/bang$/, async (route) => {
     const request = route.request();

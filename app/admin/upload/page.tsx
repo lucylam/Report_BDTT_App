@@ -242,11 +242,11 @@ const AdminUploadPage = (): React.ReactElement => {
           </div>
           <div className="mt-3 flex flex-wrap justify-end gap-2">
             <Button disabled={busy !== ""} onClick={() => void loadBootstrap()} variant="secondary">
-              {busy === "bootstrap-preview" ? "Đang đọc..." : "Đọc và xem trước"}
+              {busy === "bootstrap-preview" ? "Đang đọc…" : "Đọc và xem trước"}
             </Button>
             <Button disabled={!bootstrap?.checksum || bootstrap.initialized || bootstrap.hasBlockingErrors || busy !== ""} onClick={() => void applyBootstrap()}>
               {busy === "bootstrap-apply"
-                ? "Đang khởi tạo..."
+                ? "Đang khởi tạo…"
                 : (bootstrap?.taskCount ?? 0) > 0
                   ? "Xác nhận khởi tạo lại"
                   : "Xác nhận khởi tạo"}
@@ -269,10 +269,10 @@ const AdminUploadPage = (): React.ReactElement => {
           <div className="mt-3 flex flex-wrap justify-end gap-2">
             <a className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--foreground)] no-underline hover:bg-[var(--surface-muted)]" href={`/api/exports/tasks${data.selectedCampaign?.id ? `?campaignId=${encodeURIComponent(data.selectedCampaign.id)}` : ""}`}><Icon name="download" /> Xuất Excel</a>
             <Button disabled={data.tasks.length === 0 || busy !== ""} onClick={() => void loadSync()} variant="secondary">
-              {busy === "sync-preview" ? "Đang so sánh..." : "Xem thay đổi"}
+              {busy === "sync-preview" ? "Đang so sánh…" : "Xem thay đổi"}
             </Button>
             <Button disabled={!sync?.checksum || sync.status === "synced" || busy !== ""} onClick={() => void applySync()}>
-              {busy === "sync-apply" ? "Đang đồng bộ..." : "Xác nhận đồng bộ"}
+              {busy === "sync-apply" ? "Đang đồng bộ…" : "Xác nhận đồng bộ"}
             </Button>
           </div>
           {sync ? <SyncPanel preview={sync} /> : null}

@@ -8,11 +8,11 @@ Mockup là bản chạy thử một file (localStorage, shadow DOM): **dùng là
 
 | Thành phần | Mô tả |
 |---|---|
-| Cột trái | Logo PVCFC, thẻ người dùng (tên, mã · chức danh, nhãn vai trò, nhãn đơn vị), menu theo nhóm: Chung · Công việc · Nhiệm vụ lớn · Nhân sự |
-| Chức năng chưa có | **Bôi xám** + nhãn "Chưa có"; trên điện thoại gom thành 1 dòng "+ n chức năng sắp có" |
+| Cột trái | Logo PVCFC, tên Xưởng Điều khiển, thẻ người dùng (tên, mã · chức danh, nhãn vai trò, nhãn đơn vị), menu theo nhóm: Chung · Công việc · Nhiệm vụ lớn · Nhân sự |
+| Chức năng chưa có | Ẩn khỏi menu máy tính. Điện thoại hiện một dòng "+ n chức năng sắp có". |
 | Menu thu gọn | Tab **Bảng tháng** nghỉ phép: cột trái thành dải biểu tượng để thấy đủ 31 ngày (1280–1440 px); nút "Mở rộng menu", trình duyệt nhớ lựa chọn |
-| Thanh trên | Ô tìm kiếm, nhãn phạm vi ("Phạm vi: Toàn Xưởng" / "Dòng của tôi"), chuông, Đăng xuất |
-| Tiêu đề trang | Nhóm (chữ nhỏ, xanh) · tiêu đề lớn · một dòng mô tả quy trình |
+| Thanh trên | Menu Tài khoản chứa đổi giao diện và đăng xuất. Nhãn phạm vi và bộ lọc đặt cùng thao tác của trang. |
+| Tiêu đề trang | Tiêu đề và mô tả quy trình khi cần. Việc cần làm ở đầu trang Tổng quan. |
 
 ## 2. Màu và chữ
 

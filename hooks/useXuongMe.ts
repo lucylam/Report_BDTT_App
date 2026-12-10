@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { XUONG_ROLE_LABELS } from "@/lib/xuong/permissions";
 import type { XuongRole } from "@/lib/xuong/types";
 
 export interface XuongMe {
@@ -51,7 +52,20 @@ export const useXuongMe = (): XuongMeState & { readonly reload: () => void } => 
         });
         return;
       }
-      setState({ status: "ready", me: payload });
+      setState({
+        status: "ready",
+        me: {
+          ...payload,
+          scopeLabel: payload.scopeLabel?.trim() ?? "",
+          actor: {
+            ...payload.actor,
+            roles: payload.actor.roles.map((item) => ({
+              ...item,
+              label: (item.label === item.role ? "" : item.label?.trim()) || XUONG_ROLE_LABELS[item.role] || "Vai trò khác"
+            }))
+          }
+        }
+      });
     } catch {
       setState({ status: "error", message: "Mất kết nối máy chủ. Thử lại sau." });
     }

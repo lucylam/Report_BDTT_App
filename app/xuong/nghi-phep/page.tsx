@@ -87,7 +87,6 @@ const XuongLeavePage = (): React.ReactElement => {
       actions={monthPicker}
       compactNav={tab.key === "bang"}
       description={tab.description}
-      eyebrow="Kế hoạch nghỉ phép"
       state={me}
       title={tab.label}
     >

@@ -18,7 +18,6 @@ import {
   HBars,
   LineMini,
   Meter,
-  SectionNo,
   TableView,
   ToneBadge,
   vn,
@@ -94,10 +93,17 @@ export const WeeklyTeamTab = ({
     if (!flash) return;
     const el = document.getElementById(flash);
     if (el) {
-      el.scrollIntoView({ block: "center", behavior: "smooth" });
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({ block: "center", behavior: reducedMotion ? "instant" : "smooth" });
       el.classList.add(s.flash);
-      const t = window.setTimeout(() => el.classList.remove(s.flash), 2400);
-      return () => window.clearTimeout(t);
+      const timer = window.setTimeout(() => {
+        el.classList.remove(s.flash);
+        setFlash(null);
+      }, 600);
+      return () => {
+        window.clearTimeout(timer);
+        el.classList.remove(s.flash);
+      };
     }
   }, [flash, mode]);
 
@@ -456,7 +462,6 @@ const TeamDashboard = ({
       <div className={s.row1}>
         <div className={s.tile}>
           <div className={s.lb}>
-            <SectionNo no={1} />
             BDĐK tháng {m} của đội
           </div>
           <div className={s.v}>{vn(b.pct)}%</div>
@@ -484,7 +489,6 @@ const TeamDashboard = ({
         </div>
         <div className={s.tile}>
           <div className={s.lb}>
-            <SectionNo no={4} />
             SCĐX đạt tuần
           </div>
           <div className={s.v}>{view.scdx.pct === null ? "—" : `${vn(view.scdx.pct)}%`}</div>
@@ -495,7 +499,6 @@ const TeamDashboard = ({
         </div>
         <div className={`${s.tile} ${view.notOk.length ? s.tileAlert : ""}`}>
           <div className={s.lb}>
-            <SectionNo no={4} />
             SCĐX chưa đạt
           </div>
           <div className={s.v}>{view.notOk.length}</div>
@@ -504,7 +507,6 @@ const TeamDashboard = ({
         </div>
         <div className={s.tile}>
           <div className={s.lb}>
-            <SectionNo no={3} />
             Tồn đọng BDĐK
           </div>
           <div className={s.v}>{view.backlog.open.length} mục</div>
@@ -844,7 +846,6 @@ const TeamDetail = ({
       <section className={s.card} id="wr-info">
         <div className={s.ch}>
           <h3>
-            <SectionNo no={1} />
             Số liệu tab 0_ThongTin và kiểm tra trước khi gửi
           </h3>
           {blocking.length ? <Badge tone="danger">{blocking.length} lỗi chặn gửi</Badge> : <ToneBadge tone="good">Không có lỗi chặn</ToneBadge>}

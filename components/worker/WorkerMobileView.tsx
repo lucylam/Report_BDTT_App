@@ -622,7 +622,7 @@ const ChartStat = ({
         : "text-[var(--warning-strong)]";
   return (
     <div className={`min-w-0 border-l-2 border-current px-3 py-1 text-left ${toneClass}`}>
-      <p className="break-words text-[11px] font-semibold uppercase leading-4 text-current opacity-80">{label}</p>
+      <p className="break-words text-[11px] font-semibold uppercase leading-4 text-current">{label}</p>
       <p className="mt-1 text-lg font-semibold tabular-nums text-current">{value}</p>
     </div>
   );

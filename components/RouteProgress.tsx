@@ -108,7 +108,7 @@ export const RouteProgress = (): React.ReactElement => {
       data-phase={phase}
       data-testid="route-progress"
     >
-      <div className="route-progress-bar" style={{ width: `${value * 100}%` }} />
+      <div className="route-progress-bar" style={{ transform: `scaleX(${value})` }} />
     </div>
   );
 };

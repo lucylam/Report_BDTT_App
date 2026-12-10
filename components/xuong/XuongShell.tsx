@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { type ReactNode, useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useSyncExternalStore } from "react";
 import { CompanyBrand } from "@/components/CompanyBrand";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Alert, AppLoadingState, Badge, Button, Icon, PageHeader } from "@/components/ui";
@@ -21,7 +21,7 @@ import type { XuongActor } from "@/lib/xuong/types";
 
 interface XuongShellProps {
   readonly state: ReturnType<typeof useXuongMe>;
-  readonly eyebrow: string;
+  readonly eyebrow?: string;
   readonly title: string;
   readonly description?: string;
   readonly actions?: ReactNode;
@@ -58,20 +58,42 @@ const logout = async (): Promise<void> => {
   window.location.assign("/");
 };
 
-const NavLink = ({ item, active }: { readonly item: XuongNavItem; readonly active: boolean }): React.ReactElement => {
-  if (!item.href) {
-    return (
-      <span
-        aria-disabled="true"
-        className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-[var(--text-soft)] opacity-70"
-        title={item.phase ? `Chưa có · ${item.phase}` : "Chưa có"}
+const XuongAccountMenu = ({ name }: { readonly name: string }): React.ReactElement => {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  return (
+    <>
+      <Button
+        aria-haspopup="dialog"
+        onClick={() => dialog.current?.showModal()}
+        variant="secondary"
       >
-        <Icon name={item.icon} />
-        <span className="min-w-0 flex-1 truncate">{item.label}</span>
-        <span className="rounded-full border border-[var(--line)] px-2 py-0.5 text-[11px] font-semibold">Chưa có</span>
-      </span>
-    );
-  }
+        <Icon name="account" /> Tài khoản
+      </Button>
+      <dialog
+        aria-labelledby={titleId}
+        className="m-auto w-[calc(100%_-_2rem)] max-w-sm rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] p-5 text-[var(--foreground)] backdrop:bg-black/50"
+        ref={dialog}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="text-lg font-semibold" id={titleId}>{name}</h2>
+          <Button onClick={() => dialog.current?.close()} variant="ghost">Đóng</Button>
+        </div>
+        <div className="mt-4 flex items-center justify-between gap-3 border-y border-[var(--line)] py-2">
+          <span className="text-sm font-semibold">Giao diện</span>
+          <ThemeToggle />
+        </div>
+        <Button className="mt-4" full onClick={() => void logout()} variant="secondary">
+          <Icon name="logout" /> Đăng xuất
+        </Button>
+      </dialog>
+    </>
+  );
+};
+
+const NavLink = ({ item, active }: { readonly item: XuongNavItem; readonly active: boolean }): React.ReactElement | null => {
+  if (!item.href) return null;
   return (
     <Link
       aria-current={active ? "page" : undefined}
@@ -214,7 +236,10 @@ export const XuongShell = ({
           </aside>
         ) : (
         <aside className="hidden border-r border-[var(--line)] bg-[var(--surface)] p-4 lg:flex lg:flex-col">
-          <Link className="focus-ring p-1" href="/xuong"><CompanyBrand variant="sidebar" /></Link>
+          <Link className="focus-ring flex items-center gap-2 p-1 font-semibold no-underline" href="/xuong">
+            <CompanyBrand variant="compact" />
+            <span>Xưởng Điều khiển</span>
+          </Link>
           <div className="mt-4 rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface-muted)] p-3">
             <p className="break-words text-sm font-semibold text-[var(--foreground)]">{readyMe.actor.fullName}</p>
             <p className="mt-0.5 text-xs font-semibold text-[var(--text-muted)]">
@@ -228,9 +253,9 @@ export const XuongShell = ({
             </div>
           </div>
           <nav aria-label="Điều hướng Cổng Xưởng" className="mt-4 flex-1 space-y-4">
-            {groups.map((group) => (
+            {groups.filter((group) => group.items.some((item) => item.href)).map((group) => (
               <div key={group.label}>
-                <p className="px-3 text-xs font-medium uppercase tracking-[0.08em] text-[var(--text-soft)]">{group.label}</p>
+                <p className="px-3 text-xs font-semibold text-[var(--text-soft)]">{group.label}</p>
                 <div className="mt-1 space-y-1">
                   {group.items.map((item) => <NavLink active={item.key === activeKey} item={item} key={item.key} />)}
                 </div>
@@ -248,11 +273,8 @@ export const XuongShell = ({
         <section className="min-w-0">
           <header className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] px-4 py-3 lg:hidden">
             <Link className="focus-ring" href="/xuong"><CompanyBrand variant="compact" /></Link>
-            <div className="ml-auto flex items-center gap-2">
-              <ThemeToggle />
-              <Button aria-label="Đăng xuất" onClick={() => void logout()} size="sm" variant="ghost">
-                <Icon name="logout" />
-              </Button>
+            <div className="ml-auto">
+              <XuongAccountMenu name={readyMe.actor.fullName} />
             </div>
             <nav aria-label="Điều hướng Cổng Xưởng" className="flex w-full flex-wrap gap-2">
               {availableItems.map((item) => {
@@ -282,17 +304,16 @@ export const XuongShell = ({
           <div className="px-4 py-4 lg:px-6 lg:py-5">
             <div className="flex min-w-0 flex-wrap items-start gap-3">
               <PageHeader className="min-w-0 flex-[1_1_22rem]" description={description} eyebrow={eyebrow} title={title} />
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge tone="info">{readyMe.scopeLabel}</Badge>
-                {actions}
-                <div className="hidden items-center gap-2 lg:flex">
-                  <ThemeToggle />
-                  <Button onClick={() => void logout()} size="sm" variant="secondary">
-                    <Icon name="logout" /> Đăng xuất
-                  </Button>
-                </div>
+              <div className="ml-auto hidden lg:block">
+                <XuongAccountMenu name={readyMe.actor.fullName} />
               </div>
             </div>
+            {readyMe.scopeLabel || actions ? (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {readyMe.scopeLabel ? <Badge tone="info">{readyMe.scopeLabel}</Badge> : null}
+                {actions}
+              </div>
+            ) : null}
             <div className="mt-4 flex min-w-0 flex-col gap-4">{children(readyMe, modules)}</div>
           </div>
         </section>

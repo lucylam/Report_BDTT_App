@@ -5,14 +5,17 @@ import { cn } from "@/lib/ui";
 interface WidgetProps {
   readonly children: ReactNode;
   readonly className?: string;
+  readonly variant?: "card" | "flat";
 }
 
 /** Khối nội dung dùng chung của giao diện BDTT cũ. */
-export const Widget = ({ children, className }: WidgetProps): React.ReactElement => {
+export const Widget = ({ children, className, variant = "card" }: WidgetProps): React.ReactElement => {
   return (
     <section
       className={cn(
-        "glass-card overflow-hidden rounded-[var(--radius-card)] p-4 text-[var(--foreground)]",
+        variant === "flat"
+          ? "min-w-0 border-t border-[var(--line)] py-4 text-[var(--foreground)]"
+          : "glass-card overflow-hidden rounded-[var(--radius-card)] p-4 text-[var(--foreground)]",
         className
       )}
     >
@@ -29,6 +32,7 @@ interface WidgetHeaderProps {
   readonly tone?: "primary" | "success" | "accent" | "warning" | "danger" | "info" | "neutral";
   readonly className?: string;
   readonly mobileCompact?: boolean;
+  readonly variant?: "card" | "flat";
 }
 
 const headerToneClass = {
@@ -49,7 +53,8 @@ export const WidgetHeader = ({
   icon,
   tone = "primary",
   className,
-  mobileCompact = true
+  mobileCompact = true,
+  variant = "card"
 }: WidgetHeaderProps): React.ReactElement => {
   return (
     <div
@@ -60,7 +65,7 @@ export const WidgetHeader = ({
       )}
     >
       <div className="flex min-w-0 flex-1 items-start gap-3">
-        {icon ? (
+        {icon && variant === "card" ? (
           <span
             className={cn(
               "inline-flex shrink-0 items-center justify-center rounded-[var(--radius-field)]",
@@ -72,11 +77,11 @@ export const WidgetHeader = ({
           </span>
         ) : null}
         <div className="min-w-0 flex-1">
-          <h2 className="break-words text-[15px] font-semibold leading-5 text-[var(--foreground)]">
+          <h2 className={cn("break-words font-semibold text-[var(--foreground)]", variant === "flat" ? "text-lg leading-6" : "text-[15px] leading-5")}>
             {title}
           </h2>
           {subtitle ? (
-            <p className="mt-0.5 break-words text-[11px] leading-4 text-[var(--text-muted)] [overflow-wrap:anywhere]">
+            <p className={cn("mt-0.5 break-words text-[var(--text-muted)] [overflow-wrap:anywhere]", variant === "flat" ? "text-sm leading-5" : "text-[11px] leading-4")}>
               {subtitle}
             </p>
           ) : null}
