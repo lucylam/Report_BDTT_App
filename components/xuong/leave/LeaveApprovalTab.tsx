@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Button, EmptyState, Widget, WidgetHeader } from "@/components/ui";
+import { Alert, Button, EmptyState, SectionSkeleton, Widget, WidgetHeader } from "@/components/ui";
 import { formatVnDateTime, monthLabel, type MonthKey } from "@/lib/xuong/leave/calendar";
 import type { LeaveApprovalResponse } from "@/lib/xuong/leave/view";
 import { ChangeRequestList } from "./LeavePlanTab";
@@ -38,7 +38,7 @@ export const LeaveApprovalTab = ({
   }, [load]);
 
   if (error) return <Alert tone="warning">{error}</Alert>;
-  if (!data) return <p className="text-sm font-semibold text-[var(--text-muted)]">Đang tải…</p>;
+  if (!data) return <SectionSkeleton label="Đang tải danh sách chờ duyệt…" rows={5} />;
 
   const pendingRequests = data.changeRequests.filter((item) => item.status === "pending");
   const waitingQd = data.units.filter((item) => item.status === "pending").length;

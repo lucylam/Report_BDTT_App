@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Button, Dialog, EmptyState, Select, Textarea, Widget, WidgetHeader } from "@/components/ui";
+import { Alert, Button, Dialog, EmptyState, SectionSkeleton, Select, Textarea, Widget, WidgetHeader } from "@/components/ui";
 import { formatVnDateTime, monthLabel, type MonthKey } from "@/lib/xuong/leave/calendar";
 import { leaveRowIssues } from "@/lib/xuong/leave/checks";
 import { activeCodes, LEAVE_SUM_COLUMNS, parseLeaveInput } from "@/lib/xuong/leave/codes";
@@ -347,7 +347,7 @@ export const LeavePlanTab = ({
   );
 
   if (loading && !data) {
-    return <p className="text-sm font-semibold text-[var(--text-muted)]">Đang tải bảng tháng {monthLabel(month)}…</p>;
+    return <SectionSkeleton label={`Đang tải bảng tháng ${monthLabel(month)}…`} rows={6} variant="table" />;
   }
   if (error) return <Alert tone="warning">{error}</Alert>;
   if (!data) return <></>;

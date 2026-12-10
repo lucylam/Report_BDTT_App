@@ -1,8 +1,10 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { FirstRunOnboarding } from "@/components/FirstRunOnboarding";
 import { DemoModeBanner } from "@/components/DemoModeBanner";
 import { PwaRuntime } from "@/components/PwaRuntime";
+import { RouteProgress } from "@/components/RouteProgress";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { THEME_COOKIE_NAME } from "@/lib/theme";
 import "./globals.css";
@@ -58,6 +60,9 @@ const RootLayout = ({ children }: RootLayoutProps): React.ReactElement => {
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>
       <body>
+        <Suspense fallback={null}>
+          <RouteProgress />
+        </Suspense>
         <PwaRuntime />
         <FirstRunOnboarding />
         <DemoModeBanner />

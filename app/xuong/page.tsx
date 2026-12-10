@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Badge, Icon, Widget, WidgetHeader } from "@/components/ui";
+import { Badge, Icon, SectionSkeleton, Widget, WidgetHeader } from "@/components/ui";
 import { XuongShell } from "@/components/xuong/XuongShell";
 import { useXuongMe } from "@/hooks/useXuongMe";
 import { PORTAL_HOME_HREF } from "@/lib/xuong/navigation";
@@ -55,7 +55,7 @@ const XuongHomePage = (): React.ReactElement => {
           <Widget>
             <WidgetHeader icon="workorder" subtitle="Module của Cổng Xưởng, theo quyền đã cấp" title="Công tác được cấp" />
             {modules.length === 0 ? (
-              <p className="px-4 pb-4 text-sm text-[var(--text-muted)]">Đang tải công tác…</p>
+              <SectionSkeleton className="px-4 pb-4" label="Đang tải công tác…" rows={2} trackProgress={false} variant="chips" />
             ) : (
               <ul className="grid gap-2 px-4 pb-4 sm:grid-cols-2">
                 {modules.map((module) => (

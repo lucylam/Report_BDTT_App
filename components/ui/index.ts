@@ -22,6 +22,7 @@ export { ProgressBar } from "./ProgressBar";
 export type { ProgressTone } from "./ProgressBar";
 export { SegmentBar } from "./SegmentBar";
 export type { Segment, SegmentTone } from "./SegmentBar";
+export { SectionSkeleton } from "./SectionSkeleton";
 export { Select } from "./Select";
 export { StatValue } from "./StatValue";
 export type { StatTone } from "./StatValue";

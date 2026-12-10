@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Button, EmptyState, Input, Widget, WidgetHeader } from "@/components/ui";
+import { Alert, Button, EmptyState, Input, SectionSkeleton, Widget, WidgetHeader } from "@/components/ui";
 import { annexFileName, buildAnnexHtml, buildAnnexTsv, type AnnexRow } from "@/lib/xuong/leave/annex";
 import { monthLabel, type MonthKey } from "@/lib/xuong/leave/calendar";
 import { leaveBalanceFromBase } from "@/lib/xuong/leave/sums";
@@ -68,7 +68,7 @@ export const LeaveAnnexTab = ({
   }, [data]);
 
   if (error) return <Alert tone="warning">{error}</Alert>;
-  if (!data) return <p className="text-sm font-semibold text-[var(--text-muted)]">Đang tải…</p>;
+  if (!data) return <SectionSkeleton label="Đang tải phụ lục…" rows={5} variant="table" />;
   if (!data.permissions.exportAnnex) {
     return <Alert tone="info">Phụ lục do trưởng đơn vị và Quản đốc xuất.</Alert>;
   }

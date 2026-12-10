@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Button, Input, Select, Textarea, Widget, WidgetHeader } from "@/components/ui";
+import { Alert, Button, Input, SectionSkeleton, Select, Textarea, Widget, WidgetHeader } from "@/components/ui";
 import { formatVnDateTime, type MonthKey } from "@/lib/xuong/leave/calendar";
 import { codeMap, LEAVE_SUM_FULL } from "@/lib/xuong/leave/codes";
 import type { LeaveConfigResponse } from "@/lib/xuong/leave/view";
@@ -55,7 +55,7 @@ export const LeaveConfigTab = ({ month }: { readonly month: MonthKey }): React.R
   const codesMap = useMemo(() => codeMap(data?.codes ?? []), [data]);
 
   if (error) return <Alert tone="warning">{error}</Alert>;
-  if (!data) return <p className="text-sm font-semibold text-[var(--text-muted)]">Đang tải…</p>;
+  if (!data) return <SectionSkeleton label="Đang tải cấu hình…" rows={5} />;
 
   const saveBalances = async (): Promise<void> => {
     if (!parsed?.rows.length) return;
