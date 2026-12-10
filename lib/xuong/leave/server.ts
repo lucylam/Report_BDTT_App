@@ -163,7 +163,7 @@ export const loadPeopleByUnit = async (
   const last = `${month}-${String(daysInMonth(month)).padStart(2, "0")}`;
   let query = supabase
     .from("core_employee_assignments")
-    .select("employee_id, org_unit_id, crew, valid_from, valid_to, core_employees(id, full_name, title, work_mode, active)")
+    .select("employee_id, org_unit_id, crew, valid_from, valid_to, core_employees!core_employee_assignments_employee_id_fkey(id, full_name, title, work_mode, active)")
     .lte("valid_from", last)
     .or(`valid_to.is.null,valid_to.gte.${first}`);
   if (unitId) query = query.eq("org_unit_id", unitId);
