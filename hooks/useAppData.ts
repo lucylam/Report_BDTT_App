@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getLoginUsername } from "@/lib/accounts";
 import { normalizeStoredAppData } from "@/lib/appDataMigration";
+import { loadWithCampaignFallback } from "@/lib/campaignFallback";
 import {
   createDailySnapshot,
   flushOfflineQueue,
@@ -372,7 +373,10 @@ export const useAppData = ({ sessionOnly = false }: UseAppDataOptions = {}): Use
       localAccount.id,
       rememberLogin
     );
-    const remoteResult = await fetchRemoteAppData(base.selectedCampaign?.id);
+    // Đợt lưu trên máy có thể không hợp lệ (máy mới chỉ có đợt demo): thử lại với đợt mặc định.
+    const remoteResult = await loadWithCampaignFallback(base.selectedCampaign?.id, (campaignId) =>
+      fetchRemoteAppData(campaignId)
+    );
     if (!remoteResult.data) {
       void fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
       throw new Error("Đã xác thực tài khoản nhưng chưa tải được dữ liệu theo quyền. Vui lòng thử lại.");
