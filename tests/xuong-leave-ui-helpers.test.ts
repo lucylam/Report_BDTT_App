@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseBalancePaste } from "@/lib/xuong/leave/balancePaste";
 import { defaultPlanMonth } from "@/lib/xuong/leave/calendar";
+import { DEFAULT_LEAVE_CODES, groupLeaveCodes } from "@/lib/xuong/leave/codes";
 
 describe("defaultPlanMonth", () => {
   it("trước ngày mở bảng → tháng này", () => {
@@ -32,5 +33,20 @@ describe("parseBalancePaste", () => {
     const { rows, errors } = parseBalancePaste("000331\t15\t2026-12\t1\t0\n000469\t\t2027-01\t1\t0", 2027);
     expect(rows).toEqual([]);
     expect(errors).toHaveLength(2);
+  });
+});
+
+describe("groupLeaveCodes", () => {
+  it("chia 17 mã mặc định thành Đi làm / Nghỉ / Đổi ca, giữ thứ tự, không sót mã", () => {
+    const groups = groupLeaveCodes(DEFAULT_LEAVE_CODES);
+    expect(groups.map((group) => group.label)).toEqual(["Đi làm", "Nghỉ", "Đổi ca"]);
+    expect(groups[0].codes.map((code) => code.code)).toEqual(["NM", "N", "Đ", "HT", "CT", "VP", "ĐT"]);
+    expect(groups[1].codes.map((code) => code.code)).toEqual(["H", "O/H", "NBL", "P", "ĐB", "RO", "NBN", "NBNB"]);
+    expect(groups[2].codes.map((code) => code.code)).toEqual(["ĐCN", "ĐCĐ"]);
+    expect(groups.flatMap((group) => group.codes).length).toBe(DEFAULT_LEAVE_CODES.length);
+  });
+  it("bỏ mã đã tắt và nhóm rỗng", () => {
+    const codes = DEFAULT_LEAVE_CODES.map((code) => (code.legendStyle === "o" ? { ...code, active: false } : code));
+    expect(groupLeaveCodes(codes).map((group) => group.key)).toEqual(["work", "rest"]);
   });
 });

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { type ReactNode, useEffect, useMemo } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { CompanyBrand } from "@/components/CompanyBrand";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Alert, AppLoadingState, Badge, Button, Icon, PageHeader } from "@/components/ui";
@@ -25,9 +25,32 @@ interface XuongShellProps {
   readonly title: string;
   readonly description?: string;
   readonly actions?: ReactNode;
+  /** Thu menu trái thành dải biểu tượng (vd Bảng tháng nghỉ phép cần đủ chỗ cho 31 ngày). Người dùng mở rộng lại được, nhớ trên trình duyệt. */
+  readonly compactNav?: boolean;
   /** modules: công tác của cổng chung người dùng được cấp (BDTT, AM...), trừ chính Cổng Xưởng. */
   readonly children: (me: XuongMe, modules: readonly AccessiblePortalModule[]) => ReactNode;
 }
+
+const NAV_EXPANDED_KEY = "xuong-nav-expanded";
+const NAV_EXPANDED_EVENT = "xuong-nav-expanded-change";
+
+// Lựa chọn mở rộng/thu gọn menu lưu ở localStorage; đọc qua useSyncExternalStore để máy chủ và lần vẽ đầu luôn là "thu gọn".
+const subscribeNavExpanded = (onChange: () => void): (() => void) => {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(NAV_EXPANDED_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(NAV_EXPANDED_EVENT, onChange);
+  };
+};
+const readNavExpanded = (): boolean => {
+  try {
+    return window.localStorage.getItem(NAV_EXPANDED_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+const readNavExpandedOnServer = (): boolean => false;
 
 const logout = async (): Promise<void> => {
   await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
@@ -66,12 +89,33 @@ const NavLink = ({ item, active }: { readonly item: XuongNavItem; readonly activ
   );
 };
 
+const RailLink = ({ item, active }: { readonly item: XuongNavItem; readonly active: boolean }): React.ReactElement | null => {
+  if (!item.href) return null;
+  return (
+    <Link
+      aria-current={active ? "page" : undefined}
+      aria-label={item.label}
+      className={cn(
+        "focus-ring grid h-11 w-11 place-items-center rounded-xl no-underline transition-colors",
+        active
+          ? "bg-[var(--primary-soft)] text-[var(--primary-strong)]"
+          : "text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
+      )}
+      href={item.href}
+      title={item.label}
+    >
+      <Icon name={item.icon} />
+    </Link>
+  );
+};
+
 export const XuongShell = ({
   state,
   eyebrow,
   title,
   description,
   actions,
+  compactNav = false,
   children
 }: XuongShellProps): React.ReactElement => {
   const router = useRouter();
@@ -113,6 +157,16 @@ export const XuongShell = ({
   const availableItems = groups.flatMap((group) => group.items).filter((item) => item.href);
   const activeKey = getActiveNavKey(groups, pathname, search);
   const unavailableCount = countUnavailable(groups);
+  const navExpanded = useSyncExternalStore(subscribeNavExpanded, readNavExpanded, readNavExpandedOnServer);
+  const toggleNav = useCallback((): void => {
+    try {
+      window.localStorage.setItem(NAV_EXPANDED_KEY, readNavExpanded() ? "0" : "1");
+    } catch {
+      // Trình duyệt chặn localStorage: không đổi được, menu giữ như cũ.
+    }
+    window.dispatchEvent(new Event(NAV_EXPANDED_EVENT));
+  }, []);
+  const rail = compactNav && !navExpanded;
 
   if (state.status === "loading" || state.status === "unauthorized") {
     return <AppLoadingState description="Đang kiểm tra tài khoản và phạm vi." title="Đang mở Cổng Xưởng" />;
@@ -140,7 +194,25 @@ export const XuongShell = ({
 
   return (
     <main className="min-h-dvh w-full max-w-[100vw] overflow-x-hidden px-2 pb-6 pt-2 sm:px-3">
-      <div className="app-shell desktop-shell-grid mx-auto min-h-[calc(100dvh-1rem)] w-full overflow-hidden rounded-[var(--radius-panel)] lg:grid">
+      <div
+        className={cn(
+          "app-shell desktop-shell-grid mx-auto min-h-[calc(100dvh-1rem)] w-full overflow-hidden rounded-[var(--radius-panel)] lg:grid",
+          rail && "desktop-shell-grid-rail"
+        )}
+      >
+        {rail ? (
+          <aside className="hidden border-r border-[var(--line)] bg-[var(--surface)] px-2 py-4 lg:flex lg:flex-col lg:items-center lg:gap-1">
+            <Link aria-label="Tổng quan Cổng Xưởng" className="focus-ring rounded-xl p-1" href="/xuong">
+              <CompanyBrand variant="compact" />
+            </Link>
+            <Button aria-label="Mở rộng menu" className="mt-2 h-11 w-11 !px-0" onClick={toggleNav} size="sm" title="Mở rộng menu" variant="ghost">
+              <Icon name="panel" />
+            </Button>
+            <nav aria-label="Điều hướng Cổng Xưởng" className="mt-2 flex flex-col items-center gap-1 border-t border-[var(--line)] pt-3">
+              {availableItems.map((item) => <RailLink active={item.key === activeKey} item={item} key={item.key} />)}
+            </nav>
+          </aside>
+        ) : (
         <aside className="hidden border-r border-[var(--line)] bg-[var(--surface)] p-4 lg:flex lg:flex-col">
           <Link className="focus-ring p-1" href="/xuong"><CompanyBrand variant="sidebar" /></Link>
           <div className="mt-4 rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface-muted)] p-3">
@@ -165,7 +237,13 @@ export const XuongShell = ({
               </div>
             ))}
           </nav>
+          {compactNav ? (
+            <Button className="mt-4 self-start" onClick={toggleNav} size="sm" variant="ghost">
+              <Icon name="panel" /> Thu gọn menu
+            </Button>
+          ) : null}
         </aside>
+        )}
 
         <section className="min-w-0">
           <header className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] px-4 py-3 lg:hidden">

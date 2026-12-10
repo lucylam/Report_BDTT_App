@@ -100,6 +100,33 @@ export const normalizeCompound = (input: string): string | null => {
 export const activeCodes = (codes: readonly LeaveCode[]): LeaveCode[] =>
   codes.filter((code) => code.active).sort((a, b) => a.sort - b.sort);
 
+/** Cột tổng của nhóm "Nghỉ" trên bảng mã (đi làm/nghỉ/đổi ca chỉ để dễ tìm, không ảnh hưởng cách tính). */
+const REST_SUM_COLUMNS: ReadonlySet<LeaveSumKey> = new Set<LeaveSumKey>(["P", "ĐB", "RO", "NBN", "NBNB", "H"]);
+
+export interface LeaveCodeGroup {
+  readonly key: "work" | "rest" | "swap";
+  readonly label: string;
+  readonly codes: readonly LeaveCode[];
+}
+
+/** Chia bảng mã theo nghĩa, đọc từ dữ liệu mã (cột tổng, kiểu hiển thị), không gắn cứng tên mã. Bỏ nhóm rỗng. */
+export const groupLeaveCodes = (codes: readonly LeaveCode[]): LeaveCodeGroup[] => {
+  const work: LeaveCode[] = [];
+  const rest: LeaveCode[] = [];
+  const swap: LeaveCode[] = [];
+  for (const code of activeCodes(codes)) {
+    if (code.legendStyle === "o") swap.push(code);
+    else if (code.sumCol && REST_SUM_COLUMNS.has(code.sumCol)) rest.push(code);
+    else work.push(code);
+  }
+  const groups: LeaveCodeGroup[] = [
+    { key: "work", label: "Đi làm", codes: work },
+    { key: "rest", label: "Nghỉ", codes: rest },
+    { key: "swap", label: "Đổi ca", codes: swap }
+  ];
+  return groups.filter((group) => group.codes.length > 0);
+};
+
 /** Danh sách gợi ý khi gõ: mã khớp đúng lên đầu, rồi theo độ dài phím gõ. */
 export const matchLeaveCodes = (input: string, codes: readonly LeaveCode[]): LeaveCode[] => {
   const key = normalizeTyping(input);
