@@ -65,9 +65,16 @@ export const daysInMonthOf = (date: string): number => {
   return new Date(Date.UTC(y, m, 0)).getUTCDate();
 };
 
-/** Hạn gửi báo cáo đội của tuần (giờ VN, mặc định T6 14:00; docs/11 #13 Tạm). Trả về ISO có +07:00. */
-export const weekDeadline = (week: IsoWeek, weekday = 5, time = "14:00"): string =>
-  `${addDays(weekMonday(week), weekday - 1)}T${/^\d{2}:\d{2}$/.test(time) ? time : "14:00"}:00+07:00`;
+/** Hạn gửi báo cáo đội mặc định khi `core_settings.weekly.deadline` chưa có: T5 17:00 (anh Vinh chọn 14/12/2026, docs/11 #13). */
+export const WEEKLY_DEADLINE_DEFAULT = { weekday: 4, time: "17:00" } as const;
+
+/** Hạn gửi báo cáo đội của tuần (giờ VN). Trả về ISO có +07:00. */
+export const weekDeadline = (
+  week: IsoWeek,
+  weekday: number = WEEKLY_DEADLINE_DEFAULT.weekday,
+  time: string = WEEKLY_DEADLINE_DEFAULT.time
+): string =>
+  `${addDays(weekMonday(week), weekday - 1)}T${/^\d{2}:\d{2}$/.test(time) ? time : WEEKLY_DEADLINE_DEFAULT.time}:00+07:00`;
 
 /** Số phút trễ (0 nếu đúng hạn). */
 export const lateMinutes = (sentAt: Date, deadlineIso: string): number =>

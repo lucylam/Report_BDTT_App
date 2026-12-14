@@ -47,17 +47,19 @@ const rowAnchor = (section: string, id: string): string => `wr-${section}-${id}`
 
 /** Cột hiển thị ở chế độ Chi tiết (nhãn tiếng Việt). */
 const DETAIL_COLUMNS: Readonly<Record<WeeklySectionKey, readonly (readonly [string, string])[]>> = {
+  pm_monthly: [["month", "Tháng"], ["work_group", "Hạng mục"], ["crew", "Tổ"], ["planned", "KH"], ["done", "TH"], ["week_done", "Tuần"], ["reason", "Lý do chưa thực hiện"]],
   pm_backlog: [["month", "Tháng"], ["wo_tag", "WO / tagname"], ["reason", "Lý do"], ["action_plan", "Hướng xử lý"], ["owner", "Phụ trách"], ["resolved", "Đã xử lý"]],
-  corrective: [["item_tag", "Hạng mục / tag"], ["wo", "WO"], ["content", "Nội dung"], ["area", "Khu vực"], ["start_date", "Bắt đầu"], ["end_date", "Kết thúc"], ["result", "Kết quả"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"]],
-  adhoc: [["item", "Hạng mục"], ["wo", "WO"], ["content", "Nội dung"], ["start_date", "Bắt đầu"], ["end_date", "Kết thúc"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"]],
-  other: [["category", "Loại"], ["content", "Nội dung"], ["start_date", "Bắt đầu"], ["end_date", "Kết thúc"], ["progress", "%"], ["status_note", "Tình hình"]],
-  targets: [["item", "Hạng mục"], ["requirement", "Yêu cầu"], ["planned", "KH"], ["accumulated", "Tích lũy"], ["unit", "Đơn vị"], ["pct", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"]],
-  projects: [["category", "Loại"], ["title", "Tên công việc"], ["milestone", "Mốc"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"], ["to_workshop", "Lên Xưởng"]],
+  corrective: [["item_tag", "Hạng mục / tag"], ["wo", "WO"], ["content", "Nội dung"], ["area", "Khu vực"], ["start_date", "Bắt đầu"], ["end_date", "Kết thúc"], ["result", "Kết quả"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"], ["note", "Ghi chú"]],
+  adhoc: [["item", "Hạng mục"], ["wo", "WO"], ["content", "Nội dung"], ["start_date", "Bắt đầu"], ["end_date", "Kết thúc"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"], ["note", "Ghi chú"]],
+  other: [["category", "Loại"], ["content", "Nội dung"], ["start_date", "Bắt đầu"], ["end_date", "Kết thúc"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"]],
+  targets: [["item", "Hạng mục"], ["requirement", "Yêu cầu"], ["planned", "KH"], ["accumulated", "Tích lũy"], ["unit", "Đơn vị"], ["end_date", "Thời hạn"], ["pct", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"]],
+  projects: [["category", "Loại"], ["title", "Tên công việc"], ["content", "Nội dung"], ["milestone", "Mốc"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"], ["to_workshop", "Lên Xưởng"]],
   specialty: [["system", "Hệ thống"], ["origin", "Loại"], ["equipment", "Thiết bị"], ["wo", "WO"], ["condition", "Tình trạng"], ["date", "Từ ngày"], ["current_action", "Xử lý hiện tại"], ["solution", "Giải pháp"], ["expected", "Dự kiến"], ["procurement", "Mua sắm"], ["progress", "%"], ["owner", "Phụ trách"]],
   next_week: [["content", "Nội dung"], ["owner", "Phụ trách"], ["timing", "Thời gian"], ["repeat", "Lặp lại"]]
 };
 
 const DATE_COLS = new Set(["start_date", "end_date", "date"]);
+const LONG_COLS = new Set(["content", "status_note", "reason", "action_plan", "requirement", "condition", "current_action", "solution", "note"]);
 
 export const WeeklyTeamTab = ({
   unitId,
@@ -168,8 +170,8 @@ export const WeeklyTeamTab = ({
             Tải file .xlsx
           </Button>
           <input
-            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            aria-label="Chọn file .xlsx báo cáo tuần"
+            accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+            aria-label="Chọn file Excel báo cáo tuần"
             className="sr-only"
             data-testid="weekly-file"
             onChange={(e) => {
@@ -891,7 +893,7 @@ const TeamDetail = ({
         ) : null}
       </section>
       {WEEKLY_SECTIONS.map((spec) => {
-        const rows = data.sections[spec.key];
+        const rows = data.sections[spec.key] ?? [];
         const cols = DETAIL_COLUMNS[spec.key];
         const showChange = spec.key !== "next_week" && spec.key !== "other";
         return (
@@ -901,7 +903,7 @@ const TeamDetail = ({
                 <table className={s.t}>
                   <thead>
                     <tr>
-                      <th>ID</th>
+                      <th>ID / hàng</th>
                       {cols.map(([, label]) => (
                         <th key={label}>{label}</th>
                       ))}
@@ -913,9 +915,20 @@ const TeamDetail = ({
                       const change = showChange ? rowChangeOf(view, spec.key, r.id) : undefined;
                       return (
                         <tr id={rowAnchor(spec.key, r.id)} key={r.id}>
-                          <td className={s.nw}>{r.id}</td>
+                          <td className={s.nw} title={r.id}>{r.v.auto_id ? `Hàng ${r.row}` : r.id}</td>
                           {cols.map(([key]) => (
-                            <td className={key === "progress" || key === "pct" || key === "planned" || key === "accumulated" ? s.r : s.pre} key={key}>
+                            <td
+                              className={
+                                key === "progress" || key === "pct" || key === "planned" || key === "accumulated" || key === "done"
+                                  ? s.r
+                                  : DATE_COLS.has(key)
+                                    ? s.nw
+                                    : LONG_COLS.has(key)
+                                      ? `${s.pre} ${s.long}`
+                                      : s.pre
+                              }
+                              key={key}
+                            >
                               {key === "pct" || key === "progress" ? (
                                 <PctCell value={r.pct} />
                               ) : key === "owner" ? (
