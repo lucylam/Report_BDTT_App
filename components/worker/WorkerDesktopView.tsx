@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -10,7 +11,7 @@ import { ModeSwitch } from "@/components/ModeSwitch";
 import { ModuleSwitcher } from "@/components/ModuleSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Alert, Icon, PageHeader, Widget, WidgetHeader, type IconName } from "@/components/ui";
-import { V10SidebarProfile, V10TopBar } from "@/components/v10/V10Visuals";
+import { V10PageMotion, V10SidebarProfile, V10TopBar } from "@/components/v10/V10Visuals";
 import { CountdownBanner } from "@/components/worker/CountdownBanner";
 import { SummaryPills } from "@/components/worker/SummaryPills";
 import {
@@ -344,7 +345,7 @@ export const WorkerDesktopView = ({
           </aside>
         ) : null}
 
-        <section className="min-w-0 bg-[var(--v10-canvas)]">
+        <section className="min-w-0 bg-transparent">
           <V10TopBar
             contextPill={`Công việc · BDTT ${reportDate.slice(0, 4)}`}
             rightSlot={
@@ -382,7 +383,7 @@ export const WorkerDesktopView = ({
           </header>
 
           <div className="min-w-0 px-5 pb-6 pt-4">
-            <div className="mx-auto flex w-full max-w-none min-w-0 flex-col gap-4">
+            <V10PageMotion className="mx-auto flex w-full max-w-none min-w-0 flex-col gap-4" key={tab}>
               {tab === "tasks" ? <CountdownBanner /> : null}
 
               {tab === "tasks" ? (
@@ -463,7 +464,7 @@ export const WorkerDesktopView = ({
                 />
               ) : null}
 
-            </div>
+            </V10PageMotion>
           </div>
         </section>
       </div>
@@ -861,6 +862,13 @@ const DesktopNavButton = ({
     style={pill ? undefined : sidebarNavTypographyStyle}
     type="button"
   >
+    {active ? (
+      <motion.span
+        className={pill ? "v10-pill-tab-bg" : "v10-nav-active-glass"}
+        layoutId={pill ? "worker-pill-active" : "worker-nav-active"}
+        transition={{ type: "spring", stiffness: 420, damping: 32 }}
+      />
+    ) : null}
     <Icon className="h-4 w-4 shrink-0" name={icon} strokeWidth={1.85} />
     <span className="break-words">{label}</span>
   </button>

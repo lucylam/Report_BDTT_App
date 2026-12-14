@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
 import { Button } from "@/components/ui";
+import { V10PillTabs } from "@/components/v10/V10Visuals";
 import { XuongShell } from "@/components/xuong/XuongShell";
 import { LeaveAnnexTab } from "@/components/xuong/leave/LeaveAnnexTab";
 import { LeaveApprovalTab } from "@/components/xuong/leave/LeaveApprovalTab";
@@ -90,20 +91,14 @@ const XuongLeavePage = (): React.ReactElement => {
     >
       {() => (
         <>
-          <nav aria-label="Màn nghỉ phép" className="v10-pill-tabs print:hidden">
-            {tabs.map((item) => (
-              <button
-                aria-current={item.key === tab.key ? "page" : undefined}
-                className="v10-pill-tab focus-ring"
-                data-active={item.key === tab.key ? "true" : undefined}
-                key={item.key}
-                onClick={() => navigate({ tab: item.key === "bang" ? null : item.key })}
-                type="button"
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
+          <div className="print:hidden">
+            <V10PillTabs
+              activeKey={tab.key}
+              ariaLabel="Màn nghỉ phép"
+              items={tabs.map((item) => ({ key: item.key, label: item.label }))}
+              onChange={(key) => navigate({ tab: key === "bang" ? null : key })}
+            />
+          </div>
           {tab.key === "bang" ? (
             <LeavePlanTab
               key={`${month}-${unitId ?? ""}`}

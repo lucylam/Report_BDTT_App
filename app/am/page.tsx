@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,7 +13,7 @@ import {
 } from "@/components/MobileAppChrome";
 import { ModuleSwitcher } from "@/components/ModuleSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { V10KpiCard, V10SidebarProfile, V10TopBar } from "@/components/v10/V10Visuals";
+import { V10KpiCard, V10PageMotion, V10PillTabs, V10SidebarProfile, V10TopBar } from "@/components/v10/V10Visuals";
 import { useXuongWorkspace } from "@/components/xuong/XuongWorkspace";
 import {
   Alert,
@@ -1194,6 +1195,13 @@ const AmPage = (): React.ReactElement => {
                   onClick={() => setActiveView(view.key)}
                   type="button"
                 >
+                  {currentView === view.key ? (
+                    <motion.span
+                      className="v10-nav-active-glass"
+                      layoutId="am-sidebar-active"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    />
+                  ) : null}
                   <Icon className="h-4 w-4 shrink-0" name={amViewIcons[view.key]} strokeWidth={1.85} />
                   <span>{view.label}</span>
                 </button>
@@ -1223,7 +1231,7 @@ const AmPage = (): React.ReactElement => {
           </aside>
         ) : null}
 
-        <section className="min-w-0 bg-[var(--v10-canvas)]">
+        <section className="min-w-0 bg-transparent">
           <MobileAppHeader
             account={currentAccount}
             accountStatusLabel="Phiên nội bộ"
@@ -1270,11 +1278,12 @@ const AmPage = (): React.ReactElement => {
 
           <div className="min-w-0 space-y-4 px-4 py-4 lg:px-6 lg:pb-6 lg:pt-2">
             {currentView !== "report" ? (
-              <section className="v10-stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <V10KpiCard
                   deltaLabel={`${kpis.assigned} đã giao · ${kpis.inProgress} đang làm`}
                   deltaTone="neutral"
                   icon="list"
+                  index={0}
                   label="Tổng việc AM"
                   sparkline={[8, 12, 15, 14, kpis.total]}
                   value={`${kpis.total}`}
@@ -1283,6 +1292,7 @@ const AmPage = (): React.ReactElement => {
                   deltaLabel="Đang chờ giám sát duyệt"
                   deltaTone={kpis.submitted > 0 ? "warning" : "positive"}
                   icon="bell"
+                  index={1}
                   label="Chờ duyệt"
                   sparkline={[2, 4, 3, 5, kpis.submitted]}
                   value={`${kpis.submitted}`}
@@ -1291,6 +1301,7 @@ const AmPage = (): React.ReactElement => {
                   deltaLabel={kpis.needsRevision > 0 ? "Cần bổ sung ảnh/ghi chú" : "Không có tồn đọng"}
                   deltaTone={kpis.needsRevision > 0 ? "danger" : "positive"}
                   icon="camera"
+                  index={2}
                   label="Cần bổ sung"
                   sparkline={[1, 2, 1, 1, kpis.needsRevision]}
                   value={`${kpis.needsRevision}`}
@@ -1299,6 +1310,7 @@ const AmPage = (): React.ReactElement => {
                   deltaLabel={kpis.total > 0 ? `${Math.round((kpis.approved / kpis.total) * 100)}% hoàn thành` : "Chưa phát sinh"}
                   deltaTone="positive"
                   icon="check"
+                  index={3}
                   label="Đã đạt"
                   sparkline={[4, 6, 8, 10, kpis.approved]}
                   value={`${kpis.approved}`}
@@ -1306,23 +1318,16 @@ const AmPage = (): React.ReactElement => {
               </section>
             ) : null}
 
-            <nav
-              aria-label="Chức năng AM"
-              className="v10-pill-tabs hidden lg:inline-flex"
-            >
-              {availableViews.map((view) => (
-                <button
-                  aria-current={currentView === view.key ? "page" : undefined}
-                  className="v10-pill-tab focus-ring"
-                  data-active={currentView === view.key ? "true" : undefined}
-                  key={view.key}
-                  onClick={() => setActiveView(view.key)}
-                  type="button"
-                >
-                  {view.label}
-                </button>
-              ))}
-            </nav>
+            <div className="hidden lg:block">
+              <V10PillTabs
+                activeKey={currentView}
+                ariaLabel="Chức năng AM"
+                items={availableViews}
+                onChange={setActiveView}
+              />
+            </div>
+
+            <V10PageMotion className="space-y-4" key={currentView}>
 
             {feedback ? <Alert tone="success">{feedback}</Alert> : null}
             {photoError ? <Alert tone="danger">{photoError}</Alert> : null}
@@ -1666,6 +1671,7 @@ const AmPage = (): React.ReactElement => {
                 )}
               </Widget>
             ) : null}
+            </V10PageMotion>
           </div>
         </section>
       </div>

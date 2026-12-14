@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { CompanyBrand } from "@/components/CompanyBrand";
 import { GlobalNotifications } from "@/components/GlobalNotifications";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Alert, AppLoadingState, Button, Icon, PageHeader } from "@/components/ui";
-import { V10TopBar } from "@/components/v10/V10Visuals";
+import { V10PageMotion, V10TopBar } from "@/components/v10/V10Visuals";
 import { useXuongWorkspace } from "@/components/xuong/XuongWorkspace";
 import type { XuongMe } from "@/hooks/useXuongMe";
 import type { AccessiblePortalModule } from "@/lib/portalModules";
@@ -76,6 +76,7 @@ export const XuongShell = ({
   children
 }: XuongShellProps): React.ReactElement => {
   const router = useRouter();
+  const pathname = usePathname() ?? "";
   const { modules, state } = useXuongWorkspace();
 
   useEffect(() => {
@@ -122,12 +123,14 @@ export const XuongShell = ({
         }
       />
       <main className="min-w-0 px-4 py-5 lg:px-6 lg:py-6">
-        {!hideDefaultHeader ? (
-          <PageHeader className="min-w-0" description={description} eyebrow={eyebrow} title={title} />
-        ) : null}
-        <div className={hideDefaultHeader ? "flex min-w-0 flex-col gap-5" : "mt-5 flex min-w-0 flex-col gap-5"}>
-          {children(me, modules)}
-        </div>
+        <V10PageMotion key={pathname}>
+          {!hideDefaultHeader ? (
+            <PageHeader className="min-w-0" description={description} eyebrow={eyebrow} title={title} />
+          ) : null}
+          <div className={hideDefaultHeader ? "flex min-w-0 flex-col gap-5" : "mt-5 flex min-w-0 flex-col gap-5"}>
+            {children(me, modules)}
+          </div>
+        </V10PageMotion>
       </main>
     </div>
   );

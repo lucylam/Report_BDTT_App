@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -15,7 +16,7 @@ import { ModeSwitch } from "@/components/ModeSwitch";
 import { ModuleSwitcher } from "@/components/ModuleSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Alert, Icon, PageHeader, Select } from "@/components/ui";
-import { V10SidebarProfile, V10TopBar } from "@/components/v10/V10Visuals";
+import { V10PageMotion, V10SidebarProfile, V10TopBar } from "@/components/v10/V10Visuals";
 import { useXuongWorkspace } from "@/components/xuong/XuongWorkspace";
 import { campaignStatusLabels } from "@/lib/campaigns";
 import {
@@ -105,6 +106,13 @@ export const AdminShell = ({
             href={link.href}
             key={link.href}
           >
+            {active ? (
+              <motion.span
+                className={hasNavigation ? "v10-pill-tab-bg" : "v10-nav-active-glass"}
+                layoutId="bdtt-admin-nav-active"
+                transition={{ type: "spring", stiffness: 420, damping: 32 }}
+              />
+            ) : null}
             <Icon className="h-4 w-4 shrink-0" name={link.icon} strokeWidth={1.85} />
             <span>{link.label}</span>
           </Link>
@@ -149,7 +157,7 @@ export const AdminShell = ({
           </aside>
         ) : null}
 
-        <section className="min-w-0 bg-[var(--v10-canvas)]">
+        <section className="min-w-0 bg-transparent">
           <MobileAppHeader
             account={account}
             accountStatusLabel={readOnlyAccount ? "Chỉ xem" : "Phiên giám sát"}
@@ -201,7 +209,7 @@ export const AdminShell = ({
                   {selectedCampaign.code} · {campaignStatusLabels[selectedCampaign.status]}. {selectedCampaign.status === "correction" ? "Chỉ DATA admin được hiệu chỉnh." : "Dữ liệu đang ở chế độ chỉ xem."}
                 </Alert>
               ) : null}
-              {children}
+              <V10PageMotion key={pathname}>{children}</V10PageMotion>
             </div>
           </div>
         </section>

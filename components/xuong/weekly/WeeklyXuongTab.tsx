@@ -128,11 +128,12 @@ export const WeeklyXuongTab = ({
         </Alert>
       ) : null}
 
-      <div className="v10-stagger grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <V10KpiCard
           deltaLabel={v.bddk.pace.label}
           deltaTone={v.bddk.pace.tone === "good" ? "positive" : v.bddk.pace.tone === "warn" ? "warning" : "danger"}
           icon="chart"
+          index={0}
           label={`BDĐK Xưởng tháng ${m}`}
           sparkline={v.weeksInMonth.map((w) => w.cum)}
           subValue={`${vn(v.bddk.th, 0)}/${vn(v.bddk.kh, 0)} WO`}
@@ -142,6 +143,7 @@ export const WeeklyXuongTab = ({
           deltaLabel={`${v.scdx.dat}/${v.scdx.total} đạt · ${v.scdx.theoDoi} theo dõi`}
           deltaTone={v.notOk.length > 0 ? "warning" : "positive"}
           icon="check"
+          index={1}
           label="SCĐX đạt tuần"
           sparkline={v.scdxTrend.map((w) => w.dat)}
           value={v.scdx.pct === null ? "—" : `${vn(v.scdx.pct)}%`}
@@ -150,6 +152,7 @@ export const WeeklyXuongTab = ({
           deltaLabel={v.backlog.old ? `${v.backlog.old} mục quá 1 tháng` : "Không có tồn lâu"}
           deltaTone={v.backlog.total > 5 ? "warning" : "positive"}
           icon="list"
+          index={2}
           label="Tồn đọng BDĐK"
           sparkline={[12, 10, 9, 8, v.backlog.total]}
           value={`${v.backlog.total} mục`}
@@ -158,6 +161,7 @@ export const WeeklyXuongTab = ({
           deltaLabel={PR_STATUS_LABELS[prStatus]}
           deltaTone={v.counted.length === d.teams.length ? "positive" : "neutral"}
           icon="workorder"
+          index={3}
           label="Đội đã gửi"
           sparkline={[1, 2, 2, 3, v.counted.length]}
           value={`${v.counted.length}/${d.teams.length}`}

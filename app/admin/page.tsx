@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { ProgressCharts } from "@/components/admin/ProgressCharts";
 import { AppLoadingState, Badge, Icon, Widget, WidgetHeader, type IconName } from "@/components/ui";
-import { V10KpiCard, V10RoundedBarChart, V10SemiGaugeCard } from "@/components/v10/V10Visuals";
+import { V10KpiCard, V10PillTabs, V10RoundedBarChart, V10SemiGaugeCard } from "@/components/v10/V10Visuals";
 import { buildExcelDashboard, type FunctionalGroupCompletionRow } from "@/lib/dashboard";
 import { formatViDate, getOperationalReportDate, getPlanReportDate } from "@/lib/date";
 import {
@@ -370,23 +370,12 @@ const DashboardViewTabs = ({
   ];
 
   return (
-    <div className="v10-pill-tabs">
-      {tabs.map((tab) => {
-        const active = value === tab.value;
-        return (
-          <button
-            aria-pressed={active}
-            className="v10-pill-tab focus-ring"
-            data-active={active ? "true" : undefined}
-            key={tab.value}
-            onClick={() => onChange(tab.value)}
-            type="button"
-          >
-            {tab.label}
-          </button>
-        );
-      })}
-    </div>
+    <V10PillTabs
+      activeKey={value}
+      ariaLabel="Chế độ xem dashboard BDTT"
+      items={tabs.map((tab) => ({ key: tab.value, label: tab.label }))}
+      onChange={onChange}
+    />
   );
 };
 
@@ -450,12 +439,13 @@ const ManagementKpiStrip = ({
   ];
 
   return (
-    <section className="v10-stagger grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 2xl:grid-cols-5">
-      {cards.map((card) => (
+    <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 2xl:grid-cols-5">
+      {cards.map((card, idx) => (
         <V10KpiCard
           deltaLabel={card.helper}
           deltaTone={card.tone === "success" ? "positive" : card.tone === "warning" ? "warning" : card.tone === "danger" ? "danger" : "neutral"}
           icon={card.icon}
+          index={idx}
           key={card.label}
           label={card.label}
           sparkline={card.tone === "danger" ? [4, 3, 2, 2, metrics.overdue] : [35, 42, 48, 56, 65]}

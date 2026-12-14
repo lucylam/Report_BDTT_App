@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Badge, Button, EmptyState } from "@/components/ui";
-import { V10DonutCard, V10KpiCard, V10RoundedBarChart } from "@/components/v10/V10Visuals";
+import { V10DonutCard, V10KpiCard, V10PageMotion, V10PillTabs, V10RoundedBarChart } from "@/components/v10/V10Visuals";
 import { fetchJson, PromptDialog, Toast, useToast, type PromptRequest } from "@/components/xuong/leave/shared";
 import { exportTeamWeeklyXlsx } from "@/lib/xuong/weekly/export";
 import { pctOf, rowChangeOf, type AttentionItem, type RowChange, type TeamWeekView } from "@/lib/xuong/weekly/compute";
@@ -262,83 +262,52 @@ export const WeeklyTeamTab = ({
     </div>
   );
 
+  const viewTabs: { key: Mode; label: string }[] = [
+    { key: "dash", label: "Tổng quan" },
+    ...(d.permissions.editBook && editable ? [{ key: "edit" as const, label: "Nhập tuần" }] : []),
+    ...(d.data ? [{ key: "detail" as const, label: "Chi tiết" }] : []),
+    { key: "ledger", label: "Lịch sử năm" }
+  ];
+
   const bar = (
-    <div className={`flex flex-wrap items-center gap-2.5 ${s.noPrint}`}>
-      {d.teams.length > 1 ? (
-        <div aria-label="Chọn đội" className="v10-pill-tabs" role="group">
-          {d.teams.map((t) => (
-            <button
-              aria-pressed={t.id === d.unitId}
-              className="v10-pill-tab focus-ring"
-              data-active={t.id === d.unitId ? "true" : undefined}
-              key={t.id}
-              onClick={() => onChange({ donVi: t.id })}
-              type="button"
-            >
-              {t.shortName}
-            </button>
-          ))}
-        </div>
-      ) : (
-        <span className="rounded-full bg-[var(--primary-pale)] px-3 py-1 text-xs font-bold text-[var(--primary-strong)]">{teamName}</span>
-      )}
-      <label className="flex w-full items-center gap-2 text-sm font-semibold sm:w-auto">
-        <span className="whitespace-nowrap text-[var(--text-muted)]">Tuần</span>
-        <select
-          className="min-h-10 min-w-0 flex-1 rounded-full border border-[var(--v10-card-border)] bg-[var(--v10-card)] px-3.5 text-sm font-semibold"
-          onChange={(e) => onChange({ tuan: e.target.value })}
-          value={d.week}
-        >
-          {d.weeks.map((w) => (
-            <option key={w} value={w}>
-              {weekLabel(w)}
-              {w === d.currentWeek ? " · tuần này" : ""}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div aria-label="Chế độ xem" className="v10-pill-tabs" role="group">
-        <button
-          aria-pressed={mode === "dash"}
-          className="v10-pill-tab focus-ring"
-          data-active={mode === "dash" ? "true" : undefined}
-          onClick={() => void switchMode("dash")}
-          type="button"
-        >
-          Tổng quan
-        </button>
-        {d.permissions.editBook && editable ? (
-          <button
-            aria-pressed={mode === "edit"}
-            className="v10-pill-tab focus-ring"
-            data-active={mode === "edit" ? "true" : undefined}
-            onClick={() => void switchMode("edit")}
-            type="button"
+    <div className={`v10-card flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 ${s.noPrint}`}>
+      <div className="flex flex-wrap items-center gap-2">
+        {d.teams.length > 1 ? (
+          <V10PillTabs
+            activeKey={d.unitId}
+            ariaLabel="Chọn đội"
+            items={d.teams.map((t) => ({ key: t.id, label: t.shortName }))}
+            onChange={(id) => onChange({ donVi: id })}
+            size="sm"
+          />
+        ) : (
+          <span className="rounded-full bg-[var(--v10-emerald-soft)] px-3 py-1 text-xs font-bold text-[var(--v10-emerald-strong)]">
+            {teamName}
+          </span>
+        )}
+        <label className="flex items-center gap-2 text-xs font-semibold">
+          <span className="whitespace-nowrap text-[var(--text-muted)]">Tuần</span>
+          <select
+            className="min-h-8 rounded-full border border-[var(--v10-card-border)] bg-[var(--v10-card-solid)] px-3 text-xs font-semibold text-[var(--foreground)] shadow-xs"
+            onChange={(e) => onChange({ tuan: e.target.value })}
+            value={d.week}
           >
-            Nhập tuần
-          </button>
-        ) : null}
-        {d.data ? (
-          <button
-            aria-pressed={mode === "detail"}
-            className="v10-pill-tab focus-ring"
-            data-active={mode === "detail" ? "true" : undefined}
-            onClick={() => void switchMode("detail")}
-            type="button"
-          >
-            Chi tiết
-          </button>
-        ) : null}
-        <button
-          aria-pressed={mode === "ledger"}
-          className="v10-pill-tab focus-ring"
-          data-active={mode === "ledger" ? "true" : undefined}
-          onClick={() => void switchMode("ledger")}
-          type="button"
-        >
-          Lịch sử năm
-        </button>
+            {d.weeks.map((w) => (
+              <option key={w} value={w}>
+                {weekLabel(w)}
+                {w === d.currentWeek ? " · tuần này" : ""}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
+      <V10PillTabs
+        activeKey={mode}
+        ariaLabel="Chế độ xem"
+        items={viewTabs}
+        onChange={(next) => void switchMode(next)}
+        size="sm"
+      />
     </div>
   );
 
@@ -408,11 +377,17 @@ export const WeeklyTeamTab = ({
       </div>
       {notes}
       {mode === "edit" && d.permissions.editBook && editable ? (
-        <WeeklyEditor data={d} key={`${d.unitId}-${d.week}`} onRegisterFlush={registerFlush} onReload={load} onToast={toast.show} />
+        <V10PageMotion key="edit">
+          <WeeklyEditor data={d} key={`${d.unitId}-${d.week}`} onRegisterFlush={registerFlush} onReload={load} onToast={toast.show} />
+        </V10PageMotion>
       ) : mode === "dash" ? (
-        <TeamDashboard data={d.data} goto={goto} issues={d.issues} names={d.names} specialtyTitle={d.specialtyTitle} view={view} />
+        <V10PageMotion key="dash">
+          <TeamDashboard data={d.data} goto={goto} issues={d.issues} names={d.names} specialtyTitle={d.specialtyTitle} view={view} />
+        </V10PageMotion>
       ) : (
-        <TeamDetail data={d.data} issues={d.issues} names={d.names} specialtyTitle={d.specialtyTitle} view={view} />
+        <V10PageMotion key="detail">
+          <TeamDetail data={d.data} issues={d.issues} names={d.names} specialtyTitle={d.specialtyTitle} view={view} />
+        </V10PageMotion>
       )}
       <div className={s.row2}>
         <HistoryBox data={d} onPick={(w) => onChange({ tuan: w })} />
@@ -540,11 +515,12 @@ const TeamDashboard = ({
 
   return (
     <>
-      <div className="v10-stagger grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <V10KpiCard
           deltaLabel={b.pace.label}
           deltaTone={b.pace.tone === "good" ? "positive" : b.pace.tone === "warn" ? "warning" : "danger"}
           icon="chart"
+          index={0}
           label={`BDĐK tháng ${m}`}
           sparkline={view.weeksInMonth.map((w) => w.pct ?? 0)}
           subValue={`${vn(b.th, 0)}/${vn(b.kh, 0)} WO`}
@@ -554,6 +530,7 @@ const TeamDashboard = ({
           deltaLabel={view.scdx.total === null ? "Chưa nhập số" : `${scdxDat}/${scdxTotal} đạt`}
           deltaTone={scdxChuaDat > 0 ? "warning" : "positive"}
           icon="check"
+          index={1}
           label="SCĐX đạt tuần"
           sparkline={view.scdxTrend.map((w) => w.dat)}
           subValue={scdxTheoDoi ? `${scdxTheoDoi} theo dõi` : undefined}
@@ -563,6 +540,7 @@ const TeamDashboard = ({
           deltaLabel={view.notOk.length ? "Cần xử lý" : "Không có K.Đạt"}
           deltaTone={view.notOk.length ? "danger" : "positive"}
           icon="workorder"
+          index={2}
           label="SCĐX chưa đạt"
           sparkline={[2, 1, 3, 1, view.notOk.length]}
           value={`${view.notOk.length}`}
@@ -571,6 +549,7 @@ const TeamDashboard = ({
           deltaLabel={view.backlog.old.length ? `${view.backlog.old.length} mục > 1 tháng` : "Kiểm soát tốt"}
           deltaTone={view.backlog.open.length > 3 ? "warning" : "positive"}
           icon="list"
+          index={3}
           label="Tồn đọng BDĐK"
           sparkline={[10, 9, 8, 7, view.backlog.open.length]}
           value={`${view.backlog.open.length} mục`}

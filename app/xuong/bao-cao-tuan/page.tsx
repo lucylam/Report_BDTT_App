@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
+import { V10PillTabs } from "@/components/v10/V10Visuals";
 import { XuongShell } from "@/components/xuong/XuongShell";
 import { WeeklySourcesTab } from "@/components/xuong/weekly/WeeklySourcesTab";
 import { WeeklyTeamTab } from "@/components/xuong/weekly/WeeklyTeamTab";
@@ -72,20 +73,14 @@ const XuongWeeklyPage = (): React.ReactElement => {
         ) : (
           <>
             {tabs.length > 1 ? (
-              <nav aria-label="Màn báo cáo tuần" className="v10-pill-tabs print:hidden">
-                {tabs.map((item) => (
-                  <button
-                    aria-current={item.key === tab.key ? "page" : undefined}
-                    className="v10-pill-tab focus-ring"
-                    data-active={item.key === tab.key ? "true" : undefined}
-                    key={item.key}
-                    onClick={() => navigate({ tab: item.key === tabs[0].key ? null : item.key })}
-                    type="button"
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </nav>
+              <div className="print:hidden">
+                <V10PillTabs
+                  activeKey={tab.key}
+                  ariaLabel="Màn báo cáo tuần"
+                  items={tabs.map((item) => ({ key: item.key, label: item.label }))}
+                  onChange={(key) => navigate({ tab: key === tabs[0].key ? null : key })}
+                />
+              </div>
             ) : null}
             {tab.key === "doi" ? (
               <WeeklyTeamTab

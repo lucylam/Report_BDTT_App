@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Badge, Button, Dialog } from "@/components/ui";
+import { V10PillTabs } from "@/components/v10/V10Visuals";
 import { khmtPercent } from "@/lib/xuong/weekly/parse";
 import { parseQuickPasteRows, SECTION_TO_KIND, type WeeklyBookSectionKey } from "@/lib/xuong/weekly/tasks";
 import type { WeeklyLeaveSummaryItem, WeeklyTaskRecord } from "@/lib/xuong/weekly/types";
@@ -188,26 +189,17 @@ export const WeeklyTaskSection = ({
           <span className="text-sm font-bold">{title}</span>
           <Badge tone="neutral">{tasks.length} dòng</Badge>
           {tasks.length > 0 ? (
-            <div aria-label="Lọc trạng thái công việc" className="v10-pill-tabs" role="group">
-              {(
-                [
-                  ["all", "Tất cả"],
-                  ["open", "Đang mở"],
-                  ["done", "Đã xong"]
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  aria-pressed={taskFilter === key}
-                  className="v10-pill-tab !min-h-7 !px-2.5 !py-1 !text-xs"
-                  data-active={taskFilter === key ? "true" : undefined}
-                  key={key}
-                  onClick={() => setTaskFilter(key)}
-                  type="button"
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <V10PillTabs
+              activeKey={taskFilter}
+              ariaLabel="Lọc trạng thái công việc"
+              items={[
+                { key: "all", label: "Tất cả" },
+                { key: "open", label: "Đang mở" },
+                { key: "done", label: "Đã xong" }
+              ]}
+              onChange={setTaskFilter}
+              size="sm"
+            />
           ) : null}
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -259,12 +251,12 @@ export const WeeklyTaskSection = ({
             <thead>
               <tr>
                 <th className={s.r} style={{ width: 42 }}>STT</th>
-                <th style={{ minWidth: 320 }}>Nội dung &amp; Tình hình xử lý</th>
-                {section === "corrective" ? <th style={{ width: 115 }}>Kết quả</th> : null}
-                {section === "targets" ? <th className={s.r} style={{ width: 120 }}>Tích lũy / KH</th> : null}
-                {showPct ? <th style={{ minWidth: 185 }}>Tiến độ</th> : null}
-                <th style={{ minWidth: 135 }}>Phụ trách</th>
-                <th className={s.r} style={{ minWidth: 190 }}>Thao tác</th>
+                <th style={{ minWidth: 230 }}>Nội dung &amp; Tình hình xử lý</th>
+                {section === "corrective" ? <th style={{ minWidth: 110 }}>Kết quả</th> : null}
+                {section === "targets" ? <th className={s.r} style={{ width: 115 }}>Tích lũy / KH</th> : null}
+                {showPct ? <th style={{ minWidth: 165 }}>Tiến độ</th> : null}
+                <th style={{ minWidth: 115 }}>Phụ trách</th>
+                <th className={s.r} style={{ minWidth: 160 }}>Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -327,7 +319,7 @@ export const WeeklyTaskSection = ({
 
                     {section === "corrective" ? (
                       <td className="align-top">
-                        <Badge tone={resultTone(task.detail.result)}>{task.detail.result || "Đang xử lý"}</Badge>
+                        <Badge className="v10-nowrap" tone={resultTone(task.detail.result)}>{task.detail.result || "Đang xử lý"}</Badge>
                       </td>
                     ) : null}
 

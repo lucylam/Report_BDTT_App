@@ -307,7 +307,7 @@ textarea {
 
 .xuong-workspace {
   min-height: 100dvh;
-  background: var(--v10-canvas);
+  background: var(--v10-canvas-mesh);
 }
 
 /* Để sidebar bám theo cuộn trang, body không tạo vùng cuộn riêng. */
@@ -331,7 +331,7 @@ body:has(> .xuong-workspace) {
 
 .xuong-workspace-content {
   min-width: 0;
-  background: var(--v10-canvas);
+  background: transparent;
 }
 
 @media (min-width: 1024px) {
@@ -462,14 +462,17 @@ button:disabled {
 }
 
 .app-shell {
-  background: var(--v10-canvas);
-  border: 1px solid var(--v10-card-border);
+  background: var(--v10-canvas-mesh);
+  border: 1px solid var(--v10-card-outer-ring);
   box-shadow: var(--shadow-soft-md);
 }
 
 .glass-card {
   border: 1px solid var(--v10-card-border);
+  outline: 1px solid var(--v10-card-outer-ring);
   background: var(--v10-card);
+  backdrop-filter: blur(16px) saturate(145%);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
   box-shadow: var(--v10-card-shadow);
 }
 

@@ -1,9 +1,11 @@
 "use client";
 
+import { motion, MotionConfig } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { createContext, Suspense, useContext, useMemo, useState, type ReactNode } from "react";
+import { Toaster } from "sonner";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Icon } from "@/components/ui";
 import { V10SidebarProfile } from "@/components/v10/V10Visuals";
@@ -115,6 +117,13 @@ const XuongNavigation = ({
                   href={item.href}
                   key={item.key}
                 >
+                  {active ? (
+                    <motion.span
+                      className="v10-nav-active-glass"
+                      layoutId="xuong-sidebar-active"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    />
+                  ) : null}
                   <Icon className="h-4 w-4 shrink-0" name={item.icon} strokeWidth={1.85} />
                   <span className="lg:hidden">{item.shortLabel}</span>
                   <span className="hidden min-w-0 flex-1 lg:block">{item.label}</span>
@@ -190,7 +199,12 @@ const WorkspaceContent = ({
 
 export const XuongWorkspace = ({ children }: { readonly children: ReactNode }): React.ReactElement => {
   const pathname = usePathname();
-  return pathname && isXuongWorkspaceRoute(pathname)
-    ? <WorkspaceContent pathname={pathname}>{children}</WorkspaceContent>
-    : <div id="main-content" tabIndex={-1}>{children}</div>;
+  return (
+    <MotionConfig reducedMotion="user">
+      <Toaster position="bottom-right" toastOptions={{ className: "v10-glass-toast" }} />
+      {pathname && isXuongWorkspaceRoute(pathname)
+        ? <WorkspaceContent pathname={pathname}>{children}</WorkspaceContent>
+        : <div id="main-content" tabIndex={-1}>{children}</div>}
+    </MotionConfig>
+  );
 };

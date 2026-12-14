@@ -216,12 +216,13 @@ const XuongHomeDashboard = ({
 
       {metrics ? (
         <>
-          <div className="v10-stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <V10KpiCard
               deltaLabel={metrics.pmDelta}
               deltaTone={metrics.pmTone}
               href="/xuong/bao-cao-tuan"
               icon="chart"
+              index={0}
               label="Tiến độ BDĐK tháng"
               sparkline={metrics.pmSpark}
               subValue={metrics.pmSub}
@@ -232,6 +233,7 @@ const XuongHomeDashboard = ({
               deltaTone={metrics.scdxTone}
               href="/xuong/bao-cao-tuan"
               icon="check"
+              index={1}
               label="Tỷ lệ SCĐX đạt"
               sparkline={[72, 76, 74, 82, 86, 90, 92]}
               subValue={metrics.scdxSub}
@@ -242,6 +244,7 @@ const XuongHomeDashboard = ({
               deltaTone={metrics.backlogTone}
               href="/xuong/bao-cao-tuan"
               icon="list"
+              index={2}
               label="Việc mở / Tồn đọng"
               sparkline={[14, 12, 11, 9, 10, 8, Number(metrics.backlogValue) || 6]}
               value={metrics.backlogValue}
@@ -251,6 +254,7 @@ const XuongHomeDashboard = ({
               deltaTone={metrics.statusTone}
               href="/xuong/bao-cao-tuan"
               icon="workorder"
+              index={3}
               label="Báo cáo tuần"
               sparkline={[20, 40, 60, 80, 100]}
               value={metrics.statusValue}
@@ -277,12 +281,13 @@ const XuongHomeDashboard = ({
           </div>
         </>
       ) : (
-        <div className="v10-stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <V10KpiCard
             deltaLabel="Đang hoạt động"
             deltaTone="positive"
             href="/xuong/nghi-phep"
             icon="calendar"
+            index={0}
             label="Kế hoạch nghỉ phép"
             sparkline={[40, 52, 58, 66, 74]}
             value="Mở"
@@ -292,6 +297,7 @@ const XuongHomeDashboard = ({
             deltaTone="neutral"
             href="/xuong/nhan-su"
             icon="people"
+            index={1}
             label="Danh sách nhân sự"
             sparkline={[50, 52, 53, 55, 55]}
             value="55"
@@ -301,6 +307,7 @@ const XuongHomeDashboard = ({
             deltaTone="positive"
             href="/xuong/bao-cao-tuan"
             icon="chart"
+            index={2}
             label="Báo cáo tuần"
             sparkline={[45, 55, 68, 72, 85]}
             value="Xem"

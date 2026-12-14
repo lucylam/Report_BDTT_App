@@ -121,7 +121,7 @@ const HomePage = (): React.ReactElement => {
           }
         />
 
-        <div className="min-w-0 flex-1 bg-[var(--v10-canvas)] p-4 md:p-6">
+        <div className="min-w-0 flex-1 bg-transparent p-4 md:p-6">
           <V10GreetingHeader
             greeting={currentAccount ? getVietnameseGreeting(currentAccount.fullName) : "Xưởng Điều khiển"}
             subtitle="Truy cập công tác theo quyền và theo dõi các điểm cần xử lý trong ngày."
