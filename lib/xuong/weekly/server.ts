@@ -20,7 +20,7 @@ import type {
 } from "@/lib/xuong/weekly/types";
 import { isWeeklyLocked } from "@/lib/xuong/weekly/types";
 import type { WeeklyAuditItem, WeeklyHistoryItem, WeeklyReportMeta, WeeklySourceInfo, WeeklyTeamRef } from "@/lib/xuong/weekly/view";
-import { lateMinutes, shiftWeek, weekDeadline, weekMonday, type IsoWeek } from "@/lib/xuong/weekly/week";
+import { lateMinutes, shiftWeek, WEEKLY_DEADLINE_DEFAULT, weekDeadline, weekMonday, type IsoWeek } from "@/lib/xuong/weekly/week";
 
 export class WeeklyDbError extends Error {}
 export class WeeklyUserError extends Error {
@@ -136,8 +136,8 @@ export const loadDeadlineConfig = async (supabase: SupabaseClient): Promise<Week
   const value = (result.data as { value?: { weekday?: number; time?: string } } | null)?.value;
   const weekday = Number(value?.weekday);
   return {
-    weekday: Number.isInteger(weekday) && weekday >= 1 && weekday <= 7 ? weekday : 5,
-    time: typeof value?.time === "string" && /^\d{2}:\d{2}$/.test(value.time) ? value.time : "14:00"
+    weekday: Number.isInteger(weekday) && weekday >= 1 && weekday <= 7 ? weekday : WEEKLY_DEADLINE_DEFAULT.weekday,
+    time: typeof value?.time === "string" && /^\d{2}:\d{2}$/.test(value.time) ? value.time : WEEKLY_DEADLINE_DEFAULT.time
   };
 };
 

@@ -391,7 +391,7 @@ export const readSpreadsheetTabsReadonly = async (
     valueRenderOption: "UNFORMATTED_VALUE",
     dateTimeRenderOption: "SERIAL_NUMBER"
   });
-  for (const title of titles) params.append("ranges", `'${title.replaceAll("'", "''")}'!A1:Z2000`);
+  for (const title of titles) params.append("ranges", `'${title.replaceAll("'", "''")}'!A1:AZ2000`);
   const response = await fetch(`${base}/values:batchGet?${params.toString()}`, {
     headers: { authorization: `Bearer ${accessToken}` },
     cache: "no-store"
