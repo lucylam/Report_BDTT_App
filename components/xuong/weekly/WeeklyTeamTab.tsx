@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Badge, Button, EmptyState } from "@/components/ui";
 import { fetchJson, PromptDialog, Toast, useToast, type PromptRequest } from "@/components/xuong/leave/shared";
-import { rowChangeOf, type AttentionItem, type RowChange, type TeamWeekView } from "@/lib/xuong/weekly/compute";
+import { exportTeamWeeklyXlsx } from "@/lib/xuong/weekly/export";
+import { pctOf, rowChangeOf, type AttentionItem, type RowChange, type TeamWeekView } from "@/lib/xuong/weekly/compute";
 import { WEEKLY_SECTIONS, type WeeklySectionKey } from "@/lib/xuong/weekly/template";
 import type { WeeklyData, WeeklyIssue, WeeklyRow } from "@/lib/xuong/weekly/types";
 import type { WeeklySyncResponse, WeeklyTeamResponse } from "@/lib/xuong/weekly/view";
@@ -24,9 +25,11 @@ import {
   weekShort,
   WeeklyStatusBadge
 } from "./parts";
+import { WeeklyEditor } from "./WeeklyEditor";
+import { WeeklyHistoryLedger } from "./WeeklyHistoryLedger";
 import s from "./weekly.module.css";
 
-type Mode = "dash" | "detail";
+type Mode = "dash" | "edit" | "detail" | "ledger";
 
 const CHANGE_LABEL: Readonly<Record<RowChange, string>> = { moi: "Mới", cap_nhat: "Đã cập nhật", khong_doi: "Không đổi" };
 const CHANGE_TONE: Readonly<Record<RowChange, "info" | "success" | "neutral">> = { moi: "info", cap_nhat: "success", khong_doi: "neutral" };
@@ -76,7 +79,12 @@ export const WeeklyTeamTab = ({
   const [prompt, setPrompt] = useState<PromptRequest | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const editorFlushRef = useRef<(() => Promise<void>) | null>(null);
   const toast = useToast();
+
+  const registerFlush = useCallback((fn: (() => Promise<void>) | null): void => {
+    editorFlushRef.current = fn;
+  }, []);
 
   const load = useCallback(async () => {
     const q = new URLSearchParams();
@@ -153,21 +161,36 @@ export const WeeklyTeamTab = ({
     if (result.ok) await load();
   };
 
+  const switchMode = async (next: Mode): Promise<void> => {
+    if (mode === "edit" && next !== "edit" && editorFlushRef.current) {
+      await editorFlushRef.current();
+      await load();
+    }
+    setMode(next);
+  };
+
   const goto = (section: WeeklySectionKey | "info", rowId: string | null): void => {
-    setMode("detail");
+    void switchMode("detail");
     setFlash(section === "info" || !rowId ? "wr-info" : rowAnchor(section, rowId));
   };
 
   const blocking = d.issues.filter((i) => i.level === "error").length;
   const actions = (
     <div className={`${s.acts} ${s.noPrint}`}>
+      {d.permissions.editBook && editable ? (
+        <Button onClick={() => void switchMode(mode === "edit" ? "dash" : "edit")} size="sm" variant={mode === "edit" ? "primary" : "secondary"}>
+          {mode === "edit" ? "Xem Tổng quan" : "Nhập tuần"}
+        </Button>
+      ) : null}
       {d.permissions.sync && editable ? (
         <>
-          <Button disabled={busy || !d.source.configured} onClick={() => void sync()} size="sm" title={d.source.configured ? "Đọc lại Google Sheet của đội" : "Đội chưa gắn Google Sheet"} variant="secondary">
-            Đồng bộ
-          </Button>
+          {d.source.configured ? (
+            <Button disabled={busy} onClick={() => void sync()} size="sm" title="Đọc lại Google Sheet của đội" variant="secondary">
+              Đồng bộ Sheet
+            </Button>
+          ) : null}
           <Button disabled={busy} onClick={() => fileRef.current?.click()} size="sm" variant="secondary">
-            Tải file .xlsx
+            Nhập .xlsx
           </Button>
           <input
             accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
@@ -184,13 +207,13 @@ export const WeeklyTeamTab = ({
           />
         </>
       ) : null}
-      {d.permissions.send && editable && report ? (
+      {d.permissions.send && editable && (report || d.data) ? (
         <Button
           disabled={busy || blocking > 0}
           onClick={() =>
             setPrompt({
               title: "Gửi Quản đốc?",
-              description: `Gửi báo cáo ${weekLabel(d.week)}. Sau khi gửi, báo cáo bị khóa (đồng bộ sheet không đổi bản đã gửi).`,
+              description: `Gửi báo cáo ${weekLabel(d.week)}. Sau khi gửi, báo cáo tuần này bị khóa (bản snapshot cố định); việc chưa 100% tiếp tục mở cho tuần sau.`,
               confirmLabel: "Gửi",
               needText: false,
               onConfirm: () => void act("submit")
@@ -213,7 +236,7 @@ export const WeeklyTeamTab = ({
           onClick={() =>
             setPrompt({
               title: "Trả lại Đội trưởng",
-              description: "Ghi điều cần sửa. Đội sửa trên Google Sheet, đồng bộ rồi gửi lại.",
+              description: "Ghi điều cần sửa. Đội sửa trực tiếp trên web rồi gửi lại.",
               confirmLabel: "Trả lại",
               needText: true,
               placeholder: "Lý do trả lại",
@@ -225,6 +248,11 @@ export const WeeklyTeamTab = ({
           variant="danger"
         >
           Trả lại
+        </Button>
+      ) : null}
+      {d.data && view ? (
+        <Button onClick={() => exportTeamWeeklyXlsx(teamName, d.week, d.data!, view, d.names)} size="sm" variant="secondary">
+          Xuất Excel
         </Button>
       ) : null}
       <Button onClick={() => window.print()} size="sm" variant="secondary">
@@ -261,16 +289,24 @@ export const WeeklyTeamTab = ({
           ))}
         </select>
       </label>
-      {report ? (
-        <div aria-label="Chế độ xem" className="flex gap-1" role="group">
-          <Button aria-pressed={mode === "dash"} onClick={() => setMode("dash")} size="sm" variant={mode === "dash" ? "primary" : "secondary"}>
-            Tổng quan
+      <div aria-label="Chế độ xem" className="flex flex-wrap gap-1" role="group">
+        <Button aria-pressed={mode === "dash"} onClick={() => void switchMode("dash")} size="sm" variant={mode === "dash" ? "primary" : "secondary"}>
+          Tổng quan
+        </Button>
+        {d.permissions.editBook && editable ? (
+          <Button aria-pressed={mode === "edit"} onClick={() => void switchMode("edit")} size="sm" variant={mode === "edit" ? "primary" : "secondary"}>
+            Nhập tuần
           </Button>
-          <Button aria-pressed={mode === "detail"} onClick={() => setMode("detail")} size="sm" variant={mode === "detail" ? "primary" : "secondary"}>
+        ) : null}
+        {d.data ? (
+          <Button aria-pressed={mode === "detail"} onClick={() => void switchMode("detail")} size="sm" variant={mode === "detail" ? "primary" : "secondary"}>
             Chi tiết
           </Button>
-        </div>
-      ) : null}
+        ) : null}
+        <Button aria-pressed={mode === "ledger"} onClick={() => void switchMode("ledger")} size="sm" variant={mode === "ledger" ? "primary" : "secondary"}>
+          Lịch sử năm
+        </Button>
+      </div>
     </div>
   );
 
@@ -279,18 +315,23 @@ export const WeeklyTeamTab = ({
       {report?.status === "returned" && report.returnReason ? <Alert tone="danger">Quản đốc trả lại: {report.returnReason}</Alert> : null}
       {report?.frozen ? (
         <Alert tone="info">
-          Đang xem bản đã chốt khi gửi lúc {fmtDateTime(report.sentAt)}. Đồng bộ sheet sau đó không làm đổi bản này. Muốn sửa: Quản đốc trả lại.
-        </Alert>
-      ) : null}
-      {d.permissions.sync && editable && !d.source.configured ? (
-        <Alert tone="warning">
-          Đội chưa gắn Google Sheet. Quản trị nhập link sheet ở tab Nguồn dữ liệu; trong lúc chờ, tải file .xlsx cùng mẫu (Google Sheet → Tệp → Tải xuống → .xlsx).
+          Đang xem bản đã chốt khi gửi lúc {fmtDateTime(report.sentAt)}. Muốn sửa: Quản đốc trả lại.
         </Alert>
       ) : null}
     </>
   );
 
-  if (!report || !d.data || !view) {
+  if (mode === "ledger") {
+    return (
+      <div className={s.dash}>
+        {bar}
+        <WeeklyHistoryLedger initialYear={Number(d.week.slice(0, 4))} teamName={teamName} unitId={d.unitId} />
+        <Toast message={toast.message} />
+      </div>
+    );
+  }
+
+  if (!d.data || !view) {
     return (
       <div className={s.dash}>
         {bar}
@@ -301,13 +342,13 @@ export const WeeklyTeamTab = ({
             </div>
             <h2 className={s.headline}>Tuần này chưa có báo cáo</h2>
             <div className={s.subline}>
-              Đội cập nhật Google Sheet theo mẫu chung (ô <code>tuan</code> = {d.week}), rồi bấm Đồng bộ. Hạn gửi {fmtDateTime(d.deadline)}.
+              Đội nhập trực tiếp trên web (bấm &quot;Nhập tuần&quot;) hoặc tải file .xlsx theo mẫu chung. Hạn gửi {fmtDateTime(d.deadline)}.
             </div>
           </div>
           {actions}
         </div>
         {notes}
-        {d.history.length ? <HistoryBox data={d} onPick={(w) => onChange({ tuan: w })} /> : <EmptyState description="Chưa có tuần nào được đồng bộ." title="Chưa có lịch sử" />}
+        {d.history.length ? <HistoryBox data={d} onPick={(w) => onChange({ tuan: w })} /> : <EmptyState description="Chưa có tuần nào được chốt." title="Chưa có lịch sử" />}
         <Toast message={toast.message} />
       </div>
     );
@@ -319,22 +360,24 @@ export const WeeklyTeamTab = ({
       <div className={s.band}>
         <div>
           <div className={s.eyebrow}>
-            {teamName} · {weekLabel(d.week)} <WeeklyStatusBadge status={report.status} />
+            {teamName} · {weekLabel(d.week)} <WeeklyStatusBadge status={report?.status ?? "draft"} />
             {blocking ? <Badge tone="danger">{blocking} lỗi chặn gửi</Badge> : null}
           </div>
           <h2 className={s.headline}>{view.headline}</h2>
           <div className={s.subline}>
             {view.subline} ·{" "}
-            {report.sentAt
+            {report?.sentAt
               ? `gửi ${fmtDateTime(report.sentAt)}${report.lateMinutes ? ` · trễ ${report.lateMinutes} phút` : ""}`
               : `hạn gửi ${fmtDateTime(d.deadline)}`}
-            {report.syncedAt ? ` · đồng bộ ${fmtDateTime(report.syncedAt)}` : ""}
+            {report?.syncedAt ? ` · đồng bộ ${fmtDateTime(report.syncedAt)}` : ""}
           </div>
         </div>
         {actions}
       </div>
       {notes}
-      {mode === "dash" ? (
+      {mode === "edit" && d.permissions.editBook && editable ? (
+        <WeeklyEditor data={d} key={`${d.unitId}-${d.week}`} onRegisterFlush={registerFlush} onReload={load} onToast={toast.show} />
+      ) : mode === "dash" ? (
         <TeamDashboard data={d.data} goto={goto} issues={d.issues} names={d.names} specialtyTitle={d.specialtyTitle} view={view} />
       ) : (
         <TeamDetail data={d.data} issues={d.issues} names={d.names} specialtyTitle={d.specialtyTitle} view={view} />
@@ -562,6 +605,35 @@ const TeamDashboard = ({
                 ))}
               </tbody>
             </table>
+            {data.bddkGroups?.length ? (
+              <div className="mt-3">
+                <div className={`${s.mut} ${s.sm} mb-1 font-semibold`}>Chi tiết theo Tổ chuyên môn</div>
+                <table className={s.t}>
+                  <thead>
+                    <tr>
+                      <th>Tổ</th>
+                      <th className={s.r}>Tuần</th>
+                      <th className={s.r}>TH / KH</th>
+                      <th className={s.r}>%</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.bddkGroups.map((g) => (
+                      <tr key={g.code}>
+                        <td>
+                          <b>{g.code}</b>
+                        </td>
+                        <td className={s.r}>{g.thTuan}</td>
+                        <td className={s.r}>
+                          {g.thThang}/{g.kh}
+                        </td>
+                        <td className={s.r}>{g.kh > 0 ? `${vn(pctOf(g.thThang, g.kh))}%` : "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
           </Box>
           <Box aside="tuần đang xem tô xanh" no={4} title="SCĐX theo tuần">
             {view.scdxTrend.length ? (
@@ -773,6 +845,16 @@ const TeamDashboard = ({
           ) : (
             <p className={`${s.mut} ${s.sm}`}>Chưa có.</p>
           )}
+          {data.nextWeekLeaves?.length ? (
+            <div className="mt-3 rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-2.5 text-xs">
+              <div className="font-semibold">Nhân sự nghỉ phép tuần tới (tự kéo từ Kế hoạch nghỉ phép)</div>
+              <ul className="mt-1 list-disc pl-4">
+                {data.nextWeekLeaves.map((lv) => (
+                  <li key={lv.employeeId}>{lv.summary}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </Box>
         <Box no={10} title="Nhận xét, đề xuất của Đội trưởng">
           <p className={s.pre} style={{ margin: "0 0 8px" }}>
@@ -848,7 +930,7 @@ const TeamDetail = ({
       <section className={s.card} id="wr-info">
         <div className={s.ch}>
           <h3>
-            Số liệu tab 0_ThongTin và kiểm tra trước khi gửi
+            Số liệu tuần &amp; kiểm tra trước khi gửi
           </h3>
           {blocking.length ? <Badge tone="danger">{blocking.length} lỗi chặn gửi</Badge> : <ToneBadge tone="good">Không có lỗi chặn</ToneBadge>}
         </div>
@@ -895,15 +977,15 @@ const TeamDetail = ({
       {WEEKLY_SECTIONS.map((spec) => {
         const rows = data.sections[spec.key] ?? [];
         const cols = DETAIL_COLUMNS[spec.key];
-        const showChange = spec.key !== "next_week" && spec.key !== "other";
+        const showChange = spec.key !== "next_week" && spec.key !== "other" && spec.key !== "pm_monthly";
         return (
-          <Box aside={`${rows.length} dòng · tab ${spec.tab}`} key={spec.key} no={spec.no} title={spec.key === "specialty" ? specialtyTitle : spec.title}>
+          <Box aside={`${rows.length} dòng`} key={spec.key} no={spec.no} title={spec.key === "specialty" ? specialtyTitle : spec.title}>
             {rows.length ? (
               <div className={s.scroll}>
                 <table className={s.t}>
                   <thead>
                     <tr>
-                      <th>ID / hàng</th>
+                      <th className={s.r}>STT</th>
                       {cols.map(([, label]) => (
                         <th key={label}>{label}</th>
                       ))}
@@ -911,11 +993,11 @@ const TeamDetail = ({
                     </tr>
                   </thead>
                   <tbody>
-                    {rows.map((r) => {
+                    {rows.map((r, idx) => {
                       const change = showChange ? rowChangeOf(view, spec.key, r.id) : undefined;
                       return (
                         <tr id={rowAnchor(spec.key, r.id)} key={r.id}>
-                          <td className={s.nw} title={r.id}>{r.v.auto_id ? `Hàng ${r.row}` : r.id}</td>
+                          <td className={s.r} title={r.id}>{idx + 1}</td>
                           {cols.map(([key]) => (
                             <td
                               className={
@@ -954,9 +1036,30 @@ const TeamDetail = ({
             ) : (
               <p className={`${s.mut} ${s.sm}`}>Không có.</p>
             )}
+            {spec.key === "next_week" && data.nextWeekLeaves?.length ? (
+              <div className="mt-3 rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-2.5 text-xs">
+                <div className="font-semibold">Nhân sự nghỉ phép tuần tới (tự kéo từ Kế hoạch nghỉ phép)</div>
+                <ul className="mt-1 list-disc pl-4">
+                  {data.nextWeekLeaves.map((lv) => (
+                    <li key={lv.employeeId}>{lv.summary}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </Box>
         );
       })}
+      <Box no={10} title="Nhận xét, đề xuất của Đội trưởng">
+        <p className={s.pre} style={{ margin: "0 0 8px" }}>
+          {data.info.comment || <span className={s.mut}>Chưa có nhận xét.</span>}
+        </p>
+        {data.info.proposal ? (
+          <div>
+            <b className={s.sm}>Đề xuất</b> {data.info.proposalToWorkshop ? <Badge tone="info">Lên Xưởng</Badge> : null}
+            <p className={`${s.sm} ${s.pre}`}>{data.info.proposal}</p>
+          </div>
+        ) : null}
+      </Box>
     </>
   );
 };

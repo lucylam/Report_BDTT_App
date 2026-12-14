@@ -41,15 +41,98 @@ export interface WeeklyRow {
   readonly v: Readonly<Record<string, string>>;
   /** progress (cột sheet tien_do, 0–100) hoặc % KHMT tự tính; null = trống / thường xuyên. */
   readonly pct: number | null;
+  /** Tuần gần nhất Đội/Tổ trưởng bấm xác nhận "Không đổi" trên sổ sống. */
+  readonly confirmedWeek?: IsoWeek | null;
 }
 
 export type WeeklySections = Readonly<Record<WeeklySectionKey, readonly WeeklyRow[]>>;
+
+/** Cấu hình Tổ chuyên môn BDĐK của từng đội (core_settings key weekly.bddk_groups). */
+export interface WeeklyBddkGroupDef {
+  readonly code: string;
+  readonly name: string;
+}
+
+/** Số liệu BDĐK theo từng Tổ chuyên môn trong tuần (tự cộng ra tổng đội). */
+export interface WeeklyBddkGroupRow {
+  readonly code: string;
+  readonly name: string;
+  readonly kh: number;
+  readonly thTuan: number;
+  readonly thThang: number;
+  readonly lyDo: string;
+  readonly ghiChu: string;
+}
+
+/** Tóm tắt nhân sự nghỉ phép tuần tới (tự kéo từ lv_plans / lv_plan_rows). */
+export interface WeeklyLeaveSummaryItem {
+  readonly employeeId: string;
+  readonly fullName: string;
+  readonly days: readonly string[];
+  readonly summary: string;
+}
 
 export interface WeeklyData {
   readonly info: WeeklyInfo;
   readonly year: readonly WeeklyMonthRow[];
   readonly sections: WeeklySections;
+  readonly bddkGroups?: readonly WeeklyBddkGroupRow[];
+  readonly nextWeekLeaves?: readonly WeeklyLeaveSummaryItem[];
 }
+
+export type WeeklyTaskKind =
+  | "bddk_ton"
+  | "scdx"
+  | "phat_sinh"
+  | "khac"
+  | "khmt"
+  | "du_an"
+  | "chuyen_nganh"
+  | "tuan_toi";
+
+export type WeeklyTaskState = "mo" | "xong" | "huy";
+
+export interface WeeklyTaskRecord {
+  readonly id: string;
+  readonly orgUnitId: string;
+  readonly kind: WeeklyTaskKind;
+  readonly title: string;
+  readonly detail: Readonly<Record<string, string>>;
+  readonly assigneeId: string | null;
+  readonly assigneeText: string;
+  readonly progress: number;
+  readonly statusText: string;
+  readonly state: WeeklyTaskState;
+  readonly closed: boolean;
+  readonly doneAt: string | null;
+  readonly reportToXuong: boolean;
+  readonly repeatWeekly: boolean;
+  readonly lastConfirmedWeek: IsoWeek | null;
+  readonly sortOrder: number;
+  readonly updatedAt: string;
+}
+
+export type PrReportStatus = "nhap" | "cho_qd" | "da_gui";
+
+export interface PrReportRecord {
+  readonly id: string;
+  readonly week: IsoWeek;
+  readonly status: PrReportStatus;
+  readonly backlogText: string;
+  readonly highlights: string;
+  readonly qdComment: string;
+  readonly submittedByName: string | null;
+  readonly submittedAt: string | null;
+  readonly approvedByName: string | null;
+  readonly approvedAt: string | null;
+  readonly frozen: boolean;
+}
+
+export const PR_STATUS_LABELS: Readonly<Record<PrReportStatus, string>> = {
+  nhap: "Đang tổng hợp",
+  cho_qd: "Chờ Quản đốc duyệt",
+  da_gui: "Đã duyệt & chốt"
+};
 
 export type WeeklyIssueLevel = "error" | "warn";
 

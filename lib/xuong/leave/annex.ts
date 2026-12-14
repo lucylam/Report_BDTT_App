@@ -94,7 +94,7 @@ td.note{white-space:pre-line;font-size:6.1pt;width:62mm}
 
 /** Ghi chú bảng phép: lý do giữ xuống dòng; trống và không nghỉ → "- Không có kế hoạch nghỉ phép". */
 export const annexNote = (row: AnnexRow): string => {
-  const note = row.note.trim();
+  const note = row.note.replace(/\r\n?/g, "\n").trim();
   if (note) return note;
   const usesQuota = (row.balance?.phepDk ?? 0) > 0 || (row.balance?.gioNbDk ?? 0) > 0;
   return usesQuota ? "" : "- Không có kế hoạch nghỉ phép";

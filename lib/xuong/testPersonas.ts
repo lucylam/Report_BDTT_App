@@ -1,0 +1,276 @@
+/**
+ * Danh sách vai trò giả lập (đóng vai) cho Chế độ Test — lấy đúng nhân sự thật của Xưởng Điều khiển (Supabase core_employees).
+ * Mọi thao tác trong Chế độ Test chỉ lưu ở localStorage, không đụng dữ liệu thật trên Supabase.
+ */
+import type { DbPersonnelRows } from "@/lib/xuong/personnel";
+import { XUONG_ROLE_LABELS } from "@/lib/xuong/permissions";
+import type { XuongActor, XuongRole } from "@/lib/xuong/types";
+
+export interface TestPersona {
+  readonly id: string;
+  readonly label: string;
+  readonly shortLabel: string;
+  readonly summary: string;
+  readonly actor: XuongActor;
+}
+
+const role = (r: XuongRole, scopeUnitId: string | null = null) => ({
+  role: r,
+  scopeUnitId,
+  validFrom: "2026-01-01",
+  validTo: null
+});
+
+export const TEST_PERSONAS: readonly TestPersona[] = [
+  {
+    id: "qd",
+    label: "Quản đốc (Toàn Xưởng)",
+    shortLabel: "Quản đốc",
+    summary: "Xem cả 3 đội · Nhận / Trả lại báo cáo đội · Nhận xét & Duyệt chốt Báo cáo Xưởng.",
+    actor: {
+      employeeId: "000101",
+      profileId: "test-qd",
+      fullName: "Quách Kía",
+      title: "Quản đốc",
+      workMode: "office",
+      unitId: "nvx",
+      unitName: "Nhân viên Xưởng",
+      roles: [role("manager")]
+    }
+  },
+  {
+    id: "tong_hop",
+    label: "Người tổng hợp (Toàn Xưởng)",
+    shortLabel: "Tổng hợp",
+    summary: "Xem cả 3 đội · Rà câu chữ & Chuyển Quản đốc Báo cáo Xưởng (không tự duyệt chốt).",
+    actor: {
+      employeeId: "001496",
+      profileId: "test-th",
+      fullName: "Lâm Phùng Phước Vinh",
+      title: "Kỹ sư",
+      workMode: "office",
+      unitId: "nvx",
+      unitName: "Nhân viên Xưởng",
+      roles: [role("coordinator"), role("admin")]
+    }
+  },
+  {
+    id: "dt_tbdl",
+    label: "Đội trưởng TBĐL",
+    shortLabel: "ĐT TBĐL",
+    summary: "Nhập Sổ sống TBĐL · Bấm Gửi Quản đốc (chốt tuần) · Xem Tổng quan Xưởng.",
+    actor: {
+      employeeId: "000332",
+      profileId: "test-dt-tbdl",
+      fullName: "Nguyễn Thanh Hải",
+      title: "Đội trưởng",
+      workMode: "office",
+      unitId: "tbdl",
+      unitName: "Đội TB Đo lường",
+      roles: [role("unit_head", "tbdl")]
+    }
+  },
+  {
+    id: "tt_tbdl",
+    label: "Tổ trưởng TBĐL",
+    shortLabel: "TT TBĐL",
+    summary: "Được nhập Sổ sống & số liệu tuần của TBĐL · KHÔNG có nút Gửi Quản đốc.",
+    actor: {
+      employeeId: "000248",
+      profileId: "test-tt-tbdl",
+      fullName: "Trần Chí Bằng",
+      title: "Tổ trưởng",
+      workMode: "office",
+      unitId: "tbdl",
+      unitName: "Đội TB Đo lường",
+      roles: []
+    }
+  },
+  {
+    id: "dt_tbch",
+    label: "Đội trưởng TBCH",
+    shortLabel: "ĐT TBCH",
+    summary: "Nhập Sổ sống TBCH · Bấm Gửi Quản đốc · Xem Tổng quan Xưởng.",
+    actor: {
+      employeeId: "000126",
+      profileId: "test-dt-tbch",
+      fullName: "Lý Ngọc Lĩnh",
+      title: "Đội trưởng",
+      workMode: "office",
+      unitId: "tbch",
+      unitName: "Đội TB Chấp hành",
+      roles: [role("unit_head", "tbch")]
+    }
+  },
+  {
+    id: "dt_tbhtdk",
+    label: "Đội trưởng TBHTĐK",
+    shortLabel: "ĐT TBHTĐK",
+    summary: "Nhập Sổ sống TBHTĐK · Bấm Gửi Quản đốc · Xem Tổng quan Xưởng.",
+    actor: {
+      employeeId: "000125",
+      profileId: "test-dt-tbhtdk",
+      fullName: "Võ Quang Minh",
+      title: "Đội trưởng",
+      workMode: "office",
+      unitId: "tbhtdk",
+      unitName: "Đội TB Hệ thống điều khiển",
+      roles: [role("unit_head", "tbhtdk")]
+    }
+  },
+  {
+    id: "tt_tructa",
+    label: "Tổ trưởng Trực ca ĐK",
+    shortLabel: "TT Trực ca",
+    summary: "Tổ Trực ca điều khiển (tạm chưa bật báo cáo tuần; xem nhân sự tổ mình).",
+    actor: {
+      employeeId: "000103",
+      profileId: "test-tt-tructa",
+      fullName: "Trịnh Thạnh Lợi",
+      title: "Tổ trưởng",
+      workMode: "shift",
+      unitId: "tructa",
+      unitName: "Tổ Trực ca điều khiển",
+      roles: [role("unit_head", "tructa")]
+    }
+  },
+  {
+    id: "ktv_tbdl",
+    label: "KTV (Đội TBĐL)",
+    shortLabel: "KTV TBĐL",
+    summary: "Chỉ xem báo cáo và danh sách nhân sự Đội TBĐL · Không có nút sửa hay gửi.",
+    actor: {
+      employeeId: "000329",
+      profileId: "test-ktv",
+      fullName: "Huỳnh Chí Hiền",
+      title: "Kỹ thuật viên",
+      workMode: "office",
+      unitId: "tbdl",
+      unitName: "Đội TB Đo lường",
+      roles: []
+    }
+  }
+];
+
+export const getTestPersona = (id: string | null | undefined): TestPersona =>
+  TEST_PERSONAS.find((p) => p.id === id) ?? TEST_PERSONAS[2];
+
+export const toTestXuongMe = (persona: TestPersona) => {
+  const { actor } = persona;
+  const roles = actor.roles.map((r) => ({
+    role: r.role,
+    label: XUONG_ROLE_LABELS[r.role],
+    scopeUnitId: r.scopeUnitId,
+    validTo: r.validTo
+  }));
+  const viewAllUnits = actor.roles.some((r) => r.role === "manager" || r.role === "deputy_manager" || r.role === "coordinator");
+  return {
+    ok: true as const,
+    actor: {
+      employeeId: actor.employeeId,
+      fullName: actor.fullName,
+      title: actor.title,
+      unitId: actor.unitId,
+      unitName: actor.unitName,
+      roles
+    },
+    scopeLabel: viewAllUnits ? "Phạm vi: Toàn Xưởng" : actor.unitName ? `Phạm vi: ${actor.unitName}` : "",
+    access: {
+      viewAllUnits,
+      configAdmin: actor.roles.some((r) => r.role === "admin"),
+      auditView: viewAllUnits || actor.roles.some((r) => r.role === "unit_head")
+    }
+  };
+};
+
+/** Danh sách nhân sự thật Xưởng Điều khiển (55 CBCNV) dùng trong Chế độ Test để lọc phạm vi chuẩn. */
+const RAW_EMPLOYEES: readonly [string, string, string, "office" | "shift", string, number | null][] = [
+  ["000126", "Lý Ngọc Lĩnh", "Đội trưởng", "office", "tbch", null],
+  ["000172", "Nguyễn Văn Vũ", "Kỹ sư", "office", "tbch", null],
+  ["000246", "Phạm Minh Nhật", "Kỹ sư", "office", "tbch", null],
+  ["000247", "Phạm Văn Tuyên", "Kỹ sư", "office", "tbch", null],
+  ["000331", "Nguyễn Ngọc Sơn", "Kỹ thuật viên", "office", "tbch", null],
+  ["000333", "Nguyễn Văn Bình", "Tổ trưởng", "office", "tbch", null],
+  ["000465", "Lê Đình Sơn", "Kỹ thuật viên", "office", "tbch", null],
+  ["000466", "Đào Văn Khanh", "Kỹ thuật viên", "office", "tbch", null],
+  ["000469", "Dương Văn Hằng", "Kỹ thuật viên", "office", "tbch", null],
+  ["001038", "Hữu Văn Cưng", "Kỹ sư", "office", "tbch", null],
+  ["001088", "Hồ Đức Trung", "Kỹ thuật viên", "office", "tbch", null],
+  ["001270", "Lê Hữu Duyên", "Kỹ thuật viên", "office", "tbch", null],
+  ["001416", "Ngô Thanh Lâm", "Kỹ thuật viên", "office", "tbch", null],
+  ["001422", "Trương Đức Anh", "Kỹ thuật viên", "office", "tbch", null],
+  ["000125", "Võ Quang Minh", "Đội trưởng", "office", "tbhtdk", null],
+  ["000128", "Trịnh Văn Kiều", "Tổ trưởng", "office", "tbhtdk", null],
+  ["000330", "Nguyễn Hữu Tiến", "Kỹ thuật viên", "office", "tbhtdk", null],
+  ["000470", "Lê Bá Tứ", "Kỹ thuật viên", "office", "tbhtdk", null],
+  ["001124", "Nguyễn Cao Minh", "Kỹ sư", "office", "tbhtdk", null],
+  ["001207", "Phan Trung Kiên", "Kỹ thuật viên", "office", "tbhtdk", null],
+  ["001262", "Phạm Thanh Quyền", "Kỹ sư", "office", "tbhtdk", null],
+  ["001298", "Nguyễn Mạnh Quỳnh", "Kỹ sư", "office", "tbhtdk", null],
+  ["001304", "Nguyễn Văn Đình", "Kỹ thuật viên", "office", "tbhtdk", null],
+  ["001373", "Lê Minh Hải", "Kỹ sư", "office", "tbhtdk", null],
+  ["000248", "Trần Chí Bằng", "Tổ trưởng", "office", "tbdl", null],
+  ["000329", "Huỳnh Chí Hiền", "Kỹ thuật viên", "office", "tbdl", null],
+  ["000332", "Nguyễn Thanh Hải", "Đội trưởng", "office", "tbdl", null],
+  ["000334", "Phan Thanh Sang", "Kỹ sư", "office", "tbdl", null],
+  ["000350", "Trần Nhựt Quang", "Kỹ thuật viên", "office", "tbdl", null],
+  ["000682", "Cù Minh Thành", "Kỹ thuật viên", "office", "tbdl", null],
+  ["000881", "Lưu Quang Linh", "Kỹ thuật viên", "office", "tbdl", null],
+  ["001068", "Đàm Trung Hiếu", "Kỹ thuật viên", "office", "tbdl", null],
+  ["001160", "Võ Minh Hoàng", "Kỹ sư", "office", "tbdl", null],
+  ["001260", "Trần Trương Kiên", "Kỹ thuật viên", "office", "tbdl", null],
+  ["001261", "Nguyễn Văn Ngà", "Kỹ thuật viên", "office", "tbdl", null],
+  ["001382", "Trịnh Phước Tùng", "Kỹ thuật viên", "office", "tbdl", null],
+  ["000097", "Dương Quốc Thạnh", "Tổ trưởng", "shift", "tructa", 4],
+  ["000099", "Nguyễn Tấn Đời", "Tổ trưởng", "shift", "tructa", 1],
+  ["000100", "Phạm Quyết Chiến", "Tổ trưởng", "shift", "tructa", 2],
+  ["000103", "Trịnh Thạnh Lợi", "Tổ trưởng", "shift", "tructa", 3],
+  ["000327", "Nguyễn Quốc Toản", "Kỹ thuật viên", "shift", "tructa", 4],
+  ["000328", "Đinh Văn Triển", "Kỹ thuật viên", "shift", "tructa", 1],
+  ["000467", "Dương Chí Chiến", "Kỹ thuật viên", "shift", "tructa", 2],
+  ["000471", "Nguyễn Mạnh Trung", "Kỹ thuật viên", "shift", "tructa", 3],
+  ["000472", "Nguyễn Văn Hiếu", "Kỹ thuật viên", "shift", "tructa", 4],
+  ["000473", "Trịnh Tấn Hưng", "Kỹ thuật viên", "shift", "tructa", 1],
+  ["000935", "Trần Trung Hiếu", "Kỹ thuật viên", "shift", "tructa", 2],
+  ["000952", "Đặng Trung Hậu", "Kỹ thuật viên", "shift", "tructa", 3],
+  ["001083", "Đào Văn Thành", "Kỹ thuật viên", "shift", "tructa", 1],
+  ["001303", "Trần Khánh Hòa", "Kỹ thuật viên", "shift", "tructa", 2],
+  ["000101", "Quách Kía", "Quản đốc", "office", "nvx", null],
+  ["000326", "Trần Tuyết Quyên", "Cán sự", "office", "nvx", null],
+  ["000685", "Nguyễn Hoàng Mai", "Kỹ thuật viên", "office", "nvx", null],
+  ["001496", "Lâm Phùng Phước Vinh", "Kỹ sư", "office", "nvx", null],
+  ["001506", "Mai Thái Bảo", "Kỹ sư", "office", "nvx", null]
+];
+
+export const SEED_PERSONNEL_ROWS: DbPersonnelRows = {
+  units: [
+    { id: "tbch", name: "Đội TB Chấp hành", short_name: "TBCH", kind: "team", parent_id: null, sort: 1 },
+    { id: "tbhtdk", name: "Đội TB Hệ thống điều khiển", short_name: "TBHTĐK", kind: "team", parent_id: null, sort: 2 },
+    { id: "tbdl", name: "Đội TB Đo lường", short_name: "TBĐL", kind: "team", parent_id: null, sort: 3 },
+    { id: "tructa", name: "Tổ Trực ca điều khiển", short_name: "TCĐK", kind: "section", parent_id: null, sort: 4 },
+    { id: "nvx", name: "Nhân viên Xưởng", short_name: "XĐK", kind: "group", parent_id: null, sort: 5 }
+  ],
+  employees: RAW_EMPLOYEES.map(([id, full_name, title, work_mode]) => ({
+    id,
+    full_name,
+    title,
+    work_mode,
+    auth_user_id: `auth-${id}`
+  })),
+  assignments: RAW_EMPLOYEES.map(([employee_id, , , , org_unit_id, crew]) => ({
+    employee_id,
+    org_unit_id,
+    crew,
+    valid_from: "2026-01-01",
+    valid_to: null
+  })),
+  roles: [
+    { employee_id: "000101", role: "manager", scope_unit_id: null, valid_from: "2026-01-01", valid_to: null },
+    { employee_id: "001496", role: "coordinator", scope_unit_id: null, valid_from: "2026-01-01", valid_to: null },
+    { employee_id: "001496", role: "admin", scope_unit_id: null, valid_from: "2026-01-01", valid_to: null },
+    { employee_id: "000332", role: "unit_head", scope_unit_id: "tbdl", valid_from: "2026-01-01", valid_to: null },
+    { employee_id: "000126", role: "unit_head", scope_unit_id: "tbch", valid_from: "2026-01-01", valid_to: null },
+    { employee_id: "000125", role: "unit_head", scope_unit_id: "tbhtdk", valid_from: "2026-01-01", valid_to: null },
+    { employee_id: "000103", role: "unit_head", scope_unit_id: "tructa", valid_from: "2026-01-01", valid_to: null }
+  ]
+};

@@ -1,13 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Alert, Badge, Button } from "@/components/ui";
-import { fetchJson } from "@/components/xuong/leave/shared";
+import { fetchJson, Toast, useToast } from "@/components/xuong/leave/shared";
 import type { Tone } from "@/lib/xuong/weekly/compute";
+import { exportXuongWeeklyXlsx } from "@/lib/xuong/weekly/export";
+import { PR_STATUS_LABELS, type PrReportStatus } from "@/lib/xuong/weekly/types";
 import type { WeeklyXuongResponse } from "@/lib/xuong/weekly/view";
 import { weekLabel } from "@/lib/xuong/weekly/week";
 import { Box, Columns, fmtDate, fmtDateTime, HBars, LineMini, Loading, Meter, TableView, ToneBadge, vn, weekShort, WeeklyStatusBadge } from "./parts";
 import s from "./weekly.module.css";
+
+const PR_TONE: Readonly<Record<PrReportStatus, "neutral" | "info" | "success">> = {
+  nhap: "neutral",
+  cho_qd: "info",
+  da_gui: "success"
+};
 
 /** Tổng quan Xưởng (docs/07 mục 2): tự cộng từ báo cáo đội đã gửi; người tổng hợp không gõ lại số. */
 export const WeeklyXuongTab = ({
@@ -20,23 +28,67 @@ export const WeeklyXuongTab = ({
   readonly onOpenTeam: (unitId: string, week: string) => void;
 }): React.ReactElement => {
   const [state, setState] = useState<{ status: "loading" } | { status: "error"; error: string } | { status: "ready"; data: WeeklyXuongResponse }>({ status: "loading" });
+  const [backlogText, setBacklogText] = useState("");
+  const [highlights, setHighlights] = useState("");
+  const [qdComment, setQdComment] = useState("");
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+
+  const load = useCallback(async () => {
+    const r = await fetchJson<WeeklyXuongResponse>(`/api/xuong/bao-cao-tuan/xuong${week ? `?tuan=${week}` : ""}`);
+    if (r.ok) {
+      setState({ status: "ready", data: r.data });
+      setBacklogText(r.data.prReport?.backlogText || r.data.view.backlog.sentence);
+      setHighlights(r.data.prReport?.highlights || "");
+      setQdComment(r.data.prReport?.qdComment || "");
+    } else {
+      setState({ status: "error", error: r.error });
+    }
+  }, [week]);
 
   useEffect(() => {
-    let alive = true;
-    void fetchJson<WeeklyXuongResponse>(`/api/xuong/bao-cao-tuan/xuong${week ? `?tuan=${week}` : ""}`).then((r) => {
-      if (alive) setState(r.ok ? { status: "ready", data: r.data } : { status: "error", error: r.error });
-    });
-    return () => {
-      alive = false;
-    };
-  }, [week]);
+    const id = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(id);
+  }, [load]);
 
   if (state.status === "loading") return <Loading />;
   if (state.status === "error") return <Alert tone="danger">{state.error}</Alert>;
   const d = state.data;
   const v = d.view;
+  const pr = d.prReport ?? null;
+  const prStatus: PrReportStatus = pr?.status ?? "nhap";
   const m = Number(v.month.slice(5));
   const teamName = (id: string | null): string => d.teams.find((t) => t.unitId === id)?.name ?? id ?? "";
+
+  const saveDraft = async (): Promise<void> => {
+    setBusy(true);
+    const r = await fetchJson<{ ok: true }>("/api/xuong/bao-cao-tuan/xuong", {
+      method: "PUT",
+      body: JSON.stringify({ tuan: d.week, backlogText, highlights, qdComment })
+    });
+    setBusy(false);
+    toast.show(r.ok ? "Đã lưu bản soạn Báo cáo Xưởng" : r.error);
+    if (r.ok) await load();
+  };
+
+  const actPr = async (action: "chuyen_qd" | "duyet" | "tra_lai"): Promise<void> => {
+    setBusy(true);
+    const r = await fetchJson<{ ok: true }>("/api/xuong/bao-cao-tuan/xuong", {
+      method: "POST",
+      body: JSON.stringify({ tuan: d.week, action })
+    });
+    setBusy(false);
+    toast.show(
+      r.ok
+        ? action === "chuyen_qd"
+          ? "Đã chuyển Quản đốc duyệt"
+          : action === "duyet"
+            ? "Đã duyệt & chốt Báo cáo Xưởng"
+            : "Đã mở lại để chỉnh sửa"
+        : r.error
+    );
+    if (r.ok) await load();
+  };
 
   return (
     <div className={s.dash}>
@@ -52,7 +104,11 @@ export const WeeklyXuongTab = ({
             ))}
           </select>
         </label>
+        <Badge tone={PR_TONE[prStatus]}>{PR_STATUS_LABELS[prStatus]}</Badge>
         <span className="flex-1" />
+        <Button onClick={() => exportXuongWeeklyXlsx(d.week, d.teams, v, pr, d.names)} size="sm" variant="secondary">
+          Xuất Excel
+        </Button>
         <Button onClick={() => window.print()} size="sm" variant="secondary">
           In
         </Button>
@@ -65,6 +121,11 @@ export const WeeklyXuongTab = ({
         </div>
       </div>
       {v.missing.length ? <Alert tone="warning">Chưa nộp / chưa được tính: {v.missing.join(", ")}. Các số dưới đây chỉ gồm đội đã gửi.</Alert> : null}
+      {pr?.frozen ? (
+        <Alert tone="info">
+          Báo cáo Xưởng tuần này đã được {pr.approvedByName ?? "Quản đốc"} duyệt &amp; chốt lúc {fmtDateTime(pr.approvedAt)}.
+        </Alert>
+      ) : null}
 
       <div className={s.row1}>
         <div className={s.tile}>
@@ -300,6 +361,66 @@ export const WeeklyXuongTab = ({
           <ToneBadge tone="good">Không có hạng mục chưa đạt</ToneBadge>
         )}
       </Box>
+      <Box
+        aside={
+          <div className={`flex flex-wrap gap-1.5 ${s.noPrint}`}>
+            {d.permissions.composeXuong && prStatus !== "da_gui" ? (
+              <Button disabled={busy} onClick={() => void saveDraft()} size="sm" variant="secondary">
+                Lưu nháp
+              </Button>
+            ) : null}
+            {d.permissions.composeXuong && prStatus === "nhap" ? (
+              <Button disabled={busy} onClick={() => void actPr("chuyen_qd")} size="sm" variant="secondary">
+                Chuyển Quản đốc
+              </Button>
+            ) : null}
+            {d.permissions.approveXuong && prStatus !== "da_gui" ? (
+              <Button disabled={busy} onClick={() => void actPr("duyet")} size="sm">
+                Duyệt &amp; chốt Xưởng
+              </Button>
+            ) : null}
+            {d.permissions.approveXuong && prStatus !== "nhap" ? (
+              <Button disabled={busy} onClick={() => void actPr("tra_lai")} size="sm" variant="danger">
+                Mở lại
+              </Button>
+            ) : null}
+          </div>
+        }
+        title="Tổng hợp & Duyệt Báo cáo tuần Xưởng"
+      >
+        <div className="grid gap-3 md:grid-cols-3">
+          <label className="text-xs font-semibold">
+            Câu tóm tắt tồn đọng BDĐK (tự sinh, có thể chỉnh)
+            <textarea
+              className="mt-1 min-h-24 w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] p-2.5 text-sm font-normal"
+              disabled={!d.permissions.composeXuong || prStatus === "da_gui"}
+              onChange={(e) => setBacklogText(e.target.value)}
+              value={backlogText}
+            />
+          </label>
+          <label className="text-xs font-semibold">
+            Điểm nổi bật / công tác trọng tâm tuần
+            <textarea
+              className="mt-1 min-h-24 w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] p-2.5 text-sm font-normal"
+              disabled={!d.permissions.composeXuong || prStatus === "da_gui"}
+              onChange={(e) => setHighlights(e.target.value)}
+              placeholder="Ghi ngắn các sự cố lớn, hạng mục nổi bật…"
+              value={highlights}
+            />
+          </label>
+          <label className="text-xs font-semibold">
+            Nhận xét &amp; chỉ đạo của Quản đốc
+            <textarea
+              className="mt-1 min-h-24 w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] p-2.5 text-sm font-normal"
+              disabled={!d.permissions.approveXuong || prStatus === "da_gui"}
+              onChange={(e) => setQdComment(e.target.value)}
+              placeholder="Nhận xét, chỉ đạo chung của Quản đốc…"
+              value={qdComment}
+            />
+          </label>
+        </div>
+      </Box>
+      <Toast message={toast.message} />
     </div>
   );
 };

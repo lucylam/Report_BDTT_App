@@ -44,7 +44,7 @@ export const getXuongNavigation = (
   actor: XuongActor | null,
   portalModules: readonly XuongPortalLink[] = []
 ): readonly XuongNavGroup[] => {
-  // BDTT, AM là module của Cổng Xưởng: chỉ hiện công tác người dùng được cấp (/api/modules).
+  // Các mục ngoài 3 chức năng đang triển khai (Báo cáo tuần, Danh sách nhân sự, Kế hoạch nghỉ phép) tạm khóa (href: null).
   const moduleItems: XuongNavItem[] = portalModules
     .filter((module) => module.key !== "xuong" && module.href && !module.href.startsWith("/xuong"))
     .map((module) => ({
@@ -52,13 +52,14 @@ export const getXuongNavigation = (
       label: PORTAL_LABELS[module.key] ?? module.label,
       shortLabel: module.shortLabel,
       icon: module.icon,
-      href: module.href
+      href: null,
+      phase: "Tạm khóa"
     }));
   const groups: XuongNavGroup[] = [
     {
       label: "Chung",
       items: [
-        { key: "home", label: "Tổng quan", shortLabel: "Tổng quan", icon: "dashboard", href: "/xuong" },
+        { key: "home", label: "Tổng quan", shortLabel: "Tổng quan", icon: "dashboard", href: null, phase: "Tạm khóa" },
         { key: "mywork", label: "Việc của tôi", shortLabel: "Việc", icon: "check", href: null, phase: "Giai đoạn 2" }
       ]
     },
@@ -91,7 +92,7 @@ export const getXuongNavigation = (
     groups.push({
       label: "Quản trị",
       items: [
-        { key: "access", label: "Vai trò & phạm vi", shortLabel: "Vai trò", icon: "shield", href: "/xuong/nhan-su?xem=vai-tro" },
+        { key: "access", label: "Vai trò & phạm vi", shortLabel: "Vai trò", icon: "shield", href: null, phase: "Tạm khóa" },
         { key: "audit", label: "Nhật ký thay đổi", shortLabel: "Nhật ký", icon: "history", href: null, phase: "Giai đoạn 1" }
       ]
     });

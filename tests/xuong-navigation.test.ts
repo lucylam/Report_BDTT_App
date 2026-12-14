@@ -18,16 +18,25 @@ describe("getActiveNavKey", () => {
     { key: "bdtt", label: "Bảo dưỡng tổng thể", shortLabel: "BDTT", icon: "workorder", href: "/admin" }
   ]);
 
-  it("trang chủ Xưởng chỉ tô Tổng quan, không tô link BDTT", () => {
-    expect(getActiveNavKey(groups, "/xuong", "")).toBe("home");
+  it("chỉ mở 3 mục: Báo cáo tuần, Danh sách nhân sự, Kế hoạch nghỉ phép", () => {
+    const active = groups.flatMap((g) => g.items).filter((i) => i.href !== null);
+    expect(active.map((i) => [i.key, i.href])).toEqual([
+      ["weekly", "/xuong/bao-cao-tuan"],
+      ["people", "/xuong/nhan-su"],
+      ["leave", "/xuong/nghi-phep"]
+    ]);
   });
 
-  it("nhân sự không query → Danh sách nhân sự", () => {
+  it("báo cáo tuần → weekly", () => {
+    expect(getActiveNavKey(groups, "/xuong/bao-cao-tuan", "")).toBe("weekly");
+  });
+
+  it("nhân sự → Danh sách nhân sự", () => {
     expect(getActiveNavKey(groups, "/xuong/nhan-su", "")).toBe("people");
   });
 
-  it("?xem=vai-tro → Vai trò & phạm vi", () => {
-    expect(getActiveNavKey(groups, "/xuong/nhan-su", "xem=vai-tro")).toBe("access");
+  it("nghỉ phép → Kế hoạch nghỉ phép", () => {
+    expect(getActiveNavKey(groups, "/xuong/nghi-phep", "")).toBe("leave");
   });
 
   it("trang ngoài /xuong → không mục nào", () => {
@@ -35,26 +44,20 @@ describe("getActiveNavKey", () => {
   });
 });
 
-describe("BDTT, AM là module của Cổng Xưởng", () => {
+describe("Tạm khóa BDTT, AM trên menu Cổng Xưởng", () => {
   const modules: XuongPortalLink[] = [
     { key: "bdtt", label: "Bảo dưỡng tổng thể", shortLabel: "BDTT", icon: "workorder", href: "/worker" },
     { key: "am", label: "Công tác AM", shortLabel: "AM", icon: "calendar", href: "/am" },
     { key: "xuong", label: "Cổng quản lý Xưởng", shortLabel: "Xưởng", icon: "dashboard", href: "/xuong" }
   ];
 
-  it("menu Nhiệm vụ lớn có BDTT, AM theo quyền, không lặp lại chính Cổng Xưởng", () => {
+  it("menu Nhiệm vụ lớn tạm khóa BDTT, AM và KHMT (href: null)", () => {
     const group = getXuongNavigation(qd, modules).find((item) => item.label === "Nhiệm vụ lớn");
     expect(group?.items.map((item) => [item.key, item.href])).toEqual([
-      ["module-bdtt", "/worker"],
-      ["module-am", "/am"],
+      ["module-bdtt", null],
+      ["module-am", null],
       ["khmt", null]
     ]);
-  });
-
-  it("người không được cấp AM thì không thấy AM", () => {
-    const keys = getXuongNavigation(qd, modules.slice(0, 1)).flatMap((g) => g.items).map((i) => i.key);
-    expect(keys).toContain("module-bdtt");
-    expect(keys).not.toContain("module-am");
   });
 
   it("trang chủ chuyển sang /xuong khi được cấp công tác Xưởng", () => {

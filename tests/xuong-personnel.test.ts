@@ -105,7 +105,7 @@ describe("menu Cổng Xưởng", () => {
     ]);
     expect(ktv.map((g) => g.label)).toEqual(["Chung", "Công việc", "Nhiệm vụ lớn", "Nhân sự"]);
     expect(countUnavailable(ktv)).toBeGreaterThan(0);
-    expect(ktv.flatMap((g) => g.items).find((i) => i.key === "module-bdtt")?.href).toBe("/worker");
+    expect(ktv.flatMap((g) => g.items).find((i) => i.key === "module-bdtt")?.href).toBeNull();
     const admin = getXuongNavigation(
       mk("001496", "nvx", [{ role: "admin", scopeUnitId: null, validFrom: "2026-01-01", validTo: null }])
     );

@@ -1,6 +1,15 @@
 /** Kiểu dữ liệu API báo cáo tuần trả cho giao diện. */
 import type { TeamWeekView, XuongWeekView } from "@/lib/xuong/weekly/compute";
-import type { WeeklyData, WeeklyIssue, WeeklySource, WeeklyStatus } from "@/lib/xuong/weekly/types";
+import type {
+  PrReportRecord,
+  WeeklyBddkGroupRow,
+  WeeklyData,
+  WeeklyIssue,
+  WeeklyLeaveSummaryItem,
+  WeeklySource,
+  WeeklyStatus,
+  WeeklyTaskRecord
+} from "@/lib/xuong/weekly/types";
 import type { IsoWeek } from "@/lib/xuong/weekly/week";
 
 export interface WeeklyTeamRef {
@@ -48,11 +57,20 @@ export interface WeeklySourceInfo {
   readonly lastStatus: "ok" | "error" | null;
 }
 
+export interface WeeklyMemberRef {
+  readonly id: string;
+  readonly fullName: string;
+  readonly title: string;
+}
+
 export interface WeeklyPermissions {
   readonly sync: boolean;
+  readonly editBook: boolean;
   readonly send: boolean;
   readonly receive: boolean;
   readonly viewXuong: boolean;
+  readonly composeXuong: boolean;
+  readonly approveXuong: boolean;
   readonly editSources: boolean;
 }
 
@@ -75,6 +93,11 @@ export interface WeeklyTeamResponse {
   readonly source: WeeklySourceInfo;
   /** Mã NV → họ tên (để hiện người phụ trách). */
   readonly names: Readonly<Record<string, string>>;
+  /** Sổ công việc sống (Hướng 1). */
+  readonly bddkGroups?: readonly WeeklyBddkGroupRow[];
+  readonly tasks?: readonly WeeklyTaskRecord[];
+  readonly nextWeekLeaves?: readonly WeeklyLeaveSummaryItem[];
+  readonly members?: readonly WeeklyMemberRef[];
 }
 
 export interface XuongTeamCard {
@@ -100,6 +123,7 @@ export interface WeeklyXuongResponse {
   readonly permissions: WeeklyPermissions;
   readonly teams: readonly XuongTeamCard[];
   readonly view: XuongWeekView;
+  readonly prReport?: PrReportRecord | null;
   readonly names: Readonly<Record<string, string>>;
 }
 
@@ -127,4 +151,11 @@ export interface WeeklySyncResponse {
   readonly warnings: number;
   readonly rows: number;
   readonly message: string;
+}
+
+export interface WeeklyLedgerResponse {
+  readonly ok: true;
+  readonly unitId: string;
+  readonly year: number;
+  readonly items: readonly WeeklyTaskRecord[];
 }

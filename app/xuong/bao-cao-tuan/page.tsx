@@ -21,9 +21,9 @@ interface TabDef {
 }
 
 const TABS: readonly TabDef[] = [
-  { key: "doi", label: "Báo cáo đội", description: "Đội cập nhật Google Sheet theo mẫu chung → Đồng bộ → Đội trưởng gửi Quản đốc → QĐ nhận hoặc trả lại. Số tự tính, không gõ lại." },
-  { key: "xuong", label: "Tổng quan Xưởng", description: "Tự cộng từ báo cáo các đội đã gửi trong tuần. % tính lại từ tổng, ghi rõ đội chưa nộp." },
-  { key: "nguon", label: "Nguồn dữ liệu", description: "Google Sheet theo mẫu chung của từng đội và trạng thái đồng bộ gần nhất." }
+  { key: "doi", label: "Báo cáo đội", description: "Sổ công việc sống của đội: Đội trưởng / Tổ trưởng cập nhật trực tiếp → Đội trưởng chốt gửi Quản đốc → việc chưa xong tự chuyển qua tuần sau." },
+  { key: "xuong", label: "Tổng quan Xưởng", description: "Tự cộng từ báo cáo các đội đã gửi trong tuần. Tổng hợp rà câu chữ → Quản đốc nhận xét, duyệt chốt & xuất Excel." },
+  { key: "nguon", label: "Nguồn Sheet (dự phòng)", description: "Cấu hình Google Sheet dự phòng cho đội (nếu dùng)." }
 ];
 
 const activeRoles = (me: XuongMe, today: string): string[] =>

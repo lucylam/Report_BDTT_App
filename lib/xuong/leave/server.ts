@@ -36,6 +36,7 @@ import type {
   LeaveUnitRef
 } from "@/lib/xuong/leave/view";
 import { canDecideLeaveChange, compareLeavePeople, LEAVE_STATUS_LABELS } from "@/lib/xuong/leave/workflow";
+import { mergeOfficialVnHolidays } from "@/lib/xuong/leave/vnHolidays";
 
 export class LeaveDbError extends Error {}
 
@@ -96,11 +97,13 @@ export const loadHolidays = async (
   supabase: SupabaseClient,
   from: string,
   to: string
-): Promise<LeaveHolidayView[]> =>
-  must<{ day: string; name: string }[]>(
+): Promise<LeaveHolidayView[]> => {
+  const rows = must<{ day: string; name: string }[]>(
     await supabase.from("lv_holidays").select("day, name").gte("day", from).lte("day", to).order("day"),
     []
   ).map((row) => ({ day: row.day, name: row.name }));
+  return mergeOfficialVnHolidays(from, to, rows);
+};
 
 export const loadShiftPattern = async (supabase: SupabaseClient): Promise<ShiftPattern | null> => {
   const row = must<{ cycle: string[]; anchor: string; crew_offset: number } | null>(

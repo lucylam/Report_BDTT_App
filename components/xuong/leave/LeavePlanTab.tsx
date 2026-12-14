@@ -589,23 +589,25 @@ export const LeavePlanTab = ({
               {groupLeaveCodes(codes).map((group) => (
                 <div className={styles.paletteGroup} key={group.key}>
                   <span className={styles.paletteLabel}>{group.label}</span>
-                  {group.codes.map((code) => (
-                    <button
-                      key={code.code}
-                      onClick={() => gridRef.current?.applyCode(code.code)}
-                      onMouseDown={(event) => event.preventDefault()}
-                      title={`${code.name} · gõ ${code.typingKey}`}
-                      type="button"
-                    >
-                      <CodeChip code={code.code} codes={codeLookup} />
-                      {code.name}
-                    </button>
-                  ))}
-                  {group.key === "work" ? (
-                    <button onClick={() => gridRef.current?.applyCode("")} onMouseDown={(event) => event.preventDefault()} type="button">
-                      Để trống
-                    </button>
-                  ) : null}
+                  <div className={styles.paletteItems}>
+                    {group.codes.map((code) => (
+                      <button
+                        key={code.code}
+                        onClick={() => gridRef.current?.applyCode(code.code)}
+                        onMouseDown={(event) => event.preventDefault()}
+                        title={`${code.name} · gõ ${code.typingKey}`}
+                        type="button"
+                      >
+                        <CodeChip code={code.code} codes={codeLookup} />
+                        {code.name}
+                      </button>
+                    ))}
+                    {group.key === "work" ? (
+                      <button onClick={() => gridRef.current?.applyCode("")} onMouseDown={(event) => event.preventDefault()} type="button">
+                        Để trống
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
               ))}
             </div>

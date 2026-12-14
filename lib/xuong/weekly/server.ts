@@ -12,15 +12,17 @@ import { countBlocking, parseWeeklyTabs } from "@/lib/xuong/weekly/parse";
 import { WEEKLY_TEAM_IDS, type WeeklyTeamId } from "@/lib/xuong/weekly/template";
 import type {
   RawTabs,
+  WeeklyBddkGroupRow,
   WeeklyData,
   WeeklyIssue,
+  WeeklyLeaveSummaryItem,
   WeeklySource,
   WeeklyStatus,
   WeeklyStored
 } from "@/lib/xuong/weekly/types";
 import { isWeeklyLocked } from "@/lib/xuong/weekly/types";
 import type { WeeklyAuditItem, WeeklyHistoryItem, WeeklyReportMeta, WeeklySourceInfo, WeeklyTeamRef } from "@/lib/xuong/weekly/view";
-import { lateMinutes, shiftWeek, WEEKLY_DEADLINE_DEFAULT, weekDeadline, weekMonday, type IsoWeek } from "@/lib/xuong/weekly/week";
+import { lateMinutes, shiftWeek, WEEKLY_DEADLINE_DEFAULT, weekDeadline, weekMonday, weekMonth, type IsoWeek } from "@/lib/xuong/weekly/week";
 
 export class WeeklyDbError extends Error {}
 export class WeeklyUserError extends Error {
@@ -52,8 +54,11 @@ interface DbReportRow {
   readonly iso_week: string;
   readonly status: WeeklyStatus;
   readonly source: WeeklySource;
+  readonly cutoff_date?: string | null;
   readonly data: WeeklyStored | null;
   readonly snapshot: (WeeklyStored & { readonly frozenAt?: string }) | null;
+  readonly bddk_groups?: readonly WeeklyBddkGroupRow[] | null;
+  readonly next_week_leaves?: readonly WeeklyLeaveSummaryItem[] | null;
   readonly error_count: number;
   readonly synced_at: string | null;
   readonly synced_by: string | null;
@@ -70,7 +75,8 @@ export interface DbReport extends DbReportRow {
   readonly return_reason: string | null;
 }
 
-const REPORT_COLUMNS = "id, org_unit_id, iso_week, status, source, data, snapshot, error_count, synced_at, synced_by, late_minutes";
+const REPORT_COLUMNS =
+  "id, org_unit_id, iso_week, status, source, cutoff_date, data, snapshot, bddk_groups, next_week_leaves, error_count, synced_at, synced_by, late_minutes";
 
 /** Ghép bước gửi/nhận/trả lại từ core_approvals (hàm thuần, có test). */
 export const withApprovalFields = (row: DbReportRow, records: readonly ApprovalRecord[]): DbReport => {
@@ -242,6 +248,7 @@ export const toHistoryItem = (report: DbReport): WeeklyHistoryItem => {
 const ACTION_TEXT: Readonly<Record<string, string>> = {
   sync: "Đồng bộ từ Google Sheet",
   upload: "Tải file .xlsx",
+  save_numbers: "Lưu số liệu tuần",
   submit: "Đội trưởng gửi Quản đốc",
   approve: "Quản đốc đã nhận",
   return: "Quản đốc trả lại"
@@ -417,7 +424,8 @@ export const applyWeeklyAction = async (
   report: DbReport,
   action: WeeklyAction,
   reason: string,
-  deadline: WeeklyDeadlineConfig
+  deadline: WeeklyDeadlineConfig,
+  overrideStored?: WeeklyStored
 ): Promise<void> => {
   const now = new Date();
   const at = now.toISOString();
@@ -425,10 +433,30 @@ export const applyWeeklyAction = async (
   let newValue: Record<string, unknown>;
   if (action === "submit") {
     const late = lateMinutes(now, weekDeadline(report.iso_week, deadline.weekday, deadline.time));
-    const stored = report.data;
-    if (!stored) throw new WeeklyUserError("Chưa có dữ liệu. Bấm Đồng bộ trước khi gửi.");
-    patch = { status: "pending", late_minutes: late, snapshot: { ...stored, frozenAt: at } };
+    const stored = overrideStored ?? report.data;
+    if (!stored) throw new WeeklyUserError("Chưa có dữ liệu. Nhập số liệu hoặc bấm Đồng bộ trước khi gửi.");
+    patch = {
+      status: "pending",
+      late_minutes: late,
+      data: stored,
+      snapshot: { ...stored, frozenAt: at },
+      error_count: stored.issues.filter((i) => i.level === "error").length,
+      ...(stored.data.nextWeekLeaves ? { next_week_leaves: stored.data.nextWeekLeaves } : {})
+    };
     newValue = { status: "pending", lateMinutes: late };
+    const info = stored.data.info;
+    if (info.pmPlanned !== null && info.pmDone !== null) {
+      await supabase.from("wr_pm_monthly").upsert(
+        {
+          org_unit_id: report.org_unit_id,
+          month: `${weekMonth(report.iso_week)}-01`,
+          planned: info.pmPlanned,
+          done: info.pmDone,
+          updated_by: actor.employeeId
+        },
+        { onConflict: "org_unit_id,month" }
+      );
+    }
   } else if (action === "approve") {
     patch = { status: "approved" };
     newValue = { status: "approved" };

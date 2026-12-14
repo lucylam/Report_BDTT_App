@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { getXuongToday } from "@/lib/xuong/permissions";
 import { weeklyPermissions, weeklyVisibleTeams } from "@/lib/xuong/weekly/access";
+import { compileLiveBookForWeek, loadUnitMembers } from "@/lib/xuong/weekly/bookServer";
+import { computeTeamWeek } from "@/lib/xuong/weekly/compute";
 import { currentIsoWeek, jsonError, weekFromQuery, withWeekly } from "@/lib/xuong/weekly/http";
 import {
   buildTeamView,
+  historyInputs,
   loadDeadlineConfig,
   loadEmployeeNameMap,
   loadHistoryReports,
@@ -19,13 +22,14 @@ import {
   toSourceInfo
 } from "@/lib/xuong/weekly/server";
 import { SPECIALTY_TITLES, type WeeklyTeamId } from "@/lib/xuong/weekly/template";
+import { isWeeklyLocked } from "@/lib/xuong/weekly/types";
 import type { WeeklyTeamResponse } from "@/lib/xuong/weekly/view";
-import { weekDeadline } from "@/lib/xuong/weekly/week";
+import { shiftWeek, weekDeadline } from "@/lib/xuong/weekly/week";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Báo cáo tuần một đội (docs/06): dashboard + chi tiết + lịch sử. ?donVi=tbch&tuan=2026-W50 */
+/** Báo cáo tuần một đội (docs/06 + Hướng 1 sổ sống): nhập trực tiếp + dashboard + chi tiết + lịch sử. */
 export const GET = (request: Request): Promise<NextResponse> =>
   withWeekly(request, async ({ supabase, actor }) => {
     const params = new URL(request.url).searchParams;
@@ -42,18 +46,46 @@ export const GET = (request: Request): Promise<NextResponse> =>
     if (weekParam === "invalid") return jsonError(400, "Tuần không hợp lệ (yyyy-Www).");
 
     const currentWeek = currentIsoWeek();
-    const [teams, weeksOfUnit, names, holidays, deadline, sources] = await Promise.all([
+    const [teams, weeksOfUnit, names, holidays, deadline, sources, members] = await Promise.all([
       loadWeeklyTeams(supabase),
       loadWeekList(supabase, [unitId]),
       loadEmployeeNameMap(supabase),
       loadHolidaySet(supabase),
       loadDeadlineConfig(supabase),
-      loadSources(supabase)
+      loadSources(supabase),
+      loadUnitMembers(supabase, unitId)
     ]);
-    const week =
-      weekParam ?? (weeksOfUnit.includes(currentWeek) ? currentWeek : weeksOfUnit.find((w) => w < currentWeek) ?? weeksOfUnit[0] ?? currentWeek);
+    const week = weekParam ?? currentWeek;
     const [report, history] = await Promise.all([loadReport(supabase, unitId, week), loadHistoryReports(supabase, [unitId], week)]);
-    const stored = storedOf(report);
+    const prevReport = history.find((h) => h.iso_week === shiftWeek(week, -1)) ?? history[0] ?? null;
+
+    const locked = Boolean(report && isWeeklyLocked(report.status));
+    const useLiveBook = !locked && (!report || report.source === "web" || Boolean(report.bddk_groups));
+
+    let data = storedOf(report)?.data ?? null;
+    let issues = storedOf(report)?.issues ?? [];
+    let view = buildTeamView(week, report, history, holidays);
+    let bddkGroups = data?.bddkGroups;
+    let nextWeekLeaves = data?.nextWeekLeaves;
+    let tasks: WeeklyTeamResponse["tasks"];
+
+    if (useLiveBook) {
+      const live = await compileLiveBookForWeek({ supabase, unitId, week, report, prevReport });
+      data = live.data;
+      issues = live.issues;
+      bddkGroups = live.bddkGroups;
+      nextWeekLeaves = live.nextWeekLeaves;
+      tasks = live.tasks;
+      view = computeTeamWeek({
+        week,
+        data: live.data,
+        issues: live.issues,
+        status: report?.status ?? "draft",
+        history: historyInputs(history.filter((h) => h.org_unit_id === unitId)),
+        holidays
+      });
+    }
+
     const weeks = [...new Set([currentWeek, week, ...weeksOfUnit])].sort().reverse();
 
     const body: WeeklyTeamResponse = {
@@ -67,13 +99,17 @@ export const GET = (request: Request): Promise<NextResponse> =>
       permissions: weeklyPermissions(actor, unitId, today),
       specialtyTitle: SPECIALTY_TITLES[unitId],
       report: report ? toReportMeta(report, names) : null,
-      data: stored?.data ?? null,
-      issues: stored?.issues ?? [],
-      view: buildTeamView(week, report, history, holidays),
+      data,
+      issues,
+      view,
       history: history.map(toHistoryItem),
       audit: report ? await loadReportAudit(supabase, report.id, names) : [],
       source: toSourceInfo(sources.find((s) => s.org_unit_id === unitId)),
-      names
+      names,
+      bddkGroups,
+      tasks,
+      nextWeekLeaves,
+      members
     };
     return NextResponse.json(body);
   });

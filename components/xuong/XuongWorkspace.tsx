@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { createContext, Suspense, useContext, type ReactNode } from "react";
 import { CompanyBrand } from "@/components/CompanyBrand";
 import { Badge, Icon } from "@/components/ui";
+import { ensureTestFetchInterceptor, isTestFeatureEnabled, XuongTestBar } from "@/components/xuong/XuongTestBar";
 import { usePortalModules } from "@/hooks/usePortalModules";
 import { useXuongMe, type XuongMe } from "@/hooks/useXuongMe";
 import type { AccessiblePortalModule } from "@/lib/portalModules";
@@ -103,6 +104,17 @@ const XuongNavigation = ({
         {unavailableCount > 0 ? (
           <p className="mt-1 text-xs font-semibold text-[var(--text-muted)] lg:hidden">+ {unavailableCount} chức năng sắp có</p>
         ) : null}
+        {isTestFeatureEnabled() ? (
+          <div className="mt-4 hidden border-t border-[var(--line)] pt-3 lg:block">
+            <Link
+              className="focus-ring flex min-h-10 items-center gap-2 rounded-xl border border-dashed border-[var(--line)] px-3 text-xs font-semibold text-[var(--text-muted)] no-underline transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
+              href="/xuong/test"
+            >
+              <Icon name="demo" />
+              <span>Chế độ Test (đóng vai)</span>
+            </Link>
+          </div>
+        ) : null}
       </div>
     </aside>
   );
@@ -115,6 +127,9 @@ const WorkspaceContent = ({
   readonly children: ReactNode;
   readonly pathname: string;
 }): React.ReactElement => {
+  if (isTestFeatureEnabled()) {
+    ensureTestFetchInterceptor();
+  }
   const { modules: portalModules } = usePortalModules();
   const canOpenXuong = isXuongRoute(pathname) || portalModules.some((module) => module.key === "xuong");
   const state = useXuongMe(canOpenXuong);
@@ -122,6 +137,7 @@ const WorkspaceContent = ({
   const modules = portalModules.filter((module) => module.key !== "xuong" && !isXuongRoute(module.href));
   return (
     <XuongWorkspaceContext.Provider value={{ hasNavigation: Boolean(me), modules, state }}>
+      {isTestFeatureEnabled() ? <XuongTestBar /> : null}
       <div className={me ? "xuong-workspace" : undefined}>
         <Suspense fallback={null}>
           {me ? <XuongNavigation me={me} modules={modules} pathname={pathname} /> : null}

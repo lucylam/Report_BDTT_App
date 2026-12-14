@@ -339,18 +339,24 @@
   display: grid;
   gap: 6px;
 }
-/* Mỗi nhóm một hàng: nhãn nhóm cố định bên trái, các mã chảy tiếp. */
+/* Mỗi nhóm một hàng: cột trái là nhãn nhóm cố định, cột phải chứa các nút mã thẳng lề trái khi xuống dòng. */
 .paletteGroup {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+.paletteLabel {
+  padding-top: 10px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.paletteItems {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   align-items: center;
-}
-.paletteLabel {
-  flex: 0 0 4.5rem;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  color: var(--text-muted);
 }
 .palette button {
   display: inline-flex;
