@@ -150,11 +150,15 @@ export const WeeklyTaskSection = ({
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [taskFilter, setTaskFilter] = useState<"all" | "open" | "done">("all");
   const datalistId = `wr-members-${section}`;
 
   const spec = SECTION_FIELDS[section];
   const showPct = section !== "pm_backlog" && section !== "next_week" && section !== "targets";
   const editingTask = editingId ? (tasks.find((t) => t.id === editingId) ?? null) : null;
+  const visibleTasks = tasks.filter((t) =>
+    taskFilter === "open" ? t.state === "mo" : taskFilter === "done" ? t.state === "xong" : true
+  );
 
   return (
     <div className={s.stack}>
@@ -180,8 +184,31 @@ export const WeeklyTaskSection = ({
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-sm font-bold">
-          {title} <Badge tone="neutral">{tasks.length} dòng</Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-bold">{title}</span>
+          <Badge tone="neutral">{tasks.length} dòng</Badge>
+          {tasks.length > 0 ? (
+            <div aria-label="Lọc trạng thái công việc" className="v10-pill-tabs" role="group">
+              {(
+                [
+                  ["all", "Tất cả"],
+                  ["open", "Đang mở"],
+                  ["done", "Đã xong"]
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  aria-pressed={taskFilter === key}
+                  className="v10-pill-tab !min-h-7 !px-2.5 !py-1 !text-xs"
+                  data-active={taskFilter === key ? "true" : undefined}
+                  key={key}
+                  onClick={() => setTaskFilter(key)}
+                  type="button"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
         <div className="flex flex-wrap gap-1.5">
           <Button disabled={busy} onClick={() => onAdd(section)} size="sm">
@@ -241,7 +268,7 @@ export const WeeklyTaskSection = ({
               </tr>
             </thead>
             <tbody>
-              {tasks.map((task, idx) => {
+              {visibleTasks.map((task, idx) => {
                 const pText = task.detail[spec.primary[0]] || task.title || "(Chưa nhập nội dung)";
                 const sText = spec.secondary ? (task.detail[spec.secondary[0]] ?? "") : "";
                 const metaBits = [

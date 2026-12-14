@@ -59,7 +59,7 @@ export const getXuongNavigation = (
     {
       label: "Chung",
       items: [
-        { key: "home", label: "Tổng quan", shortLabel: "Tổng quan", icon: "dashboard", href: null, phase: "Tạm khóa" },
+        { key: "home", label: "Tổng quan", shortLabel: "Tổng quan", icon: "dashboard", href: "/xuong" },
         { key: "mywork", label: "Việc của tôi", shortLabel: "Việc", icon: "check", href: null, phase: "Giai đoạn 2" }
       ]
     },

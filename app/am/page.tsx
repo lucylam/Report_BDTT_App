@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ChangeEvent, type FormEvent, useEffect, useMemo, useState } from "react";
 import { AccountMenu } from "@/components/AccountMenu";
-import { CompanyBrand } from "@/components/CompanyBrand";
 import { GlobalNotifications } from "@/components/GlobalNotifications";
 import {
   MobileAppHeader,
@@ -13,6 +12,7 @@ import {
 } from "@/components/MobileAppChrome";
 import { ModuleSwitcher } from "@/components/ModuleSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { V10KpiCard, V10SidebarProfile, V10TopBar } from "@/components/v10/V10Visuals";
 import { useXuongWorkspace } from "@/components/xuong/XuongWorkspace";
 import {
   Alert,
@@ -1169,27 +1169,61 @@ const AmPage = (): React.ReactElement => {
 
   return (
     <main className="mobile-native-page am-mobile-page min-h-dvh w-full max-w-[100vw] overflow-x-hidden px-2 pb-[calc(var(--mobile-bottom-nav-height)+var(--safe-bottom)+0.75rem)] pt-2 sm:px-3 sm:pt-3 lg:p-3 2xl:p-4">
-      <div className="app-shell mobile-native-shell desktop-shell-grid mx-auto grid min-h-[calc(100dvh-1rem)] w-full max-w-none overflow-hidden rounded-[var(--radius-panel)] lg:min-h-[calc(100dvh-1.5rem)] 2xl:min-h-[calc(100dvh-2rem)]">
+      <div className="app-shell v10-shell mobile-native-shell desktop-shell-grid mx-auto grid min-h-[calc(100dvh-1rem)] w-full max-w-none overflow-hidden rounded-[var(--radius-panel)] lg:min-h-[calc(100dvh-1.5rem)] 2xl:min-h-[calc(100dvh-2rem)]">
         {!hasNavigation ? (
-          <aside className="desktop-sidebar-safe hidden border-r border-[var(--line)] bg-[var(--surface)] p-4 lg:flex lg:flex-col">
-            <Link className="focus-ring rounded-[var(--radius-card)] p-1" href="/">
-              <CompanyBrand variant="sidebar" />
+          <aside className="v10-sidebar desktop-sidebar-safe hidden border-r p-4 lg:flex lg:flex-col">
+            <Link className="focus-ring flex items-center gap-2.5 rounded-[var(--radius-card)] p-1 text-white no-underline" href="/">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/95 p-1 shadow-sm">
+                <Image alt="PVCFC" className="h-full w-full object-contain" height={36} src="/brand/pvcfc-logo.png" width={36} />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-bold leading-tight text-white">Xưởng Điều khiển</span>
+                <span className="block truncate text-[11px] font-medium text-[var(--v10-sidebar-muted)]">Công tác AM</span>
+              </span>
             </Link>
-            <ModuleSwitcher activeModule="am" bdttHref={bdttHref} className="mt-4" compact />
+            <ModuleSwitcher activeModule="am" bdttHref={bdttHref} className="mt-4" compact darkSurface />
 
-            <div className="mt-4 flex-1 border-t border-[var(--line)] pt-3">
-              <p className="text-xs font-medium uppercase tracking-[0.08em] text-[var(--text-soft)]">Quy trình AM</p>
-              <div className="mt-2 space-y-1.5 text-xs font-medium leading-5 text-[var(--text-muted)]">
-                <p>1. Giao nội dung, nhân sự, ngày thực hiện</p>
-                <p>2. Người thực hiện chụp ảnh trước và sau</p>
-                <p>3. Giám sát duyệt hoặc yêu cầu bổ sung</p>
+            <nav aria-label="Điều hướng AM" className="mt-4 space-y-1">
+              <p className="v10-nav-group-label px-2.5 pb-1">Phân hệ AM</p>
+              {availableViews.map((view) => (
+                <button
+                  aria-current={currentView === view.key ? "page" : undefined}
+                  className="v10-nav-item focus-ring w-full text-left"
+                  data-active={currentView === view.key ? "true" : undefined}
+                  key={view.key}
+                  onClick={() => setActiveView(view.key)}
+                  type="button"
+                >
+                  <Icon className="h-4 w-4 shrink-0" name={amViewIcons[view.key]} strokeWidth={1.85} />
+                  <span>{view.label}</span>
+                </button>
+              ))}
+            </nav>
+
+            <div className="mt-4 flex-1 border-t border-[var(--v10-sidebar-border)] pt-3">
+              <p className="v10-nav-group-label px-1">Quy trình AM</p>
+              <div className="mt-2 space-y-1.5 px-1 text-xs font-medium leading-5 text-[var(--v10-sidebar-muted)]">
+                <p>1. Giao nội dung, nhân sự, ngày</p>
+                <p>2. Chụp ảnh trước &amp; sau</p>
+                <p>3. Giám sát duyệt / bổ sung</p>
                 <p>4. Xuất báo cáo tổng hợp</p>
               </div>
+            </div>
+
+            <div className="mt-3 border-t border-[var(--v10-sidebar-border)] pt-3">
+              <V10SidebarProfile
+                extraActions={
+                  <ThemeToggle className="!h-8 !w-8 !min-h-8 !min-w-8 !flex-none !rounded-lg !border-white/15 !bg-white/10 !text-white hover:!bg-white/20" />
+                }
+                fullName={currentAccount.fullName}
+                onLogout={logout}
+                subtitle={currentAccount.orgTitle}
+              />
             </div>
           </aside>
         ) : null}
 
-        <section className="min-w-0">
+        <section className="min-w-0 bg-[var(--v10-canvas)]">
           <MobileAppHeader
             account={currentAccount}
             accountStatusLabel="Phiên nội bộ"
@@ -1198,61 +1232,89 @@ const AmPage = (): React.ReactElement => {
             onLogout={logout}
             title="AM"
           />
-          <header className="hidden px-5 py-5 lg:block">
-            <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center">
+          <div className="hidden lg:block">
+            <V10TopBar
+              contextPill="Công tác AM"
+              primaryAction={
+                am.permissions.canAssign ? (
+                  <button
+                    className="v10-cta-pill focus-ring"
+                    onClick={() => setActiveView("assign")}
+                    type="button"
+                  >
+                    <Icon className="h-4 w-4" name="list" strokeWidth={1.85} />
+                    <span>+ Giao việc AM</span>
+                  </button>
+                ) : null
+              }
+              rightSlot={
+                <>
+                  <GlobalNotifications />
+                  <ThemeToggle className="!h-9 !w-9 !min-h-9 !min-w-9 !rounded-full" />
+                  <AccountMenu
+                    account={currentAccount}
+                    onLogout={logout}
+                    statusLabel="Phiên nội bộ"
+                  />
+                </>
+              }
+            />
+            <header className="px-6 pt-5 pb-3">
               <PageHeader
-                className="min-w-0 flex-1"
+                className="min-w-0"
                 description="Giao việc AM, cập nhật ảnh trước/sau và tổng hợp báo cáo thay cho thao tác copy từ Zalo sang Excel."
-                eyebrow="Công tác AM"
                 title="Giao nhiệm vụ và báo cáo AM"
               />
+            </header>
+          </div>
 
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <GlobalNotifications />
-                <ThemeToggle />
-                <AccountMenu
-                  account={currentAccount}
-                  onLogout={logout}
-                  statusLabel="Phiên nội bộ"
-                />
-              </div>
-            </div>
-          </header>
-
-          <div className="min-w-0 space-y-4 px-4 py-4 lg:px-5 lg:pb-6 lg:pt-0">
+          <div className="min-w-0 space-y-4 px-4 py-4 lg:px-6 lg:pb-6 lg:pt-2">
             {currentView !== "report" ? (
-              <section className="mobile-kpi-strip grid grid-cols-2 overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] lg:grid-cols-3 xl:grid-cols-6">
-                {[
-                  ["Tổng việc", kpis.total],
-                  ["Đã giao", kpis.assigned],
-                  ["Đang làm", kpis.inProgress],
-                  ["Chờ duyệt", kpis.submitted],
-                  ["Bổ sung", kpis.needsRevision],
-                  ["Đã đạt", kpis.approved]
-                ].map(([label, value]) => (
-                  <div className="flex min-h-12 items-center justify-between gap-2 border-b border-r border-[var(--line-soft)] bg-[var(--surface)] px-3 py-2 lg:block lg:min-h-0 lg:py-2.5" key={label}>
-                    <p className="text-[11px] font-medium leading-4 text-[var(--text-muted)] lg:uppercase lg:text-[var(--text-soft)]">{label}</p>
-                    <p className="text-lg font-semibold tabular-nums text-[var(--foreground)] lg:mt-1 lg:text-xl">
-                      {value}
-                    </p>
-                  </div>
-                ))}
+              <section className="v10-stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <V10KpiCard
+                  deltaLabel={`${kpis.assigned} đã giao · ${kpis.inProgress} đang làm`}
+                  deltaTone="neutral"
+                  icon="list"
+                  label="Tổng việc AM"
+                  sparkline={[8, 12, 15, 14, kpis.total]}
+                  value={`${kpis.total}`}
+                />
+                <V10KpiCard
+                  deltaLabel="Đang chờ giám sát duyệt"
+                  deltaTone={kpis.submitted > 0 ? "warning" : "positive"}
+                  icon="bell"
+                  label="Chờ duyệt"
+                  sparkline={[2, 4, 3, 5, kpis.submitted]}
+                  value={`${kpis.submitted}`}
+                />
+                <V10KpiCard
+                  deltaLabel={kpis.needsRevision > 0 ? "Cần bổ sung ảnh/ghi chú" : "Không có tồn đọng"}
+                  deltaTone={kpis.needsRevision > 0 ? "danger" : "positive"}
+                  icon="camera"
+                  label="Cần bổ sung"
+                  sparkline={[1, 2, 1, 1, kpis.needsRevision]}
+                  value={`${kpis.needsRevision}`}
+                />
+                <V10KpiCard
+                  deltaLabel={kpis.total > 0 ? `${Math.round((kpis.approved / kpis.total) * 100)}% hoàn thành` : "Chưa phát sinh"}
+                  deltaTone="positive"
+                  icon="check"
+                  label="Đã đạt"
+                  sparkline={[4, 6, 8, 10, kpis.approved]}
+                  value={`${kpis.approved}`}
+                />
               </section>
             ) : null}
 
             <nav
               aria-label="Chức năng AM"
-              className="hidden max-w-full overflow-x-auto border-b border-[var(--line)] lg:flex"
+              className="v10-pill-tabs hidden lg:inline-flex"
             >
               {availableViews.map((view) => (
                 <button
                   aria-current={currentView === view.key ? "page" : undefined}
-                  className={cn(
-                    "focus-ring min-h-10 shrink-0 border-b-2 px-4 text-sm font-semibold",
-                    currentView === view.key
-                      ? "border-[var(--primary)] text-[var(--primary-strong)]"
-                      : "border-transparent text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
-                  )}
+                  className="v10-pill-tab focus-ring"
+                  data-active={currentView === view.key ? "true" : undefined}
                   key={view.key}
                   onClick={() => setActiveView(view.key)}
                   type="button"

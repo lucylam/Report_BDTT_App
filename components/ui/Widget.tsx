@@ -14,8 +14,8 @@ export const Widget = ({ children, className, variant = "card" }: WidgetProps): 
     <section
       className={cn(
         variant === "flat"
-          ? "min-w-0 border-t border-[var(--line)] py-4 text-[var(--foreground)]"
-          : "glass-card overflow-hidden rounded-[var(--radius-card)] p-4 text-[var(--foreground)]",
+          ? "v10-card min-w-0 p-4 sm:p-5 text-[var(--foreground)]"
+          : "v10-card overflow-hidden p-4 sm:p-5 text-[var(--foreground)]",
         className
       )}
     >

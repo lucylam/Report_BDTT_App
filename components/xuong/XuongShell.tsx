@@ -4,18 +4,24 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { CompanyBrand } from "@/components/CompanyBrand";
+import { GlobalNotifications } from "@/components/GlobalNotifications";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Alert, AppLoadingState, Badge, Button, Icon, PageHeader } from "@/components/ui";
+import { Alert, AppLoadingState, Button, Icon, PageHeader } from "@/components/ui";
+import { V10TopBar } from "@/components/v10/V10Visuals";
 import { useXuongWorkspace } from "@/components/xuong/XuongWorkspace";
 import type { XuongMe } from "@/hooks/useXuongMe";
 import type { AccessiblePortalModule } from "@/lib/portalModules";
+import { getXuongToday } from "@/lib/xuong/permissions";
 import { PORTAL_HOME_HREF } from "@/lib/xuong/navigation";
+import { isoWeekOf, weekNumber } from "@/lib/xuong/weekly/week";
 
 interface XuongShellProps {
   readonly eyebrow?: string;
   readonly title: string;
   readonly description?: string;
   readonly actions?: ReactNode;
+  readonly primaryAction?: ReactNode;
+  readonly hideDefaultHeader?: boolean;
   readonly children: (me: XuongMe, modules: readonly AccessiblePortalModule[]) => ReactNode;
 }
 
@@ -32,10 +38,12 @@ const XuongAccountMenu = ({ name }: { readonly name: string }): React.ReactEleme
     <>
       <Button
         aria-haspopup="dialog"
+        className="!min-h-9 !rounded-full !px-3.5 !text-xs"
         onClick={() => dialog.current?.showModal()}
+        size="sm"
         variant="secondary"
       >
-        <Icon name="account" /> Tài khoản
+        <Icon className="h-3.5 w-3.5" name="account" /> Tài khoản
       </Button>
       <dialog
         aria-labelledby={titleId}
@@ -44,7 +52,7 @@ const XuongAccountMenu = ({ name }: { readonly name: string }): React.ReactEleme
       >
         <div className="flex items-start justify-between gap-3">
           <h2 className="text-lg font-semibold" id={titleId}>{name}</h2>
-          <Button onClick={() => dialog.current?.close()} variant="ghost">Đóng</Button>
+          <Button onClick={() => dialog.current?.close()} size="sm" variant="ghost">Đóng</Button>
         </div>
         <div className="mt-4 flex items-center justify-between gap-3 border-y border-[var(--line)] py-2">
           <span className="text-sm font-semibold">Giao diện</span>
@@ -63,6 +71,8 @@ export const XuongShell = ({
   title,
   description,
   actions,
+  primaryAction,
+  hideDefaultHeader = false,
   children
 }: XuongShellProps): React.ReactElement => {
   const router = useRouter();
@@ -94,19 +104,31 @@ export const XuongShell = ({
   }
 
   const { me } = state;
+  const currentWeek = weekNumber(isoWeekOf(getXuongToday()));
+
   return (
-    <main className="min-w-0 px-4 py-4 lg:px-6 lg:py-5">
-      <div className="flex min-w-0 flex-wrap items-start gap-3">
-        <PageHeader className="min-w-0 flex-[1_1_22rem]" description={description} eyebrow={eyebrow} title={title} />
-        <XuongAccountMenu name={me.actor.fullName} />
-      </div>
-      {me.scopeLabel || actions ? (
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          {me.scopeLabel ? <Badge tone="info">{me.scopeLabel}</Badge> : null}
-          {actions}
+    <div className="flex min-w-0 flex-col">
+      <V10TopBar
+        contextPill={`Tuần ${currentWeek}${me.scopeLabel ? ` · ${me.scopeLabel}` : ""}`}
+        primaryAction={primaryAction}
+        rightSlot={
+          <>
+            {actions}
+            <GlobalNotifications />
+            <div className="lg:hidden">
+              <XuongAccountMenu name={me.actor.fullName} />
+            </div>
+          </>
+        }
+      />
+      <main className="min-w-0 px-4 py-5 lg:px-6 lg:py-6">
+        {!hideDefaultHeader ? (
+          <PageHeader className="min-w-0" description={description} eyebrow={eyebrow} title={title} />
+        ) : null}
+        <div className={hideDefaultHeader ? "flex min-w-0 flex-col gap-5" : "mt-5 flex min-w-0 flex-col gap-5"}>
+          {children(me, modules)}
         </div>
-      ) : null}
-      <div className="mt-4 flex min-w-0 flex-col gap-4">{children(me, modules)}</div>
-    </main>
+      </main>
+    </div>
   );
 };

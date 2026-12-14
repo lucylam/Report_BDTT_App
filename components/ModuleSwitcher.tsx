@@ -15,6 +15,7 @@ interface ModuleSwitcherProps {
   readonly bdttHref: string;
   readonly className?: string;
   readonly compact?: boolean;
+  readonly darkSurface?: boolean;
   readonly variant?: "menu" | "toggle";
 }
 
@@ -23,6 +24,7 @@ export const ModuleSwitcher = ({
   bdttHref,
   className,
   compact = false,
+  darkSurface = false,
   variant = "menu"
 }: ModuleSwitcherProps): React.ReactElement => {
   const { modules, loading } = usePortalModules();
@@ -96,15 +98,30 @@ export const ModuleSwitcher = ({
       <summary
         aria-label="Đổi công tác"
         className={cn(
-          "focus-ring pressable flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 text-[var(--foreground)] hover:bg-[var(--surface-muted)] [&::-webkit-details-marker]:hidden",
+          "focus-ring pressable flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-[var(--radius-field)] border px-2.5 [&::-webkit-details-marker]:hidden",
+          darkSurface
+            ? "border-[var(--v10-sidebar-border)] bg-[var(--v10-sidebar-surface)] text-white hover:bg-[var(--v10-sidebar-hover)]"
+            : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-muted)]",
           compact ? "text-xs" : "text-sm"
         )}
       >
-        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-field)] bg-[var(--primary-soft)] text-[var(--primary-strong)]">
+        <span
+          className={cn(
+            "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-field)]",
+            darkSurface
+              ? "bg-emerald-400/20 text-emerald-300"
+              : "bg-[var(--primary-soft)] text-[var(--primary-strong)]"
+          )}
+        >
           <Icon className="h-4 w-4" name={active?.icon ?? "workorder"} />
         </span>
         <span className="min-w-0 flex-1 text-left">
-          <span className="block text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--text-soft)]">
+          <span
+            className={cn(
+              "block text-[10px] font-medium uppercase tracking-[0.08em]",
+              darkSurface ? "text-[var(--v10-sidebar-muted)]" : "text-[var(--text-soft)]"
+            )}
+          >
             Công tác
           </span>
           <span className="block break-words font-medium leading-5">
@@ -112,7 +129,10 @@ export const ModuleSwitcher = ({
           </span>
         </span>
         <Icon
-          className="h-4 w-4 text-[var(--text-muted)] transition-transform group-open:rotate-180"
+          className={cn(
+            "h-4 w-4 transition-transform group-open:rotate-180",
+            darkSurface ? "text-[var(--v10-sidebar-muted)]" : "text-[var(--text-muted)]"
+          )}
           name="chevronDown"
         />
       </summary>

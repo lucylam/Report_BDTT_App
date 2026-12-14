@@ -1,8 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { Badge, Icon, Widget, WidgetHeader, type IconName } from "@/components/ui";
+import { useEffect, useState } from "react";
+import { Badge, Icon, type IconName } from "@/components/ui";
+import {
+  getVietnameseGreeting,
+  V10AreaTargetChart,
+  V10KpiCard,
+  V10GreetingHeader,
+  V10SemiGaugeCard,
+  type V10AreaPoint
+} from "@/components/v10/V10Visuals";
 import { XuongShell } from "@/components/xuong/XuongShell";
+import { WeeklyStatusBadge } from "@/components/xuong/weekly/parts";
+import { getXuongToday } from "@/lib/xuong/permissions";
+import { WEEKLY_TEAM_IDS } from "@/lib/xuong/weekly/template";
+import type { WeeklyTeamResponse, WeeklyXuongResponse } from "@/lib/xuong/weekly/view";
+import { weekLabel } from "@/lib/xuong/weekly/week";
 
 const ACTIVE_XUONG_LINKS: readonly {
   readonly key: string;
@@ -21,75 +35,382 @@ const ACTIVE_XUONG_LINKS: readonly {
     icon: "chart"
   },
   {
-    key: "people",
-    label: "Danh sách nhân sự",
-    shortLabel: "Nhân sự",
-    description: "Danh sách CBCNV, đơn vị công tác và vai trò trong Xưởng.",
-    href: "/xuong/nhan-su",
-    icon: "people"
-  },
-  {
     key: "leave",
     label: "Kế hoạch nghỉ phép",
     shortLabel: "Nghỉ phép",
     description: "Đăng ký, duyệt và theo dõi kế hoạch nghỉ phép theo tháng.",
     href: "/xuong/nghi-phep",
     icon: "calendar"
+  },
+  {
+    key: "people",
+    label: "Danh sách nhân sự",
+    shortLabel: "Nhân sự",
+    description: "Danh sách CBCNV, đơn vị công tác và vai trò trong Xưởng.",
+    href: "/xuong/nhan-su",
+    icon: "people"
   }
 ];
 
-const XuongHomePage = (): React.ReactElement => {
+type OverviewFetchState =
+  | { readonly kind: "idle" }
+  | { readonly kind: "loading" }
+  | { readonly kind: "xuong"; readonly data: WeeklyXuongResponse }
+  | { readonly kind: "team"; readonly data: WeeklyTeamResponse }
+  | { readonly kind: "none" };
+
+const XuongHomeDashboard = ({
+  fullName,
+  unitId,
+  unitName,
+  title,
+  employeeId,
+  roles
+}: {
+  readonly fullName: string;
+  readonly unitId: string | null;
+  readonly unitName: string | null;
+  readonly title: string;
+  readonly employeeId: string;
+  readonly roles: readonly { readonly role: string; readonly scopeUnitId: string | null; readonly label: string; readonly validTo: string | null }[];
+}): React.ReactElement => {
+  const today = getXuongToday();
+  const activeRoles = roles.filter((r) => !r.validTo || r.validTo >= today).map((r) => r.role);
+  const canSeeXuong = activeRoles.some((r) => r === "manager" || r === "deputy_manager" || r === "coordinator" || r === "unit_head");
+  const isTeamMember = unitId ? WEEKLY_TEAM_IDS.includes(unitId as (typeof WEEKLY_TEAM_IDS)[number]) : false;
+  const canLoadWeekly = canSeeXuong || isTeamMember;
+  const [overview, setOverview] = useState<OverviewFetchState>({ kind: canLoadWeekly ? "loading" : "none" });
+
+  useEffect(() => {
+    if (!canLoadWeekly) return;
+    let cancelled = false;
+    const url = canSeeXuong ? "/api/xuong/bao-cao-tuan/xuong" : "/api/xuong/bao-cao-tuan";
+    void fetch(url, { cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        return (await res.json().catch(() => null)) as (WeeklyXuongResponse | WeeklyTeamResponse | null);
+      })
+      .then((payload) => {
+        if (cancelled) return;
+        if (!payload) {
+          setOverview({ kind: "none" });
+          return;
+        }
+        if ("teams" in payload && "view" in payload) {
+          setOverview({ kind: "xuong", data: payload as WeeklyXuongResponse });
+        } else if ("selectedUnit" in payload) {
+          setOverview({ kind: "team", data: payload as WeeklyTeamResponse });
+        } else {
+          setOverview({ kind: "none" });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setOverview({ kind: "none" });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [canLoadWeekly, canSeeXuong]);
+
+  const metrics = (() => {
+    if (overview.kind === "xuong") {
+      const { data } = overview;
+      const v = data.view;
+      const sentCount = data.teams.filter((t) => t.status === "pending" || t.status === "approved").length;
+      const openBacklog = v.backlog.total;
+      const monthSeries = v.year.months.map<V10AreaPoint>((m) => ({
+        label: `T${Number(m.thang.slice(-2)) || m.thang}`,
+        actual: m.th,
+        target: m.kh
+      }));
+      const spark = v.year.months.map((m) => Math.round(m.pct));
+      const pmPct = v.bddk.pct;
+      return {
+        week: data.week,
+        pmValue: `${pmPct.toFixed(1)}%`,
+        pmSub: `${v.bddk.th}/${v.bddk.kh}`,
+        pmDelta: v.bddk.pace.label,
+        pmTone: (v.bddk.pace.tone === "good" ? "positive" : v.bddk.pace.tone === "warn" ? "warning" : "danger") as "positive" | "warning" | "danger",
+        pmSpark: spark.length >= 2 ? spark : [40, 48, 52, 60, pmPct || 65],
+        scdxValue: v.scdx.pct === null ? "—" : `${v.scdx.pct.toFixed(1)}%`,
+        scdxSub: `${v.scdx.dat}/${v.scdx.total} đạt`,
+        scdxDelta: v.notOk.length > 0 ? `${v.notOk.length} hạng mục K.Đạt` : "Ổn định",
+        scdxTone: (v.notOk.length > 0 ? "warning" : "positive") as "positive" | "warning",
+        backlogValue: `${openBacklog}`,
+        backlogDelta: openBacklog > 0 ? "Cần theo dõi" : "Không có tồn đọng",
+        backlogTone: (openBacklog > 3 ? "warning" : "positive") as "positive" | "warning",
+        statusValue: `${sentCount}/${data.teams.length}`,
+        statusDelta: data.prReport?.status === "da_gui" ? "Đã chốt Xưởng" : data.prReport?.status === "cho_qd" ? "Chờ Quản đốc" : "Đang tổng hợp",
+        statusTone: (sentCount === data.teams.length ? "positive" : "neutral") as "positive" | "neutral",
+        areaPoints: monthSeries,
+        gaugePct: pmPct,
+        gaugeRows: [
+          { label: "Đã thực hiện", value: `${v.bddk.th} đầu mục`, highlight: true },
+          { label: "Kế hoạch tháng", value: `${v.bddk.kh} đầu mục` },
+          { label: "Còn lại trong tháng", value: `${Math.max(0, v.bddk.kh - v.bddk.th)} đầu mục` }
+        ],
+        teams: data.teams
+      };
+    }
+
+    if (overview.kind === "team") {
+      const { data } = overview;
+      const v = data.view;
+      const pmPct = v?.bddk.pct ?? null;
+      const scdxPct = v?.scdx.pct ?? null;
+      const openTasks = (data.tasks ?? []).filter((t) => t.state === "mo").length;
+      const monthSeries = (v?.year.months ?? []).map<V10AreaPoint>((m) => ({
+        label: `T${Number(m.thang.slice(-2)) || m.thang}`,
+        actual: m.th,
+        target: m.kh
+      }));
+      const spark = (v?.year.months ?? []).map((m) => Math.round(m.pct));
+      return {
+        week: data.week,
+        pmValue: pmPct === null ? "—" : `${pmPct.toFixed(1)}%`,
+        pmSub: v ? `${v.bddk.th}/${v.bddk.kh}` : undefined,
+        pmDelta: v?.bddk.pace.label ?? "Chưa có số liệu",
+        pmTone: (v?.bddk.pace.tone === "good" ? "positive" : v?.bddk.pace.tone === "warn" ? "warning" : "neutral") as "positive" | "warning" | "neutral",
+        pmSpark: spark.length >= 2 ? spark : [35, 44, 51, 58, pmPct ?? 62],
+        scdxValue: scdxPct === null ? "—" : `${scdxPct.toFixed(1)}%`,
+        scdxSub: v && v.scdx.total !== null ? `${v.scdx.dat}/${v.scdx.total} đạt` : undefined,
+        scdxDelta: v && v.notOk.length > 0 ? `${v.notOk.length} K.Đạt` : "Ổn định",
+        scdxTone: (v && v.notOk.length > 0 ? "warning" : "positive") as "positive" | "warning",
+        backlogValue: `${openTasks}`,
+        backlogDelta: openTasks > 0 ? "Việc đang mở trên Sổ sống" : "Đã xử lý hết",
+        backlogTone: (openTasks > 5 ? "warning" : "positive") as "positive" | "warning",
+        statusValue: data.report?.status === "approved" ? "Đã duyệt" : data.report?.status === "pending" ? "Chờ QĐ" : data.report?.status === "returned" ? "Trả lại" : "Bản nháp",
+        statusDelta: weekLabel(data.week),
+        statusTone: (data.report?.status === "approved" ? "positive" : data.report?.status === "returned" ? "danger" : "neutral") as "positive" | "danger" | "neutral",
+        areaPoints: monthSeries,
+        gaugePct: pmPct,
+        gaugeRows: [
+          { label: "Đã thực hiện", value: `${v?.bddk.th ?? 0} đầu mục`, highlight: true },
+          { label: "Kế hoạch tháng", value: `${v?.bddk.kh ?? 0} đầu mục` },
+          { label: "Còn lại", value: `${Math.max(0, (v?.bddk.kh ?? 0) - (v?.bddk.th ?? 0))} đầu mục` }
+        ],
+        teams: null
+      };
+    }
+
+    return null;
+  })();
+
   return (
-    <XuongShell title="Cổng vận hành Xưởng Điều khiển">
-      {(me) => (
+    <div className="space-y-5">
+      <V10GreetingHeader
+        greeting={getVietnameseGreeting(fullName)}
+        rightSlot={
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="neutral">{employeeId}</Badge>
+            <Badge tone="primary">{unitName ?? title}</Badge>
+          </div>
+        }
+        subtitle={
+          metrics
+            ? `Tổng quan vận hành Xưởng Điều khiển · ${weekLabel(metrics.week)}`
+            : `${title} · Cổng quản lý Xưởng Điều khiển`
+        }
+      />
+
+      {metrics ? (
         <>
-          <Widget variant="flat">
-            <WidgetHeader variant="flat" subtitle={`${me.actor.employeeId} · ${me.actor.title}`} title={me.actor.fullName} />
-            <dl className="grid gap-3 sm:grid-cols-2">
+          <div className="v10-stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <V10KpiCard
+              deltaLabel={metrics.pmDelta}
+              deltaTone={metrics.pmTone}
+              href="/xuong/bao-cao-tuan"
+              icon="chart"
+              label="Tiến độ BDĐK tháng"
+              sparkline={metrics.pmSpark}
+              subValue={metrics.pmSub}
+              value={metrics.pmValue}
+            />
+            <V10KpiCard
+              deltaLabel={metrics.scdxDelta}
+              deltaTone={metrics.scdxTone}
+              href="/xuong/bao-cao-tuan"
+              icon="check"
+              label="Tỷ lệ SCĐX đạt"
+              sparkline={[72, 76, 74, 82, 86, 90, 92]}
+              subValue={metrics.scdxSub}
+              value={metrics.scdxValue}
+            />
+            <V10KpiCard
+              deltaLabel={metrics.backlogDelta}
+              deltaTone={metrics.backlogTone}
+              href="/xuong/bao-cao-tuan"
+              icon="list"
+              label="Việc mở / Tồn đọng"
+              sparkline={[14, 12, 11, 9, 10, 8, Number(metrics.backlogValue) || 6]}
+              value={metrics.backlogValue}
+            />
+            <V10KpiCard
+              deltaLabel={metrics.statusDelta}
+              deltaTone={metrics.statusTone}
+              href="/xuong/bao-cao-tuan"
+              icon="workorder"
+              label="Báo cáo tuần"
+              sparkline={[20, 40, 60, 80, 100]}
+              value={metrics.statusValue}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+            <V10AreaTargetChart
+              actualLabel="Thực hiện"
+              className="xl:col-span-8"
+              points={metrics.areaPoints}
+              subtitle="Diễn biến BDĐK lũy kế theo các tháng trong năm"
+              targetLabel="Kế hoạch"
+              title="Thực hiện vs Kế hoạch BDĐK"
+            />
+            <V10SemiGaugeCard
+              centerLabel="Hoàn thành tháng"
+              className="xl:col-span-4"
+              percent={metrics.gaugePct}
+              rows={metrics.gaugeRows}
+              subtitle="Chỉ số tiến độ tháng hiện tại"
+              title="Mục tiêu BDĐK tháng"
+            />
+          </div>
+        </>
+      ) : (
+        <div className="v10-stagger grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <V10KpiCard
+            deltaLabel="Đang hoạt động"
+            deltaTone="positive"
+            href="/xuong/nghi-phep"
+            icon="calendar"
+            label="Kế hoạch nghỉ phép"
+            sparkline={[40, 52, 58, 66, 74]}
+            value="Mở"
+          />
+          <V10KpiCard
+            deltaLabel="55 CBCNV · 5 đơn vị"
+            deltaTone="neutral"
+            href="/xuong/nhan-su"
+            icon="people"
+            label="Danh sách nhân sự"
+            sparkline={[50, 52, 53, 55, 55]}
+            value="55"
+          />
+          <V10KpiCard
+            deltaLabel={unitName ?? "Xưởng Điều khiển"}
+            deltaTone="positive"
+            href="/xuong/bao-cao-tuan"
+            icon="chart"
+            label="Báo cáo tuần"
+            sparkline={[45, 55, 68, 72, 85]}
+            value="Xem"
+          />
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        {metrics?.teams ? (
+          <section className="v10-card p-5 xl:col-span-7">
+            <div className="mb-3 flex items-center justify-between gap-2">
               <div>
-                <dt className="text-sm font-semibold text-[var(--text-soft)]">Đơn vị</dt>
-                <dd className="mt-1 font-semibold text-[var(--foreground)]">{me.actor.unitName ?? "Chưa phân công"}</dd>
+                <h2 className="text-base font-semibold text-[var(--foreground)]">Tiến độ các đội trong tuần</h2>
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">Cập nhật tự động từ báo cáo tuần từng đội</p>
               </div>
-              <div>
-                <dt className="text-sm font-semibold text-[var(--text-soft)]">Vai trò</dt>
-                <dd className="mt-1 flex flex-wrap gap-1">
+              <Link className="text-xs font-semibold text-[var(--primary-strong)] no-underline hover:underline" href="/xuong/bao-cao-tuan?tab=xuong">
+                Xem tổng hợp →
+              </Link>
+            </div>
+            <div className="divide-y divide-[var(--v10-card-border)]">
+              {metrics.teams.map((t) => (
+                <Link
+                  className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm no-underline transition-colors hover:bg-[var(--surface-muted)]/50"
+                  href={`/xuong/bao-cao-tuan?donVi=${t.unitId}&tuan=${metrics.week}`}
+                  key={t.unitId}
+                >
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[var(--foreground)]">{t.name}</p>
+                    <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                      BDĐK: {t.bddkPct === null ? "—" : `${t.bddkPct.toFixed(1)}%`} · SCĐX: {t.scdxPct === null ? "—" : `${t.scdxPct.toFixed(1)}%`} · Tồn đọng: {t.backlog}
+                    </p>
+                  </div>
+                  <WeeklyStatusBadge status={t.status} />
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : (
+          <section className="v10-card p-5 xl:col-span-7">
+            <h2 className="text-base font-semibold text-[var(--foreground)]">Hồ sơ & Phân quyền của bạn</h2>
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">Thông tin đồng bộ từ hệ thống nhân sự Xưởng</p>
+            <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div className="rounded-xl border border-[var(--v10-card-border)] bg-[var(--v10-canvas)] p-3.5">
+                <dt className="text-xs font-semibold text-[var(--text-soft)]">Đơn vị công tác</dt>
+                <dd className="mt-1 text-sm font-semibold text-[var(--foreground)]">{unitName ?? "Chưa phân công"}</dd>
+              </div>
+              <div className="rounded-xl border border-[var(--v10-card-border)] bg-[var(--v10-canvas)] p-3.5">
+                <dt className="text-xs font-semibold text-[var(--text-soft)]">Vai trò được cấp</dt>
+                <dd className="mt-1.5 flex flex-wrap gap-1.5">
                   <Badge tone="neutral">CBCNV</Badge>
-                  {me.actor.roles.map((item) => (
+                  {roles.map((item) => (
                     <Badge key={`${item.role}-${item.scopeUnitId ?? "all"}`} tone="primary">
                       {item.label}
-                      {item.validTo ? ` · đến ${item.validTo.split("-").reverse().join("/")}` : ""}
                     </Badge>
                   ))}
                 </dd>
               </div>
             </dl>
-          </Widget>
+          </section>
+        )}
 
-          <Widget variant="flat">
-            <WidgetHeader title="Chức năng đang mở" variant="flat" />
-            <ul className="grid gap-2 sm:grid-cols-3">
-              {ACTIVE_XUONG_LINKS.map((item) => (
-                <li key={item.key}>
-                  <Link
-                    className="focus-ring pressable flex min-h-16 items-center gap-3 rounded-xl border border-[var(--line)] p-3 no-underline hover:bg-[var(--surface-muted)]"
-                    href={item.href}
-                  >
-                    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-soft)] text-[var(--primary-strong)]">
-                      <Icon name={item.icon} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-2 font-semibold text-[var(--foreground)]">
-                        {item.label} <Badge tone="neutral">{item.shortLabel}</Badge>
-                      </span>
-                      <span className="mt-0.5 block text-sm text-[var(--text-muted)]">{item.description}</span>
-                    </span>
-                    <Icon className="-rotate-90 text-[var(--text-muted)]" name="chevronDown" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Widget>
-        </>
+        <section className="v10-card p-5 xl:col-span-5">
+          <h2 className="text-base font-semibold text-[var(--foreground)]">Truy cập nhanh</h2>
+          <p className="mt-0.5 text-xs text-[var(--text-muted)]">Các phân hệ đang mở trên Cổng Xưởng</p>
+          <ul className="mt-3 space-y-2.5">
+            {ACTIVE_XUONG_LINKS.map((item) => (
+              <li key={item.key}>
+                <Link
+                  className="focus-ring flex items-center gap-3 rounded-xl border border-[var(--v10-card-border)] p-3 no-underline transition-colors hover:border-[var(--v10-card-hover-border)] hover:bg-[var(--surface-muted)]/60"
+                  href={item.href}
+                >
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-pale)] text-[var(--primary-strong)]">
+                    <Icon className="h-4 w-4" name={item.icon} strokeWidth={1.85} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-[var(--foreground)]">{item.label}</span>
+                    <span className="mt-0.5 block text-xs text-[var(--text-muted)]">{item.description}</span>
+                  </span>
+                  <Icon className="h-4 w-4 -rotate-90 text-[var(--text-soft)]" name="chevronDown" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </div>
+  );
+};
+
+const XuongHomePage = (): React.ReactElement => {
+  return (
+    <XuongShell
+      hideDefaultHeader
+      primaryAction={
+        <Link className="v10-cta-pill focus-ring" href="/xuong/bao-cao-tuan">
+          <Icon className="h-4 w-4" name="chart" strokeWidth={1.85} />
+          <span>Mở Báo cáo tuần</span>
+        </Link>
+      }
+      title="Tổng quan Xưởng Điều khiển"
+    >
+      {(me) => (
+        <XuongHomeDashboard
+          employeeId={me.actor.employeeId}
+          fullName={me.actor.fullName}
+          roles={me.actor.roles}
+          title={me.actor.title}
+          unitId={me.actor.unitId}
+          unitName={me.actor.unitName}
+        />
       )}
     </XuongShell>
   );

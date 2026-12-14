@@ -7,7 +7,8 @@ import { AccountMenu } from "@/components/AccountMenu";
 import { CompanyBrand } from "@/components/CompanyBrand";
 import { GlobalNotifications } from "@/components/GlobalNotifications";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Alert, Badge, Icon, PageHeader, type IconName } from "@/components/ui";
+import { Alert, Badge, Icon, type IconName } from "@/components/ui";
+import { getVietnameseGreeting, V10GreetingHeader, V10TopBar } from "@/components/v10/V10Visuals";
 import { isSessionOnlyAppData, useAppData } from "@/hooks/useAppData";
 import { usePortalModules } from "@/hooks/usePortalModules";
 import { formatViDate, getOperationalReportDate } from "@/lib/date";
@@ -86,13 +87,13 @@ const HomePage = (): React.ReactElement => {
 
   return (
     <main className="mobile-native-page min-h-dvh w-full max-w-[100vw] overflow-x-hidden px-2 py-2 sm:px-3 sm:py-3 lg:p-4">
-      <section className="app-shell mobile-native-shell mx-auto flex min-h-[calc(100dvh-1rem)] w-full max-w-none flex-col overflow-hidden rounded-[var(--radius-panel)] sm:min-h-[calc(100dvh-1.5rem)] lg:min-h-[calc(100dvh-2rem)]">
-        <header className="border-b border-[var(--line)] bg-[var(--surface)] px-4 py-4 md:px-5">
+      <section className="app-shell v10-shell mobile-native-shell mx-auto flex min-h-[calc(100dvh-1rem)] w-full max-w-none flex-col overflow-hidden rounded-[var(--radius-panel)] sm:min-h-[calc(100dvh-1.5rem)] lg:min-h-[calc(100dvh-2rem)]">
+        <header className="v10-sidebar border-b border-[var(--v10-sidebar-border)] px-4 py-3.5 md:px-6">
           <div className="flex min-w-0 flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <CompanyBrand className="w-full sm:flex-1" variant="sidebar" />
+            <CompanyBrand className="w-full sm:flex-1 [&_*]:!text-white" variant="sidebar" />
             <div className="flex shrink-0 items-center justify-end gap-2">
               {currentAccount ? <GlobalNotifications /> : null}
-              <ThemeToggle className="shrink-0" />
+              <ThemeToggle className="shrink-0 !border-white/15 !bg-white/10 !text-white hover:!bg-white/20" />
               {currentAccount ? (
                 <AccountMenu
                   account={currentAccount}
@@ -105,22 +106,26 @@ const HomePage = (): React.ReactElement => {
           </div>
         </header>
 
-        <div className="min-w-0 flex-1 p-4 md:p-5">
-          <PageHeader
-            description="Truy cập công tác theo quyền và theo dõi các điểm cần xử lý trong ngày."
-            eyebrow="Cổng vận hành nội bộ"
-            title="Xưởng Điều khiển"
-          />
+        <V10TopBar
+          contextPill="Cổng vận hành nội bộ"
+          primaryAction={
+            currentAccount ? (
+              <Link
+                className="v10-cta-pill focus-ring"
+                href={currentAccount.role === "admin" || readOnlyAccount ? (readOnlyZoneViewer ? "/admin/tasks" : "/admin") : "/worker"}
+              >
+                <Icon className="h-4 w-4" name="list" strokeWidth={1.85} />
+                <span>{currentAccount.role === "admin" || readOnlyAccount ? "Mở giám sát" : "Nhập liệu hôm nay"}</span>
+              </Link>
+            ) : null
+          }
+        />
 
-          {currentAccount ? (
-            <Link
-              className="focus-ring pressable mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-field)] bg-[var(--primary-strong)] px-5 text-base font-semibold text-[var(--primary-contrast)] no-underline shadow-[var(--shadow-soft-sm)] hover:bg-[var(--success-strong)] sm:w-auto"
-              href={currentAccount.role === "admin" || readOnlyAccount ? (readOnlyZoneViewer ? "/admin/tasks" : "/admin") : "/worker"}
-            >
-              <Icon name="list" />
-              {currentAccount.role === "admin" || readOnlyAccount ? "Mở giám sát" : "Nhập liệu hôm nay"}
-            </Link>
-          ) : null}
+        <div className="min-w-0 flex-1 bg-[var(--v10-canvas)] p-4 md:p-6">
+          <V10GreetingHeader
+            greeting={currentAccount ? getVietnameseGreeting(currentAccount.fullName) : "Xưởng Điều khiển"}
+            subtitle="Truy cập công tác theo quyền và theo dõi các điểm cần xử lý trong ngày."
+          />
 
           {isExecutive ? (
             <div className="mt-3">
@@ -231,7 +236,7 @@ const ModuleCard = ({
   readonly title: string;
 }): React.ReactElement => (
   <Link
-    className="mobile-module-card focus-ring pressable group grid min-h-20 min-w-0 grid-cols-[2.75rem_minmax(0,1fr)_auto] items-start gap-3 rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] p-4 text-[var(--foreground)] shadow-[var(--shadow-soft-sm)] hover:border-[var(--primary)] hover:bg-[var(--surface-muted)]"
+    className="v10-card v10-card-interactive mobile-module-card focus-ring group grid min-h-20 min-w-0 grid-cols-[2.75rem_minmax(0,1fr)_auto] items-start gap-3 p-4 text-[var(--foreground)] no-underline"
     href={href}
   >
       <span className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-field)] bg-[var(--primary-soft)] text-[var(--primary-strong)]">

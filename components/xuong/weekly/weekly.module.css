@@ -12,8 +12,11 @@
   gap: 12px;
   align-items: flex-start;
   justify-content: space-between;
-  padding: 12px 0;
-  border-block: 1px solid var(--line);
+  padding: 16px 18px;
+  border: 1px solid var(--v10-card-border);
+  border-radius: 1rem;
+  background: var(--v10-card);
+  box-shadow: var(--v10-card-shadow);
 }
 .eyebrow {
   display: flex;
@@ -79,11 +82,14 @@
 .tile,
 .card {
   min-width: 0;
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
+  padding: 16px 18px;
+  border: 1px solid var(--v10-card-border);
+  border-radius: 1rem;
+  background: var(--v10-card);
+  box-shadow: var(--v10-card-shadow);
 }
 .tileAlert {
-  border-top-color: var(--danger);
+  border-color: var(--danger);
 }
 .lb {
   display: flex;
@@ -383,15 +389,19 @@
   flex-direction: column;
   gap: 6px;
   width: 100%;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
+  padding: 16px 18px;
+  border: 1px solid var(--v10-card-border);
   border-radius: 16px;
-  background: var(--surface);
+  background: var(--v10-card);
+  box-shadow: var(--v10-card-shadow);
   text-align: left;
   cursor: pointer;
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 .teamCard:hover {
-  border-color: var(--primary);
+  border-color: var(--v10-card-hover-border);
+  box-shadow: var(--v10-card-hover-shadow);
+  transform: translateY(-2px);
 }
 .teamCard:focus-visible {
   outline: 2px solid var(--focus-ring);

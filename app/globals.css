@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../components/v10/v10.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -92,7 +93,7 @@
 
   --mobile-topbar-height: 4.35rem;
   --mobile-bottom-nav-height: 5.5rem;
-  --desktop-sidebar-width: clamp(290px, 22vw, 328px);
+  --desktop-sidebar-width: clamp(256px, 19vw, 272px);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -306,7 +307,7 @@ textarea {
 
 .xuong-workspace {
   min-height: 100dvh;
-  background: var(--surface);
+  background: var(--v10-canvas);
 }
 
 /* Để sidebar bám theo cuộn trang, body không tạo vùng cuộn riêng. */
@@ -319,18 +320,18 @@ body:has(> .xuong-workspace) {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--v10-sidebar-border);
 }
 
 .xuong-workspace-sidebar-inner {
-  max-height: 50dvh;
+  max-height: 55dvh;
   overflow-y: auto;
-  padding: max(0.5rem, var(--safe-top)) 0.75rem 0.5rem;
+  padding: max(0.65rem, var(--safe-top)) 0.75rem 0.65rem;
 }
 
 .xuong-workspace-content {
   min-width: 0;
+  background: var(--v10-canvas);
 }
 
 @media (min-width: 1024px) {
@@ -344,21 +345,25 @@ body:has(> .xuong-workspace) {
     grid-template-columns: var(--desktop-sidebar-width) minmax(0, 1fr);
     min-height: calc(100dvh - 2 * var(--xuong-workspace-inset));
     margin: var(--xuong-workspace-inset);
-    border: 1px solid var(--line);
+    border: 1px solid var(--v10-card-border);
     border-radius: var(--radius-panel);
+    overflow: hidden;
     box-shadow: var(--shadow-soft-md);
   }
 
   .xuong-workspace-sidebar {
     position: static;
     border-bottom: 0;
-    border-right: 1px solid var(--line);
+    border-right: 1px solid var(--v10-sidebar-border);
     border-radius: var(--radius-panel) 0 0 var(--radius-panel);
   }
 
   .xuong-workspace-sidebar-inner {
     position: sticky;
     top: var(--xuong-workspace-inset);
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 2 * var(--xuong-workspace-inset));
     max-height: calc(100dvh - 2 * var(--xuong-workspace-inset));
     padding: 1rem;
   }
@@ -457,15 +462,15 @@ button:disabled {
 }
 
 .app-shell {
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: var(--v10-canvas);
+  border: 1px solid var(--v10-card-border);
   box-shadow: var(--shadow-soft-md);
 }
 
 .glass-card {
-  border: 1px solid var(--line);
-  background: var(--surface);
-  box-shadow: var(--shadow-soft-sm);
+  border: 1px solid var(--v10-card-border);
+  background: var(--v10-card);
+  box-shadow: var(--v10-card-shadow);
 }
 
 .metric-card {

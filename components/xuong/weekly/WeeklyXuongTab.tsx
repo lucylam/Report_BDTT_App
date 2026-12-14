@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Badge, Button } from "@/components/ui";
+import { V10DonutCard, V10KpiCard, V10RoundedBarChart } from "@/components/v10/V10Visuals";
 import { fetchJson, Toast, useToast } from "@/components/xuong/leave/shared";
 import type { Tone } from "@/lib/xuong/weekly/compute";
 import { exportXuongWeeklyXlsx } from "@/lib/xuong/weekly/export";
 import { PR_STATUS_LABELS, type PrReportStatus } from "@/lib/xuong/weekly/types";
 import type { WeeklyXuongResponse } from "@/lib/xuong/weekly/view";
 import { weekLabel } from "@/lib/xuong/weekly/week";
-import { Box, Columns, fmtDate, fmtDateTime, HBars, LineMini, Loading, Meter, TableView, ToneBadge, vn, weekShort, WeeklyStatusBadge } from "./parts";
+import { Box, Columns, fmtDate, fmtDateTime, HBars, LineMini, Loading, TableView, ToneBadge, vn, weekShort, WeeklyStatusBadge } from "./parts";
 import s from "./weekly.module.css";
 
 const PR_TONE: Readonly<Record<PrReportStatus, "neutral" | "info" | "success">> = {
@@ -127,56 +128,84 @@ export const WeeklyXuongTab = ({
         </Alert>
       ) : null}
 
-      <div className={s.row1}>
-        <div className={s.tile}>
-          <div className={s.lb}>
-            BDĐK Xưởng tháng {m}
-          </div>
-          <div className={s.v}>{vn(v.bddk.pct)}%</div>
-          <Meter big label={`BDĐK Xưởng ${vn(v.bddk.pct)}%`} marker={v.bddk.expected} pct={v.bddk.pct} />
-          <div className={s.hx}>
-            <ToneBadge tone={v.bddk.pace.tone}>{v.bddk.pace.label}</ToneBadge>
-            <span className={s.mut}>
-              {vn(v.bddk.th, 0)} / {vn(v.bddk.kh, 0)} WO · chưa thực hiện {vn(v.bddk.notDone, 0)}
-            </span>
-          </div>
-          <div className={`${s.mut} ${s.sm}`} style={{ marginTop: 6 }}>
-            Ngày chốt:{" "}
-            {new Set(v.bddk.cutoffs.map((c) => c.cutoff)).size === 1 && v.bddk.cutoffs.length > 1
-              ? `${fmtDate(v.bddk.cutoffs[0].cutoff)} (cả ${v.bddk.cutoffs.length} đội)`
-              : v.bddk.cutoffs.map((c) => `${teamName(c.unitId)} ${fmtDate(c.cutoff) || "—"}`).join(" · ") || "—"}
-          </div>
-        </div>
-        <div className={s.tile}>
-          <div className={s.lb}>
-            SCĐX đạt tuần
-          </div>
-          <div className={s.v}>{v.scdx.pct === null ? "—" : `${vn(v.scdx.pct)}%`}</div>
-          <div className={`${s.mut} ${s.sm}`}>
-            {v.scdx.dat}/{v.scdx.total} đạt · {v.scdx.theoDoi} theo dõi
-          </div>
-        </div>
-        <div className={`${s.tile} ${v.notOk.length ? s.tileAlert : ""}`}>
-          <div className={s.lb}>
-            Chưa đạt
-          </div>
-          <div className={s.v}>{v.notOk.length}</div>
-          {v.notOk.length ? <ToneBadge tone="crit">Cần xử lý</ToneBadge> : <ToneBadge tone="good">Không có</ToneBadge>}
-        </div>
-        <div className={s.tile}>
-          <div className={s.lb}>
-            Tồn đọng BDĐK
-          </div>
-          <div className={s.v}>{v.backlog.total} mục</div>
-          <div className={`${s.mut} ${s.sm}`}>{v.backlog.old ? `${v.backlog.old} mục quá 1 tháng` : "Không có mục tồn lâu"}</div>
-        </div>
-        <div className={s.tile}>
-          <div className={s.lb}>Đội đã gửi</div>
-          <div className={s.v}>
-            {v.counted.length}/{d.teams.length}
-          </div>
-          <Meter label={`${v.counted.length}/${d.teams.length} đội đã gửi`} pct={(v.counted.length / Math.max(1, d.teams.length)) * 100} />
-        </div>
+      <div className="v10-stagger grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <V10KpiCard
+          deltaLabel={v.bddk.pace.label}
+          deltaTone={v.bddk.pace.tone === "good" ? "positive" : v.bddk.pace.tone === "warn" ? "warning" : "danger"}
+          icon="chart"
+          label={`BDĐK Xưởng tháng ${m}`}
+          sparkline={v.weeksInMonth.map((w) => w.cum)}
+          subValue={`${vn(v.bddk.th, 0)}/${vn(v.bddk.kh, 0)} WO`}
+          value={`${vn(v.bddk.pct)}%`}
+        />
+        <V10KpiCard
+          deltaLabel={`${v.scdx.dat}/${v.scdx.total} đạt · ${v.scdx.theoDoi} theo dõi`}
+          deltaTone={v.notOk.length > 0 ? "warning" : "positive"}
+          icon="check"
+          label="SCĐX đạt tuần"
+          sparkline={v.scdxTrend.map((w) => w.dat)}
+          value={v.scdx.pct === null ? "—" : `${vn(v.scdx.pct)}%`}
+        />
+        <V10KpiCard
+          deltaLabel={v.backlog.old ? `${v.backlog.old} mục quá 1 tháng` : "Không có tồn lâu"}
+          deltaTone={v.backlog.total > 5 ? "warning" : "positive"}
+          icon="list"
+          label="Tồn đọng BDĐK"
+          sparkline={[12, 10, 9, 8, v.backlog.total]}
+          value={`${v.backlog.total} mục`}
+        />
+        <V10KpiCard
+          deltaLabel={PR_STATUS_LABELS[prStatus]}
+          deltaTone={v.counted.length === d.teams.length ? "positive" : "neutral"}
+          icon="workorder"
+          label="Đội đã gửi"
+          sparkline={[1, 2, 2, 3, v.counted.length]}
+          value={`${v.counted.length}/${d.teams.length}`}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <V10RoundedBarChart
+          className="xl:col-span-7"
+          points={d.teams.map((t) => ({
+            label: t.name.replace(/^Đội\s+/i, ""),
+            primary: Math.round(t.bddkPct ?? 0),
+            secondary: 100
+          }))}
+          primaryLabel="Hoàn thành (%)"
+          secondaryLabel="Mục tiêu (100%)"
+          subtitle="Tỷ lệ hoàn thành BDĐK tháng của từng đội"
+          title="So sánh tiến độ các đội"
+        />
+        <V10DonutCard
+          className="xl:col-span-5"
+          slices={[
+            { name: "Đạt", value: v.scdx.dat, color: "#10b981" },
+            { name: "Theo dõi", value: v.scdx.theoDoi, color: "#f59e0b" },
+            { name: "Chưa đạt", value: v.notOk.length, color: "#ef4444" }
+          ]}
+          subtitle="Tổng hợp sự cố đột xuất toàn Xưởng"
+          title="Cơ cấu xử lý SCĐX tuần"
+          totalLabel="Tổng SCĐX"
+          totalValue={v.scdx.total}
+        />
+      </div>
+
+      <div className="v10-card flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 text-xs text-[var(--text-muted)]">
+        <span>
+          <b className="text-[var(--foreground)]">Chưa thực hiện:</b> {vn(v.bddk.notDone, 0)} WO
+        </span>
+        {v.bddk.expected !== null ? (
+          <span>
+            <b className="text-[var(--foreground)]">Nhịp đều kỳ vọng:</b> {vn(v.bddk.expected)}%
+          </span>
+        ) : null}
+        <span>
+          <b className="text-[var(--foreground)]">Ngày chốt:</b>{" "}
+          {new Set(v.bddk.cutoffs.map((c) => c.cutoff)).size === 1 && v.bddk.cutoffs.length > 1
+            ? `${fmtDate(v.bddk.cutoffs[0].cutoff)} (cả ${v.bddk.cutoffs.length} đội)`
+            : v.bddk.cutoffs.map((c) => `${teamName(c.unitId)} ${fmtDate(c.cutoff) || "—"}`).join(" · ") || "—"}
+        </span>
       </div>
 
       <div className={s.teamStrip}>

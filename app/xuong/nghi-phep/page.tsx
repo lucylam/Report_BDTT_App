@@ -11,7 +11,6 @@ import { LeaveLookupTab } from "@/components/xuong/leave/LeaveLookupTab";
 import { LeavePlanTab } from "@/components/xuong/leave/LeavePlanTab";
 import { useXuongWorkspace } from "@/components/xuong/XuongWorkspace";
 import type { XuongMe } from "@/hooks/useXuongMe";
-import { cn } from "@/lib/ui";
 import { defaultPlanMonth, isMonthKey, monthLabel, shiftMonth, type MonthKey } from "@/lib/xuong/leave/calendar";
 import { getXuongToday } from "@/lib/xuong/permissions";
 
@@ -91,16 +90,12 @@ const XuongLeavePage = (): React.ReactElement => {
     >
       {() => (
         <>
-          <nav aria-label="Màn nghỉ phép" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
+          <nav aria-label="Màn nghỉ phép" className="v10-pill-tabs print:hidden">
             {tabs.map((item) => (
               <button
                 aria-current={item.key === tab.key ? "page" : undefined}
-                className={cn(
-                  "min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]",
-                  item.key === tab.key
-                    ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-contrast)]"
-                    : "border-[var(--line)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
-                )}
+                className="v10-pill-tab focus-ring"
+                data-active={item.key === tab.key ? "true" : undefined}
                 key={item.key}
                 onClick={() => navigate({ tab: item.key === "bang" ? null : item.key })}
                 type="button"

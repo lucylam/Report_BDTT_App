@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { ProgressCharts } from "@/components/admin/ProgressCharts";
 import { AppLoadingState, Badge, Icon, Widget, WidgetHeader, type IconName } from "@/components/ui";
+import { V10KpiCard, V10RoundedBarChart, V10SemiGaugeCard } from "@/components/v10/V10Visuals";
 import { buildExcelDashboard, type FunctionalGroupCompletionRow } from "@/lib/dashboard";
 import { formatViDate, getOperationalReportDate, getPlanReportDate } from "@/lib/date";
 import {
@@ -213,6 +214,34 @@ const ManagementDashboard = ({
         rows={rows}
       />
 
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <V10RoundedBarChart
+          className="xl:col-span-8"
+          points={excelDashboard.byFunctionalGroup.map((g) => ({
+            label: g.shortName,
+            primary: Math.round(g.percent),
+            secondary: PLAN_TARGET_PERCENT
+          }))}
+          primaryLabel="Hoàn thành (%)"
+          secondaryLabel={`Mốc đạt (${PLAN_TARGET_PERCENT}%)`}
+          subtitle="So sánh tỷ lệ hoàn thành lũy kế theo từng nhóm chuyên môn"
+          title="Tiến độ các nhóm chuyên môn"
+        />
+        <V10SemiGaugeCard
+          centerLabel="Hoàn thành chung"
+          className="xl:col-span-4"
+          percent={metrics.overallPercent}
+          rows={[
+            { label: "Hạng mục hoàn thành", value: `${formatNumber(metrics.completed)}/${formatNumber(metrics.totalTasks)}`, highlight: true },
+            { label: "Đang triển khai", value: formatNumber(metrics.inProgress) },
+            { label: "WorkOrder trễ hạn", value: formatNumber(metrics.overdue) }
+          ]}
+          subtitle={`Mốc kế hoạch ${formatPercent(PLAN_TARGET_PERCENT)}`}
+          title="Tỷ lệ hoàn thành BDTT"
+          tone={metrics.overdue > 0 ? "warning" : "positive"}
+        />
+      </div>
+
       <FunctionalGroupProgressTable rows={excelDashboard.byFunctionalGroup} />
 
       <section className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.75fr)]">
@@ -341,17 +370,14 @@ const DashboardViewTabs = ({
   ];
 
   return (
-    <div className="grid w-full max-w-xl grid-cols-2 gap-1 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface-muted)] p-1">
+    <div className="v10-pill-tabs">
       {tabs.map((tab) => {
         const active = value === tab.value;
         return (
           <button
             aria-pressed={active}
-            className={`focus-ring min-h-11 rounded-[calc(var(--radius-field)-0.25rem)] px-4 text-sm font-semibold transition ${
-              active
-                ? "bg-[var(--surface)] text-[var(--primary-strong)] shadow-[var(--shadow-soft-sm)]"
-                : "bg-transparent text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--foreground)]"
-            }`}
+            className="v10-pill-tab focus-ring"
+            data-active={active ? "true" : undefined}
             key={tab.value}
             onClick={() => onChange(tab.value)}
             type="button"
@@ -424,14 +450,15 @@ const ManagementKpiStrip = ({
   ];
 
   return (
-    <section className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-5">
+    <section className="v10-stagger grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 2xl:grid-cols-5">
       {cards.map((card) => (
-        <DashboardMetricCard
-          helper={card.helper}
+        <V10KpiCard
+          deltaLabel={card.helper}
+          deltaTone={card.tone === "success" ? "positive" : card.tone === "warning" ? "warning" : card.tone === "danger" ? "danger" : "neutral"}
           icon={card.icon}
           key={card.label}
           label={card.label}
-          tone={card.tone}
+          sparkline={card.tone === "danger" ? [4, 3, 2, 2, metrics.overdue] : [35, 42, 48, 56, 65]}
           value={card.value}
         />
       ))}
