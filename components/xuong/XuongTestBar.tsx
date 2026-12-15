@@ -67,18 +67,18 @@ export const XuongTestBar = (): React.ReactElement | null => {
   const persona = getTestPersona(personaId);
 
   return (
-    <div className="border-b border-amber-500/40 bg-amber-50 px-3 py-2 text-amber-950 dark:bg-amber-950/60 dark:text-amber-100 print:hidden">
+    <div className="border-b border-amber-500/30 bg-amber-50/85 px-3 py-1.5 text-amber-950 backdrop-blur-md dark:border-amber-400/20 dark:bg-amber-950/70 dark:text-amber-100 print:hidden">
       <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge tone="warning">TEST · Lưu cục bộ</Badge>
-          <span className="text-xs font-semibold">Đang đóng vai: {persona.actor.fullName}</span>
+          <span className="text-[12.5px] font-semibold">Đang đóng vai: {persona.actor.fullName}</span>
           <div aria-label="Chuyển nhanh vai trò test" className="flex flex-wrap gap-1" role="group">
             {TEST_PERSONAS.map((p) => (
               <button
-                className={`min-h-8 rounded-full border px-2.5 text-xs font-semibold transition-colors ${
+                className={`focus-ring min-h-7 rounded-full border px-2.5 text-[12px] font-semibold transition-colors ${
                   p.id === persona.id
                     ? "border-amber-700 bg-amber-700 text-white"
-                    : "border-amber-600/40 bg-white/80 text-amber-950 hover:bg-amber-100 dark:bg-amber-900/40 dark:text-amber-100"
+                    : "border-amber-600/30 bg-white/75 text-amber-950 hover:bg-amber-100 dark:border-amber-400/25 dark:bg-amber-900/40 dark:text-amber-100 dark:hover:bg-amber-900/70"
                 }`}
                 key={p.id}
                 onClick={() => switchTestPersona(p.id)}
@@ -92,7 +92,7 @@ export const XuongTestBar = (): React.ReactElement | null => {
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Link
-            className="inline-flex min-h-8 items-center rounded-lg border border-amber-600/40 bg-white/80 px-2.5 text-xs font-semibold text-amber-950 no-underline hover:bg-amber-100 dark:bg-amber-900/40 dark:text-amber-100"
+            className="focus-ring inline-flex min-h-8 items-center rounded-xl border border-amber-600/30 bg-white/75 px-3 text-[12.5px] font-semibold text-amber-950 no-underline hover:bg-amber-100 dark:border-amber-400/25 dark:bg-amber-900/40 dark:text-amber-100"
             href="/xuong/test"
           >
             Bảng Test

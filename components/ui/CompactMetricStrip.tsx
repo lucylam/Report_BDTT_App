@@ -67,7 +67,7 @@ export const CompactMetricStrip = ({
       ? "compact-metric-strip-4 grid-cols-4"
       : "compact-metric-strip-3 grid-cols-3";
   const itemClass =
-    "min-h-14 min-w-0 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] px-1.5 py-2 shadow-[var(--shadow-soft-sm)]";
+    "v10-card min-h-14 min-w-0 !rounded-xl px-2 py-2.5";
 
   return (
     <section

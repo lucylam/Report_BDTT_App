@@ -238,11 +238,11 @@ export const TaskInformationView = ({
         </div>
 
         <div aria-label="Lọc theo giai đoạn" className="mt-3 flex min-w-0 flex-wrap gap-2" role="group">
-          <button aria-pressed={phase === "all"} className={cn("focus-ring pressable min-h-11 rounded-full border px-4 text-sm font-semibold", phase === "all" ? "border-[var(--foreground)] bg-[var(--foreground)] text-[var(--surface)]" : "border-[var(--line)] bg-[var(--surface)] text-[var(--text-muted)]")} onClick={() => setPhase("all")} type="button">Tất cả</button>
+          <button aria-pressed={phase === "all"} className={cn("focus-ring pressable min-h-9 rounded-full border px-3.5 text-[13px] font-medium transition", phase === "all" ? "border-[var(--v10-emerald)] bg-[var(--v10-emerald)] text-white" : "border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] text-[var(--text-muted)] hover:bg-[var(--v10-card-hover)]")} onClick={() => setPhase("all")} type="button">Tất cả</button>
           {schedulePhases.map((item) => {
             const meta = phaseMeta[item.key];
             const selected = phase === item.key;
-            return <button aria-pressed={selected} className={cn("focus-ring pressable flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold", selected ? "border-[var(--primary-strong)] bg-[var(--primary-soft)] text-[var(--primary-strong)]" : "border-[var(--line)] bg-[var(--surface)] text-[var(--text-muted)]")} key={item.key} onClick={() => setPhase(item.key)} type="button"><span className={cn("h-2.5 w-2.5 rounded-full", meta.dot)} />{item.label}</button>;
+            return <button aria-pressed={selected} className={cn("focus-ring pressable flex min-h-9 items-center gap-2 rounded-full border px-3.5 text-[13px] font-medium transition", selected ? "border-[var(--v10-emerald)] bg-[var(--v10-emerald-soft)] text-[var(--v10-emerald-text)]" : "border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] text-[var(--text-muted)] hover:bg-[var(--v10-card-hover)]")} key={item.key} onClick={() => setPhase(item.key)} type="button"><span className={cn("h-2.5 w-2.5 rounded-full", meta.dot)} />{item.label}</button>;
           })}
         </div>
       </Card>
@@ -275,7 +275,7 @@ export const TaskInformationView = ({
 
           {groupedEvents.length ? groupedEvents.map(([date, events]) => (
             <Card className="min-w-0 overflow-hidden" key={date} padding="none" variant="solid">
-              <header className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--surface-muted)] px-3 py-3 sm:px-4">
+              <header className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--v10-card-outer-ring)] bg-[var(--v10-card-hover)] px-3 py-3 sm:px-4">
                 <h3 className="break-words text-base font-semibold leading-6 capitalize text-[var(--foreground)]">{formatDate(date)}</h3>
                 <Badge className="whitespace-nowrap" tone="primary">{events.length} mốc</Badge>
               </header>

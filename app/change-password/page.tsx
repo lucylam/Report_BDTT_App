@@ -52,7 +52,7 @@ const ChangePasswordPage = (): React.ReactElement => {
     return (
       <main className="flex min-h-dvh items-center justify-center px-4">
         <Link
-          className="focus-ring pressable inline-flex min-h-12 items-center gap-2 rounded-[var(--radius-field)] bg-[var(--foreground)] px-5 text-sm font-semibold text-[var(--surface)]"
+          className="v10-cta-pill focus-ring"
           href="/login"
         >
           <Icon name="account" />
@@ -64,8 +64,8 @@ const ChangePasswordPage = (): React.ReactElement => {
 
   return (
     <main className="flex min-h-dvh items-center justify-center px-4 py-8">
-      <section className="app-shell w-full max-w-lg overflow-hidden rounded-[var(--radius-panel)] p-4">
-        <div className="rounded-[var(--radius-card)] bg-[var(--surface)] p-5 shadow-[var(--shadow-soft-sm)] md:p-7">
+      <section className="app-shell v10-shell w-full max-w-lg overflow-hidden rounded-[var(--radius-panel)] p-4">
+        <div className="v10-card p-5 md:p-7">
           <div className="flex items-start justify-between gap-4">
             <CompanyBrand
               className="min-w-0"
@@ -74,7 +74,7 @@ const ChangePasswordPage = (): React.ReactElement => {
             <ThemeToggle className="shrink-0" />
           </div>
 
-          <div className="mt-6 rounded-[var(--radius-card)] bg-[var(--foreground)] px-5 py-6 text-[var(--surface)] shadow-[var(--shadow-soft-md)]">
+          <div className="v10-sidebar mt-6 rounded-[18px] border border-[var(--v10-sidebar-border)] px-5 py-6 text-white shadow-[var(--shadow-soft-md)]">
             <p className="text-xs font-semibold uppercase opacity-75">Bảo mật tài khoản</p>
             <h1 className="mt-3 text-3xl font-semibold leading-tight">Đổi mật khẩu</h1>
             <p className="mt-3 text-sm font-semibold leading-6 opacity-85">

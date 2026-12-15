@@ -46,7 +46,7 @@ export const Badge = ({
   return (
     <span
       className={cn(
-        "inline-flex min-h-7 max-w-full min-w-0 items-center justify-center rounded-full px-2.5 py-1 text-center text-xs font-semibold leading-tight tabular-nums [overflow-wrap:anywhere]",
+        "v10-nowrap inline-flex min-h-6 max-w-full min-w-0 items-center justify-center rounded-full px-2.5 py-0.5 text-center text-[11.5px] font-semibold leading-tight tabular-nums",
         solid ? solidClass[tone] : softClass[tone],
         className
       )}

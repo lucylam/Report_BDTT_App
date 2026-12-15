@@ -101,7 +101,7 @@ export const V10PillTabs = <T extends string>({
             aria-pressed={active}
             className={cn(
               "v10-pill-tab focus-ring inline-flex items-center gap-1.5",
-              size === "sm" ? "!min-h-7 !px-2.5 !py-1 !text-xs" : ""
+              size === "sm" ? "!min-h-7 !px-2.5 !py-1 !text-[12px]" : ""
             )}
             data-active={active ? "true" : undefined}
             key={item.key}

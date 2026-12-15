@@ -10,7 +10,7 @@ export const Textarea = ({
   return (
     <textarea
       className={cn(
-        "focus-ring min-h-28 w-full resize-y rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-base leading-6 placeholder:text-[var(--text-soft)]",
+        "v10-textarea min-h-24 w-full resize-y px-3.5 py-2.5 text-[13.5px] font-normal leading-relaxed placeholder:text-[var(--text-soft)]",
         className
       )}
       {...props}

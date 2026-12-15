@@ -41,14 +41,14 @@ export const MobileAppHeader = ({
   return (
     <header
       className={cn(
-        "mobile-app-header mobile-topbar border-b border-[var(--line)] bg-[var(--surface)] px-3 py-3 lg:hidden",
+        "mobile-app-header mobile-topbar v10-topbar px-3 py-2.5 lg:hidden",
         className
       )}
     >
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <div className="flex shrink-0 items-center gap-2">
           <GlobalNotifications />
-          <ThemeToggle className="shrink-0" />
+          {!hasNavigation ? <ThemeToggle className="shrink-0" /> : null}
           <AccountMenu
             account={account}
             compact
@@ -64,9 +64,9 @@ export const MobileAppHeader = ({
       </div>
 
       <div className="mt-2 min-w-0">
-        <h1 className="break-words px-1 text-base font-semibold leading-5 text-[var(--primary-strong)]">
+        <p className="break-words px-1 text-[15px] font-semibold leading-5 text-[var(--primary-strong)]">
           {title}
-        </h1>
+        </p>
       </div>
       {contextAction ? <div className="mt-2 min-w-0 w-full">{contextAction}</div> : null}
     </header>
@@ -90,10 +90,10 @@ interface MobileBottomNavigationProps {
 
 const mobileNavItemClass = (active: boolean): string =>
   cn(
-    "focus-ring pressable flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[var(--radius-field)] px-1 text-center text-[11px] font-semibold leading-tight no-underline",
+    "focus-ring pressable flex min-h-13 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-center text-[11px] font-semibold leading-tight no-underline",
     active
-      ? "bg-[var(--primary-strong)] text-[var(--primary-contrast)] shadow-md"
-      : "text-[var(--text-muted)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary-strong)]"
+      ? "bg-[linear-gradient(135deg,#1b805c_0%,#14684a_100%)] text-white shadow-sm"
+      : "text-[var(--text-muted)] hover:bg-[var(--v10-emerald-soft)] hover:text-[var(--primary-strong)]"
   );
 
 const MobileNavItemContent = ({ item }: { readonly item: MobileNavItem }): React.ReactElement => (
@@ -113,7 +113,7 @@ export const MobileBottomNavigation = ({
     className={cn("mobile-bottom-nav fixed inset-x-0 bottom-0 z-40 lg:hidden", className)}
   >
     <div
-      className="floating-pill mobile-bottom-nav-grid mx-auto grid w-full max-w-[520px] gap-1 rounded-[var(--radius-card)] p-2"
+      className="floating-pill mobile-bottom-nav-grid mx-auto grid w-full max-w-[520px] gap-1 rounded-2xl p-1.5"
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
     >
       {items.map((item) =>

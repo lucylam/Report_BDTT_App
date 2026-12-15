@@ -141,11 +141,11 @@ export const LineMini = ({ points, label }: { readonly points: readonly { readon
   const path = points.map((p, i) => `${i ? "L" : "M"}${xOf(i).toFixed(1)},${yOf(p.y).toFixed(1)}`).join(" ");
   return (
     <svg aria-label={label} role="img" viewBox={`0 0 ${w} ${h}`} width="100%">
-      <line stroke="var(--line)" x1="0" x2={w} y1={yOf(100)} y2={yOf(100)} />
-      <path d={path} fill="none" stroke="var(--primary)" strokeWidth="2.5" />
+      <line stroke="var(--v10-card-outer-ring)" x1="0" x2={w} y1={yOf(100)} y2={yOf(100)} />
+      <path d={path} fill="none" stroke="var(--v10-emerald)" strokeWidth="2.5" />
       {points.map((p, i) => (
         <g key={p.x}>
-          <circle cx={xOf(i)} cy={yOf(p.y)} fill="var(--primary)" r="3.5">
+          <circle cx={xOf(i)} cy={yOf(p.y)} fill="var(--v10-emerald)" r="3.5">
             <title>{`Tháng ${p.x}: ${vn(p.y)}%`}</title>
           </circle>
           <text fill="var(--text-muted)" fontSize="11" textAnchor="middle" x={xOf(i)} y={h - 4}>

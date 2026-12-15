@@ -59,11 +59,11 @@ const LoginPage = (): React.ReactElement => {
 
   return (
     <main className="flex min-h-dvh items-center justify-center px-4 py-5 md:py-8">
-      <section className="app-shell grid w-full max-w-5xl overflow-hidden rounded-[var(--radius-panel)] p-4 md:grid-cols-[0.92fr_1.08fr] md:p-5">
-        <div className="flex flex-col gap-6 rounded-[var(--radius-card)] bg-[var(--foreground)] p-5 text-[var(--surface)] shadow-[var(--shadow-soft-md)] md:justify-between md:p-7">
+      <section className="app-shell v10-shell grid w-full max-w-5xl gap-4 overflow-hidden rounded-[var(--radius-panel)] p-4 md:grid-cols-[0.92fr_1.08fr] md:p-5">
+        <div className="v10-sidebar flex flex-col gap-6 rounded-[20px] border border-[var(--v10-sidebar-border)] p-5 text-white shadow-[var(--shadow-soft-md)] md:justify-between md:p-7">
           <div>
-            <h1 className="text-3xl font-semibold leading-tight md:text-5xl">BDTT 2026</h1>
-            <p className="mt-4 max-w-sm text-base font-semibold leading-6 opacity-80">
+            <p className="text-3xl font-semibold leading-tight tracking-tight md:text-5xl">BDTT 2026</p>
+            <p className="mt-4 max-w-sm text-[15px] font-medium leading-6 text-white/80">
               Tổ Thiết bị Đo lường & Điều khiển
             </p>
           </div>
@@ -72,7 +72,7 @@ const LoginPage = (): React.ReactElement => {
           </div>
         </div>
 
-        <div className="min-w-0 rounded-[var(--radius-card)] bg-[var(--surface)] p-5 shadow-[var(--shadow-soft-sm)] md:p-7">
+        <div className="v10-card min-w-0 p-5 md:p-7">
           <div className="flex items-start justify-between gap-4">
             <CompanyBrand
               className="min-w-0 flex-1"
@@ -104,7 +104,7 @@ const LoginPage = (): React.ReactElement => {
                 required
                 trailing={
                   <button
-                    className="focus-ring min-h-12 rounded-r-[var(--radius-field)] border-l border-[var(--border)] px-4 text-sm font-semibold text-[var(--primary-strong)]"
+                    className="focus-ring min-h-10 rounded-r-xl border-l border-[var(--v10-card-outer-ring)] px-3.5 text-[13px] font-medium text-[var(--v10-emerald-text)]"
                     onClick={() => setShowPassword((current) => !current)}
                     type="button"
                   >
@@ -115,10 +115,10 @@ const LoginPage = (): React.ReactElement => {
                 value={password}
               />
             </Field>
-            <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-[var(--radius-field)] bg-[var(--surface-muted)] px-4 py-3 text-sm font-semibold text-[var(--foreground)] ring-1 ring-[var(--border)]">
+            <label className="v10-subcard flex min-h-11 cursor-pointer items-center gap-3 px-3.5 py-2.5 text-[13.5px] font-medium text-[var(--foreground)]">
               <input
                 checked={rememberLogin}
-                className="h-5 w-5 accent-[var(--primary-strong)]"
+                className="h-4.5 w-4.5 accent-[var(--v10-emerald)]"
                 onChange={(event) => setRememberLogin(event.target.checked)}
                 type="checkbox"
               />
@@ -155,10 +155,10 @@ const LoginMetric = ({
   readonly label: string;
   readonly value: string;
 }): React.ReactElement => (
-  <div className="rounded-[var(--radius-field)] bg-white/10 p-3">
-    <Icon className="text-[var(--primary)]" name={icon} />
-    <p className="mt-2 text-[11px] font-semibold uppercase opacity-75">{label}</p>
-    <p className="mt-1 text-xl font-semibold">{value}</p>
+  <div className="rounded-xl border border-white/15 bg-white/10 p-3.5 backdrop-blur-md">
+    <Icon className="text-[var(--v10-emerald)]" name={icon} />
+    <p className="mt-2 text-[11px] font-semibold uppercase tracking-wider text-white/75">{label}</p>
+    <p className="mt-1 text-xl font-semibold tabular-nums text-white">{value}</p>
   </div>
 );
 

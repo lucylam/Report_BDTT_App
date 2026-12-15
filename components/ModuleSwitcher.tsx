@@ -64,30 +64,30 @@ export const ModuleSwitcher = ({
       <Link
         aria-label={`Chuyển từ ${activeModule.toUpperCase()} sang ${alternate.key.toUpperCase()}`}
         className={cn(
-          "focus-ring pressable inline-grid min-h-11 w-auto min-w-[7.75rem] max-w-full shrink-0 grid-cols-2 items-center rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] p-1 text-xs font-semibold shadow-[var(--shadow-soft-sm)]",
+          "v10-pill-tabs focus-ring pressable !inline-grid w-auto min-w-[7.25rem] max-w-full shrink-0 grid-cols-2 items-center text-[12px] font-semibold no-underline",
           className
         )}
         href={alternate.href}
       >
         <span
           className={cn(
-            "inline-flex min-h-9 items-center justify-center whitespace-nowrap rounded-[calc(var(--radius-field)-0.25rem)] px-2",
-            isBdtt
-              ? "bg-[var(--foreground)] text-[var(--surface)]"
-              : "text-[var(--text-muted)]"
+            "v10-pill-tab v10-nowrap relative inline-flex !min-h-7 items-center justify-center px-2.5",
+            isBdtt ? "text-[var(--foreground)]" : "text-[var(--text-muted)]"
           )}
+          data-active={isBdtt ? "true" : undefined}
         >
-          BDTT
+          {isBdtt ? <span aria-hidden="true" className="v10-pill-tab-bg" /> : null}
+          <span>BDTT</span>
         </span>
         <span
           className={cn(
-            "inline-flex min-h-9 items-center justify-center whitespace-nowrap rounded-[calc(var(--radius-field)-0.25rem)] px-2",
-            isBdtt
-              ? "text-[var(--text-muted)]"
-              : "bg-[var(--foreground)] text-[var(--surface)]"
+            "v10-pill-tab v10-nowrap relative inline-flex !min-h-7 items-center justify-center px-2.5",
+            !isBdtt ? "text-[var(--foreground)]" : "text-[var(--text-muted)]"
           )}
+          data-active={!isBdtt ? "true" : undefined}
         >
-          AM
+          {!isBdtt ? <span aria-hidden="true" className="v10-pill-tab-bg" /> : null}
+          <span>AM</span>
         </span>
       </Link>
     );
@@ -137,7 +137,7 @@ export const ModuleSwitcher = ({
         />
       </summary>
 
-      <div className="absolute left-0 top-[calc(100%+0.375rem)] z-50 w-[min(22rem,calc(100vw-2rem))] rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--surface)] p-1.5 shadow-[var(--shadow-floating)]">
+      <div className="v10-dialog absolute left-0 top-[calc(100%+0.375rem)] z-50 w-[min(22rem,calc(100vw-2rem))] rounded-2xl p-1.5">
         <Link
           className="focus-ring pressable flex min-h-10 items-center gap-3 rounded-[var(--radius-field)] px-2.5 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
           href="/"

@@ -41,12 +41,12 @@ export const WorkerDesktopTaskDetail = ({
 
   return (
     <>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--primary)]">
+      <p className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[var(--primary-strong)]">
         Hạng mục đang chọn
       </p>
-      <h2 className="mt-1 font-mono text-xl font-semibold">{task.tagname}</h2>
+      <h2 className="mt-1 font-mono text-[18px] font-bold">{task.tagname}</h2>
       <p className="mt-1 text-sm leading-5 text-[var(--text-muted)]">{task.taskName}</p>
-      <div className="mt-3 grid grid-cols-2 overflow-hidden border border-[var(--line)] text-sm">
+      <div className="v10-subcard mt-3 grid grid-cols-2 overflow-hidden text-[13px]">
         <Info label="Đơn vị" value={task.donVi} />
         <Info label="Section" value={task.section} />
         <Info label="Priority" value={`P${task.priority}`} />
@@ -80,7 +80,7 @@ export const WorkerDesktopTaskDetail = ({
               task={task}
             />
             <button
-              className="focus-ring pressable mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-field)] border border-[var(--danger)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--danger)] hover:bg-[var(--danger-soft)]"
+              className="focus-ring pressable mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[var(--danger)]/40 bg-[var(--danger-soft)] px-3 text-[13.5px] font-semibold text-[var(--danger-strong)] hover:bg-[var(--danger)] hover:text-white"
               onClick={() => onCancel(task.id)}
               type="button"
             >
@@ -102,9 +102,9 @@ const Info = ({
   readonly value: string;
 }): React.ReactElement => {
   return (
-    <div className="border-b border-r border-[var(--line)] bg-[var(--surface-muted)] px-3 py-2">
-      <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]">{label}</p>
-      <p className="mt-0.5 font-semibold">{value || "N/A"}</p>
+    <div className="border-b border-r border-[var(--v10-card-outer-ring)] px-3 py-2 [&:nth-child(2n)]:border-r-0 [&:nth-last-child(-n+2)]:border-b-0">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-soft)]">{label}</p>
+      <p className="mt-0.5 text-[13px] font-semibold">{value || "N/A"}</p>
     </div>
   );
 };

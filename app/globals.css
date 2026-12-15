@@ -25,62 +25,62 @@
   --border: rgba(16, 24, 20, 0.12);
   --border-strong: rgba(16, 24, 20, 0.2);
 
-  --primary: #0b7a3c;
-  --primary-strong: #08672f;
+  --primary: #149e6f;
+  --primary-strong: #117a56;
   --primary-contrast: #ffffff;
-  --primary-soft: #dcefe2;
-  --primary-pale: #ebf6ee;
-  /* Viền focus bàn phím: màu đặc, ≥ 3:1 trên nền trắng và nền phụ. */
-  --focus-ring: #283888;
+  --primary-soft: rgba(20, 158, 111, 0.12);
+  --primary-pale: rgba(20, 158, 111, 0.07);
+  /* Viền focus bàn phím chuẩn V10 emerald, ≥ 3:1 trên nền kính sáng. */
+  --focus-ring: #149e6f;
 
-  --accent: #ad481b;
-  --accent-strong: #9f3e17;
-  --accent-soft: #f5d5ad;
+  --accent: #c25e00;
+  --accent-strong: #9a4a00;
+  --accent-soft: rgba(245, 158, 11, 0.14);
   --on-accent: #ffffff;
 
-  --warning: #d69e00;
-  --warning-strong: #854d0e;
-  --warning-soft: #fef3c7;
+  --warning: #d97706;
+  --warning-strong: #92400e;
+  --warning-soft: rgba(245, 158, 11, 0.15);
   --on-warning: #1f1700;
 
   --danger: #dc2626;
   --danger-strong: #b91c1c;
-  --danger-soft: #fee2e2;
+  --danger-soft: rgba(220, 38, 38, 0.12);
   --on-danger: #ffffff;
 
-  --success: #0b7a3c;
-  --success-strong: #08672f;
-  --success-soft: #dcefe2;
+  --success: #149e6f;
+  --success-strong: #117a56;
+  --success-soft: rgba(20, 158, 111, 0.12);
   --on-success: #ffffff;
 
-  --info: #283888;
-  --info-strong: #1f2c70;
-  --info-soft: #e3e7f6;
+  --info: #0284c7;
+  --info-strong: #0369a1;
+  --info-soft: rgba(2, 132, 199, 0.12);
   --on-info: #ffffff;
 
-  --yellow: #e7e94a;
-  --yellow-strong: #746400;
-  --yellow-soft: #f4e19a;
-  --on-yellow: #ffffff;
+  --yellow: #eab308;
+  --yellow-strong: #854d0e;
+  --yellow-soft: rgba(234, 179, 8, 0.18);
+  --on-yellow: #1f1700;
 
   --purple: #7c5cff;
   --purple-soft: #f0edff;
 
-  --gradient-primary: linear-gradient(135deg, #0b7a3c, #08672f);
-  --gradient-panel: linear-gradient(135deg, #ffffff, #eef2f0);
+  --gradient-primary: linear-gradient(135deg, #1b805c 0%, #14684a 100%);
+  --gradient-panel: linear-gradient(135deg, rgba(255, 255, 255, 0.85), rgba(238, 244, 241, 0.72));
 
-  --chart-primary: #0b7a3c;
-  --chart-primary-soft: #bfe5cc;
-  --chart-done-strong: #1f9d55;
-  --chart-done-text: #111111;
+  --chart-primary: #149e6f;
+  --chart-primary-soft: rgba(20, 158, 111, 0.24);
+  --chart-done-strong: #149e6f;
+  --chart-done-text: #0f2d21;
   --chart-remaining-strong: #cbd5e1;
   --chart-remaining-soft: #e2e8f0;
-  --chart-accent: #ad481b;
+  --chart-accent: #d97706;
   --chart-warning: #eab308;
   --chart-danger: #dc2626;
-  --chart-info: #283888;
-  --chart-muted: #72766d;
-  --chart-grid: rgba(17, 17, 17, 0.14);
+  --chart-info: #0284c7;
+  --chart-muted: #64746b;
+  --chart-grid: rgba(15, 45, 33, 0.10);
 
   --shadow-soft-sm: 0 12px 30px rgb(16 24 40 / 0.05);
   --shadow-soft-md: 0 16px 36px -8px rgb(16 24 40 / 0.08);
@@ -115,61 +115,61 @@
   --border: rgb(255 255 255 / 0.1);
   --border-strong: rgb(255 255 255 / 0.16);
 
-  --primary: #5fd18b;
+  --primary: #34d399;
   --primary-strong: #5fd18b;
-  --primary-contrast: #0b1a11;
-  --primary-soft: rgb(95 209 139 / 0.14);
-  --primary-pale: rgb(95 209 139 / 0.08);
-  --focus-ring: #a5b4fc;
+  --primary-contrast: #081811;
+  --primary-soft: rgba(52, 211, 153, 0.16);
+  --primary-pale: rgba(52, 211, 153, 0.09);
+  --focus-ring: #34d399;
 
-  --accent: #ffb766;
-  --accent-strong: #ff9f43;
-  --accent-soft: rgb(255 183 102 / 0.15);
+  --accent: #fbbf24;
+  --accent-strong: #fcd34d;
+  --accent-soft: rgba(251, 191, 36, 0.16);
   --on-accent: #111111;
 
   --warning: #facc15;
   --warning-strong: #fde68a;
-  --warning-soft: rgb(250 204 21 / 0.18);
+  --warning-soft: rgba(250, 204, 21, 0.18);
   --on-warning: #111111;
 
   --danger: #f87171;
   --danger-strong: #fca5a5;
-  --danger-soft: rgb(248 113 113 / 0.18);
+  --danger-soft: rgba(248, 113, 113, 0.18);
   --on-danger: #111111;
 
-  --success: #5fd18b;
-  --success-strong: #9be7b6;
-  --success-soft: rgb(95 209 139 / 0.16);
-  --on-success: #111111;
+  --success: #34d399;
+  --success-strong: #6ee7b7;
+  --success-soft: rgba(52, 211, 153, 0.16);
+  --on-success: #081811;
 
-  --info: #a5b4fc;
-  --info-strong: #c7d2fe;
-  --info-soft: rgb(165 180 252 / 0.16);
-  --on-info: #111111;
+  --info: #38bdf8;
+  --info-strong: #7dd3fc;
+  --info-soft: rgba(56, 189, 248, 0.16);
+  --on-info: #082f49;
 
   --yellow: #eff26d;
   --yellow-strong: #f7f992;
-  --yellow-soft: rgb(239 242 109 / 0.14);
+  --yellow-soft: rgba(239, 242, 109, 0.14);
   --on-yellow: #171820;
 
   --purple: #b3a2ff;
-  --purple-soft: rgb(179 162 255 / 0.14);
+  --purple-soft: rgba(179, 162, 255, 0.14);
 
-  --gradient-primary: linear-gradient(135deg, #5fd18b, #3fb56f);
-  --gradient-panel: linear-gradient(135deg, #1b201d, #252b27);
+  --gradient-primary: linear-gradient(135deg, #34d399, #149e6f);
+  --gradient-panel: linear-gradient(135deg, rgba(22, 34, 28, 0.85), rgba(16, 26, 21, 0.72));
 
-  --chart-primary: #5fd18b;
-  --chart-primary-soft: rgb(95 209 139 / 0.24);
-  --chart-done-strong: #5fd18b;
-  --chart-done-text: #111111;
+  --chart-primary: #34d399;
+  --chart-primary-soft: rgba(52, 211, 153, 0.24);
+  --chart-done-strong: #34d399;
+  --chart-done-text: #ecfdf5;
   --chart-remaining-strong: #475569;
-  --chart-remaining-soft: rgb(71 85 105 / 0.45);
-  --chart-accent: #ffb766;
+  --chart-remaining-soft: rgba(71, 85, 105, 0.45);
+  --chart-accent: #fbbf24;
   --chart-warning: #facc15;
   --chart-danger: #f87171;
-  --chart-info: #a5b4fc;
-  --chart-muted: #7f8377;
-  --chart-grid: rgb(255 255 255 / 0.1);
+  --chart-info: #38bdf8;
+  --chart-muted: #93a39b;
+  --chart-grid: rgba(255, 255, 255, 0.09);
 
   --shadow-soft-sm: 0 12px 30px rgb(0 0 0 / 0.18);
   --shadow-soft-md: 0 16px 36px -8px rgb(0 0 0 / 0.28);
@@ -221,39 +221,7 @@ body {
   overscroll-behavior-y: auto;
 }
 
-/* Readability floor for dense operational screens. Spacing stays compact while
-   captions and secondary text remain legible on plant laptops and mobile. */
-.text-\[10px\] {
-  font-size: 0.8125rem !important;
-  line-height: 1.2rem !important;
-}
-
-.text-\[11px\],
-.text-\[12px\],
-.text-xs {
-  font-size: 0.875rem !important;
-  line-height: 1.25rem !important;
-}
-
-.text-sm {
-  font-size: 0.9375rem !important;
-  line-height: 1.4rem !important;
-}
-
-/* Desktop at 100% zoom uses a larger reading baseline. Compact laptop
-   viewports step up to 17px; wide screens use 18px. Rem-based spacing grows
-   with the text, so cards and controls keep their visual proportions. */
-@media (min-width: 768px) {
-  html {
-    font-size: 106.25%;
-  }
-}
-
-@media (min-width: 1280px) {
-  html {
-    font-size: 112.5%;
-  }
-}
+/* Giữ thang cỡ chữ 16px chuẩn (tương thích 100% khung kính V10). Chỉ bảo vệ dễ đọc cho màn hình di động trong block mobile phía dưới. */
 
 body::before {
   position: fixed;
@@ -426,15 +394,24 @@ button:disabled {
 }
 
 .floating-pill {
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
+  border: 1px solid var(--v10-card-border);
+  outline: 1px solid var(--v10-card-outer-ring);
+  background: var(--v10-card);
+  backdrop-filter: blur(16px) saturate(145%);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
   box-shadow: var(--shadow-floating);
 }
 
 .control-pill {
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
-  box-shadow: none;
+  border: 1px solid var(--v10-card-outer-ring);
+  background: var(--v10-card);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.dark .control-pill {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .pressable {
@@ -479,21 +456,13 @@ button:disabled {
 .metric-card {
   position: relative;
   overflow: hidden;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  box-shadow: var(--shadow-soft-sm);
-}
-
-.metric-card::after {
-  content: "";
-  position: absolute;
-  right: 1rem;
-  top: 1rem;
-  height: 0.55rem;
-  width: 0.55rem;
-  border-radius: 999px;
-  background: currentColor;
-  opacity: 0.55;
+  border: 1px solid var(--v10-card-border);
+  outline: 1px solid var(--v10-card-outer-ring);
+  background: var(--v10-card);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: var(--v10-card-shadow);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 
 .icon-button {
@@ -562,8 +531,15 @@ button:disabled {
 
 .bottom-sheet {
   border-radius: var(--radius-panel) var(--radius-panel) 0 0;
-  background: var(--surface);
-  box-shadow: 0 -18px 44px -22px rgb(16 24 40 / 0.22);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  border: 1px solid var(--v10-card-border);
+  box-shadow: 0 -18px 44px -22px rgb(16 24 40 / 0.24);
+}
+
+.dark .bottom-sheet {
+  background: rgba(18, 30, 24, 0.92);
 }
 
 .mobile-app-page {
@@ -817,27 +793,27 @@ button:disabled {
 
 }
 
-/* Thanh tiến độ sọc chéo 45° — dùng cho ProgressBar striped */
+/* Thanh tiến độ gradient hiện đại V10 */
 .progress-stripe-primary {
-  background-image: repeating-linear-gradient(45deg, var(--primary) 0, var(--primary) 4px, var(--primary-strong) 4px, var(--primary-strong) 7px);
+  background: linear-gradient(90deg, var(--primary) 0%, #34d399 100%);
 }
 .progress-stripe-success {
-  background-image: repeating-linear-gradient(45deg, var(--success) 0, var(--success) 4px, var(--success-strong) 4px, var(--success-strong) 7px);
+  background: linear-gradient(90deg, var(--success) 0%, #34d399 100%);
 }
 .progress-stripe-accent {
-  background-image: repeating-linear-gradient(45deg, var(--accent) 0, var(--accent) 4px, var(--accent-strong) 4px, var(--accent-strong) 7px);
+  background: linear-gradient(90deg, var(--accent) 0%, #f59e0b 100%);
 }
 .progress-stripe-warning {
-  background-image: repeating-linear-gradient(45deg, var(--warning) 0, var(--warning) 4px, var(--warning-strong) 4px, var(--warning-strong) 7px);
+  background: linear-gradient(90deg, var(--warning) 0%, #fbbf24 100%);
 }
 .progress-stripe-danger {
-  background-image: repeating-linear-gradient(45deg, var(--danger) 0, var(--danger) 4px, var(--danger-strong) 4px, var(--danger-strong) 7px);
+  background: linear-gradient(90deg, var(--danger) 0%, #f87171 100%);
 }
 .progress-stripe-info {
-  background-image: repeating-linear-gradient(45deg, var(--info) 0, var(--info) 4px, var(--info-strong) 4px, var(--info-strong) 7px);
+  background: linear-gradient(90deg, var(--info) 0%, #38bdf8 100%);
 }
 .progress-stripe-yellow {
-  background-image: repeating-linear-gradient(45deg, var(--yellow) 0, var(--yellow) 4px, var(--yellow-strong) 4px, var(--yellow-strong) 7px);
+  background: linear-gradient(90deg, var(--yellow) 0%, #facc15 100%);
 }
 
 /* Thanh tiến trình đầu trang (components/RouteProgress.tsx) */

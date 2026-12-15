@@ -267,7 +267,7 @@ const AdminUploadPage = (): React.ReactElement => {
             <Metric label="Lần đồng bộ cuối" value={formatTimestamp(sync?.lastSyncedAt)} />
           </div>
           <div className="mt-3 flex flex-wrap justify-end gap-2">
-            <a className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--foreground)] no-underline hover:bg-[var(--surface-muted)]" href={`/api/exports/tasks${data.selectedCampaign?.id ? `?campaignId=${encodeURIComponent(data.selectedCampaign.id)}` : ""}`}><Icon name="download" /> Xuất Excel</a>
+            <a className="focus-ring pressable inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-4 text-[13.5px] font-semibold text-[var(--foreground)] no-underline backdrop-blur-md hover:border-[var(--v10-card-hover-border)] hover:bg-[var(--v10-card-solid)]" href={`/api/exports/tasks${data.selectedCampaign?.id ? `?campaignId=${encodeURIComponent(data.selectedCampaign.id)}` : ""}`}><Icon className="h-4 w-4" name="download" /> Xuất Excel</a>
             <Button disabled={data.tasks.length === 0 || busy !== ""} onClick={() => void loadSync()} variant="secondary">
               {busy === "sync-preview" ? "Đang so sánh…" : "Xem thay đổi"}
             </Button>
@@ -368,9 +368,9 @@ const SyncPanel = ({ preview }: { readonly preview: SyncPreview }): React.ReactE
 );
 
 const Metric = ({ label, value }: { readonly label: string; readonly value: string }): React.ReactElement => (
-  <div className="metric-card min-w-0 rounded-[var(--radius-card)] px-3 py-2">
-    <p className="text-sm text-[var(--text-muted)]">{label}</p>
-    <p className="mt-1 break-words text-base font-semibold tabular-nums">{value}</p>
+  <div className="v10-subcard min-w-0 px-3 py-2.5">
+    <p className="text-[12px] font-medium text-[var(--text-muted)]">{label}</p>
+    <p className="mt-1 break-words text-[15px] font-semibold tabular-nums">{value}</p>
   </div>
 );
 

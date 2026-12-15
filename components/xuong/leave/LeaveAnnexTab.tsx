@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Button, EmptyState, Input, SectionSkeleton, Widget, WidgetHeader } from "@/components/ui";
+import { V10PillTabs } from "@/components/v10/V10Visuals";
 import { annexFileName, buildAnnexHtml, buildAnnexTsv, type AnnexRow } from "@/lib/xuong/leave/annex";
 import { monthLabel, type MonthKey } from "@/lib/xuong/leave/calendar";
 import { leaveBalanceFromBase } from "@/lib/xuong/leave/sums";
@@ -115,29 +116,24 @@ export const LeaveAnnexTab = ({
           title={`Phụ lục tờ trình · ${data.unit.name} · tháng ${monthLabel(data.month)}`}
           tone="primary"
         />
-        <div className="mt-3 flex flex-wrap items-end gap-2">
+        <div className="v10-toolbar mt-3 justify-between">
           {data.units.length > 1 ? (
-            <div aria-label="Chọn đơn vị" className="flex flex-wrap gap-1.5" role="group">
-              {data.units.map((unit) => (
-                <Button
-                  aria-pressed={unit.id === data.unit.id}
-                  key={unit.id}
-                  onClick={() => onUnitChange(unit.id)}
-                  size="sm"
-                  variant={unit.id === data.unit.id ? "primary" : "secondary"}
-                >
-                  {unit.shortName}
-                </Button>
-              ))}
-            </div>
-          ) : null}
-          <span className="flex-1" />
+            <V10PillTabs
+              activeKey={data.unit.id}
+              ariaLabel="Chọn đơn vị"
+              items={data.units.map((unit) => ({ key: unit.id, label: unit.shortName }))}
+              onChange={onUnitChange}
+              size="sm"
+            />
+          ) : (
+            <b className="text-[13.5px] font-semibold">{data.unit.shortName}</b>
+          )}
           <PlanStatusBadge status={data.plan?.status ?? null} />
         </div>
         {data.plan ? (
-          <div className="mt-3 flex flex-wrap items-end gap-2">
+          <div className="mt-3 flex flex-wrap items-end gap-2.5">
             <label className="flex flex-col gap-1">
-              <span className="text-sm font-semibold">Số tờ trình (eOffice)</span>
+              <span className="text-[12.5px] font-medium text-[var(--text-muted)]">Số tờ trình (eOffice)</span>
               <Input
                 className="w-56"
                 onBlur={() => void saveToTrinh()}

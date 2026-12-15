@@ -45,7 +45,7 @@ export const LeaveApprovalTab = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <Widget variant="flat">
+      <Widget>
         <WidgetHeader
           subtitle={
             data.isManager
@@ -53,34 +53,33 @@ export const LeaveApprovalTab = ({
               : `${pendingRequests.length} đề nghị đổi chờ xử lý`
           }
           title={`Kế hoạch tháng ${monthLabel(month)}`}
-          variant="flat"
         />
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[640px] border-collapse text-sm">
+        <div className="v10-table-wrap mt-3">
+          <table className="v10-table min-w-[640px]">
             <thead>
-              <tr className="border-b border-[var(--line)] text-left text-[var(--text-muted)]">
-                <th className="px-2 py-2 font-semibold">Đơn vị</th>
-                <th className="px-2 py-2 font-semibold">Trạng thái</th>
-                <th className="px-2 py-2 text-right font-semibold">Đã xác nhận</th>
-                <th className="px-2 py-2 text-right font-semibold">Lỗi / nhắc</th>
-                <th className="px-2 py-2 font-semibold">Duyệt</th>
-                <th className="px-2 py-2" />
+              <tr>
+                <th>Đơn vị</th>
+                <th>Trạng thái</th>
+                <th className="text-right">Đã xác nhận</th>
+                <th className="text-right">Lỗi / nhắc</th>
+                <th>Duyệt</th>
+                <th />
               </tr>
             </thead>
             <tbody>
               {data.units.map((item) => (
-                <tr className="border-b border-[var(--line)] align-top" key={item.unit.id}>
-                  <td className="px-2 py-2 font-semibold">{item.unit.name}</td>
-                  <td className="px-2 py-2">
+                <tr className="align-top" key={item.unit.id}>
+                  <td className="font-semibold">{item.unit.name}</td>
+                  <td>
                     <PlanStatusBadge status={item.status} />
                     {item.returnReason && item.status === "returned" ? (
-                      <div className="mt-1 text-xs text-[var(--danger-strong)]">Lý do: {item.returnReason}</div>
+                      <div className="mt-1 text-[12px] text-[var(--danger-strong)]">Lý do: {item.returnReason}</div>
                     ) : null}
                   </td>
-                  <td className="px-2 py-2 text-right tabular-nums">
+                  <td className="text-right tabular-nums">
                     {item.planId ? `${item.confirmed}/${item.total}` : "—"}
                   </td>
-                  <td className="px-2 py-2 text-right tabular-nums">
+                  <td className="text-right tabular-nums">
                     {item.planId ? (
                       <>
                         <span className={item.errors ? "font-bold text-[var(--danger-strong)]" : ""}>{item.errors}</span>
@@ -91,11 +90,11 @@ export const LeaveApprovalTab = ({
                       "—"
                     )}
                   </td>
-                  <td className="px-2 py-2 text-xs text-[var(--text-muted)]">
+                  <td className="text-[12px] text-[var(--text-muted)]">
                     {item.l1At ? <div>Trưởng ĐV: {item.l1ByName ?? ""} · {formatVnDateTime(item.l1At)}</div> : null}
                     {item.qdAt ? <div>QĐ: {item.qdByName ?? ""} · {formatVnDateTime(item.qdAt)}</div> : null}
                   </td>
-                  <td className="px-2 py-2">
+                  <td>
                     <div className="flex flex-wrap justify-end gap-1.5">
                       <Button onClick={() => onOpenUnit(item.unit.id)} size="sm" variant="secondary">
                         Mở bảng
@@ -114,16 +113,14 @@ export const LeaveApprovalTab = ({
         </div>
       </Widget>
 
-      <Widget variant="flat">
-        <WidgetHeader subtitle="Đổi ngày sau khi bảng đã duyệt" title="Đề nghị đổi" variant="flat" />
-        <div className="mt-3">
-          {data.changeRequests.length ? (
-            <ChangeRequestList onDone={load} requests={data.changeRequests} toast={toast.show} />
-          ) : (
-            <EmptyState description="Không có đề nghị đổi trong tháng này." title="Chưa có đề nghị" />
-          )}
-        </div>
-      </Widget>
+      {data.changeRequests.length ? (
+        <ChangeRequestList onDone={load} requests={data.changeRequests} toast={toast.show} />
+      ) : (
+        <Widget>
+          <WidgetHeader subtitle="Đổi ngày sau khi bảng đã duyệt" title="Đề nghị đổi kế hoạch" />
+          <EmptyState description="Không có đề nghị đổi trong tháng này." title="Chưa có đề nghị" />
+        </Widget>
+      )}
       <Toast message={toast.message} />
     </div>
   );

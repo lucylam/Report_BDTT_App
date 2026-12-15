@@ -200,7 +200,7 @@ export const WorkerMobileView = ({
     <main
       className="worker-mobile-view mobile-native-page min-h-dvh w-full max-w-[100vw] overflow-x-hidden px-2 pb-[calc(var(--mobile-bottom-nav-height)+var(--safe-bottom)+0.75rem)] pt-2 sm:px-3 lg:hidden"
     >
-      <div className="app-shell mobile-native-shell min-h-[calc(100dvh-1rem)] w-full max-w-none overflow-hidden rounded-[var(--radius-panel)]">
+      <div className="app-shell v10-shell mobile-native-shell min-h-[calc(100dvh-1rem)] w-full max-w-none overflow-hidden rounded-[var(--radius-panel)]">
       <MobileAppHeader
         account={account}
         accountStatusLabel={isOnline ? "Trực tuyến" : "Ngoại tuyến"}
@@ -231,7 +231,7 @@ export const WorkerMobileView = ({
           ) : null}
           <CountdownBanner />
 
-          <section className="space-y-2 border-b border-[var(--line)] bg-[var(--surface)] px-3 py-2">
+          <section className="space-y-2 border-b border-[var(--v10-card-outer-ring)] bg-[var(--v10-topbar-bg)] px-3 py-2.5 backdrop-blur-md">
             <SummaryPills percents={percents} />
             {isReviewingUpdates ? (
               <div className="rounded-[var(--radius-field)] border border-[var(--warning)] bg-[var(--warning-soft)] px-3 py-2">
@@ -286,7 +286,7 @@ export const WorkerMobileView = ({
 
       {tab === "overview" ? (
         <section className="space-y-3 px-3 pb-[calc(var(--mobile-bottom-nav-height)+var(--safe-bottom)+4rem)] pt-3">
-          <section className="glass-card rounded-[var(--radius-card)] p-3">
+          <section className="v10-card p-3.5">
             <WidgetHeader
               icon="chart"
               subtitle={`Cơ cấu ${activeTasks.length} hạng mục chưa cancel`}
@@ -303,7 +303,7 @@ export const WorkerMobileView = ({
             total={activeTasks.length}
           />
           <DailyCompletionChart rows={historyRows} />
-          <section className="glass-card rounded-[var(--radius-card)] p-3">
+          <section className="v10-card p-3.5">
             <WidgetHeader
               icon="bell"
               subtitle="Theo ngày báo cáo hiện tại"
@@ -322,7 +322,7 @@ export const WorkerMobileView = ({
           {historyRows.map((row) => {
             const isSelected = selectedHistoryDate === row.date;
             return (
-              <article className="glass-card overflow-hidden rounded-[var(--radius-card)]" key={row.date}>
+              <article className="v10-card overflow-hidden" key={row.date}>
                 <button
                   aria-expanded={isSelected}
                   className="focus-ring pressable flex min-h-16 w-full items-center justify-between gap-3 p-3 text-left"
@@ -437,7 +437,7 @@ export const ProgressDonutChart = ({
   };
 
   return (
-    <section className="glass-card mobile-chart-card rounded-[var(--radius-card)] p-4 sm:p-5">
+    <section className="v10-card mobile-chart-card p-4 sm:p-5">
       <WorkerChartTitle
         subtitle={`${total} hạng mục đang theo dõi`}
         title="Tiến độ tổng"
@@ -528,7 +528,7 @@ export const DailyCompletionChart = ({
   };
 
   return (
-    <section className="glass-card mobile-chart-card rounded-[var(--radius-card)] p-4 sm:p-5">
+    <section className="v10-card mobile-chart-card p-4 sm:p-5">
       <WorkerChartTitle
         subtitle="Số hạng mục đạt 100% trong từng ngày báo cáo."
         title="Hoàn thành theo ngày"
@@ -569,7 +569,7 @@ export const HistoryUpdateList = ({
     <div className="space-y-2 border-t border-[var(--border)] px-4 pb-4 pt-2">
       {updates.map(({ task, record }) => (
         <div
-          className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-muted)] p-3"
+          className="v10-subcard p-3"
           key={`${record.reportDate}-${task.id}`}
         >
           <div className="flex items-start justify-between gap-3">
@@ -622,8 +622,8 @@ const ChartStat = ({
         : "text-[var(--warning-strong)]";
   return (
     <div className={`min-w-0 border-l-2 border-current px-3 py-1 text-left ${toneClass}`}>
-      <p className="break-words text-[11px] font-semibold uppercase leading-4 text-current">{label}</p>
-      <p className="mt-1 text-lg font-semibold tabular-nums text-current">{value}</p>
+      <p className="break-words text-[11.5px] font-semibold uppercase leading-4 text-current">{label}</p>
+      <p className="mt-1 text-[18px] font-bold tabular-nums text-current">{value}</p>
     </div>
   );
 };
@@ -631,8 +631,8 @@ const ChartStat = ({
 const workerChartTextStyle = {
   color: "var(--foreground)",
   fontFamily: "var(--font-sans)",
-  fontSize: 14,
-  fontWeight: 600
+  fontSize: 12.5,
+  fontWeight: 500
 } as const;
 
 const workerChartTooltip = (

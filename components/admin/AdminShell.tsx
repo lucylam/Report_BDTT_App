@@ -184,7 +184,6 @@ export const AdminShell = ({
                   {campaignSelect}
                   <Link aria-label="Mở trợ giúp" className="focus-ring pressable icon-button !h-9 !w-9 !min-h-9 !min-w-9 !rounded-full" href="/help"><Icon className="h-4 w-4" name="help" /></Link>
                   <GlobalNotifications />
-                  <ThemeToggle className="!h-9 !w-9 !min-h-9 !min-w-9 !rounded-full" />
                   <ModeSwitch
                     activeMode="supervision"
                     showSupervision

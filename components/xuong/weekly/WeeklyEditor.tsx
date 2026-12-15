@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Button } from "@/components/ui";
+import { Badge, Button, Textarea } from "@/components/ui";
+import { V10PillTabs } from "@/components/v10/V10Visuals";
 import { fetchJson } from "@/components/xuong/leave/shared";
 import { KIND_TO_SECTION, parseQuickPasteRows, SECTION_TO_KIND, type WeeklyBookSectionKey } from "@/lib/xuong/weekly/tasks";
 import { WEEKLY_SECTIONS } from "@/lib/xuong/weekly/template";
@@ -200,7 +201,7 @@ export const WeeklyEditor = ({
 
   return (
     <div className={s.stack}>
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] px-3 py-2 text-xs">
+      <div className="v10-toolbar justify-between text-[12.5px]">
         <span>
           <b>Sổ công việc sống của đội:</b> việc chưa 100% tự chuyển qua tuần sau; việc đạt 100% sau khi chốt tuần tự vào Sổ lịch sử năm.
         </span>
@@ -238,27 +239,18 @@ export const WeeklyEditor = ({
       />
 
       <Box title="Danh sách công việc đang mở (Mục 3 – 9)">
-        <div className="mb-3 flex flex-wrap gap-1.5" role="tablist">
-          {BOOK_SECTIONS.map((sec) => {
-            const count = tasksBySection[sec.key].length;
-            const title = sec.key === "specialty" ? data.specialtyTitle : sec.title;
-            return (
-              <button
-                aria-selected={sec.key === activeSec}
-                className={`min-h-10 rounded-full border px-3 text-xs font-semibold transition-colors ${
-                  sec.key === activeSec
-                    ? "border-[var(--primary)] bg-[var(--primary)] text-white"
-                    : "border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--surface-muted)]"
-                }`}
-                key={sec.key}
-                onClick={() => setActiveSec(sec.key)}
-                role="tab"
-                type="button"
-              >
-                {sec.no}. {title} ({count})
-              </button>
-            );
-          })}
+        <div className="mb-3">
+          <V10PillTabs
+            activeKey={activeSec}
+            ariaLabel="Danh sách công việc đang mở"
+            items={BOOK_SECTIONS.map((sec) => {
+              const count = tasksBySection[sec.key].length;
+              const title = sec.key === "specialty" ? data.specialtyTitle : sec.title;
+              return { key: sec.key, label: `${sec.no}. ${title} (${count})` };
+            })}
+            onChange={(key) => setActiveSec(key)}
+            size="sm"
+          />
         </div>
         <WeeklyTaskSection
           busy={busy}
@@ -277,28 +269,29 @@ export const WeeklyEditor = ({
 
       <Box no={10} title="Nhận xét & Đề xuất của Đội trưởng">
         <div className="grid gap-3 md:grid-cols-2">
-          <label className="text-xs font-semibold">
+          <label className="text-[13px] font-medium text-[var(--text-muted)]">
             Nhận xét chung trong tuần
-            <textarea
-              className="mt-1 min-h-24 w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] p-2.5 text-sm font-normal"
+            <Textarea
+              className="mt-1.5 min-h-24"
               onChange={(e) => patchDraft({ comment: e.target.value })}
               placeholder="Đánh giá tiến độ, khó khăn nổi bật trong tuần…"
               value={draft.comment}
             />
           </label>
           <div className="flex flex-col gap-2">
-            <label className="text-xs font-semibold">
+            <label className="text-[13px] font-medium text-[var(--text-muted)]">
               Kiến nghị / Đề xuất
-              <textarea
-                className="mt-1 min-h-20 w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] p-2.5 text-sm font-normal"
+              <Textarea
+                className="mt-1.5 min-h-20"
                 onChange={(e) => patchDraft({ proposal: e.target.value })}
                 placeholder="Đề xuất vật tư, phối hợp đơn vị ngoài, xử lý tồn đọng…"
                 value={draft.proposal}
               />
             </label>
-            <label className="flex items-center gap-2 text-sm font-semibold">
+            <label className="flex items-center gap-2 text-[13.5px] font-medium text-[var(--foreground)]">
               <input
                 checked={draft.proposalToWorkshop}
+                className="h-4 w-4 accent-[var(--v10-emerald)]"
                 onChange={(e) => patchDraft({ proposalToWorkshop: e.target.checked })}
                 type="checkbox"
               />

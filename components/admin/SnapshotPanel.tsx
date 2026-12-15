@@ -15,18 +15,21 @@ export const SnapshotPanel = ({
 
   if (!latest) {
     return (
-      <section className="glass-card rounded-[var(--radius-card)] border-dashed p-5">
+      <section className="v10-card border-dashed p-5">
         <div className="flex items-start gap-3">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-field)] bg-[var(--info-soft)] text-[var(--info-strong)]"><Icon name="calendar" /></span>
-          <div><h2 className="text-lg font-semibold">Snapshot ngày</h2><p className="mt-1 text-sm text-[var(--text-muted)]">Chưa có snapshot. Worker hoặc admin có thể ghi nhận snapshot báo cáo ngày.</p></div>
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--info-soft)] text-[var(--info-strong)]"><Icon className="h-4 w-4" name="calendar" /></span>
+          <div><h2 className="text-[15px] font-semibold">Snapshot ngày</h2><p className="mt-1 text-[13px] text-[var(--text-muted)]">Chưa có snapshot. Worker hoặc admin có thể ghi nhận snapshot báo cáo ngày.</p></div>
         </div>
       </section>
     );
   }
 
   return (
-    <section className="glass-card rounded-[var(--radius-card)] p-5">
-      <div className="flex items-center gap-3"><span className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-field)] bg-[var(--success-soft)] text-[var(--success-strong)]"><Icon name="calendar" /></span><h2 className="text-lg font-semibold">Snapshot gần nhất</h2></div>
+    <section className="v10-card p-5">
+      <div className="flex items-center gap-3">
+        <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--v10-emerald-soft)] text-[var(--v10-emerald-strong)]"><Icon className="h-4 w-4" name="calendar" /></span>
+        <h2 className="text-[15px] font-semibold">Snapshot gần nhất</h2>
+      </div>
       <div className="mt-3 grid gap-3 sm:grid-cols-4">
         <SnapshotMetric label="Ngày" value={latest.snapshotDate} />
         <SnapshotMetric label="Tổng" value={String(latest.totalTasks)} />
@@ -45,9 +48,9 @@ const SnapshotMetric = ({
   readonly value: string;
 }): React.ReactElement => {
   return (
-    <div className="metric-card rounded-[var(--radius-card)] p-3">
-      <p className="text-xs font-semibold uppercase text-[var(--text-soft)]">{label}</p>
-      <p className="mt-1 text-lg font-semibold">{value}</p>
+    <div className="v10-subcard p-3">
+      <p className="text-[12px] font-medium text-[var(--text-soft)]">{label}</p>
+      <p className="mt-1 text-[18px] font-bold tabular-nums">{value}</p>
     </div>
   );
 };

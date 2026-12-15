@@ -5,6 +5,7 @@ import type { EChartsOption } from "echarts";
 import { DashboardExportButton } from "@/components/admin/DashboardExportButton";
 import { ExcelLikeChart } from "@/components/admin/ExcelLikeChart";
 import { Icon, Select, type IconName } from "@/components/ui";
+import { V10PillTabs } from "@/components/v10/V10Visuals";
 import type {
   CompletionRow,
   CompletionBreakdownGroup,
@@ -54,18 +55,18 @@ const formatChartDate = (dateText: string): string => {
 const chartTextStyle = {
   color: "var(--foreground)",
   fontFamily: "var(--font-sans)",
-  fontSize: 14,
-  fontWeight: 600
+  fontSize: 12.5,
+  fontWeight: 500
 } as const;
 
 const excelTooltip = (valueLabel = "Giá trị"): NonNullable<EChartsOption["tooltip"]> => ({
   appendToBody: true,
-  backgroundColor: "var(--surface)",
-  borderColor: "var(--border-strong)",
+  backgroundColor: "#174032",
+  borderColor: "rgba(255,255,255,0.16)",
   borderWidth: 1,
   confine: true,
-  extraCssText: "box-shadow: var(--shadow-floating); border-radius: var(--radius-field);",
-  textStyle: chartTextStyle,
+  extraCssText: "box-shadow: 0 12px 28px -8px rgba(10,30,22,0.45); border-radius: 12px;",
+  textStyle: { color: "#f2faf6", fontFamily: "var(--font-sans)", fontSize: 12.5, fontWeight: 500 },
   trigger: "item",
   valueFormatter: (value) => valueLabel === "%"
     ? formatPercent(Number(value))
@@ -78,11 +79,11 @@ const percentAxis = {
     color: "var(--text-muted)",
     formatter: "{value}%"
   },
-  axisLine: { lineStyle: { color: "var(--chart-grid)" } },
+  axisLine: { show: false },
   axisTick: { show: false },
   max: 100,
   min: 0,
-  splitLine: { lineStyle: { color: "var(--chart-grid)", type: "solid" as const } },
+  splitLine: { lineStyle: { color: "var(--chart-grid)", type: "dashed" as const } },
   type: "value" as const
 };
 
@@ -176,26 +177,26 @@ export const ProgressCharts = ({
       className="mx-auto grid w-full max-w-[1680px] min-w-0 gap-3"
       data-dashboard-export-root
     >
-      <header className="glass-card overflow-hidden rounded-[var(--radius-card)] p-0">
-        <div className="grid gap-3 border-b border-[var(--line)] bg-[var(--surface-muted)] px-4 py-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:px-5">
+      <header className="v10-card overflow-hidden p-0">
+        <div className="grid gap-3 border-b border-[var(--v10-card-outer-ring)] px-4 py-3.5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:px-5">
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--primary-strong)]">
+            <p className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[var(--primary-strong)]">
               Báo cáo Excel
             </p>
-            <h2 className="mt-1.5 text-balance text-xl font-semibold leading-tight sm:text-2xl">
-              Báo cáo ngắn tiến độ BDTT {reportYear} · Tổ TB ĐL&ĐK
+            <h2 className="mt-1 text-balance text-[18px] font-bold leading-tight tracking-[-0.015em] sm:text-[20px]">
+              Báo cáo ngắn tiến độ BDTT {reportYear} · Tổ TB ĐL&amp;ĐK
             </h2>
-            <p className="mt-1 text-xs font-medium text-[var(--text-muted)] [overflow-wrap:anywhere] lg:text-sm">
+            <p className="mt-1 text-[12.5px] font-normal text-[var(--text-muted)] [overflow-wrap:anywhere]">
               {cutoffLabel} · Mức cập nhật mới nhất của từng hạng mục.
             </p>
           </div>
           <div className="flex min-w-0 flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:items-end lg:justify-end">
             <label className="min-w-0 sm:min-w-64" data-export-hidden="true">
-              <span className="mb-1 block text-xs font-semibold text-[var(--text-muted)]">
+              <span className="mb-1 block text-[12px] font-medium text-[var(--text-muted)]">
                 Mốc dữ liệu
               </span>
               <Select
-                className="min-h-10 text-sm"
+                className="min-h-10 text-[13px]"
                 onChange={(event) => onReportCutoffChange(event.target.value)}
                 value={reportCutoff}
               >
@@ -208,9 +209,7 @@ export const ProgressCharts = ({
               </Select>
             </label>
             {canExport ? (
-              <DashboardExportButton
-                className="min-h-10 justify-self-start px-3 py-2 text-xs"
-              />
+              <DashboardExportButton />
             ) : null}
           </div>
         </div>
@@ -237,7 +236,7 @@ export const ProgressCharts = ({
 
       <SubgroupProgressChart groups={dashboard.subgroupsByLead} />
 
-      <section className="glass-card min-w-0 rounded-[var(--radius-card)] p-4 sm:p-5">
+      <section className="v10-card min-w-0 p-4 sm:p-5">
         <SectionTitle
           subtitle="Hạng mục quy đổi theo % hoàn thành."
           title="Tiến độ theo Nhóm và Phân nhóm chuyên môn"
@@ -311,15 +310,15 @@ const Metric = ({
   readonly tone: MetricTone;
   readonly value: number | string;
 }): React.ReactElement => (
-  <div className={cn("metric-card min-w-0 rounded-[var(--radius-card)] p-4", metricToneClasses[tone])}>
-    <div className="flex min-w-0 items-center gap-2 pr-6">
-      <Icon name={metricIcons[tone]} />
-      <p className="min-w-0 text-xs font-semibold uppercase leading-5 text-current [overflow-wrap:anywhere]" data-export-nowrap>
+  <div className={cn("v10-subcard min-w-0 p-3.5", metricToneClasses[tone])}>
+    <div className="flex min-w-0 items-center gap-2">
+      <Icon className="h-4 w-4 shrink-0" name={metricIcons[tone]} strokeWidth={1.85} />
+      <p className="v10-kpi-label min-w-0 text-current [overflow-wrap:anywhere]" data-export-nowrap>
         {label}
       </p>
     </div>
-    <p className="mt-2 text-2xl font-semibold leading-none tabular-nums">{value}</p>
-    <p className="mt-2 text-xs font-medium leading-5 text-[var(--text-muted)] [overflow-wrap:anywhere]">
+    <p className="v10-kpi-value mt-2">{value}</p>
+    <p className="v10-kpi-sub mt-1.5 [overflow-wrap:anywhere]">
       {note}
     </p>
   </div>
@@ -382,7 +381,7 @@ const ChartShell = ({
   readonly title: string;
 }): React.ReactElement => {
   return (
-    <section className="glass-card flex h-full min-w-0 flex-col rounded-[var(--radius-card)] p-4 sm:p-5">
+    <section className="v10-card flex h-full min-w-0 flex-col p-4 sm:p-5">
       <div>
         <SectionTitle subtitle={subtitle} title={title} />
       </div>
@@ -399,15 +398,15 @@ const SectionTitle = ({
   readonly title: string;
 }): React.ReactElement => (
   <div className="flex min-w-0 items-start gap-3">
-    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-field)] bg-[var(--primary-pale)] text-[var(--primary-strong)] ring-1 ring-[var(--primary-soft)]">
-      <Icon name="chart" />
+    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--v10-card-outer-ring)] bg-[var(--v10-emerald-soft)] text-[var(--v10-emerald-strong)]">
+      <Icon className="h-4 w-4" name="chart" strokeWidth={1.85} />
     </span>
     <div className="min-w-0">
-      <h2 className="text-balance text-[15px] font-semibold leading-5 sm:text-base">
+      <h2 className="text-balance text-[15px] font-semibold leading-5">
         {title}
       </h2>
       {subtitle ? (
-        <p className="mt-1 text-sm font-medium leading-5 text-[var(--text-muted)] [overflow-wrap:anywhere]">{subtitle}</p>
+        <p className="mt-0.5 text-[12.5px] font-normal leading-4 text-[var(--text-muted)] [overflow-wrap:anywhere]">{subtitle}</p>
       ) : null}
     </div>
   </div>
@@ -785,26 +784,14 @@ const SubgroupProgressChart = ({
       subtitle="Chọn Nhóm để xem từng PN."
       title="Tiến độ theo Phân nhóm (PN)"
     >
-      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Chọn Nhóm để xem tiến độ Phân nhóm">
-        {pnGroupDefinitions.map((group) => {
-          const active = group.key === selectedDefinition.key;
-          return (
-            <button
-              aria-pressed={active}
-              className={cn(
-                "inline-flex min-h-11 flex-[1_1_calc(50%-0.5rem)] items-center justify-center rounded-[var(--radius-field)] border px-2.5 py-1.5 text-center text-xs font-semibold leading-4 transition-colors [overflow-wrap:anywhere] sm:flex-none sm:px-3 sm:text-sm sm:leading-5",
-                active
-                  ? "border-[var(--primary-strong)] bg-[var(--primary-strong)] text-[var(--on-success)]"
-                  : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
-              )}
-              key={group.key}
-              onClick={() => setSelectedKey(group.key)}
-              type="button"
-            >
-              {group.name}
-            </button>
-          );
-        })}
+      <div className="mt-3">
+        <V10PillTabs
+          activeKey={selectedDefinition.key}
+          ariaLabel="Chọn Nhóm để xem tiến độ Phân nhóm"
+          items={pnGroupDefinitions.map((group) => ({ key: group.key, label: group.name }))}
+          onChange={(key) => setSelectedKey(key as PnGroupKey)}
+          size="sm"
+        />
       </div>
       {rows.length > 0 ? (
         <>
@@ -976,11 +963,10 @@ const UnitSectionLeadChart = ({
     <ChartShell
       title="Tiến độ theo Đơn vị và Section"
     >
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-[var(--text-muted)]">
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <label className="grid min-w-0 gap-1.5 text-[12.5px] font-medium text-[var(--text-muted)]">
           Đơn vị
-          <select
-            className="min-h-11 min-w-0 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--foreground)]"
+          <Select
             onChange={(event) => {
               setRequestedUnit(event.target.value);
               setRequestedSection("");
@@ -990,12 +976,12 @@ const UnitSectionLeadChart = ({
             {unitNames.map((unit) => (
               <option key={unit} value={unit}>{normalizeChartLabel(unit)}</option>
             ))}
-          </select>
+          </Select>
         </label>
-        <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-[var(--text-muted)]">
+        <label className="grid min-w-0 gap-1.5 text-[12.5px] font-medium text-[var(--text-muted)]">
           Section
-          <select
-            className="min-h-11 min-w-0 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--foreground)] disabled:opacity-60"
+          <Select
+            className="disabled:opacity-60"
             disabled={sectionNames.length === 0}
             onChange={(event) => setRequestedSection(event.target.value)}
             value={selectedSection}
@@ -1004,7 +990,7 @@ const UnitSectionLeadChart = ({
             {sectionNames.map((section) => (
               <option key={section} value={section}>{normalizeChartLabel(section)}</option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
       {hasData && selectedRow ? (
@@ -1288,30 +1274,14 @@ const PlanActualProgressChart = ({
       subtitle={`Kế hoạch ${planRange} · ${formatNumber(selectedGroup.total)} WO`}
       title="Kế hoạch và thực tế tiến độ"
     >
-      <div
-        aria-label="Chọn phạm vi cho biểu đồ kế hoạch và thực tế"
-        className="mt-4 flex min-w-0 flex-wrap gap-2"
-        role="group"
-      >
-        {groups.map((group) => {
-          const active = group.key === selectedGroup.key;
-          return (
-            <button
-              aria-pressed={active}
-              className={cn(
-                "focus-ring pressable inline-flex min-h-11 flex-[1_1_calc(50%-0.5rem)] items-center justify-center rounded-[var(--radius-field)] border px-3 py-2 text-center text-xs font-semibold leading-4 transition-colors [overflow-wrap:anywhere] sm:flex-none sm:text-sm sm:leading-5",
-                active
-                  ? "border-[var(--primary-strong)] bg-[var(--primary-strong)] text-[var(--on-success)]"
-                  : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
-              )}
-              key={group.key}
-              onClick={() => setSelectedKey(group.key)}
-              type="button"
-            >
-              {group.label}
-            </button>
-          );
-        })}
+      <div className="mt-3">
+        <V10PillTabs
+          activeKey={selectedGroup.key}
+          ariaLabel="Chọn phạm vi cho biểu đồ kế hoạch và thực tế"
+          items={groups.map((group) => ({ key: group.key, label: group.label }))}
+          onChange={(key) => setSelectedKey(key as PlanActualScopeKey)}
+          size="sm"
+        />
       </div>
       <div className="mt-3 min-w-0 overflow-x-auto pb-2 lg:hidden">
         <div style={{ width: mobileChartWidth }}>

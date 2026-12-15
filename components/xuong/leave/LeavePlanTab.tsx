@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Button, Dialog, EmptyState, SectionSkeleton, Select, Textarea, Widget, WidgetHeader } from "@/components/ui";
+import { Alert, Badge, Button, Dialog, EmptyState, Input, SectionSkeleton, Select, Textarea, Widget, WidgetHeader } from "@/components/ui";
+import { V10PillTabs } from "@/components/v10/V10Visuals";
 import { formatVnDateTime, monthLabel, type MonthKey } from "@/lib/xuong/leave/calendar";
 import { leaveRowIssues } from "@/lib/xuong/leave/checks";
 import { activeCodes, groupLeaveCodes, LEAVE_SUM_COLUMNS, parseLeaveInput } from "@/lib/xuong/leave/codes";
@@ -445,35 +446,32 @@ export const LeavePlanTab = ({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        {units.length > 1 ? (
-          <div aria-label="Chọn đơn vị" className="flex flex-wrap gap-1.5" role="group">
-            {units.map((unit) => (
-              <Button
-                aria-pressed={unit.id === data.unit.id}
-                key={unit.id}
-                onClick={() => onUnitChange(unit.id)}
-                size="sm"
-                variant={unit.id === data.unit.id ? "primary" : "secondary"}
-              >
-                {unit.name.replace("Đội TB ", "")}
-              </Button>
-            ))}
-          </div>
-        ) : (
-          <b>{unitName}</b>
-        )}
-        <span className="flex-1" />
-        <PlanStatusBadge status={status} />
-        {plan ? (
-          <span className="text-sm text-[var(--text-muted)]">
-            Đã xác nhận <b className="tabular-nums text-[var(--foreground)]">{confirmedCount}/{gridRows.length}</b>
+      <div className="v10-toolbar justify-between">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {units.length > 1 ? (
+            <V10PillTabs
+              activeKey={data.unit.id}
+              ariaLabel="Chọn đơn vị"
+              items={units.map((unit) => ({ key: unit.id, label: unit.name.replace("Đội TB ", "") }))}
+              onChange={onUnitChange}
+              size="sm"
+            />
+          ) : (
+            <b className="text-[13.5px] font-semibold">{unitName}</b>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <PlanStatusBadge status={status} />
+          {plan ? (
+            <span className="text-[12.5px] text-[var(--text-muted)]">
+              Đã xác nhận <b className="tabular-nums text-[var(--foreground)]">{confirmedCount}/{gridRows.length}</b>
+            </span>
+          ) : null}
+          <span aria-live="polite" className="text-[12.5px] font-semibold text-[var(--text-muted)]">
+            {saveState === "saving" ? "Đang lưu…" : saveState === "saved" ? "✓ Đã lưu" : saveState === "error" ? "⚠ Chưa lưu" : ""}
           </span>
-        ) : null}
-        <span aria-live="polite" className="text-sm font-semibold text-[var(--text-muted)]">
-          {saveState === "saving" ? "Đang lưu…" : saveState === "saved" ? "✓ Đã lưu" : saveState === "error" ? "⚠ Chưa lưu" : ""}
-        </span>
-        {timer ? <FillTimer end={timer.end} start={timer.start} /> : null}
+          {timer ? <FillTimer end={timer.end} start={timer.start} /> : null}
+        </div>
       </div>
 
       {!plan ? (
@@ -716,46 +714,50 @@ export const ChangeRequestList = ({
     toast(decision === "approved" ? "Đã cập nhật kế hoạch, ô được đánh dấu điều chỉnh" : "Đã từ chối");
     await onDone();
   };
-  const statusText = { pending: "⏳ Chờ duyệt", approved: "✓ Đã duyệt", rejected: "✕ Từ chối" } as const;
+  const statusBadge = {
+    pending: <Badge tone="info">Chờ duyệt</Badge>,
+    approved: <Badge tone="success">Đã duyệt</Badge>,
+    rejected: <Badge tone="danger">Từ chối</Badge>
+  } as const;
   return (
     <Widget>
       <WidgetHeader subtitle="Sau khi bảng đã duyệt" title="Đề nghị đổi kế hoạch" />
-      <div className="mt-3 overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="text-xs uppercase text-[var(--text-muted)]">
+      <div className="v10-table-wrap mt-3">
+        <table className="v10-table">
+          <thead>
             <tr>
-              <th className="py-2 pr-3">Người</th>
-              <th className="py-2 pr-3">Ngày</th>
-              <th className="py-2 pr-3">Đổi</th>
-              <th className="py-2 pr-3">Lý do</th>
-              <th className="py-2 pr-3">Trạng thái</th>
-              <th className="py-2" />
+              <th>Người</th>
+              <th>Ngày</th>
+              <th>Đổi</th>
+              <th>Lý do</th>
+              <th>Trạng thái</th>
+              <th />
             </tr>
           </thead>
           <tbody>
             {requests.map((request) => (
-              <tr className="border-t border-[var(--line)] align-top" key={request.id}>
-                <td className="py-2 pr-3">
-                  <b>{request.employeeName}</b>
-                  <div className="text-xs text-[var(--text-muted)]">
+              <tr className="align-top" key={request.id}>
+                <td>
+                  <b className="font-semibold">{request.employeeName}</b>
+                  <div className="text-[12px] text-[var(--text-muted)]">
                     {request.unitName} · {monthLabel(request.month)}
                   </div>
                 </td>
-                <td className="py-2 pr-3 tabular-nums">{request.days.join(", ")}</td>
-                <td className="py-2 pr-3">
+                <td className="tabular-nums">{request.days.join(", ")}</td>
+                <td>
                   {request.oldCodes.map((code) => code || "trống").join(", ")} → <b>{request.newCode || "trống"}</b>
                 </td>
-                <td className="py-2 pr-3">{request.reason}</td>
-                <td className="py-2 pr-3">
-                  {statusText[request.status]}
+                <td>{request.reason}</td>
+                <td>
+                  {statusBadge[request.status]}
                   {request.decidedByName ? (
-                    <div className="text-xs text-[var(--text-muted)]">
+                    <div className="mt-1 text-[12px] text-[var(--text-muted)]">
                       {request.decidedByName}
                       {request.decideNote ? `: ${request.decideNote}` : ""}
                     </div>
                   ) : null}
                 </td>
-                <td className="py-2">
+                <td>
                   {request.canDecide ? (
                     <div className="flex flex-wrap gap-1.5">
                       <Button onClick={() => void decide(request.id, "approved")} size="sm">
@@ -835,7 +837,7 @@ const ChangeRequestDialog = ({
         Ngày <b className="tabular-nums">{days.join(", ")}</b> · hiện tại:{" "}
         {days.map((day) => currentCells[day - 1] || "trống").join(", ")}
       </p>
-      <label className="flex flex-col gap-1 text-sm font-semibold">
+      <label className="flex flex-col gap-1.5 text-[13px] font-medium text-[var(--text-muted)]">
         Mã mới
         <Select onChange={(event) => setCode(event.target.value)} value={code}>
           {activeCodes(codes).map((item) => (
@@ -846,10 +848,9 @@ const ChangeRequestDialog = ({
           <option value="">Để trống</option>
         </Select>
       </label>
-      <label className="flex flex-col gap-1 text-sm font-semibold">
+      <label className="flex flex-col gap-1.5 text-[13px] font-medium text-[var(--text-muted)]">
         Hoặc gõ mã ghép (vd P N.472)
-        <input
-          className="focus-ring min-h-11 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3"
+        <Input
           onChange={(event) => setCustom(event.target.value)}
           value={custom}
         />

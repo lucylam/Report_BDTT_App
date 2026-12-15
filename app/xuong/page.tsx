@@ -320,14 +320,14 @@ const XuongHomeDashboard = ({
           <section className="v10-card p-5 xl:col-span-7">
             <div className="mb-3 flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-semibold text-[var(--foreground)]">Tiến độ các đội trong tuần</h2>
-                <p className="mt-0.5 text-xs text-[var(--text-muted)]">Cập nhật tự động từ báo cáo tuần từng đội</p>
+                <h2 className="text-[15px] font-semibold text-[var(--foreground)]">Tiến độ các đội trong tuần</h2>
+                <p className="mt-0.5 text-[12.5px] text-[var(--text-muted)]">Cập nhật tự động từ báo cáo tuần từng đội</p>
               </div>
-              <Link className="text-xs font-semibold text-[var(--primary-strong)] no-underline hover:underline" href="/xuong/bao-cao-tuan?tab=xuong">
+              <Link className="text-[12.5px] font-semibold text-[var(--v10-emerald-strong)] no-underline hover:underline" href="/xuong/bao-cao-tuan?tab=xuong">
                 Xem tổng hợp →
               </Link>
             </div>
-            <div className="divide-y divide-[var(--v10-card-border)]">
+            <div className="divide-y divide-[var(--v10-card-outer-ring)]">
               {metrics.teams.map((t) => (
                 <Link
                   className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm no-underline transition-colors hover:bg-[var(--surface-muted)]/50"
@@ -347,15 +347,15 @@ const XuongHomeDashboard = ({
           </section>
         ) : (
           <section className="v10-card p-5 xl:col-span-7">
-            <h2 className="text-base font-semibold text-[var(--foreground)]">Hồ sơ & Phân quyền của bạn</h2>
-            <p className="mt-0.5 text-xs text-[var(--text-muted)]">Thông tin đồng bộ từ hệ thống nhân sự Xưởng</p>
-            <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-              <div className="rounded-xl border border-[var(--v10-card-border)] bg-[var(--v10-canvas)] p-3.5">
-                <dt className="text-xs font-semibold text-[var(--text-soft)]">Đơn vị công tác</dt>
-                <dd className="mt-1 text-sm font-semibold text-[var(--foreground)]">{unitName ?? "Chưa phân công"}</dd>
+            <h2 className="text-[15px] font-semibold text-[var(--foreground)]">Hồ sơ & Phân quyền của bạn</h2>
+            <p className="mt-0.5 text-[12.5px] text-[var(--text-muted)]">Thông tin đồng bộ từ hệ thống nhân sự Xưởng</p>
+            <dl className="mt-4 grid gap-3.5 sm:grid-cols-2">
+              <div className="v10-subcard p-3.5">
+                <dt className="text-[12px] font-medium text-[var(--text-soft)]">Đơn vị công tác</dt>
+                <dd className="mt-1 text-[14px] font-semibold text-[var(--foreground)]">{unitName ?? "Chưa phân công"}</dd>
               </div>
-              <div className="rounded-xl border border-[var(--v10-card-border)] bg-[var(--v10-canvas)] p-3.5">
-                <dt className="text-xs font-semibold text-[var(--text-soft)]">Vai trò được cấp</dt>
+              <div className="v10-subcard p-3.5">
+                <dt className="text-[12px] font-medium text-[var(--text-soft)]">Vai trò được cấp</dt>
                 <dd className="mt-1.5 flex flex-wrap gap-1.5">
                   <Badge tone="neutral">CBCNV</Badge>
                   {roles.map((item) => (
@@ -370,21 +370,21 @@ const XuongHomeDashboard = ({
         )}
 
         <section className="v10-card p-5 xl:col-span-5">
-          <h2 className="text-base font-semibold text-[var(--foreground)]">Truy cập nhanh</h2>
-          <p className="mt-0.5 text-xs text-[var(--text-muted)]">Các phân hệ đang mở trên Cổng Xưởng</p>
+          <h2 className="text-[15px] font-semibold text-[var(--foreground)]">Truy cập nhanh</h2>
+          <p className="mt-0.5 text-[12.5px] text-[var(--text-muted)]">Các phân hệ đang mở trên Cổng Xưởng</p>
           <ul className="mt-3 space-y-2.5">
             {ACTIVE_XUONG_LINKS.map((item) => (
               <li key={item.key}>
                 <Link
-                  className="focus-ring flex items-center gap-3 rounded-xl border border-[var(--v10-card-border)] p-3 no-underline transition-colors hover:border-[var(--v10-card-hover-border)] hover:bg-[var(--surface-muted)]/60"
+                  className="v10-subcard v10-subcard-interactive focus-ring flex items-center gap-3 p-3 no-underline"
                   href={item.href}
                 >
-                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-pale)] text-[var(--primary-strong)]">
+                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--v10-emerald-soft)] text-[var(--v10-emerald-strong)]">
                     <Icon className="h-4 w-4" name={item.icon} strokeWidth={1.85} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-[var(--foreground)]">{item.label}</span>
-                    <span className="mt-0.5 block text-xs text-[var(--text-muted)]">{item.description}</span>
+                    <span className="block text-[13.5px] font-semibold text-[var(--foreground)]">{item.label}</span>
+                    <span className="mt-0.5 block text-[12px] text-[var(--text-muted)]">{item.description}</span>
                   </span>
                   <Icon className="h-4 w-4 -rotate-90 text-[var(--text-soft)]" name="chevronDown" />
                 </Link>

@@ -66,7 +66,7 @@ export const SegmentBar = ({
         <ul className="mt-3 flex flex-wrap gap-2">
           {visible.map((segment, index) => (
             <li
-              className="flex min-w-0 items-center gap-1.5 rounded-full bg-[var(--surface-muted)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-muted)] ring-1 ring-[var(--border)]"
+              className="v10-subcard flex min-w-0 items-center gap-1.5 !rounded-full px-2.5 py-1 text-[12px] font-medium text-[var(--text-muted)]"
               key={segment.label ?? index}
             >
               <span

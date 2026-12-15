@@ -51,7 +51,7 @@ interface QuickMenuPosition {
 }
 
 const taskGridClass =
-  "grid-cols-[minmax(150px,18fr)_minmax(70px,8fr)_minmax(110px,10fr)_minmax(90px,8fr)_minmax(42px,4fr)_minmax(150px,17fr)_minmax(125px,14fr)_minmax(110px,13fr)_minmax(70px,8fr)]";
+  "grid-cols-[minmax(150px,18fr)_minmax(88px,9fr)_minmax(120px,11fr)_minmax(90px,8fr)_minmax(44px,4fr)_minmax(150px,16fr)_minmax(125px,13fr)_minmax(110px,13fr)_minmax(84px,8fr)]";
 
 const getQuickPercentOptions = (task: Task): readonly ProgressPercent[] =>
   task.progressMode === "binary" ? [0, 100] : percentOptions;
@@ -206,7 +206,7 @@ export const WorkerDesktopTaskList = ({
   }
 
   return (
-    <div className="min-w-[980px]">
+    <div className="min-w-[1040px] pr-1">
       {columnFilterCount > 0 ? (
         <div className="sticky top-0 z-40 flex min-h-10 items-center justify-between gap-2 border-y border-[var(--line)] bg-[var(--primary-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--primary-strong)]">
           <span>{columnFilterCount} cột đang lọc</span>
@@ -220,7 +220,7 @@ export const WorkerDesktopTaskList = ({
         </div>
       ) : null}
       <div
-        className={`sticky z-30 grid min-h-11 items-center border-y border-[var(--line)] bg-[var(--surface)] text-[11px] font-semibold uppercase text-[var(--text-soft)] ${columnFilterCount > 0 ? "top-10" : "top-0"} ${taskGridClass}`}
+        className={`sticky z-30 grid min-h-10 items-center border-y border-[var(--v10-card-outer-ring)] bg-[var(--v10-emerald-soft)]/50 text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--text-soft)] backdrop-blur-md ${columnFilterCount > 0 ? "top-10" : "top-0"} ${taskGridClass}`}
       >
         <span className="py-1.5 pl-2 pr-2">{renderHeader("tag", "Tagname")}</span>
         <span className="py-1.5 pr-2">{renderHeader("section", "Section")}</span>
@@ -245,10 +245,10 @@ export const WorkerDesktopTaskList = ({
             <section key={group.key}>
               <button
                 aria-expanded={!isCollapsed}
-                className={`focus-ring pressable sticky z-20 mb-1 flex min-h-10 w-full items-center justify-between gap-3 rounded-[var(--radius-field)] border px-3 py-1.5 text-left text-sm font-semibold shadow-[var(--shadow-soft-sm)] ${columnFilterCount > 0 ? "top-[5.25rem]" : "top-11"} ${
+                className={`focus-ring pressable sticky z-20 mb-1 flex min-h-10 w-full items-center justify-between gap-3 rounded-xl border px-3 py-1.5 text-left text-[13.5px] font-semibold shadow-sm ${columnFilterCount > 0 ? "top-[5.25rem]" : "top-11"} ${
                   isCollapsed
-                    ? "border-[var(--line)] bg-[var(--surface)] text-[var(--primary-strong)]"
-                    : "border-[var(--primary)] bg-[var(--primary-strong)] text-[var(--primary-contrast)]"
+                    ? "border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] text-[var(--primary-strong)] backdrop-blur-md"
+                    : "border-[var(--v10-emerald)] bg-[linear-gradient(135deg,#1b805c_0%,#14684a_100%)] text-white"
                 }`}
                 onClick={() => toggleGroup(group.key)}
                 type="button"
@@ -277,7 +277,7 @@ export const WorkerDesktopTaskList = ({
               </button>
 
               {isCollapsed ? null : (
-                <div className="border-x border-t border-[var(--line)]">
+                <div className="v10-table-wrap overflow-hidden">
                   {group.tasks.map((task) => {
                     const percent = getTaskCumulativePercent(progress, task.id, reportDate);
                     const status = getStatus(task, percent);
@@ -290,12 +290,12 @@ export const WorkerDesktopTaskList = ({
                     const isQuickMenuOpen = openTaskId === task.id;
                     return (
                       <div
-                        className={`relative grid min-h-[4rem] items-stretch border-b border-[var(--line)] bg-[var(--surface)] ${taskGridClass} ${
+                        className={`relative grid min-h-[4rem] items-stretch border-b border-[var(--v10-card-outer-ring)] last:border-b-0 ${taskGridClass} ${
                           selected
-                            ? "z-[1] bg-[var(--primary-soft)] ring-1 ring-inset ring-[var(--primary)]"
+                            ? "z-[1] bg-[var(--v10-emerald-soft)] ring-1 ring-inset ring-[var(--v10-emerald)]"
                             : isHighlighted
                               ? "bg-[var(--warning-soft)]"
-                              : "hover:bg-[var(--surface-muted)]"
+                              : "bg-transparent hover:bg-[var(--v10-emerald-soft)]/45"
                         }`}
                         key={task.id}
                       >
@@ -391,7 +391,7 @@ export const WorkerDesktopTaskList = ({
         ? createPortal(
             <div
               aria-label={`Chọn tiến độ cho ${openTask.tagname}`}
-              className="fixed z-[1000] flex gap-1.5"
+              className="v10-dialog fixed z-[1000] flex gap-1.5 rounded-full p-1.5"
               ref={menuRef}
               role="menu"
               style={menuPosition}
@@ -407,10 +407,10 @@ export const WorkerDesktopTaskList = ({
                   <button
                     aria-checked={selected}
                     aria-label={`${option}%`}
-                    className={`focus-ring pressable inline-flex h-11 w-11 items-center justify-center rounded-full border text-xs font-semibold tabular-nums shadow-[var(--shadow-soft-sm)] ${
+                    className={`focus-ring pressable inline-flex h-10 w-10 items-center justify-center rounded-full border text-[12px] font-semibold tabular-nums transition ${
                       selected
-                        ? "border-[var(--primary)] bg-[var(--primary-strong)] text-[var(--primary-contrast)]"
-                        : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--foreground)] hover:border-[var(--primary)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary-strong)]"
+                        ? "border-[var(--v10-emerald)] bg-[linear-gradient(135deg,#1b805c_0%,#14684a_100%)] text-white"
+                        : "border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] text-[var(--foreground)] hover:border-[var(--v10-card-hover-border)] hover:bg-[var(--v10-emerald-soft)] hover:text-[var(--primary-strong)]"
                     }`}
                     key={option}
                     onClick={() => selectQuickPercent(option)}

@@ -89,8 +89,8 @@ export const TaskDetailPanel = ({
     <Widget className="min-w-0 self-start p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-mono text-2xl font-semibold leading-tight">{task.tagname}</p>
-          <p className="mt-1 text-sm font-semibold text-[var(--primary-strong)]">
+          <p className="font-mono text-[18px] font-bold leading-tight">{task.tagname}</p>
+          <p className="mt-1 text-[13px] font-semibold text-[var(--primary-strong)]">
             WO {task.wo || "N/A"}
           </p>
         </div>
@@ -99,9 +99,9 @@ export const TaskDetailPanel = ({
         </Badge>
       </div>
 
-      <div className="mt-4 rounded-[var(--radius-field)] bg-[var(--surface-muted)] p-4 ring-1 ring-[var(--border)]">
-        <p className="text-xs font-semibold uppercase text-[var(--text-soft)]">Hạng mục</p>
-        <p className="mt-2 text-base font-semibold leading-6 text-[var(--foreground)]">
+      <div className="v10-subcard mt-4 p-3.5">
+        <p className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--text-soft)]">Hạng mục</p>
+        <p className="mt-1.5 text-[14.5px] font-semibold leading-6 text-[var(--foreground)]">
           {task.taskName || "Chưa có tên hạng mục"}
         </p>
       </div>
@@ -124,10 +124,10 @@ export const TaskDetailPanel = ({
         <Info label="Thời lượng" value={task.duration || "N/A"} />
       </div>
 
-      <div className="mt-4 rounded-[var(--radius-field)] border border-[var(--border)] bg-[var(--surface-muted)] p-4">
-        <p className="text-xs font-semibold uppercase text-[var(--text-soft)]">Resource</p>
-        <p className="mt-2 text-sm font-semibold">{task.resourceName || "N/A"}</p>
-        <p className="mt-1 text-xs text-[var(--text-muted)]">
+      <div className="v10-subcard mt-4 p-3.5">
+        <p className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--text-soft)]">Resource</p>
+        <p className="mt-1.5 text-[13.5px] font-semibold">{task.resourceName || "N/A"}</p>
+        <p className="mt-1 text-[12px] text-[var(--text-muted)]">
           Nhóm trưởng: {task.nhomTruong || "N/A"}
         </p>
       </div>
@@ -217,9 +217,9 @@ const Info = ({
   readonly label: string;
   readonly value: string;
 }): React.ReactElement => (
-  <div className="rounded-[var(--radius-field)] bg-[var(--surface-muted)] p-3 ring-1 ring-[var(--border)]">
-    <p className="text-xs font-semibold uppercase text-[var(--text-soft)]">{label}</p>
-    <p className="mt-1 break-words font-semibold text-[var(--foreground)] [overflow-wrap:anywhere]">
+  <div className="v10-subcard p-3">
+    <p className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--text-soft)]">{label}</p>
+    <p className="mt-1 break-words text-[13.5px] font-semibold text-[var(--foreground)] [overflow-wrap:anywhere]">
       {value}
     </p>
   </div>

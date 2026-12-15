@@ -30,12 +30,12 @@ export const StatValue = ({
 }: StatValueProps): React.ReactElement => {
   return (
     <div className={cn("min-w-0", className)}>
-      <p className="text-[12px] font-medium text-[var(--text-muted)]">{label}</p>
-      <span className="mt-1 block text-[26px] font-semibold leading-none tabular-nums text-[var(--foreground)]">
+      <p className="text-[12.5px] font-medium text-[var(--text-muted)]">{label}</p>
+      <span className="mt-1 block text-[24px] font-bold leading-none tabular-nums tracking-[-0.02em] text-[var(--foreground)]">
         {value}
       </span>
       {trend ? (
-        <p className={cn("mt-1 flex items-center gap-1 text-[11px] font-medium", trendClass[tone])}>
+        <p className={cn("mt-1 flex items-center gap-1 text-[12px] font-medium", trendClass[tone])}>
           {trend}
         </p>
       ) : null}

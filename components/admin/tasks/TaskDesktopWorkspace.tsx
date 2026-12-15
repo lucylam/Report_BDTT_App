@@ -64,12 +64,12 @@ export const TaskDesktopWorkspace = ({
   return (
     <section className="hidden gap-5 lg:grid xl:grid-cols-[minmax(0,1fr)_380px]">
       <div className="flex h-full min-h-[680px] min-w-0 flex-col">
-        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)]">
+        <div className="v10-table-wrap min-h-0 flex-1 overflow-x-auto overflow-y-auto">
           {columnFilterCount > 0 ? (
-            <div className="sticky top-0 z-40 flex min-h-10 items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--primary-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--primary-strong)]">
+            <div className="sticky top-0 z-40 flex min-h-10 items-center justify-between gap-2 border-b border-[var(--v10-card-outer-ring)] bg-[var(--v10-emerald-soft)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--primary-strong)] backdrop-blur-md">
               <span>{columnFilterCount} cột đang lọc</span>
               <button
-                className="focus-ring pressable min-h-8 rounded-full px-3 hover:bg-[var(--surface)]"
+                className="focus-ring pressable min-h-7 rounded-full px-3 hover:bg-[var(--v10-card)]"
                 onClick={onClearColumnFilters}
                 type="button"
               >
@@ -77,20 +77,20 @@ export const TaskDesktopWorkspace = ({
               </button>
             </div>
           ) : null}
-          <table className="w-full table-fixed text-left text-sm">
-            <thead className={`sticky z-20 border-b border-[var(--line)] bg-[var(--surface)] font-semibold uppercase text-[11px] text-[var(--text-soft)] ${columnFilterCount > 0 ? "top-10" : "top-0"}`}>
+          <table className="v10-table w-full min-w-[1020px] table-fixed text-left text-[13.5px] [&_thead_th]:px-2 [&_thead_th:first-child]:pl-4 [&_thead_th:last-child]:pr-4">
+            <thead className={`sticky z-20 ${columnFilterCount > 0 ? "top-10" : "top-0"}`}>
               <tr>
-                <th className="sticky left-0 z-30 w-[18%] bg-[var(--surface)] py-3 pl-4 pr-3">
+                <th className="sticky left-0 z-30 w-[14%] pl-4 pr-3">
                   {renderHeader("tag", "Tagname")}
                 </th>
-                <th className="w-[8%] py-3 pr-3">{renderHeader("section", "Section")}</th>
-                <th className="w-[10%] py-3 pr-3">{renderHeader("group", "Nhóm chuyên môn")}</th>
-                <th className="w-[8%] py-3 pr-3">{renderHeader("unit", "Đơn vị")}</th>
-                <th className="w-[4%] py-3 pr-3">{renderHeader("priority", "P", "center")}</th>
-                <th className="w-[17%] py-3 pr-3">{renderHeader("resource", "Resource")}</th>
-                <th className="w-[8%] py-3 pr-3">{renderHeader("progress", "Tiến độ", "center")}</th>
-                <th className="w-[13%] py-3 pr-3">{renderHeader("status", "Trạng thái")}</th>
-                <th className="w-[14%] py-3 pr-3">{renderHeader("dates", "Start / Finish")}</th>
+                <th className="w-[11%]">{renderHeader("section", "Section")}</th>
+                <th className="w-[13%]">{renderHeader("group", "Nhóm chuyên môn")}</th>
+                <th className="w-[9%]">{renderHeader("unit", "Đơn vị")}</th>
+                <th className="w-[6%]">{renderHeader("priority", "P", "center")}</th>
+                <th className="w-[13.5%]">{renderHeader("resource", "Resource")}</th>
+                <th className="w-[9.5%]">{renderHeader("progress", "Tiến độ", "center")}</th>
+                <th className="w-[12%]">{renderHeader("status", "Trạng thái")}</th>
+                <th className="w-[12%] pr-4">{renderHeader("dates", "Start / Finish")}</th>
               </tr>
             </thead>
             <tbody>
@@ -100,8 +100,8 @@ export const TaskDesktopWorkspace = ({
               return (
                 <tr
                   aria-pressed={selected}
-                  className={`cursor-pointer border-b border-[var(--border)] ${
-                    selected ? "bg-[var(--primary-soft)]" : "hover:bg-[var(--line-soft)]"
+                  className={`group cursor-pointer transition-colors ${
+                    selected ? "bg-[var(--v10-emerald-soft)]" : "hover:bg-[var(--v10-emerald-soft)]/50"
                   }`}
                   key={task.id}
                   onClick={() => onSelectTask(task.id)}
@@ -115,8 +115,10 @@ export const TaskDesktopWorkspace = ({
                   tabIndex={0}
                 >
                   <td
-                    className={`sticky left-0 z-10 py-3 pl-4 pr-3 ${
-                      selected ? "bg-[var(--primary-soft)]" : "bg-[var(--surface)]"
+                    className={`sticky left-0 z-10 py-2.5 pl-4 pr-3 transition-colors ${
+                      selected
+                        ? "bg-[var(--v10-emerald-soft)]"
+                        : "bg-[var(--v10-card-solid)] group-hover:bg-[var(--v10-emerald-soft)]/50"
                     }`}
                     title={`${task.tagname || "N/A"} · WO ${task.wo || "N/A"}`}
                   >
@@ -175,7 +177,7 @@ export const TaskDesktopWorkspace = ({
         {showMoreCount > 0 ? (
           <div className="flex justify-end pt-2">
             <button
-              className="focus-ring pressable inline-flex min-h-10 items-center justify-center rounded-[var(--radius-field)] border border-[var(--primary)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold text-[var(--primary-strong)] shadow-[var(--shadow-soft-sm)] hover:bg-[var(--primary-soft)]"
+              className="focus-ring pressable inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-4 text-[13px] font-semibold text-[var(--primary-strong)] hover:border-[var(--v10-card-hover-border)] hover:bg-[var(--v10-emerald-soft)]"
               onClick={onShowMore}
               type="button"
             >

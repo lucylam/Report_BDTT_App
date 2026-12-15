@@ -56,15 +56,15 @@ export const KpiCards = ({ metrics }: KpiCardsProps): React.ReactElement => {
     <section className="mobile-adaptive-grid grid grid-cols-2 gap-3 xl:grid-cols-6">
       {cards.map((card) => (
         <div
-          className={`metric-card min-h-28 rounded-[var(--radius-card)] p-4 sm:min-h-32 ${toneClass(card.emphasis)}`}
+          className={`v10-card v10-card-interactive min-h-28 p-4 ${toneClass(card.emphasis)}`}
           key={card.label}
         >
-          <div className="flex min-w-0 items-center gap-2 pr-6">
-            <Icon name={card.icon} />
-            <p className="min-w-0 text-xs font-semibold uppercase leading-5 [overflow-wrap:anywhere]">{card.label}</p>
+          <div className="flex min-w-0 items-center gap-2">
+            <Icon className="h-4 w-4 shrink-0" name={card.icon} strokeWidth={1.85} />
+            <p className="v10-kpi-label min-w-0 text-current [overflow-wrap:anywhere]">{card.label}</p>
           </div>
-          <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight">{card.value}</p>
-          <p className="mt-2 text-xs font-semibold leading-5 text-[var(--text-muted)] [overflow-wrap:anywhere]">{card.helper}</p>
+          <p className="v10-kpi-value mt-2">{card.value}</p>
+          <p className="v10-kpi-sub mt-1.5 [overflow-wrap:anywhere]">{card.helper}</p>
         </div>
       ))}
     </section>

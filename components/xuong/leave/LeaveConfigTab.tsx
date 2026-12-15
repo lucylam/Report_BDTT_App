@@ -155,33 +155,33 @@ export const LeaveConfigTab = ({ month }: { readonly month: MonthKey }): React.R
             </Button>
           ) : null}
         </div>
-        <div className="mt-3 max-h-[28rem] overflow-auto">
-          <table className="w-full min-w-[760px] border-collapse text-sm">
-            <thead className="sticky top-0 bg-[var(--surface)]">
-              <tr className="border-b border-[var(--line)] text-left text-[var(--text-muted)]">
-                <th className="px-2 py-2 font-semibold">Người</th>
-                <th className="px-2 py-2 font-semibold">Đơn vị</th>
-                <th className="px-2 py-2 text-right font-semibold">Phép được nghỉ</th>
-                <th className="px-2 py-2 font-semibold">Tháng bắt đầu</th>
-                <th className="px-2 py-2 text-right font-semibold">Tồn phép đầu</th>
-                <th className="px-2 py-2 text-right font-semibold">Tồn giờ NB đầu</th>
-                <th className="px-2 py-2 text-right font-semibold">Phép còn</th>
-                <th className="px-2 py-2 text-right font-semibold">Giờ NB còn</th>
+        <div className="v10-table-wrap mt-3 max-h-[28rem] overflow-auto">
+          <table className="v10-table min-w-[760px]">
+            <thead className="sticky top-0 z-10 backdrop-blur-md">
+              <tr>
+                <th>Người</th>
+                <th>Đơn vị</th>
+                <th className="!text-right">Phép được nghỉ</th>
+                <th>Tháng bắt đầu</th>
+                <th className="!text-right">Tồn phép đầu</th>
+                <th className="!text-right">Tồn giờ NB đầu</th>
+                <th className="!text-right">Phép còn</th>
+                <th className="!text-right">Giờ NB còn</th>
               </tr>
             </thead>
             <tbody>
               {balances.map((row) => (
-                <tr className="border-b border-[var(--line)]" key={row.employeeId}>
-                  <td className="px-2 py-1.5">
-                    <b>{row.fullName}</b> <span className="text-xs text-[var(--text-muted)]">{row.employeeId}</span>
+                <tr key={row.employeeId}>
+                  <td>
+                    <b className="font-semibold">{row.fullName}</b> <span className="font-mono text-[12px] text-[var(--text-muted)]">{row.employeeId}</span>
                   </td>
-                  <td className="px-2 py-1.5">{row.unitName}</td>
-                  <td className="px-2 py-1.5 text-right tabular-nums">{fmt(row.phepDuocNghi)}</td>
-                  <td className="px-2 py-1.5 tabular-nums">{row.startMonth ?? "—"}</td>
-                  <td className="px-2 py-1.5 text-right tabular-nums">{fmt(row.tonPhepDau)}</td>
-                  <td className="px-2 py-1.5 text-right tabular-nums">{fmt(row.tonGioNbDau)}</td>
-                  <td className="px-2 py-1.5 text-right font-bold tabular-nums">{fmt(row.phepConTruoc)}</td>
-                  <td className="px-2 py-1.5 text-right font-bold tabular-nums">{fmt(row.gioNbConTruoc)}</td>
+                  <td className="text-[var(--text-muted)]">{row.unitName}</td>
+                  <td className="text-right tabular-nums">{fmt(row.phepDuocNghi)}</td>
+                  <td className="tabular-nums">{row.startMonth ?? "—"}</td>
+                  <td className="text-right tabular-nums">{fmt(row.tonPhepDau)}</td>
+                  <td className="text-right tabular-nums">{fmt(row.tonGioNbDau)}</td>
+                  <td className="text-right font-bold tabular-nums">{fmt(row.phepConTruoc)}</td>
+                  <td className="text-right font-bold tabular-nums">{fmt(row.gioNbConTruoc)}</td>
                 </tr>
               ))}
             </tbody>
@@ -222,7 +222,7 @@ export const LeaveConfigTab = ({ month }: { readonly month: MonthKey }): React.R
         <WidgetHeader subtitle="Giờ nghỉ bù phát sinh, điều chỉnh phép; luôn ghi lý do" title="Điều chỉnh quỹ" tone="warning" />
         {data.canEditBalances ? (
           <form
-            className="mt-3 grid gap-2 sm:grid-cols-[2fr_1fr_1fr_1fr_3fr_auto]"
+            className="mt-3 grid gap-2.5 md:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr_2.5fr_auto]"
             onSubmit={(event) => {
               event.preventDefault();
               void addAdjustment();
@@ -248,17 +248,17 @@ export const LeaveConfigTab = ({ month }: { readonly month: MonthKey }): React.R
             </Button>
           </form>
         ) : null}
-        <ul className="mt-3 flex flex-col gap-1 text-sm">
+        <ul className="mt-3 flex flex-col gap-1.5 text-[13.5px]">
           {data.adjustments.length ? (
             data.adjustments.map((item) => (
-              <li className="border-b border-[var(--line)] py-1.5" key={item.id}>
+              <li className="border-b border-[var(--v10-card-outer-ring)] py-1.5 last:border-b-0" key={item.id}>
                 <b>{item.employeeName}</b> · tháng {item.month} ·{" "}
                 <b className="tabular-nums">
                   {item.delta > 0 ? "+" : ""}
                   {fmt(item.delta)} {item.kind === "leave_days" ? "ngày phép" : "giờ NB"}
                 </b>{" "}
                 · {item.reason}
-                <span className="text-xs text-[var(--text-muted)]">
+                <span className="text-[12px] text-[var(--text-muted)]">
                   {" "}
                   · {item.createdByName ?? ""} {formatVnDateTime(item.createdAt)}
                 </span>
@@ -273,33 +273,35 @@ export const LeaveConfigTab = ({ month }: { readonly month: MonthKey }): React.R
       <div className="grid gap-4 lg:grid-cols-2">
         <Widget>
           <WidgetHeader subtitle="Gõ mã không dấu được (D → Đ). Mã ghép: P N.472, N.XYZ…" title="Ký hiệu chấm công" tone="neutral" />
-          <table className="mt-3 w-full border-collapse text-sm">
-            <tbody>
-              {data.codes
-                .filter((code) => code.active)
-                .map((code) => (
-                  <tr className="border-b border-[var(--line)]" key={code.code}>
-                    <td className="w-16 px-2 py-1.5">
-                      <CodeChip code={code.code} codes={codesMap} />
-                    </td>
-                    <td className="px-2 py-1.5">{code.name}</td>
-                    <td className="px-2 py-1.5 text-xs text-[var(--text-muted)]">
-                      gõ <kbd>{code.typingKey}</kbd>
-                      {code.sumCol ? ` · cột ${LEAVE_SUM_FULL[code.sumCol]}` : ""}
-                      {code.quota === "day" ? " · trừ phép" : code.quota === "hour" ? ` · trừ ${code.quotaAmount} giờ NB` : ""}
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
+          <div className="v10-table-wrap mt-3">
+            <table className="v10-table">
+              <tbody>
+                {data.codes
+                  .filter((code) => code.active)
+                  .map((code) => (
+                    <tr key={code.code}>
+                      <td className="w-16">
+                        <CodeChip code={code.code} codes={codesMap} />
+                      </td>
+                      <td>{code.name}</td>
+                      <td className="text-[12px] text-[var(--text-muted)]">
+                        gõ <kbd className="rounded border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--foreground)]">{code.typingKey}</kbd>
+                        {code.sumCol ? ` · cột ${LEAVE_SUM_FULL[code.sumCol]}` : ""}
+                        {code.quota === "day" ? " · trừ phép" : code.quota === "hour" ? ` · trừ ${code.quotaAmount} giờ NB` : ""}
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
         </Widget>
 
         <div className="flex flex-col gap-4">
           <Widget>
             <WidgetHeader subtitle={`Năm ${data.year} · ô lễ điền sẵn H`} title="Ngày lễ" tone="neutral" />
-            <ul className="mt-3 flex flex-col gap-1 text-sm">
+            <ul className="mt-3 flex flex-col gap-1 text-[13.5px]">
               {data.holidays.map((item) => (
-                <li className="flex items-center justify-between gap-2 border-b border-[var(--line)] py-1" key={item.day}>
+                <li className="flex items-center justify-between gap-2 border-b border-[var(--v10-card-outer-ring)] py-1.5 last:border-b-0" key={item.day}>
                   <span>
                     <b className="tabular-nums">{item.day.split("-").reverse().join("/")}</b> · {item.name}
                   </span>

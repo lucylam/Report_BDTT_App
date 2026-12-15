@@ -332,7 +332,7 @@ export const WorkerStatusTable = ({
 
         <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-[minmax(280px,1.5fr)_minmax(180px,0.7fr)_minmax(180px,0.7fr)]">
           <label className="min-w-0 md:col-span-2 xl:col-span-1">
-            <span className="mb-2 block text-xs font-semibold uppercase text-[var(--primary-strong)]">
+            <span className="mb-1.5 block text-[12px] font-medium text-[var(--text-muted)]">
               Tìm nhân sự
             </span>
             <Input
@@ -344,11 +344,10 @@ export const WorkerStatusTable = ({
           </label>
 
           <label className="min-w-0">
-            <span className="mb-2 block text-xs font-semibold uppercase text-[var(--text-soft)]">
+            <span className="mb-1.5 block text-[12px] font-medium text-[var(--text-muted)]">
               Trạng thái
             </span>
             <Select
-              className="text-sm"
               onChange={(event) => setStatus(event.target.value as SubmittedFilter)}
               value={status}
             >
@@ -359,12 +358,11 @@ export const WorkerStatusTable = ({
           </label>
 
           <label className="min-w-0">
-            <span className="mb-2 block text-xs font-semibold uppercase text-[var(--text-soft)]">
+            <span className="mb-1.5 block text-[12px] font-medium text-[var(--text-muted)]">
               Ngày báo cáo
             </span>
             <Select
               aria-label="Chọn ngày báo cáo"
-              className="text-sm"
               onChange={(event) => setDateFilter(event.target.value as DateFilter)}
               value={dateFilter}
             >
@@ -382,7 +380,7 @@ export const WorkerStatusTable = ({
       <div className="grid min-w-0 items-start gap-4 2xl:grid-cols-[minmax(0,1.5fr)_minmax(340px,0.7fr)]">
         <Widget className="min-w-0 overflow-hidden p-0">
           <div className="grid min-w-0">
-            <div className="hidden border-b border-[var(--line)] bg-[var(--surface-muted)] px-4 py-2 text-xs font-medium uppercase text-[var(--text-soft)] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.75fr)_minmax(0,1.8fr)_minmax(0,1fr)] lg:gap-3">
+            <div className="hidden border-b border-[var(--v10-card-outer-ring)] bg-[var(--v10-emerald-soft)]/50 px-4 py-2.5 text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--text-soft)] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.75fr)_minmax(0,1.8fr)_minmax(0,1fr)] lg:gap-3">
               <span className="truncate">Nhân sự</span>
               <span className="truncate">Nhóm</span>
               <span className="truncate">Số liệu</span>
@@ -434,14 +432,14 @@ const PersonnelMetric = ({
   readonly tone: "danger" | "info" | "success" | "warning";
   readonly value: number | string;
 }): React.ReactElement => (
-  <article className={`metric-card min-h-24 rounded-[var(--radius-card)] p-4 ${toneText(tone)}`}>
-    <div className="flex min-w-0 items-center gap-2 pr-6">
-      <Icon name={icon} />
-      <p className="min-w-0 break-words text-xs font-semibold uppercase leading-5 text-current opacity-80">
+  <article className={`v10-card v10-card-interactive min-h-24 p-4 ${toneText(tone)}`}>
+    <div className="flex min-w-0 items-center gap-2">
+      <Icon className="h-4 w-4 shrink-0" name={icon} strokeWidth={1.85} />
+      <p className="v10-kpi-label min-w-0 break-words text-current">
         {label}
       </p>
     </div>
-    <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight">
+    <p className="v10-kpi-value mt-2">
       {value}
       {suffix}
     </p>
@@ -462,10 +460,10 @@ const WorkerStatusRow = ({
   <button
     aria-haspopup="dialog"
     aria-label={`${row.profile.fullName}, ${row.submittedDays}/${row.totalDays} ngày có báo cáo, tiến độ ${formatPercent(row.percent)}, ${getSubmissionLabel(row)}. Bấm để xem chi tiết.`}
-    className={`focus-ring pressable flex min-h-14 min-w-0 flex-wrap items-center gap-2 border-x-0 border-t-0 border-b px-3 py-2 text-left lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.75fr)_minmax(0,1.8fr)_minmax(0,1fr)] lg:gap-3 lg:px-4 lg:py-2.5 ${
+    className={`focus-ring pressable flex min-h-14 min-w-0 flex-wrap items-center gap-2 border-x-0 border-t-0 border-b border-[var(--v10-card-outer-ring)] px-3 py-2 text-left transition-colors lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.75fr)_minmax(0,1.8fr)_minmax(0,1fr)] lg:gap-3 lg:px-4 lg:py-2.5 ${
       active
-        ? "border-l-2 border-b-[var(--line)] border-l-[var(--primary)] bg-[var(--primary-soft)]"
-        : "border-b-[var(--line)] bg-[var(--surface)] hover:bg-[var(--line-soft)]"
+        ? "border-l-2 border-l-[var(--v10-emerald)] bg-[var(--v10-emerald-soft)]"
+        : "bg-transparent hover:bg-[var(--v10-emerald-soft)]/50"
     }`}
     onClick={onSelect}
     type="button"
@@ -632,13 +630,13 @@ const WorkerMobileDetailSheet = ({
     <div className="fixed inset-0 z-50 2xl:hidden" role="dialog" aria-modal="true">
       <button
         aria-label="Đóng chi tiết nhân sự"
-        className="absolute inset-0 h-full w-full bg-black/45"
+        className="absolute inset-0 h-full w-full bg-[#091811]/45 backdrop-blur-md"
         onClick={onClose}
         type="button"
       />
 
-      <section className="absolute inset-x-2 bottom-2 flex max-h-[calc(100dvh-1rem)] flex-col overflow-hidden rounded-[var(--radius-panel)] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-floating)]">
-        <header className="shrink-0 border-b border-[var(--line)] bg-[var(--surface)] p-4">
+      <section className="v10-dialog absolute inset-x-2 bottom-2 flex max-h-[calc(100dvh-1rem)] flex-col overflow-hidden rounded-2xl">
+        <header className="shrink-0 border-b border-[var(--v10-card-outer-ring)] p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="truncate text-lg font-semibold text-[var(--foreground)]">
@@ -672,22 +670,24 @@ const WorkerMobileDetailSheet = ({
             <Badge solid tone={getSubmissionTone(row)}>{getSubmissionLabel(row)}</Badge>
           </div>
 
-          <div className="mt-4 grid grid-cols-3 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface-muted)] p-1">
+          <div className="v10-pill-tabs mt-4 !grid w-full grid-cols-3">
             {detailTabs.map((tab) => {
               const active = tab.key === activeTab;
               return (
                 <button
-                  className={`focus-ring pressable mobile-compact-tab flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[calc(var(--radius-field)-0.2rem)] px-1 font-semibold sm:flex-row sm:gap-1 sm:px-2 ${
+                  className={`v10-pill-tab focus-ring relative flex !min-h-9 min-w-0 flex-col items-center justify-center gap-0.5 px-1 sm:flex-row sm:gap-1 sm:px-2 ${
                     active
-                      ? "bg-[var(--primary-strong)] text-[var(--primary-contrast)] shadow-[var(--shadow-soft-sm)]"
-                      : "text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--foreground)]"
+                      ? "text-[var(--foreground)]"
+                      : "text-[var(--text-muted)]"
                   }`}
+                  data-active={active ? "true" : undefined}
                   key={tab.key}
                   onClick={() => onTabChange(tab.key)}
                   type="button"
                 >
-                  <Icon className="h-4 w-4 shrink-0" name={tab.icon} />
-                  <span className="block min-w-0 max-w-full truncate">{tab.label}</span>
+                  {active ? <span aria-hidden="true" className="v10-pill-tab-bg" /> : null}
+                  <Icon className="h-3.5 w-3.5 shrink-0" name={tab.icon} />
+                  <span className="block min-w-0 max-w-full truncate text-[12px]">{tab.label}</span>
                 </button>
               );
             })}

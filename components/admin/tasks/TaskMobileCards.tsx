@@ -97,7 +97,7 @@ export const TaskMobileCards = ({
 };
 
 const Chip = ({ label }: { readonly label: string }): React.ReactElement => (
-  <span className="inline-flex min-h-7 max-w-full min-w-0 items-center break-words rounded-full bg-[var(--surface-muted)] px-2.5 py-1 text-xs font-semibold text-[var(--foreground)] ring-1 ring-[var(--border)]">
+  <span className="v10-subcard inline-flex min-h-6 max-w-full min-w-0 items-center break-words rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--foreground)]">
     {label}
   </span>
 );
@@ -109,8 +109,8 @@ const Info = ({
   readonly label: string;
   readonly value: string;
 }): React.ReactElement => (
-  <div className="min-w-0 rounded-[var(--radius-field)] bg-[var(--surface-muted)] p-2.5 ring-1 ring-[var(--border)]">
-    <p className="text-xs font-semibold text-[var(--text-soft)]">{label}</p>
-    <p className="mt-0.5 break-words font-semibold text-[var(--foreground)]">{value}</p>
+  <div className="v10-subcard min-w-0 p-2.5">
+    <p className="text-[11.5px] font-medium text-[var(--text-soft)]">{label}</p>
+    <p className="mt-0.5 break-words text-[13px] font-semibold text-[var(--foreground)]">{value}</p>
   </div>
 );

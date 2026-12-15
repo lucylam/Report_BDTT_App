@@ -124,9 +124,9 @@ export const CampaignPersonnelImportPanel = ({ campaign, onApplied }: Props): Re
               ["Chưa liên kết", preview.summary.unlinked],
               ["WO bị ảnh hưởng", preview.summary.affectedWorkOrders]
             ].map(([label, value]) => (
-              <div className="rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface-muted)] p-3" key={String(label)}>
-                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">{label}</p>
-                <p className="mt-1 text-xl font-semibold">{value}</p>
+              <div className="v10-subcard p-3" key={String(label)}>
+                <p className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--text-muted)]">{label}</p>
+                <p className="mt-1 text-[18px] font-bold tabular-nums">{value}</p>
               </div>
             ))}
           </div>

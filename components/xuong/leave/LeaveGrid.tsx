@@ -153,7 +153,7 @@ const GridRow = memo(function GridRow({
     <tr className={isMe ? styles.me : undefined} data-row={person.id}>
       <td className={styles.name}>
         <b>
-          <span className="truncate">{person.fullName}</span>
+          <span className="v10-nowrap overflow-hidden text-ellipsis">{person.fullName}</span>
           {row.confirmed ? (
             <span aria-label="Đã xác nhận" className={styles.ok} title="Đã xác nhận đã điền">
               ✓

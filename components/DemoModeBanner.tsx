@@ -224,8 +224,8 @@ export const DemoModeBanner = (): React.ReactElement | null => {
       <div
         className={
           isTrial
-            ? "border-b border-amber-700 bg-amber-300 px-3 py-2 text-amber-950"
-            : "border-b border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-[var(--foreground)]"
+            ? "border-b border-amber-500/35 bg-amber-100/85 px-3 py-1.5 text-amber-950 backdrop-blur-md dark:border-amber-400/25 dark:bg-amber-950/75 dark:text-amber-100"
+            : "border-b border-[var(--v10-topbar-border)] bg-[var(--v10-topbar-bg)] px-3 py-1.5 text-[var(--foreground)] backdrop-blur-md"
         }
       >
         <div className={isTrial
@@ -239,7 +239,7 @@ export const DemoModeBanner = (): React.ReactElement | null => {
           ) : null}
           {status.canManage || (isTrial && status.canGenerateProgress) ? (
             <Button
-              className={isTrial ? "border-amber-900 bg-amber-50 text-amber-950 hover:bg-white" : ""}
+              className={isTrial ? "!border-amber-600/35 !bg-white/75 !text-amber-950 hover:!bg-white dark:!border-amber-400/30 dark:!bg-amber-900/50 dark:!text-amber-50 dark:hover:!bg-amber-900/80" : ""}
               onClick={openDialog}
               size="sm"
               variant="secondary"
@@ -268,14 +268,14 @@ export const DemoModeBanner = (): React.ReactElement | null => {
             <div className="mt-5 space-y-4">
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {previewItems.map(([key, label]) => (
-                  <div className="rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface-muted)] p-3" key={key}>
-                    <p className="text-2xl font-bold text-[var(--foreground)]">{status.preview?.[key] ?? "–"}</p>
-                    <p className="mt-1 text-xs font-semibold leading-4 text-[var(--text-muted)]">{label}</p>
+                  <div className="v10-subcard p-3" key={key}>
+                    <p className="text-[22px] font-bold leading-tight text-[var(--foreground)] tabular-nums">{status.preview?.[key] ?? "–"}</p>
+                    <p className="mt-1 text-[12px] font-medium leading-4 text-[var(--text-muted)]">{label}</p>
                   </div>
                 ))}
               </div>
               {status.canGenerateProgress ? (
-                <section className="rounded-[var(--radius-card)] border border-[var(--primary-soft)] bg-[var(--primary-pale)] p-4">
+                <section className="rounded-2xl border border-[var(--v10-card-hover-border)] bg-[var(--primary-pale)] p-4">
                   <div className="flex items-start gap-3">
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[var(--radius-field)] bg-[var(--surface)] text-[var(--primary-strong)] ring-1 ring-[var(--primary-soft)]">
                       <Icon name="chart" />

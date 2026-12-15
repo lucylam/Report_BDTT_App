@@ -112,13 +112,6 @@ const tabs: readonly {
   { key: "history", label: "Lịch sử", icon: "history" }
 ];
 
-const sidebarNavTypographyStyle = {
-  fontFamily: "var(--font-sans)",
-  fontSize: "0.9375rem",
-  fontWeight: 600,
-  lineHeight: "1.375rem"
-};
-
 const SEARCH_INPUT_ID = "worker-desktop-task-search";
 
 export const WorkerDesktopView = ({
@@ -361,7 +354,6 @@ export const WorkerDesktopView = ({
                   {isOnline ? "Trực tuyến" : "Ngoại tuyến"}
                 </p>
                 <GlobalNotifications />
-                <ThemeToggle className="!h-9 !w-9 !min-h-9 !min-w-9 !rounded-full" />
                 <ModeSwitch activeMode="workspace" showSupervision={isAdminAccount} />
                 <AccountMenu
                   account={account}
@@ -803,29 +795,29 @@ const HistoryWorkspace = ({
         {historyRows.map((row) => {
           const isSelected = selectedHistoryDate === row.date;
           return (
-            <article className="overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)]" key={row.date}>
+            <article className="v10-subcard overflow-hidden" key={row.date}>
               <button
                 aria-expanded={isSelected}
-                className="focus-ring pressable flex min-h-16 w-full items-center justify-between gap-3 p-3 text-left"
+                className="focus-ring pressable flex min-h-14 w-full items-center justify-between gap-3 p-3.5 text-left"
                 onClick={() =>
                   onSelectedHistoryDateChange(isSelected ? null : row.date)
                 }
                 type="button"
               >
                 <span>
-                  <span className="block font-semibold">{formatViDate(row.date)}</span>
-                  <span className="mt-1 block text-sm text-[var(--text-muted)]">
+                  <span className="block text-[14px] font-semibold">{formatViDate(row.date)}</span>
+                  <span className="mt-0.5 block text-[12.5px] text-[var(--text-muted)]">
                     {row.updates.length} hạng mục có cập nhật
                   </span>
                 </span>
                 <span
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-field)] border text-sm font-semibold ${
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border text-sm font-semibold ${
                     isSelected
-                      ? "border-[var(--primary)] bg-[var(--primary-strong)] text-[var(--primary-contrast)]"
-                      : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--primary-strong)]"
+                      ? "border-[var(--v10-emerald)] bg-[var(--v10-emerald)] text-white"
+                      : "border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] text-[var(--primary-strong)]"
                   }`}
                 >
-                  {isSelected ? "-" : "+"}
+                  {isSelected ? "−" : "+"}
                 </span>
               </button>
               {isSelected ? <HistoryUpdateList updates={row.updates} /> : null}
@@ -859,7 +851,7 @@ const DesktopNavButton = ({
     }
     data-active={active ? "true" : undefined}
     onClick={onClick}
-    style={pill ? undefined : sidebarNavTypographyStyle}
+    style={undefined}
     type="button"
   >
     {active ? (
@@ -909,16 +901,16 @@ const WorkspaceMetric = ({
   };
   const content = (
     <>
-      <div className="flex min-w-0 items-center gap-2 pr-6">
-        <Icon name={icon} />
-        <span className="min-w-0 text-xs font-semibold uppercase leading-5 text-current [overflow-wrap:anywhere]">
+      <div className="flex min-w-0 items-center gap-2">
+        <Icon className="h-4 w-4 shrink-0" name={icon} strokeWidth={1.85} />
+        <span className="v10-kpi-label min-w-0 text-current [overflow-wrap:anywhere]">
           {label}
         </span>
       </div>
-      <div className="mt-2 flex min-w-0 items-end justify-between gap-3">
-        <span className="block text-2xl font-semibold tabular-nums text-current">{value}</span>
+      <div className="mt-2 flex min-w-0 items-end justify-between gap-2">
+        <span className="v10-kpi-value block text-current">{value}</span>
         {percentage !== undefined ? (
-          <span className="shrink-0 text-sm font-semibold tabular-nums text-current">
+          <span className="shrink-0 text-[12.5px] font-semibold tabular-nums text-current opacity-85">
             {formatPercent(percentage)}
           </span>
         ) : null}
@@ -932,10 +924,10 @@ const WorkspaceMetric = ({
       <button
         aria-label={`Lọc theo ${label}: ${value} hạng mục${percentage !== undefined ? `, ${formatPercent(percentage)}` : ""}`}
         aria-pressed={selected}
-        className={`focus-ring pressable metric-card min-w-0 cursor-pointer rounded-[var(--radius-card)] p-4 text-left transition-colors motion-reduce:transition-none ${colorClass[tone]} ${
+        className={`v10-card v10-card-interactive focus-ring pressable min-w-0 cursor-pointer p-4 text-left ${colorClass[tone]} ${
           selected
-            ? `!border-current ring-2 ring-current ring-offset-2 ring-offset-[var(--background)] ${selectedSurfaceClass[tone]}`
-            : "hover:border-current hover:bg-[var(--surface-muted)]"
+            ? `!border-[var(--v10-emerald)] ring-2 ring-[var(--v10-emerald)]/30 ${selectedSurfaceClass[tone]}`
+            : ""
         }`}
         onClick={() => onFilterChange(filter)}
         type="button"
@@ -946,7 +938,7 @@ const WorkspaceMetric = ({
   }
 
   return (
-    <article className={`metric-card min-w-0 rounded-[var(--radius-card)] p-4 ${colorClass[tone]}`}>
+    <article className={`v10-card v10-card-interactive min-w-0 p-4 ${colorClass[tone]}`}>
       {content}
     </article>
   );

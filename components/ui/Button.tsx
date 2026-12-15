@@ -6,18 +6,18 @@ export type ButtonSize = "md" | "sm";
 
 const variantClass: Record<ButtonVariant, string> = {
   primary:
-    "bg-[var(--primary-strong)] text-[var(--primary-contrast)] shadow-[var(--shadow-soft-sm)] hover:bg-[var(--success-strong)]",
+    "bg-[linear-gradient(135deg,#1b805c_0%,#14684a_100%)] text-white shadow-[0_6px_16px_-6px_rgba(20,104,74,0.48),inset_0_1px_0_rgba(255,255,255,0.22)] hover:brightness-105",
   secondary:
-    "border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-muted)]",
+    "border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] text-[var(--foreground)] backdrop-blur-md hover:border-[var(--v10-card-hover-border)] hover:bg-[var(--v10-card-solid)]",
   danger:
     "bg-[var(--danger)] text-[var(--on-danger)] shadow-[var(--shadow-soft-sm)] hover:bg-[var(--danger-strong)]",
   ghost:
-    "text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
+    "text-[var(--text-muted)] hover:bg-[var(--v10-emerald-soft)] hover:text-[var(--foreground)]"
 };
 
 const sizeClass: Record<ButtonSize, string> = {
-  md: "min-h-12 px-5 text-sm",
-  sm: "min-h-9 px-4 text-xs"
+  md: "min-h-10 px-4 text-[13.5px]",
+  sm: "min-h-8 px-3 text-[12.5px]"
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

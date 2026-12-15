@@ -157,7 +157,7 @@ export const CampaignManagementPanel = ({
         {campaigns.map((campaign) => (
           <button
             aria-pressed={selectedCampaign?.id === campaign.id}
-            className={`focus-ring min-h-11 rounded-[var(--radius-field)] border px-3 py-2 text-left text-sm ${selectedCampaign?.id === campaign.id ? "border-[var(--primary-strong)] bg-[var(--primary-soft)]" : "border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--surface-muted)]"}`}
+            className={`v10-subcard v10-subcard-interactive focus-ring min-h-10 px-3.5 py-2 text-left text-[13.5px] ${selectedCampaign?.id === campaign.id ? "!border-[var(--v10-emerald)] !bg-[var(--v10-emerald-soft)] ring-1 ring-[var(--v10-emerald)]/30" : ""}`}
             key={campaign.id}
             onClick={() => void run("select", () => onSelect(campaign.id))}
             type="button"
@@ -169,7 +169,7 @@ export const CampaignManagementPanel = ({
       </div>
 
       {selectedCampaign ? (
-        <div className="mt-3 rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface-muted)] p-3">
+        <div className="v10-subcard mt-3 p-3.5">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="break-words font-semibold">{selectedCampaign.name}</p>
@@ -209,8 +209,8 @@ export const CampaignManagementPanel = ({
                   <div className="flex flex-wrap items-center justify-between gap-2 text-sm" key={revision.id}>
                     <span>Revision {revision.revision} · {new Date(revision.createdAt).toLocaleString("vi-VN")}</span>
                     <div className="flex flex-wrap gap-2">
-                      {revision.workbookUrl ? <a className="focus-ring min-h-9 rounded-[var(--radius-field)] border border-[var(--line)] px-3 py-2 font-semibold no-underline" href={revision.workbookUrl}>Excel</a> : null}
-                      {revision.snapshotUrl ? <a className="focus-ring min-h-9 rounded-[var(--radius-field)] border border-[var(--line)] px-3 py-2 font-semibold no-underline" href={revision.snapshotUrl}>JSON</a> : null}
+                      {revision.workbookUrl ? <a className="focus-ring inline-flex min-h-8 items-center rounded-xl border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-3 text-[12.5px] font-semibold text-[var(--foreground)] no-underline hover:border-[var(--v10-card-hover-border)]" href={revision.workbookUrl}>Excel</a> : null}
+                      {revision.snapshotUrl ? <a className="focus-ring inline-flex min-h-8 items-center rounded-xl border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-3 text-[12.5px] font-semibold text-[var(--foreground)] no-underline hover:border-[var(--v10-card-hover-border)]" href={revision.snapshotUrl}>JSON</a> : null}
                     </div>
                   </div>
                 ))}

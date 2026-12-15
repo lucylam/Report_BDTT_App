@@ -94,7 +94,7 @@ export const ThaoLapImportPanel = ({ busy, campaign, demoMode, onBusyChange, onI
         Dán dữ liệu Excel của nhóm vào tab <strong className="break-all text-[var(--foreground)]">{preview?.sheetName || GROUP_IMPORT_SHEET}</strong>,
         giữ tiêu đề ở dòng 2 và dữ liệu từ dòng 3. Đọc và xem trước thay đổi, sau đó xác nhận import.
       </p>
-      <details className="mt-3 rounded-[var(--radius-field)] border border-[var(--line)] p-3 text-sm leading-6">
+      <details className="v10-subcard mt-3 p-3 text-[13.5px] leading-6">
         <summary className="focus-ring cursor-pointer font-semibold">Cấu trúc Sheet và quy tắc cập nhật</summary>
         <ul className="mt-2 list-disc space-y-2 pl-5">
           <li>A:M giữ cấu trúc mẫu ban đầu: Stt, Task Name, WO, Tagname, Nhóm, Đơn vị chủ quản, Section, Duration, Priority, Start, Finish, Resource Names, Nhóm trưởng.</li>
@@ -134,14 +134,14 @@ export const ThaoLapImportPanel = ({ busy, campaign, demoMode, onBusyChange, onI
               ["Chuyển sang hủy", preview.stats.cancelled], ["Báo cáo tiến độ cập nhật", preview.stats.progress],
               ["Vắng khỏi Sheet · giữ nguyên", preview.stats.missing]
             ] as const).map(([label, value]) => (
-              <div className="metric-card min-w-0 rounded-[var(--radius-field)] py-2 pl-3 pr-8" key={label}>
-                <p className="break-words text-sm text-[var(--text-muted)]">{label}</p>
-                <p className="mt-1 text-lg font-semibold tabular-nums">{value}</p>
+              <div className="v10-subcard min-w-0 px-3.5 py-2.5" key={label}>
+                <p className="break-words text-[12.5px] text-[var(--text-muted)]">{label}</p>
+                <p className="mt-1 text-lg font-semibold tabular-nums text-[var(--foreground)]">{value}</p>
               </div>
             ))}
           </div>
           {preview.errors.length ? (
-            <div className="rounded-[var(--radius-field)] border border-[var(--line)] p-3">
+            <div className="v10-subcard border-[var(--danger)]/30 bg-[var(--danger-soft)]/50 p-3">
               <p className="font-semibold text-[var(--danger-strong)]">{preview.errors.length} lỗi · Chưa ghi dữ liệu nào</p>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6">
                 {preview.errors.map((issue, index) => (
@@ -157,7 +157,7 @@ export const ThaoLapImportPanel = ({ busy, campaign, demoMode, onBusyChange, onI
           ) : null}
           <label className="flex flex-wrap items-center gap-2 text-sm font-semibold">
             Hiển thị
-            <select className="focus-ring min-h-11 max-w-full rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] p-2" value={filter}
+            <select className="v10-select min-h-9 max-w-full px-3 text-[13.5px]" value={filter}
               onChange={(event) => { setFilter(event.target.value as "changes" | "all"); setPage(0); }}>
               <option value="changes">Các dòng thay đổi</option><option value="all">Tất cả dòng hợp lệ</option>
             </select>

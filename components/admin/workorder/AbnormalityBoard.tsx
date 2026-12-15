@@ -61,7 +61,7 @@ const PhotoStrip = ({ paths }: { readonly paths: readonly string[] }): React.Rea
       {urls.map((url, index) => (
         // Signed URLs are short lived and cannot be routed through next/image safely.
         // eslint-disable-next-line @next/next/no-img-element
-        <img alt={`Ảnh bất thường ${index + 1}`} className="h-20 w-24 shrink-0 border border-[var(--line)] object-cover" key={url} src={url} />
+        <img alt={`Ảnh bất thường ${index + 1}`} className="h-20 w-24 shrink-0 rounded-xl border border-[var(--v10-card-outer-ring)] object-cover" key={url} src={url} />
       ))}
     </div>
   );
@@ -225,13 +225,13 @@ export const AbnormalityBoard = ({
         ) : items.length === 0 ? (
           <EmptyState description="Chưa có bất thường trong phạm vi của bạn." title="Chưa có dữ liệu" />
         ) : (
-          <div className="mt-3 divide-y divide-[var(--line)] border-y border-[var(--line)]">
+          <div className="mt-3 space-y-2.5">
             {items.map((item) => {
               const task = data.tasks.find((entry) => entry.id === item.task_id);
               const reporter = data.profiles.find((entry) => entry.id === item.reported_by);
               const next = nextStatus(item.status);
               return (
-                <article className="grid gap-3 py-3 xl:grid-cols-[minmax(220px,0.8fr)_minmax(320px,1.2fr)_minmax(300px,1fr)]" key={item.id}>
+                <article className="v10-subcard grid gap-3 p-3.5 xl:grid-cols-[minmax(220px,0.8fr)_minmax(320px,1.2fr)_minmax(300px,1fr)]" key={item.id}>
                   <div>
                     <div className="flex flex-wrap gap-2">
                       <Badge tone={item.severity === "critical" || item.severity === "high" ? "danger" : "warning"}>{severityLabel[item.severity]}</Badge>
@@ -262,7 +262,7 @@ export const AbnormalityBoard = ({
                       </>
                     ) : null}
                     {!readOnly && item.photo_paths.length < 5 && item.status !== "closed" ? (
-                      <label className="focus-ring mt-2 inline-flex min-h-11 cursor-pointer items-center border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold">
+                      <label className="focus-ring pressable mt-2 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-3 text-[12.5px] font-semibold text-[var(--foreground)] hover:border-[var(--v10-card-hover-border)]">
                         Thêm ảnh ({item.photo_paths.length}/5)
                         <input accept="image/*" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(item, file); event.currentTarget.value = ""; }} type="file" />
                       </label>

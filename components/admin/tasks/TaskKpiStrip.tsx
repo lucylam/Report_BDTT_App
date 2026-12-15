@@ -64,23 +64,23 @@ export const TaskKpiStrip = ({ kpis, onSelect }: TaskKpiStripProps): React.React
           return (
             <button
               aria-label={`Lọc theo ${item.label}: ${kpis[item.key]}${percentage ? `, ${percentage}` : ""}`}
-              className={`metric-card focus-ring pressable min-h-11 rounded-[var(--radius-card)] p-4 text-left transition-colors hover:border-[var(--primary)] ${item.className}`}
+              className={`v10-card v10-card-interactive focus-ring pressable min-h-11 px-3 py-3 text-left ${item.className}`}
               key={item.key}
               onClick={() => onSelect?.(item.key)}
               type="button"
             >
-              <div className="flex items-center gap-2">
-                <Icon name={item.icon} />
-                <p className="text-xs font-semibold uppercase text-current opacity-80">
+              <div className="flex items-center gap-1.5">
+                <Icon className="h-4 w-4 shrink-0" name={item.icon} strokeWidth={1.85} />
+                <p className="text-[12px] font-semibold leading-tight text-current opacity-85">
                   {item.label}
                 </p>
               </div>
-              <div className="mt-2 flex min-w-0 items-end justify-between gap-3">
-                <span className="block text-2xl font-semibold tabular-nums">
+              <div className="mt-2 flex min-w-0 flex-wrap items-baseline justify-between gap-x-1.5 gap-y-0.5">
+                <span className="block whitespace-nowrap text-[20px] font-bold leading-none tabular-nums tracking-[-0.02em]">
                   {kpis[item.key]}
                 </span>
                 {percentage ? (
-                  <span className="shrink-0 text-sm font-semibold tabular-nums text-current opacity-80">
+                  <span className="shrink-0 whitespace-nowrap text-[11.5px] font-semibold tabular-nums text-current opacity-80">
                     {percentage}
                   </span>
                 ) : null}

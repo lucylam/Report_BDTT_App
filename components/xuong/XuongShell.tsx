@@ -47,7 +47,7 @@ const XuongAccountMenu = ({ name }: { readonly name: string }): React.ReactEleme
       </Button>
       <dialog
         aria-labelledby={titleId}
-        className="m-auto w-[calc(100%_-_2rem)] max-w-sm rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] p-5 text-[var(--foreground)] backdrop:bg-black/50"
+        className="v10-dialog m-auto w-[calc(100%_-_2rem)] max-w-sm rounded-2xl p-5 text-[var(--foreground)] backdrop:bg-[#091811]/45 backdrop:backdrop-blur-md"
         ref={dialog}
       >
         <div className="flex items-start justify-between gap-3">

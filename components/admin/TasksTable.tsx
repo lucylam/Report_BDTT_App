@@ -250,7 +250,7 @@ export const TasksTable = ({
             title={listTitle}
           />
           <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 sm:flex-initial sm:justify-end">
-            <p className="shrink-0 rounded-full bg-[var(--surface-muted)] px-2.5 py-1.5 text-xs font-semibold text-[var(--foreground)] ring-1 ring-[var(--border-strong)] lg:px-3 lg:py-2 lg:text-sm">
+            <p className="v10-subcard shrink-0 rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-[var(--foreground)]">
               Tổng dữ liệu: {allRows.length} hạng mục
             </p>
             {canManage ? (
@@ -294,7 +294,7 @@ export const TasksTable = ({
         {showMoreCount > 0 ? (
           <div className="mt-3 flex justify-end lg:hidden">
             <button
-              className="focus-ring pressable inline-flex min-h-10 items-center justify-center rounded-[var(--radius-field)] border border-[var(--primary)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold text-[var(--primary-strong)] shadow-[var(--shadow-soft-sm)] hover:bg-[var(--primary-soft)]"
+              className="focus-ring pressable inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-4 text-[13px] font-semibold text-[var(--primary-strong)] hover:border-[var(--v10-card-hover-border)] hover:bg-[var(--v10-emerald-soft)]"
               onClick={() => setVisibleCount((current) => current + limit)}
               type="button"
             >

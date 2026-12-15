@@ -285,10 +285,10 @@ export const WeeklyTeamTab = ({
             {teamName}
           </span>
         )}
-        <label className="flex items-center gap-2 text-xs font-semibold">
-          <span className="whitespace-nowrap text-[var(--text-muted)]">Tuần</span>
+        <label className="flex items-center gap-2 text-[12.5px] font-medium">
+          <span className="v10-nowrap text-[var(--text-muted)]">Tuần</span>
           <select
-            className="min-h-8 rounded-full border border-[var(--v10-card-border)] bg-[var(--v10-card-solid)] px-3 text-xs font-semibold text-[var(--foreground)] shadow-xs"
+            className="v10-select min-h-8 px-3 text-[12.5px]"
             onChange={(e) => onChange({ tuan: e.target.value })}
             value={d.week}
           >
@@ -878,9 +878,9 @@ const TeamDashboard = ({
             <p className={`${s.mut} ${s.sm}`}>Chưa có.</p>
           )}
           {data.nextWeekLeaves?.length ? (
-            <div className="mt-3 rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-2.5 text-xs">
+            <div className="v10-subcard mt-3 p-3 text-[12.5px]">
               <div className="font-semibold">Nhân sự nghỉ phép tuần tới (tự kéo từ Kế hoạch nghỉ phép)</div>
-              <ul className="mt-1 list-disc pl-4">
+              <ul className="mt-1 list-disc pl-4 text-[var(--text-muted)]">
                 {data.nextWeekLeaves.map((lv) => (
                   <li key={lv.employeeId}>{lv.summary}</li>
                 ))}
@@ -1069,9 +1069,9 @@ const TeamDetail = ({
               <p className={`${s.mut} ${s.sm}`}>Không có.</p>
             )}
             {spec.key === "next_week" && data.nextWeekLeaves?.length ? (
-              <div className="mt-3 rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-2.5 text-xs">
+              <div className="v10-subcard mt-3 p-3 text-[12.5px]">
                 <div className="font-semibold">Nhân sự nghỉ phép tuần tới (tự kéo từ Kế hoạch nghỉ phép)</div>
-                <ul className="mt-1 list-disc pl-4">
+                <ul className="mt-1 list-disc pl-4 text-[var(--text-muted)]">
                   {data.nextWeekLeaves.map((lv) => (
                     <li key={lv.employeeId}>{lv.summary}</li>
                   ))}
