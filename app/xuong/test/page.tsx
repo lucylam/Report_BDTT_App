@@ -5,25 +5,29 @@ import { useEffect, useState } from "react";
 import { Alert, Badge, Button, Widget, WidgetHeader } from "@/components/ui";
 import { XuongShell } from "@/components/xuong/XuongShell";
 import {
+  canUseTestRuntime,
   exitTestMode,
   getActiveTestPersonaId,
-  isTestFeatureEnabled,
+  isTestAccountSession,
   isTestModeActive,
-  switchTestPersona
+  switchTestPersona,
+  useTestRuntimeAvailable
 } from "@/components/xuong/XuongTestBar";
-import { TEST_PERSONAS } from "@/lib/xuong/testPersonas";
+import { formatTestPersonaOption, TEST_PERSONA_GROUPS, TEST_PERSONAS } from "@/lib/xuong/testPersonas";
 import { resetTestDb } from "@/lib/xuong/testStore";
 
 const XuongTestPage = (): React.ReactElement => {
-  const enabled = isTestFeatureEnabled();
+  const enabled = useTestRuntimeAvailable();
   const [active, setActive] = useState(false);
   const [personaId, setPersonaId] = useState("dt_tbdl");
+  const [testAccount, setTestAccount] = useState(false);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!canUseTestRuntime()) return;
     const id = window.setTimeout(() => {
       setActive(isTestModeActive());
       setPersonaId(getActiveTestPersonaId());
+      setTestAccount(isTestAccountSession());
     }, 0);
     return () => window.clearTimeout(id);
   }, [enabled]);
@@ -79,7 +83,7 @@ const XuongTestPage = (): React.ReactElement => {
                         Đặt lại dữ liệu mẫu
                       </Button>
                       <Button onClick={exitTestMode} size="sm" variant="danger">
-                        Thoát Test (về dữ liệu thật)
+                        {testAccount ? "Đăng xuất Test (về đăng nhập)" : "Thoát Test (về dữ liệu thật)"}
                       </Button>
                     </>
                   ) : (
@@ -89,10 +93,32 @@ const XuongTestPage = (): React.ReactElement => {
                   )}
                 </div>
               }
-              subtitle="Bấm vào một vai trò để đăng nhập giả lập ngay (không cần mật khẩu)"
+              subtitle="Chọn nhanh vai trò tiêu biểu hoặc chọn bất kỳ ai trong toàn bộ 55 CBCNV"
               title="Chọn vai trò muốn thử"
               variant="flat"
             />
+            <div className="mb-4 flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+              <label className="text-[13px] font-semibold text-[var(--foreground)]" htmlFor="test-page-all-select">
+                Đóng vai toàn bộ CBCNV (55 người):
+              </label>
+              <select
+                aria-label="Chọn bất kỳ CBCNV nào trong 55 người để đóng vai"
+                className="focus-ring min-h-10 flex-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 text-[13.5px] font-medium text-[var(--foreground)] sm:max-w-md"
+                id="test-page-all-select"
+                onChange={(e) => switchTestPersona(e.target.value)}
+                value={personaId}
+              >
+                {TEST_PERSONA_GROUPS.map((group) => (
+                  <optgroup key={group.unitId} label={group.unitLabel}>
+                    {group.personas.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {formatTestPersonaOption(p)}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </div>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {TEST_PERSONAS.map((p) => {
                 const selected = active && p.id === personaId;

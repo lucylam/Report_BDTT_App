@@ -2,6 +2,7 @@
  * Danh sách vai trò giả lập (đóng vai) cho Chế độ Test — lấy đúng nhân sự thật của Xưởng Điều khiển (Supabase core_employees).
  * Mọi thao tác trong Chế độ Test chỉ lưu ở localStorage, không đụng dữ liệu thật trên Supabase.
  */
+import { formatXuongUnitLabel } from "@/lib/xuong/navigation";
 import type { DbPersonnelRows } from "@/lib/xuong/personnel";
 import { XUONG_ROLE_LABELS } from "@/lib/xuong/permissions";
 import type { XuongActor, XuongRole } from "@/lib/xuong/types";
@@ -153,7 +154,7 @@ export const TEST_PERSONAS: readonly TestPersona[] = [
 ];
 
 export const getTestPersona = (id: string | null | undefined): TestPersona =>
-  TEST_PERSONAS.find((p) => p.id === id) ?? TEST_PERSONAS[2];
+  ALL_TEST_PERSONAS.find((p) => p.id === id || p.actor.employeeId === id) ?? TEST_PERSONAS[2];
 
 export const toTestXuongMe = (persona: TestPersona) => {
   const { actor } = persona;
@@ -274,3 +275,118 @@ export const SEED_PERSONNEL_ROWS: DbPersonnelRows = {
     { employee_id: "000103", role: "unit_head", scope_unit_id: "tructa", valid_from: "2026-01-01", valid_to: null }
   ]
 };
+
+export interface TestPersonaGroup {
+  readonly unitId: string;
+  readonly unitLabel: string;
+  readonly personas: readonly TestPersona[];
+}
+
+const PRESET_BY_EMPLOYEE_ID = new Map<string, TestPersona>(TEST_PERSONAS.map((p) => [p.actor.employeeId, p]));
+const CREW_BY_EMPLOYEE_ID = new Map<string, number | null>(RAW_EMPLOYEES.map(([id, , , , , crew]) => [id, crew]));
+const UNIT_META_BY_ID = new Map(SEED_PERSONNEL_ROWS.units.map((u) => [u.id, u]));
+const ROLES_BY_EMPLOYEE_ID = new Map<string, XuongActor["roles"][number][]>();
+
+for (const row of SEED_PERSONNEL_ROWS.roles) {
+  const list = ROLES_BY_EMPLOYEE_ID.get(row.employee_id) ?? [];
+  list.push(role(row.role as XuongRole, row.scope_unit_id));
+  ROLES_BY_EMPLOYEE_ID.set(row.employee_id, list);
+}
+
+const TITLE_RANK: Readonly<Record<string, number>> = {
+  "Quản đốc": 1,
+  "Phó Quản đốc": 2,
+  "Đội trưởng": 3,
+  "Tổ trưởng": 4,
+  "Kỹ sư": 5,
+  "Cán sự": 6,
+  "Kỹ thuật viên": 7
+};
+
+const UNIT_GROUP_ORDER = ["nvx", "tbch", "tbhtdk", "tbdl", "tructa"] as const;
+
+const buildSummaryForEmployee = (
+  title: string,
+  unitId: string,
+  unitName: string,
+  crew: number | null,
+  roles: readonly XuongActor["roles"][number][]
+): string => {
+  if (unitId === "tructa") {
+    return `Tổ Trực ca điều khiển${crew ? ` (Kíp ${crew})` : ""} · Xem nhân sự và kế hoạch nghỉ phép ca kíp.`;
+  }
+  if (roles.some((r) => r.role === "unit_head")) {
+    return `Trưởng đơn vị ${unitName} · Nhập Sổ sống, Gửi Quản đốc & duyệt nghỉ phép cấp 1.`;
+  }
+  if (title === "Tổ trưởng") {
+    return `Tổ trưởng ${unitName} · Nhập Sổ sống & số liệu tuần, xác nhận nghỉ phép.`;
+  }
+  if (unitId === "nvx") {
+    return "Khối Xưởng Điều khiển · Xem danh sách nhân sự và kế hoạch nghỉ phép.";
+  }
+  return `CBCNV ${unitName} · Xem báo cáo tuần, nhân sự và tự điền kế hoạch nghỉ phép.`;
+};
+
+/** Đầy đủ 55 CBCNV trong Xưởng Điều khiển dùng cho Chế độ Test. */
+export const ALL_TEST_PERSONAS: readonly TestPersona[] = RAW_EMPLOYEES.map(
+  ([employeeId, fullName, title, workMode, unitId, crew]) => {
+    const preset = PRESET_BY_EMPLOYEE_ID.get(employeeId);
+    if (preset) return preset;
+    const unitMeta = UNIT_META_BY_ID.get(unitId);
+    const unitName = unitMeta?.name ?? null;
+    const shortUnit = unitMeta?.short_name ?? unitId.toUpperCase();
+    const roles = ROLES_BY_EMPLOYEE_ID.get(employeeId) ?? [];
+    const crewSuffix = crew ? ` · Kíp ${crew}` : "";
+    return {
+      id: employeeId,
+      label: `${fullName} · ${title} (${shortUnit}${crewSuffix})`,
+      shortLabel: `${fullName} (${shortUnit})`,
+      summary: buildSummaryForEmployee(title, unitId, unitName ?? shortUnit, crew, roles),
+      actor: {
+        employeeId,
+        profileId: `test-${employeeId}`,
+        fullName,
+        title,
+        workMode,
+        unitId,
+        unitName,
+        roles
+      }
+    };
+  }
+);
+
+const SHORT_ROLE_LABELS: Readonly<Record<XuongRole, string>> = {
+  manager: "Quản đốc",
+  deputy_manager: "Phó QĐ",
+  coordinator: "Tổng hợp",
+  unit_head: "Trưởng ĐV",
+  admin: "Quản trị"
+};
+
+/** Nhãn hiển thị gọn rõ trong dropdown chọn 55 CBCNV. */
+export const formatTestPersonaOption = (persona: TestPersona, crew?: number | null): string => {
+  const { actor } = persona;
+  const resolvedCrew = crew === undefined ? (CREW_BY_EMPLOYEE_ID.get(actor.employeeId) ?? null) : crew;
+  const roleNotes = actor.roles.map((r) => SHORT_ROLE_LABELS[r.role] ?? XUONG_ROLE_LABELS[r.role]);
+  if (resolvedCrew) roleNotes.push(`Kíp ${resolvedCrew}`);
+  const suffix = roleNotes.length > 0 ? ` (${roleNotes.join(" · ")})` : "";
+  return `${actor.fullName} · ${actor.employeeId} — ${actor.title}${suffix}`;
+};
+
+/** Nhóm toàn bộ 55 CBCNV theo 5 đơn vị, sắp xếp theo cấp bậc và MSNV. */
+export const TEST_PERSONA_GROUPS: readonly TestPersonaGroup[] = UNIT_GROUP_ORDER.map((unitId) => {
+  const unitMeta = UNIT_META_BY_ID.get(unitId);
+  const personas = ALL_TEST_PERSONAS.filter((p) => p.actor.unitId === unitId).sort((a, b) => {
+    const rankDiff = (TITLE_RANK[a.actor.title] ?? 99) - (TITLE_RANK[b.actor.title] ?? 99);
+    if (rankDiff !== 0) return rankDiff;
+    const roleDiff = b.actor.roles.length - a.actor.roles.length;
+    if (roleDiff !== 0) return roleDiff;
+    return a.actor.employeeId.localeCompare(b.actor.employeeId);
+  });
+  return {
+    unitId,
+    unitLabel: formatXuongUnitLabel(unitId, unitMeta?.name ?? null),
+    personas
+  };
+}).filter((group) => group.personas.length > 0);

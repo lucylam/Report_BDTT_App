@@ -10,7 +10,13 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { GlobalNotifications } from "@/components/GlobalNotifications";
 import { Icon } from "@/components/ui";
 import { V10SidebarProfile } from "@/components/v10/V10Visuals";
-import { ensureTestFetchInterceptor, isTestFeatureEnabled, XuongTestBar } from "@/components/xuong/XuongTestBar";
+import {
+  canUseTestRuntime,
+  clearTestSessionKeys,
+  ensureTestFetchInterceptor,
+  useTestRuntimeAvailable,
+  XuongTestBar
+} from "@/components/xuong/XuongTestBar";
 import { usePortalModules } from "@/hooks/usePortalModules";
 import { useXuongMe, type XuongMe } from "@/hooks/useXuongMe";
 import type { AccessiblePortalModule } from "@/lib/portalModules";
@@ -38,6 +44,7 @@ const XuongWorkspaceContext = createContext<XuongWorkspaceState>({
 export const useXuongWorkspace = (): XuongWorkspaceState => useContext(XuongWorkspaceContext);
 
 const logoutXuong = async (): Promise<void> => {
+  clearTestSessionKeys();
   await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
   window.location.assign("/");
 };
@@ -69,7 +76,7 @@ const XuongNavigation = ({
   );
   const activeKey = getActiveNavKey(groups, pathname, search);
   const q = navQuery.trim().toLowerCase();
-  const testModeAvailable = isTestFeatureEnabled();
+  const testModeAvailable = useTestRuntimeAvailable();
   const isRootTab = pathname === "/xuong" || pathname === "/xuong/cong-cu";
   const currentItem = groups.flatMap((g) => g.items).find((i) => i.key === activeKey);
   const mobileTitle =
@@ -251,7 +258,7 @@ const WorkspaceContent = ({
   readonly children: ReactNode;
   readonly pathname: string;
 }): React.ReactElement => {
-  if (isTestFeatureEnabled()) {
+  if (canUseTestRuntime()) {
     ensureTestFetchInterceptor();
   }
   const { modules: portalModules } = usePortalModules();
@@ -261,7 +268,7 @@ const WorkspaceContent = ({
   const modules = portalModules.filter((module) => module.key !== "xuong" && !isXuongRoute(module.href));
   return (
     <XuongWorkspaceContext.Provider value={{ hasNavigation: Boolean(me), modules, state }}>
-      {isTestFeatureEnabled() ? <XuongTestBar /> : null}
+      <XuongTestBar />
       <div className={me ? "xuong-workspace v10-shell" : undefined}>
         <Suspense fallback={null}>
           {me ? <XuongNavigation me={me} modules={modules} pathname={pathname} /> : null}

@@ -1,7 +1,7 @@
 // v3: file băm trong /_next/static là bất biến -> lấy từ cache trước (cache-first).
 // Trang HTML -> mạng trước, mất mạng thì dùng bản đã lưu (offline). Bỏ qua API, RSC, dữ liệu prefetch.
-const CACHE_NAME = "portal-shell-v4";
-const STATIC_CACHE = "portal-static-v4";
+const CACHE_NAME = "portal-shell-v5";
+const STATIC_CACHE = "portal-static-v5";
 const SHELL_ASSETS = ["/", "/login", "/manifest.webmanifest"];
 const STATIC_CACHE_LIMIT = 300;
 
