@@ -1,7 +1,7 @@
 # PROJECT STATUS · WebApp_BDTT & Cổng quản lý Xưởng Điều khiển
 
 > **Tài liệu sống (Living Document):** Tổng hợp toàn bộ lịch sử, mục tiêu, công nghệ, cấu trúc mã nguồn, lược đồ dữ liệu, hiện trạng và hướng dẫn nhập môn cho bất kỳ thành viên hoặc AI agent mới nào tiếp nhận dự án.  
-> **Cập nhật lần cuối:** 15/12/2026 (nhánh `feature/mobile-3tabs-launcher`, sau PR #13 trên `main`)  
+> **Cập nhật lần cuối:** 15/12/2026 (nhánh `fix/xuong-bugfixes`, sau PR #14 trên `main`)  
 > **Quy tắc bắt buộc:** Mọi agent trước khi bắt đầu việc phải đọc file này, và sau khi hoàn tất bất kỳ thay đổi nào (tính năng, sửa lỗi lớn, migration, đổi cấu trúc/UI) **bắt buộc cập nhật lại file này** trước khi tạo PR.
 
 ---
@@ -85,6 +85,7 @@ BDTT_Webapp/
 │   └── xuong/
 │       ├── XuongWorkspace.tsx         # Khung Xưởng: Sidebar sticky (Desktop) + Header thoáng & Floating Pill 3 mục (Mobile)
 │       ├── XuongShell.tsx             # V10TopBar + PageHeader + nội dung chính
+│       ├── XuongModuleIcon.tsx        # Bộ icon phân hệ SVG V10 Jewel-Glass đa lớp (/xuong/cong-cu & Truy cập nhanh)
 │       ├── XuongTestBar.tsx           # Thanh chuyển vai test (1 dòng select trên mobile, pill trên desktop)
 │       ├── leave/                     # LeavePlanTab, LeaveGrid, LeaveMobileCalendar, LeaveApprovalTab, LeaveLookupTab, LeaveAnnexTab, LeaveConfigTab
 │       └── weekly/                    # WeeklyTeamTab, WeeklyXuongTab, WeeklySourcesTab, WeeklyNumbersCard, WeeklyTaskSection, WeeklyEditor, WeeklyHistoryLedger
@@ -96,7 +97,7 @@ BDTT_Webapp/
 │       ├── testPersonas.ts, testStore.ts, testLeaveStore.ts, testAdminStore.ts, testWeeklySeed.json
 │       ├── leave/                     # annex.ts, balancePaste.ts, calendar.ts, checks.ts, codes.ts, http.ts, server.ts, sums.ts, vnHolidays.ts, workflow.ts
 │       └── weekly/                    # access.ts, bookServer.ts, compute.ts, export.ts, leaves.ts, parse.ts, prServer.ts, server.ts, tasks.ts, template.ts, view.ts, week.ts, xlsx.ts
-└── tests/                             # 55 file unit/API test (Vitest)
+└── tests/                             # 56 file unit/API test (Vitest)
 ```
 
 ---
@@ -155,7 +156,7 @@ Toàn bộ schema nằm trong `supabase/migrations/` (36 file, chuẩn hóa quy 
 | **GĐ 3: Báo cáo Xưởng tự gộp** | Đã làm phần lõi (`pr_reports`) | Tự gộp báo cáo từ các đội đã gửi, Tổng hợp rà soát & trình QĐ, QĐ nhận xét & duyệt chốt, xuất Excel | Kết nối email gửi GĐNM & chốt mẫu Excel chính thức của Xưởng |
 | **GĐ 4: KHMT** | Chưa làm | Đã khóa mục trên điều hướng | Thiết kế bảng & giao diện mục tiêu năm |
 | **GĐ 5: Module khác & nối BDTT** | Chưa làm | Đã gom BDTT & AM vào nhóm `Nhiệm vụ Xưởng` trên điều hướng | Nối dữ liệu xuyên suốt BDĐK/phiếu bất thường/dự án |
-| **Giao diện V10 & Mobile UX** | Mobile 3 tab + App Launcher trên `feature/mobile-3tabs-launcher` | Glassmorphism Light/Dark, gộp Login kiểu Facebook, logo PVCFC tách nền, `V10WorkflowStepper` timeline, thông báo gọn kiểu Facebook; Mobile Floating Pill 3 mục (`Tổng quan`, `Việc của tôi` làm mờ, `Công cụ` -> lưới icon `/xuong/cong-cu`), Header 1 dòng thoáng trên mesh, KPI 2×2, thẻ Quản trị, `Lịch của tôi` + Sticky Picker; `Việc của tôi`, `BDTT`, `AM` làm mờ chưa cho bấm trên điều hướng Xưởng | Merge PR `feature/mobile-3tabs-launcher` vào `main`; mở khóa `Việc của tôi`, `BDTT`, `AM` khi sẵn sàng |
+| **Giao diện V10 & Mobile UX** | Đã merge PR #14 + nâng cấp Jewel-Glass Icons trên `fix/xuong-bugfixes` | Glassmorphism Light/Dark, gộp Login kiểu Facebook, logo PVCFC tách nền, `V10WorkflowStepper` timeline, thông báo gọn kiểu Facebook; Mobile Floating Pill 3 mục (`Tổng quan`, `Việc của tôi` làm mờ, `Công cụ` -> lưới icon `/xuong/cong-cu`), bộ icon phân hệ **V10 Jewel-Glass** (`XuongModuleIcon.tsx`) đồng bộ cả `/xuong/cong-cu` & Truy cập nhanh `/xuong`, Header 1 dòng thoáng trên mesh, KPI 2×2, thẻ Quản trị, `Lịch của tôi` + Sticky Picker; `Việc của tôi`, `BDTT`, `AM` làm mờ chưa cho bấm trên điều hướng Xưởng | Merge PR `fix/xuong-bugfixes` vào `main`; mở khóa `Việc của tôi`, `BDTT`, `AM` khi sẵn sàng |
 
 ---
 
@@ -168,14 +169,15 @@ Toàn bộ schema nằm trong `supabase/migrations/` (36 file, chuẩn hóa quy 
 | 15/12/2026 | PR `#10`, `#11` | Tái thiết kế toàn diện giao diện **V10 Glassmorphism** (Light/Dark, SVG sparklines, animation mượt, khoảng cách block thoáng) |
 | 15/12/2026 | PR `#12` (`795c371`) | Gộp trang chủ/đăng nhập kiểu Facebook + logo tách nền; đồng bộ Nghỉ phép V10; `V10WorkflowStepper` động; thông báo kiểu Facebook & tắt nhắc trễ BDTT; chuẩn hóa phân quyền `admin` + 2 trang `/xuong/quan-tri/*`; sửa tự xóa `?donVi` cũ khi đổi vai |
 | 15/12/2026 | PR `#13` (`064d4de`) | Tối ưu Mobile UX (P0+P1+P2): Mobile Card List `Vai trò`/`Nhật ký`, `V10WorkflowStepper` gọn 1 dòng, **`Lịch của tôi` 7 cột T2–CN** + **Sticky Bottom Code Picker** (Portal), và tạo `project_status.md` |
-| 15/12/2026 | `feature/mobile-3tabs-launcher` (đang chờ merge) | Thiết kế lại Mobile 3 tab Floating Pill (`Tổng quan`, `Việc của tôi` làm mờ, `Công cụ`), trang App Launcher `/xuong/cong-cu` dạng lưới khối icon, Header mobile 1 dòng thoáng kiểu *Revixo*, KPI 2×2 trên `/xuong`, làm mờ chưa cho bấm `Việc của tôi`, `BDTT`, `AM` trên cả Mobile & Desktop sidebar |
+| 15/12/2026 | PR `#14` (`5a9a16a`) | Thiết kế lại Mobile 3 tab Floating Pill (`Tổng quan`, `Việc của tôi` làm mờ, `Công cụ`), trang App Launcher `/xuong/cong-cu` dạng lưới khối icon, Header mobile 1 dòng thoáng kiểu *Revixo*, KPI 2×2 trên `/xuong`, làm mờ chưa cho bấm `Việc của tôi`, `BDTT`, `AM` trên cả Mobile & Desktop sidebar |
+| 15/12/2026 | `fix/xuong-bugfixes` (đang chờ merge) | Bộ icon phân hệ SVG đa lớp **V10 Jewel-Glass** (`XuongModuleIcon.tsx`), đổi icon Mobile App (PWA `app-icon-192/512.png` + `apple-touch-icon.png` + `sw.js` v4), thu gọn lưới `/xuong/cong-cu` thành 4 icon 1 hàng, và hiển thị thẻ tài khoản 3 dòng (`Họ tên` / `MSNV · Chức danh` / `Đơn vị`, riêng `nvx` ghi `Xưởng Điều khiển`) |
 
 ---
 
 ## 7. Các điểm mở & Việc cần làm tiếp theo
 
 Tham chiếu chi tiết thêm ở [11-cac-diem-can-chot.md](docs/cong-quan-ly-xuong/docs/11-cac-diem-can-chot.md):
-1. **Merge & kiểm thử thực tế Mobile:** Merge PR `feature/mobile-3tabs-launcher` vào `main`, test thực tế trên điện thoại iOS/Android của CBCNV; kích hoạt lại `Việc của tôi`, `BDTT`, `AM` khi hoàn thiện tích hợp.
+1. **Merge & kiểm thử thực tế Mobile:** Merge PR `fix/xuong-bugfixes` vào `main`, test thực tế trên điện thoại iOS/Android của CBCNV; kích hoạt lại `Việc của tôi`, `BDTT`, `AM` khi hoàn thiện tích hợp.
 2. **Các điểm nghiệp vụ cần chốt (#1, #14, #16, #17):** Chốt người tổng hợp chính + form Excel Xưởng, danh sách email CC khi gửi báo cáo, biểu mẫu báo cáo tuần cho **Tổ Trực ca (`tructa`)**, và luồng đồng bộ Work Order.
 3. **Nợ kỹ thuật nhỏ cần dọn dần:**
    - Chuyển kiểm tra quyền `Tổ trưởng` từ so khớp chuỗi `title === "Tổ trưởng"` sang bản ghi trong `core_role_assignments`.
@@ -195,7 +197,7 @@ Tham chiếu chi tiết thêm ở [11-cac-diem-can-chot.md](docs/cong-quan-ly-xu
 3. **Bộ lệnh kiểm định chuẩn (phải pass 100% trước khi push PR):**
    - `npm run typecheck` (kỳ vọng 0 lỗi)
    - `npm run lint` (kỳ vọng 0 lỗi / 0 cảnh báo)
-   - `npm test` / `npx vitest run` (hiện **55 file / 440 tests pass**)
+   - `npm test` / `npx vitest run` (hiện **56 file / 443 tests pass**)
    - `npm run build` (hiện **47/47 route**; trên Windows phải dừng `npm run dev` trước khi chạy `npm run build` để tránh khóa `.next`; cần mạng để Next.js tải Google Font `Plus Jakarta Sans`)
 4. **Cạm bẫy CSS/UI V10 cần tránh:**
    - **`overflow: hidden` làm hỏng `position: sticky`:** `.xuong-workspace` và `.app-shell` phải dùng `overflow: clip`.
