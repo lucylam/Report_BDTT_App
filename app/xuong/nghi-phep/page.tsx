@@ -23,7 +23,7 @@ interface TabDef {
 }
 
 const TABS: readonly TabDef[] = [
-  { key: "bang", label: "Bảng tháng", description: "CBCNV điền dòng của mình → xác nhận → trưởng đơn vị duyệt → Quản đốc duyệt → bảng khóa." },
+  { key: "bang", label: "Bảng tháng", description: "Kế hoạch chấm công & nghỉ phép tháng của đơn vị." },
   { key: "duyet", label: "Duyệt", description: "Tình trạng 5 đơn vị trong tháng, lỗi cần sửa và đề nghị đổi chờ xử lý." },
   { key: "tra-cuu", label: "Tra cứu khi duyệt", description: "Duyệt đơn trên app công ty: gõ tên, chọn ngày, thấy ngay có trong kế hoạch hay không." },
   { key: "phu-luc", label: "Phụ lục tờ trình", description: "Xem trước đúng như in, điền số tờ trình, Xuất PDF đính kèm tờ trình eOffice." },

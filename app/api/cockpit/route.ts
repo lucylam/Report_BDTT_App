@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { BDTT_REMINDER_EVENT_TYPE_LIST } from "@/lib/api/bdttReminderNotifications";
 import { getAuthenticatedProfile } from "@/lib/api/session";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getCurrentReportDate } from "@/lib/date";
@@ -51,6 +52,7 @@ export const GET = async (request: Request): Promise<NextResponse> => {
       .from("app_notifications")
       .select("id", { count: "exact", head: true })
       .eq("recipient_id", auth.profile.id)
+      .not("event_type", "in", `(${BDTT_REMINDER_EVENT_TYPE_LIST.join(",")})`)
       .is("read_at", null);
   notificationQuery = activeCampaign?.id
     ? notificationQuery.or(`module.eq.am,and(module.eq.bdtt,campaign_id.eq.${activeCampaign.id})`)

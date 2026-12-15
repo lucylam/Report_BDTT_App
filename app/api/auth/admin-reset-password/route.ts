@@ -1,14 +1,18 @@
 import { NextResponse } from "next/server";
 import { DEFAULT_INITIAL_PASSWORD, getLoginUsername } from "@/lib/accounts";
 import { forbiddenOriginMessage, isAllowedRequestOrigin } from "@/lib/api/security";
-import { getAuthenticatedAdmin } from "@/lib/api/session";
+import { getAuthenticatedAccount } from "@/lib/api/session";
 import { hashPassword } from "@/lib/password";
+import { isDataAdminAccount } from "@/lib/permissions";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { writeXuongAudit } from "@/lib/xuong/audit";
+import { getXuongToday } from "@/lib/xuong/permissions";
 
 export const runtime = "nodejs";
 
 interface ResetPasswordBody {
   readonly username?: string;
+  readonly reason?: string;
 }
 
 interface ResetTargetProfile {
@@ -24,6 +28,48 @@ const isMissingPasswordColumn = (message: string): boolean =>
   message.toLowerCase().includes("password_hash") ||
   message.toLowerCase().includes("must_change_password");
 
+const resolveCallerAdminAccess = async (
+  supabase: NonNullable<Awaited<ReturnType<typeof createServerSupabaseClient>>>,
+  profileId: string,
+  accountUsername: string
+): Promise<{ readonly authorized: boolean; readonly callerEmployeeId: string | null }> => {
+  let callerEmployeeId: string | null = null;
+  let hasActiveAdminRole = false;
+
+  try {
+    const employeeResult = await supabase
+      .from("core_employees")
+      .select("id, active")
+      .eq("auth_user_id", profileId)
+      .maybeSingle();
+
+    const employee = employeeResult.data as { id?: string; active?: boolean } | null;
+    if (!employeeResult.error && employee?.id && employee.active !== false) {
+      callerEmployeeId = String(employee.id);
+      const today = getXuongToday();
+      const roleResult = await supabase
+        .from("core_role_assignments")
+        .select("role, valid_from, valid_to")
+        .eq("employee_id", callerEmployeeId)
+        .eq("role", "admin");
+
+      if (!roleResult.error && Array.isArray(roleResult.data)) {
+        hasActiveAdminRole = roleResult.data.some((row) => {
+          const item = row as { role?: string; valid_from?: string; valid_to?: string | null };
+          const validFrom = String(item.valid_from ?? "");
+          const validTo = item.valid_to ?? null;
+          return item.role === "admin" && validFrom <= today && (validTo === null || validTo >= today);
+        });
+      }
+    }
+  } catch (caught) {
+    console.warn("[admin-reset-password.resolveCallerAdminAccess]", caught);
+  }
+
+  const authorized = hasActiveAdminRole || isDataAdminAccount({ username: accountUsername });
+  return { authorized, callerEmployeeId };
+};
+
 export const POST = async (request: Request): Promise<NextResponse> => {
   if (!isAllowedRequestOrigin(request)) {
     return errorResponse(forbiddenOriginMessage, 403);
@@ -34,8 +80,17 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     return errorResponse("Hệ thống chưa cấu hình máy chủ xác thực.", 503);
   }
 
-  const auth = await getAuthenticatedAdmin(request, supabase);
+  const auth = await getAuthenticatedAccount(request, supabase);
   if (!auth.ok) return errorResponse(auth.error, auth.status);
+
+  const { authorized, callerEmployeeId } = await resolveCallerAdminAccess(
+    supabase,
+    auth.profile.id,
+    auth.account.username
+  );
+  if (!authorized) {
+    return errorResponse("Chỉ Quản trị hệ thống (admin) mới được đặt lại mật khẩu tài khoản.", 403);
+  }
 
   const body = (await request.json().catch(() => null)) as ResetPasswordBody | null;
   const username = getLoginUsername(body?.username ?? "");
@@ -84,9 +139,27 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     );
   }
 
+  const normalizedTarget = getLoginUsername(profile.username);
+  try {
+    const audit = await writeXuongAudit(supabase, {
+      actorId: callerEmployeeId,
+      entity: "auth_account",
+      entityId: profile.id,
+      action: "reset_password",
+      oldValue: { username: normalizedTarget },
+      newValue: { username: normalizedTarget, must_change_password: true },
+      reason: body?.reason?.trim() || "Đặt lại mật khẩu mặc định"
+    });
+    if (audit.error && !audit.error.toLowerCase().includes("core_audit_log")) {
+      console.warn("[admin-reset-password.audit]", audit.error);
+    }
+  } catch (caught) {
+    console.warn("[admin-reset-password.audit]", caught);
+  }
+
   return NextResponse.json({
     ok: true,
-    username: getLoginUsername(profile.username),
+    username: normalizedTarget,
     mustChangePassword: true
   });
 };

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Badge, Button, EmptyState } from "@/components/ui";
-import { V10DonutCard, V10KpiCard, V10PageMotion, V10PillTabs, V10RoundedBarChart } from "@/components/v10/V10Visuals";
+import { V10DonutCard, V10KpiCard, V10PageMotion, V10PillTabs, V10RoundedBarChart, V10WorkflowStepper, type V10WorkflowStep } from "@/components/v10/V10Visuals";
 import { fetchJson, PromptDialog, Toast, useToast, type PromptRequest } from "@/components/xuong/leave/shared";
 import { exportTeamWeeklyXlsx } from "@/lib/xuong/weekly/export";
 import { pctOf, rowChangeOf, type AttentionItem, type RowChange, type TeamWeekView } from "@/lib/xuong/weekly/compute";
@@ -72,7 +72,7 @@ export const WeeklyTeamTab = ({
 }: {
   readonly unitId: string | null;
   readonly week: string | null;
-  readonly onChange: (patch: { readonly donVi?: string; readonly tuan?: string }) => void;
+  readonly onChange: (patch: { readonly donVi?: string | null; readonly tuan?: string | null }) => void;
 }): React.ReactElement => {
   const [state, setState] = useState<{ status: "loading" } | { status: "error"; error: string } | { status: "ready"; data: WeeklyTeamResponse }>({ status: "loading" });
   const [mode, setMode] = useState<Mode>("dash");
@@ -92,8 +92,12 @@ export const WeeklyTeamTab = ({
     if (unitId) q.set("donVi", unitId);
     if (week) q.set("tuan", week);
     const result = await fetchJson<WeeklyTeamResponse>(`/api/xuong/bao-cao-tuan?${q.toString()}`);
+    if (!result.ok && result.status === 403 && unitId) {
+      onChange({ donVi: null });
+      return;
+    }
     setState(result.ok ? { status: "ready", data: result.data } : { status: "error", error: result.error });
-  }, [unitId, week]);
+  }, [onChange, unitId, week]);
 
   useEffect(() => {
     const id = window.setTimeout(() => void load(), 0);
@@ -311,6 +315,43 @@ export const WeeklyTeamTab = ({
     </div>
   );
 
+  const hasData = Boolean(report || d.data);
+  const teamWorkflowSteps: readonly V10WorkflowStep[] = [
+    {
+      key: "edit",
+      label: "Cập nhật sổ việc",
+      meta: report?.status === "returned" ? "Cần sửa lại" : blocking > 0 ? `${blocking} lỗi` : undefined,
+      state:
+        report?.status === "pending" || report?.status === "approved" || (hasData && blocking === 0 && report?.status !== "returned")
+          ? "done"
+          : report?.status === "returned"
+            ? "danger"
+            : "current"
+    },
+    {
+      key: "submit",
+      label: "Đội trưởng gửi QĐ",
+      state:
+        report?.status === "pending" || report?.status === "approved"
+          ? "done"
+          : (!report || report.status === "draft") && hasData && blocking === 0
+            ? "current"
+            : "upcoming"
+    },
+    {
+      key: "receive",
+      label: "Quản đốc tiếp nhận",
+      state: report?.status === "approved" ? "done" : report?.status === "pending" ? "current" : "upcoming"
+    },
+    {
+      key: "rollover",
+      label: "Chốt tuần & chuyển việc tồn",
+      state: report?.status === "approved" ? "done" : "upcoming"
+    }
+  ];
+
+  const stepper = <V10WorkflowStepper steps={teamWorkflowSteps} />;
+
   const notes = (
     <>
       {report?.status === "returned" && report.returnReason ? <Alert tone="danger">Quản đốc trả lại: {report.returnReason}</Alert> : null}
@@ -336,6 +377,7 @@ export const WeeklyTeamTab = ({
     return (
       <div className={s.dash}>
         {bar}
+        {stepper}
         <div className={s.band}>
           <div>
             <div className={s.eyebrow}>
@@ -358,6 +400,7 @@ export const WeeklyTeamTab = ({
   return (
     <div className={s.dash}>
       {bar}
+      {stepper}
       <div className={s.band}>
         <div>
           <div className={s.eyebrow}>

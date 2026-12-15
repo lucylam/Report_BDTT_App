@@ -87,7 +87,7 @@ export const AdminShell = ({
   const sectionLinks = (
     <nav
       aria-label="Điều hướng giám sát"
-      className={hasNavigation ? "v10-pill-tabs" : "mt-4 flex-1 space-y-1"}
+      className={hasNavigation ? "v10-pill-tabs" : "mt-4 min-h-0 flex-1 space-y-1 overflow-y-auto pr-0.5"}
     >
       {!hasNavigation ? (
         <p className="v10-nav-group-label px-2.5 pb-1">Chức năng BDTT</p>
@@ -128,10 +128,10 @@ export const AdminShell = ({
   );
 
   return (
-    <main className="mobile-native-page admin-mobile-page min-h-dvh w-full max-w-[100vw] overflow-x-hidden px-2 pb-[calc(var(--mobile-bottom-nav-height)+var(--safe-bottom)+0.75rem)] pt-2 sm:px-3 sm:pt-3 lg:p-3 2xl:p-4">
-      <div className="app-shell v10-shell mobile-native-shell desktop-shell-grid mx-auto min-h-[calc(100dvh-1rem)] w-full max-w-none overflow-hidden rounded-[var(--radius-panel)] lg:grid lg:min-h-[calc(100dvh-1.5rem)] 2xl:min-h-[calc(100dvh-2rem)]">
+    <main className="mobile-native-page admin-mobile-page min-h-dvh w-full max-w-[100vw] overflow-x-clip px-2 pb-[calc(var(--mobile-bottom-nav-height)+var(--safe-bottom)+0.75rem)] pt-2 sm:px-3 sm:pt-3 lg:p-3 2xl:p-4">
+      <div className="app-shell v10-shell mobile-native-shell desktop-shell-grid mx-auto min-h-[calc(100dvh-1rem)] w-full max-w-none overflow-clip rounded-[var(--radius-panel)] lg:grid lg:min-h-[calc(100dvh-1.5rem)] 2xl:min-h-[calc(100dvh-2rem)]">
         {!hasNavigation ? (
-          <aside className="v10-sidebar desktop-sidebar-safe hidden border-r p-4 lg:flex lg:flex-col">
+          <aside className="v10-sidebar desktop-sidebar-safe hidden border-r p-4 lg:sticky lg:top-3 lg:flex lg:h-[calc(100dvh-1.5rem)] lg:flex-col lg:self-start 2xl:top-4 2xl:h-[calc(100dvh-2rem)]">
             <Link className="focus-ring flex items-center gap-2.5 p-1 text-white no-underline" href="/">
               <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/95 p-1 shadow-sm">
                 <Image alt="PVCFC" className="h-full w-full object-contain" height={36} src="/brand/pvcfc-logo.png" width={36} />

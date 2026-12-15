@@ -279,7 +279,7 @@ export const WorkerDesktopView = ({
   const sectionTabs = (
     <nav
       aria-label="Điều hướng công việc"
-      className={hasNavigation ? "v10-pill-tabs mt-3" : "mt-4 flex-1 space-y-1"}
+      className={hasNavigation ? "v10-pill-tabs mt-3" : "mt-4 min-h-0 flex-1 space-y-1 overflow-y-auto pr-0.5"}
     >
       {!hasNavigation ? <p className="v10-nav-group-label px-2.5 pb-1">Công việc BDTT</p> : null}
       {tabs.map((item) => (
@@ -296,11 +296,11 @@ export const WorkerDesktopView = ({
   );
 
   return (
-    <main className="xuong-module-page hidden min-h-dvh w-full max-w-[100vw] overflow-x-hidden p-3 lg:block 2xl:p-4">
-      <div className="app-shell v10-shell desktop-shell-grid mx-auto grid min-h-[calc(100dvh-1.5rem)] w-full max-w-none overflow-hidden rounded-[var(--radius-panel)] 2xl:min-h-[calc(100dvh-2rem)]">
+    <main className="xuong-module-page hidden min-h-dvh w-full max-w-[100vw] overflow-x-clip p-3 lg:block 2xl:p-4">
+      <div className="app-shell v10-shell desktop-shell-grid mx-auto grid min-h-[calc(100dvh-1.5rem)] w-full max-w-none overflow-clip rounded-[var(--radius-panel)] 2xl:min-h-[calc(100dvh-2rem)]">
         {!hasNavigation ? (
-          <aside className="v10-sidebar desktop-sidebar-safe flex border-r p-4">
-            <div className="flex min-h-full w-full flex-col">
+          <aside className="v10-sidebar desktop-sidebar-safe sticky top-3 flex h-[calc(100dvh-1.5rem)] flex-col self-start border-r p-4 2xl:top-4 2xl:h-[calc(100dvh-2rem)]">
+            <div className="flex min-h-0 w-full flex-1 flex-col">
               <Link
                 className="focus-ring flex items-center gap-2.5 rounded-[var(--radius-card)] p-1 text-white no-underline"
                 href="/"

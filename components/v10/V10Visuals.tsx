@@ -879,3 +879,66 @@ export const V10SidebarProfile = ({
     </div>
   );
 };
+
+export type V10WorkflowStepState = "done" | "current" | "upcoming" | "danger";
+
+export interface V10WorkflowStep {
+  readonly key: string;
+  readonly label: string;
+  readonly meta?: string;
+  readonly state: V10WorkflowStepState;
+}
+
+/** Thanh trạng thái quy trình thực tế (tự xanh khi hoàn thành, nổi ở bước hiện tại). */
+export const V10WorkflowStepper = ({
+  steps,
+  className,
+  label = "Tiến độ quy trình"
+}: {
+  readonly steps: readonly V10WorkflowStep[];
+  readonly className?: string;
+  readonly label?: string;
+}): React.ReactElement => (
+  <nav aria-label={label} className={cn("v10-stepper print:hidden", className)}>
+    {steps.map((step, index) => (
+      <div className="inline-flex items-center gap-1.5" key={step.key}>
+        {index > 0 ? (
+          <span
+            aria-hidden="true"
+            className={cn(
+              "v10-step-line hidden sm:inline-block",
+              steps[index - 1]?.state === "done" && "v10-step-line-done"
+            )}
+          />
+        ) : null}
+        <span
+          aria-current={step.state === "current" ? "step" : undefined}
+          className={cn(
+            "v10-step",
+            step.state === "done"
+              ? "v10-step-done"
+              : step.state === "danger"
+                ? "v10-step-danger"
+                : step.state === "current"
+                  ? "v10-step-current"
+                  : "v10-step-upcoming"
+          )}
+        >
+          <span aria-hidden="true" className="v10-step-dot">
+            {step.state === "done" ? (
+              <Icon className="h-3 w-3" name="check" strokeWidth={2.75} />
+            ) : step.state === "danger" ? (
+              "!"
+            ) : step.state === "current" ? (
+              <span className="h-2 w-2 rounded-full bg-[var(--v10-emerald)]" />
+            ) : (
+              index + 1
+            )}
+          </span>
+          <span>{step.label}</span>
+          {step.meta ? <span className="v10-step-meta">{step.meta}</span> : null}
+        </span>
+      </div>
+    ))}
+  </nav>
+);

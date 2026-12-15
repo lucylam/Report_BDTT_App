@@ -25,8 +25,40 @@ describe("getActiveNavKey", () => {
       ["weekly", "/xuong/bao-cao-tuan"],
       ["module-bdtt", "/admin"],
       ["people", "/xuong/nhan-su"],
-      ["leave", "/xuong/nghi-phep"]
+      ["leave", "/xuong/nghi-phep"],
+      ["access", "/xuong/quan-tri/vai-tro"],
+      ["audit", "/xuong/quan-tri/nhat-ky"]
     ]);
+  });
+
+  it("CBCNV thường không thấy nhóm Quản trị", () => {
+    const ktv: XuongActor = {
+      employeeId: "000329",
+      profileId: "p2",
+      fullName: "KTV",
+      title: "Kỹ thuật viên",
+      workMode: "office",
+      unitId: "tbdl",
+      unitName: "Đội TB Đo lường",
+      roles: []
+    };
+    const ktvGroups = getXuongNavigation(ktv, []);
+    expect(ktvGroups.find((g) => g.label === "Quản trị")).toBeUndefined();
+  });
+
+  it("trưởng đơn vị thấy Nhật ký thay đổi nhưng không thấy Vai trò & tài khoản", () => {
+    const dtTbch: XuongActor = {
+      employeeId: "000126",
+      profileId: "p3",
+      fullName: "Lý Ngọc Lĩnh",
+      title: "Đội trưởng",
+      workMode: "office",
+      unitId: "tbch",
+      unitName: "Đội TB Chấp hành",
+      roles: [{ role: "unit_head", scopeUnitId: "tbch", validFrom: "2026-01-01", validTo: null }]
+    };
+    const adminItems = getXuongNavigation(dtTbch, []).find((g) => g.label === "Quản trị")?.items ?? [];
+    expect(adminItems.map((i) => [i.key, i.href])).toEqual([["audit", "/xuong/quan-tri/nhat-ky"]]);
   });
 
   it("tổng quan → home", () => {

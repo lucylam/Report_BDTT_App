@@ -52,11 +52,15 @@ interface TaskStartRow {
   readonly start_date: string | null;
 }
 
-const BDTT_REMINDER_EVENT_TYPES = new Set([
+export const BDTT_REMINDER_EVENT_TYPE_LIST = [
   "bdtt_reporter_reminder",
   "bdtt_admin_missing_report_summary",
   "bdtt_group_missing_report_summary"
-]);
+] as const;
+
+export const BDTT_REMINDER_EVENT_TYPES: ReadonlySet<string> = new Set(
+  BDTT_REMINDER_EVENT_TYPE_LIST
+);
 
 export const getBdttReminderPhase = (now: Date = new Date()): BdttReminderPhase => {
   const clock = getReportClock(now);

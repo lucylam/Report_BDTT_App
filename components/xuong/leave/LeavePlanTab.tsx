@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Badge, Button, Dialog, EmptyState, Input, SectionSkeleton, Select, Textarea, Widget, WidgetHeader } from "@/components/ui";
-import { V10PillTabs } from "@/components/v10/V10Visuals";
+import { V10PillTabs, V10WorkflowStepper, type V10WorkflowStep, type V10WorkflowStepState } from "@/components/v10/V10Visuals";
 import { formatVnDateTime, monthLabel, type MonthKey } from "@/lib/xuong/leave/calendar";
 import { leaveRowIssues } from "@/lib/xuong/leave/checks";
 import { activeCodes, groupLeaveCodes, LEAVE_SUM_COLUMNS, parseLeaveInput } from "@/lib/xuong/leave/codes";
@@ -63,7 +63,7 @@ export const LeavePlanTab = ({
 }: {
   readonly month: MonthKey;
   readonly unitId: string | null;
-  readonly onUnitChange: (unitId: string) => void;
+  readonly onUnitChange: (unitId: string | null) => void;
   readonly onOpenAnnex: (unitId: string) => void;
 }): React.ReactElement => {
   const [data, setData] = useState<LeavePlanResponse | null>(null);
@@ -106,6 +106,10 @@ export const LeavePlanTab = ({
     const query = new URLSearchParams({ thang: month });
     if (unitId) query.set("donVi", unitId);
     const result = await fetchJson<LeavePlanResponse>(`/api/xuong/nghi-phep/bang?${query.toString()}`);
+    if (!result.ok && result.status === 403 && unitId) {
+      onUnitChange(null);
+      return;
+    }
     setLoading(false);
     if (!result.ok) {
       setError(result.error);
@@ -123,7 +127,7 @@ export const LeavePlanTab = ({
     undo.current = [];
     redo.current = [];
     syncPending();
-  }, [month, syncPending, unitId]);
+  }, [month, onUnitChange, syncPending, unitId]);
 
   useEffect(() => {
     const id = window.setTimeout(() => void load(), 0);
@@ -364,6 +368,57 @@ export const LeavePlanTab = ({
   const myIssues = rowState.issues.filter((issue) => issue.employeeId === me.employeeId);
   const unitName = data.unit.name;
   const qdCanApprove = permissions.approveL2 && (status === "pending" || (data.unit.id === NVX_UNIT && open));
+  const myConfirmed = Boolean(myLocal?.confirmedAt);
+  const allConfirmed = gridRows.length > 0 && confirmedCount === gridRows.length;
+  const workflowSteps: readonly V10WorkflowStep[] = plan
+    ? [
+        {
+          key: "fill",
+          label: "Điền dòng",
+          state: status === "pending" || status === "approved" || myConfirmed || confirmedCount > 0 || timer !== null || saveState === "saved" ? "done" : "current"
+        },
+        {
+          key: "confirm",
+          label: "Xác nhận",
+          meta: myConfirmed && !allConfirmed && status === "draft" ? `Bạn ✓ · ${confirmedCount}/${gridRows.length}` : `${confirmedCount}/${gridRows.length}`,
+          state: status === "pending" || status === "approved" || allConfirmed || myConfirmed ? "done" : status === "returned" ? "upcoming" : timer !== null || saveState === "saved" ? "current" : "upcoming"
+        },
+        ...(data.unit.id !== NVX_UNIT
+          ? [
+              {
+                key: "approveL1",
+                label: "Trưởng đơn vị duyệt",
+                meta: status === "returned" ? "Trả lại" : undefined,
+                state: (status === "pending" || status === "approved"
+                  ? "done"
+                  : status === "returned"
+                    ? "danger"
+                    : myConfirmed || confirmedCount > 0
+                      ? "current"
+                      : "upcoming") as V10WorkflowStepState
+              }
+            ]
+          : []),
+        {
+          key: "approveL2",
+          label: "Quản đốc duyệt",
+          meta: status === "returned" && data.unit.id === NVX_UNIT ? "Trả lại" : undefined,
+          state:
+            status === "approved"
+              ? "done"
+              : status === "returned" && data.unit.id === NVX_UNIT
+                ? "danger"
+                : status === "pending" || (data.unit.id === NVX_UNIT && status === "draft" && (myConfirmed || confirmedCount > 0))
+                  ? "current"
+                  : "upcoming"
+        },
+        {
+          key: "lock",
+          label: "Bảng khóa",
+          state: status === "approved" ? "done" : "upcoming"
+        }
+      ]
+    : [];
 
   const confirm = (): void => {
     const err = myIssues.find((issue) => issue.level === "error");
@@ -485,6 +540,7 @@ export const LeavePlanTab = ({
         />
       ) : (
         <>
+          <V10WorkflowStepper steps={workflowSteps} />
           {status === "returned" && plan.returnReason ? (
             <Alert tone="danger">
               Quản đốc trả lại{plan.returnedAt ? ` lúc ${formatVnDateTime(plan.returnedAt)}` : ""}: {plan.returnReason}
@@ -496,76 +552,78 @@ export const LeavePlanTab = ({
             </Alert>
           ) : null}
 
-          <div className="flex flex-wrap items-start gap-2">
-            {myRow && myRow.canEdit && myLocal ? (
-              <Textarea
-                aria-label="Lý do, nơi nghỉ của tôi"
-                className="!min-h-0 flex-[1_1_18rem] py-2 text-sm"
-                onChange={(event) => onNote(me.employeeId, event.target.value)}
-                placeholder="Lý do, nơi nghỉ (nếu có)…"
-                rows={Math.min(4, Math.max(1, myLocal.note.split("\n").length))}
-                value={myLocal.note}
-              />
-            ) : null}
-            <div className="flex flex-wrap gap-2">
-              {myRow && open && myRow.canEdit ? (
-                myLocal?.confirmedAt ? (
-                  <Button onClick={() => void runAction("unconfirm")} variant="secondary">
-                    ✓ Đã xác nhận · sửa lại
+          <div className="v10-card flex flex-col gap-3 p-3.5 sm:p-4">
+            <div className="flex flex-wrap items-start gap-2.5">
+              {myRow && myRow.canEdit && myLocal ? (
+                <Textarea
+                  aria-label="Lý do, nơi nghỉ của tôi"
+                  className="!min-h-0 flex-[1_1_18rem] py-2 text-sm"
+                  onChange={(event) => onNote(me.employeeId, event.target.value)}
+                  placeholder="Lý do, nơi nghỉ (nếu có)…"
+                  rows={Math.min(4, Math.max(1, myLocal.note.split("\n").length))}
+                  value={myLocal.note}
+                />
+              ) : null}
+              <div className="flex flex-wrap items-center gap-2">
+                {myRow && open && myRow.canEdit ? (
+                  myLocal?.confirmedAt ? (
+                    <Button onClick={() => void runAction("unconfirm")} variant="secondary">
+                      ✓ Đã xác nhận · sửa lại
+                    </Button>
+                  ) : (
+                    // Trưởng đơn vị: nút chính là "Duyệt & gửi", xác nhận dòng mình là nút phụ (tránh 2 nút chính cạnh nhau).
+                    <Button onClick={confirm} variant={permissions.approveL1 && open ? "secondary" : "primary"}>
+                      Xác nhận đã điền
+                    </Button>
+                  )
+                ) : null}
+                {permissions.approveL1 && open ? <Button onClick={approveL1}>Duyệt &amp; gửi Quản đốc</Button> : null}
+                {qdCanApprove ? <Button onClick={approveL2}>Quản đốc duyệt</Button> : null}
+                {permissions.returnPlan && qdCanApprove ? (
+                  <Button onClick={returnPlan} variant="danger">
+                    Trả lại
                   </Button>
-                ) : (
-                  // Trưởng đơn vị: nút chính là "Duyệt & gửi", xác nhận dòng mình là nút phụ (tránh 2 nút chính cạnh nhau).
-                  <Button onClick={confirm} variant={permissions.approveL1 && open ? "secondary" : "primary"}>
-                    Xác nhận đã điền
+                ) : null}
+                {permissions.reopen && status === "approved" ? (
+                  <Button onClick={reopen} variant="secondary">
+                    Mở lại bảng
                   </Button>
-                )
-              ) : null}
-              {permissions.approveL1 && open ? <Button onClick={approveL1}>Duyệt &amp; gửi Quản đốc</Button> : null}
-              {qdCanApprove ? <Button onClick={approveL2}>Quản đốc duyệt</Button> : null}
-              {permissions.returnPlan && qdCanApprove ? (
-                <Button onClick={returnPlan} variant="danger">
-                  Trả lại
-                </Button>
-              ) : null}
-              {permissions.reopen && status === "approved" ? (
-                <Button onClick={reopen} variant="secondary">
-                  Mở lại bảng
-                </Button>
-              ) : null}
-              {myRow?.canRequestChange ? (
-                <Button onClick={openChangeRequest} variant="secondary">
-                  Đề nghị đổi
-                </Button>
-              ) : null}
-              {permissions.exportAnnex ? (
-                <Button onClick={() => onOpenAnnex(data.unit.id)} variant="secondary">
-                  Xem phụ lục
-                </Button>
-              ) : null}
+                ) : null}
+                {myRow?.canRequestChange ? (
+                  <Button onClick={openChangeRequest} variant="secondary">
+                    Đề nghị đổi
+                  </Button>
+                ) : null}
+                {permissions.exportAnnex ? (
+                  <Button onClick={() => onOpenAnnex(data.unit.id)} variant="secondary">
+                    Xem phụ lục
+                  </Button>
+                ) : null}
+              </div>
             </div>
-          </div>
 
-          <details className={styles.help}>
-            <summary>Cách nhập nhanh: gõ mã, kéo chọn, dán từ Excel, hoàn tác</summary>
-            <ul>
-              <li>
-                Gõ mã rồi <kbd>Enter</kbd>, gõ không dấu được (vd <kbd>P</kbd> <kbd>CT</kbd> <kbd>DT</kbd>=ĐT, <kbd>n.472</kbd>)
-              </li>
-              <li>Kéo chọn nhiều ngày rồi gõ mã 1 lần</li>
-              <li>
-                Kéo <b>ô vuông xanh</b> ở góc ô để chép sang ô bên cạnh
-              </li>
-              <li>
-                <kbd>Ctrl</kbd>+<kbd>V</kbd> dán vùng chép từ Excel
-              </li>
-              <li>
-                <kbd>Delete</kbd> trả ô về mặc định
-              </li>
-              <li>
-                <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> hoàn tác, làm lại
-              </li>
-            </ul>
-          </details>
+            <details className={styles.help}>
+              <summary>Cách nhập nhanh: gõ mã, kéo chọn, dán từ Excel, hoàn tác</summary>
+              <ul>
+                <li>
+                  Gõ mã rồi <kbd>Enter</kbd>, gõ không dấu được (vd <kbd>P</kbd> <kbd>CT</kbd> <kbd>DT</kbd>=ĐT, <kbd>n.472</kbd>)
+                </li>
+                <li>Kéo chọn nhiều ngày rồi gõ mã 1 lần</li>
+                <li>
+                  Kéo <b>ô vuông xanh</b> ở góc ô để chép sang ô bên cạnh
+                </li>
+                <li>
+                  <kbd>Ctrl</kbd>+<kbd>V</kbd> dán vùng chép từ Excel
+                </li>
+                <li>
+                  <kbd>Delete</kbd> trả ô về mặc định
+                </li>
+                <li>
+                  <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> hoàn tác, làm lại
+                </li>
+              </ul>
+            </details>
+          </div>
 
           <LeaveGrid
             codes={codes}
@@ -583,7 +641,21 @@ export const LeavePlanTab = ({
           />
 
           {gridRows.some((row) => row.canEdit) ? (
-            <div aria-label="Bấm mã để điền vào các ô đang chọn" className={styles.palette} role="group">
+            <div aria-label="Bấm mã để điền vào các ô đang chọn" className={`v10-card p-4 ${styles.palette}`} role="group">
+              <div className={styles.paletteHeader}>
+                <div>
+                  <h3 className="text-[13.5px] font-semibold text-[var(--foreground)]">Chú giải &amp; điền nhanh</h3>
+                  <p className="text-[12px] text-[var(--text-muted)]">Chọn một hoặc nhiều ô trên bảng rồi bấm mã bên dưới</p>
+                </div>
+                <button
+                  className={styles.palClear}
+                  onClick={() => gridRef.current?.applyCode("")}
+                  onMouseDown={(event) => event.preventDefault()}
+                  type="button"
+                >
+                  Để trống ô đang chọn
+                </button>
+              </div>
               {groupLeaveCodes(codes).map((group) => (
                 <div className={styles.paletteGroup} key={group.key}>
                   <span className={styles.paletteLabel}>{group.label}</span>
@@ -597,21 +669,16 @@ export const LeavePlanTab = ({
                         type="button"
                       >
                         <CodeChip code={code.code} codes={codeLookup} />
-                        {code.name}
+                        <span>{code.name}</span>
                       </button>
                     ))}
-                    {group.key === "work" ? (
-                      <button onClick={() => gridRef.current?.applyCode("")} onMouseDown={(event) => event.preventDefault()} type="button">
-                        Để trống
-                      </button>
-                    ) : null}
                   </div>
                 </div>
               ))}
             </div>
           ) : null}
 
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-2">
             <Widget>
               <WidgetHeader
                 subtitle={errors.length ? `${errors.length} lỗi chặn duyệt` : "Không có lỗi chặn duyệt"}

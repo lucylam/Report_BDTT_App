@@ -1,5 +1,5 @@
 import type { IconName } from "@/components/ui";
-import { canXuong, hasXuongRole, isXuongViewer } from "@/lib/xuong/permissions";
+import { canXuong } from "@/lib/xuong/permissions";
 import type { XuongActor } from "@/lib/xuong/types";
 
 export interface XuongNavItem {
@@ -85,15 +85,21 @@ export const getXuongNavigation = (
     }
   ];
 
-  const canSeeAdmin =
-    hasXuongRole(actor, "admin") || isXuongViewer(actor) || canXuong(actor, "audit.view");
-  if (canSeeAdmin) {
+  const canAccessRoles =
+    canXuong(actor, "role.manage") || canXuong(actor, "account.resetPassword");
+  const canViewAudit = canXuong(actor, "audit.view", { unitId: actor?.unitId });
+  const adminItems: XuongNavItem[] = [
+    ...(canAccessRoles
+      ? [{ key: "access", label: "Vai trò & tài khoản", shortLabel: "Vai trò", icon: "shield" as const, href: "/xuong/quan-tri/vai-tro" }]
+      : []),
+    ...(canViewAudit
+      ? [{ key: "audit", label: "Nhật ký thay đổi", shortLabel: "Nhật ký", icon: "history" as const, href: "/xuong/quan-tri/nhat-ky" }]
+      : [])
+  ];
+  if (adminItems.length > 0) {
     groups.push({
       label: "Quản trị",
-      items: [
-        { key: "access", label: "Vai trò & phạm vi", shortLabel: "Vai trò", icon: "shield", href: null, phase: "Tạm khóa" },
-        { key: "audit", label: "Nhật ký thay đổi", shortLabel: "Nhật ký", icon: "history", href: null, phase: "Giai đoạn 1" }
-      ]
+      items: adminItems
     });
   }
   return groups;
