@@ -178,7 +178,7 @@ export const AdminShell = ({
           />
           <div className="hidden lg:block">
             <V10TopBar
-              contextPill={`Giám sát · BDTT ${campaignYear}`}
+              contextPill={hasNavigation ? `Xưởng Điều khiển · BDTT ${campaignYear}` : `Giám sát · BDTT ${campaignYear}`}
               rightSlot={
                 <>
                   {campaignSelect}

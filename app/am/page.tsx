@@ -1249,7 +1249,7 @@ const AmPage = (): React.ReactElement => {
           />
           <div className="hidden lg:block">
             <V10TopBar
-              contextPill="Công tác AM"
+              contextPill={hasNavigation ? "Xưởng Điều khiển · Công tác AM" : "Công tác AM"}
               primaryAction={
                 am.permissions.canAssign ? (
                   <button

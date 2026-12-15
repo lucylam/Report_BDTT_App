@@ -12,6 +12,7 @@ import {
   type V10AreaPoint
 } from "@/components/v10/V10Visuals";
 import { XuongShell } from "@/components/xuong/XuongShell";
+import type { AccessiblePortalModule } from "@/lib/portalModules";
 import { WeeklyStatusBadge } from "@/components/xuong/weekly/parts";
 import { getXuongToday } from "@/lib/xuong/permissions";
 import { WEEKLY_TEAM_IDS } from "@/lib/xuong/weekly/template";
@@ -65,7 +66,8 @@ const XuongHomeDashboard = ({
   unitName,
   title,
   employeeId,
-  roles
+  roles,
+  modules
 }: {
   readonly fullName: string;
   readonly unitId: string | null;
@@ -73,6 +75,7 @@ const XuongHomeDashboard = ({
   readonly title: string;
   readonly employeeId: string;
   readonly roles: readonly { readonly role: string; readonly scopeUnitId: string | null; readonly label: string; readonly validTo: string | null }[];
+  readonly modules: readonly AccessiblePortalModule[];
 }): React.ReactElement => {
   const today = getXuongToday();
   const activeRoles = roles.filter((r) => !r.validTo || r.validTo >= today).map((r) => r.role);
@@ -371,9 +374,20 @@ const XuongHomeDashboard = ({
 
         <section className="v10-card p-5 xl:col-span-5">
           <h2 className="text-[15px] font-semibold text-[var(--foreground)]">Truy cập nhanh</h2>
-          <p className="mt-0.5 text-[12.5px] text-[var(--text-muted)]">Các phân hệ đang mở trên Cổng Xưởng</p>
+          <p className="mt-0.5 text-[12.5px] text-[var(--text-muted)]">Các phân hệ và nhiệm vụ của Xưởng Điều khiển</p>
           <ul className="mt-3 space-y-2.5">
-            {ACTIVE_XUONG_LINKS.map((item) => (
+            {[
+              ...ACTIVE_XUONG_LINKS,
+              ...modules
+                .filter((m) => m.key !== "xuong" && m.href && !m.href.startsWith("/xuong"))
+                .map((m) => ({
+                  key: `module-${m.key}`,
+                  label: m.key === "bdtt" ? "Bảo dưỡng tổng thể (BDTT)" : m.label,
+                  description: m.description,
+                  href: m.href,
+                  icon: m.icon
+                }))
+            ].map((item) => (
               <li key={item.key}>
                 <Link
                   className="v10-subcard v10-subcard-interactive focus-ring flex items-center gap-3 p-3 no-underline"
@@ -409,10 +423,11 @@ const XuongHomePage = (): React.ReactElement => {
       }
       title="Tổng quan Xưởng Điều khiển"
     >
-      {(me) => (
+      {(me, modules) => (
         <XuongHomeDashboard
           employeeId={me.actor.employeeId}
           fullName={me.actor.fullName}
+          modules={modules}
           roles={me.actor.roles}
           title={me.actor.title}
           unitId={me.actor.unitId}
