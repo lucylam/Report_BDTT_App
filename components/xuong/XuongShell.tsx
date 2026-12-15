@@ -2,17 +2,16 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import { type ReactNode, useEffect } from "react";
 import { CompanyBrand } from "@/components/CompanyBrand";
 import { GlobalNotifications } from "@/components/GlobalNotifications";
-import { ThemeToggle } from "@/components/ThemeToggle";
-import { Alert, AppLoadingState, Button, Icon, PageHeader } from "@/components/ui";
+import { Alert, AppLoadingState, Button, PageHeader } from "@/components/ui";
 import { V10PageMotion, V10TopBar } from "@/components/v10/V10Visuals";
 import { useXuongWorkspace } from "@/components/xuong/XuongWorkspace";
 import type { XuongMe } from "@/hooks/useXuongMe";
 import type { AccessiblePortalModule } from "@/lib/portalModules";
-import { getXuongToday } from "@/lib/xuong/permissions";
 import { PORTAL_HOME_HREF } from "@/lib/xuong/navigation";
+import { getXuongToday } from "@/lib/xuong/permissions";
 import { isoWeekOf, weekNumber } from "@/lib/xuong/weekly/week";
 
 interface XuongShellProps {
@@ -24,47 +23,6 @@ interface XuongShellProps {
   readonly hideDefaultHeader?: boolean;
   readonly children: (me: XuongMe, modules: readonly AccessiblePortalModule[]) => ReactNode;
 }
-
-const logout = async (): Promise<void> => {
-  await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
-  window.location.assign("/");
-};
-
-const XuongAccountMenu = ({ name }: { readonly name: string }): React.ReactElement => {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-
-  return (
-    <>
-      <Button
-        aria-haspopup="dialog"
-        className="!min-h-9 !rounded-full !px-3.5 !text-xs"
-        onClick={() => dialog.current?.showModal()}
-        size="sm"
-        variant="secondary"
-      >
-        <Icon className="h-3.5 w-3.5" name="account" /> Tài khoản
-      </Button>
-      <dialog
-        aria-labelledby={titleId}
-        className="v10-dialog m-auto w-[calc(100%_-_2rem)] max-w-sm rounded-2xl p-5 text-[var(--foreground)] backdrop:bg-[#091811]/45 backdrop:backdrop-blur-md"
-        ref={dialog}
-      >
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="text-lg font-semibold" id={titleId}>{name}</h2>
-          <Button onClick={() => dialog.current?.close()} size="sm" variant="ghost">Đóng</Button>
-        </div>
-        <div className="mt-4 flex items-center justify-between gap-3 border-y border-[var(--line)] py-2">
-          <span className="text-sm font-semibold">Giao diện</span>
-          <ThemeToggle />
-        </div>
-        <Button className="mt-4" full onClick={() => void logout()} variant="secondary">
-          <Icon name="logout" /> Đăng xuất
-        </Button>
-      </dialog>
-    </>
-  );
-};
 
 export const XuongShell = ({
   eyebrow,
@@ -116,18 +74,15 @@ export const XuongShell = ({
           <>
             {actions}
             <GlobalNotifications />
-            <div className="lg:hidden">
-              <XuongAccountMenu name={me.actor.fullName} />
-            </div>
           </>
         }
       />
-      <main className="min-w-0 px-4 py-5 lg:px-6 lg:py-6">
+      <main className="min-w-0 px-3 py-3.5 sm:px-4 sm:py-5 lg:px-6 lg:py-6">
         <V10PageMotion key={pathname}>
           {!hideDefaultHeader ? (
             <PageHeader className="min-w-0" description={description} eyebrow={eyebrow} title={title} />
           ) : null}
-          <div className={hideDefaultHeader ? "flex min-w-0 flex-col gap-5" : "mt-5 flex min-w-0 flex-col gap-5"}>
+          <div className={hideDefaultHeader ? "flex min-w-0 flex-col gap-4 lg:gap-5" : "mt-3.5 flex min-w-0 flex-col gap-4 lg:mt-5 lg:gap-5"}>
             {children(me, modules)}
           </div>
         </V10PageMotion>

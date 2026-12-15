@@ -21,6 +21,7 @@ import {
   ListChecks,
   LoaderCircle,
   LogOut,
+  Menu,
   Moon,
   PanelLeft,
   Search,
@@ -58,6 +59,7 @@ export type IconName =
   | "list"
   | "loading"
   | "logout"
+  | "menu"
   | "moon"
   | "panel"
   | "people"
@@ -99,6 +101,7 @@ const iconMap: Record<IconName, LucideIcon> = {
   list: ListChecks,
   loading: LoaderCircle,
   logout: LogOut,
+  menu: Menu,
   moon: Moon,
   panel: PanelLeft,
   people: UsersRound,

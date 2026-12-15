@@ -164,49 +164,83 @@ const XuongAuditLogPage = (): React.ReactElement => {
                   <EmptyState description="Chưa có bản ghi nào khớp điều kiện lọc." title="Trống" />
                 </div>
               ) : (
-                <div className="v10-table-wrap mt-3">
-                  <table className="v10-table">
-                    <thead>
-                      <tr>
-                        <th>Thời gian</th>
-                        <th>Người thực hiện</th>
-                        <th>Phân hệ</th>
-                        <th>Hành động</th>
-                        <th>Lý do / Ghi chú</th>
-                        <th className="text-right">Chi tiết</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filtered.map((item) => (
-                        <tr key={item.id}>
-                          <td className="tabular-nums text-[12.5px] text-[var(--text-muted)]">
-                            {formatDateTime(item.at)}
-                          </td>
-                          <td>
-                            <span className="font-semibold text-[var(--foreground)]">{item.actorName}</span>
-                            {item.actorId ? (
-                              <span className="ml-1.5 text-[12px] text-[var(--text-soft)]">{item.actorId}</span>
-                            ) : null}
-                          </td>
-                          <td className="text-[13px] text-[var(--text-muted)]">
-                            {ENTITY_LABELS[item.entity] ?? item.entity}
-                          </td>
-                          <td>
+                <>
+                  <ul className="mt-3 space-y-2.5 md:hidden">
+                    {filtered.map((item) => (
+                      <li className="v10-subcard p-3.5" key={item.id}>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <Badge tone={ACTION_TONE[item.action] ?? "neutral"}>{item.action}</Badge>
-                          </td>
-                          <td className="max-w-xs break-words text-[13px] text-[var(--foreground)]">
-                            {item.reason || "—"}
-                          </td>
-                          <td className="text-right">
-                            <Button onClick={() => setSelected(item)} size="sm" variant="ghost">
-                              Xem đối chiếu
-                            </Button>
-                          </td>
+                            <span className="text-[12.5px] font-medium text-[var(--text-muted)]">
+                              {ENTITY_LABELS[item.entity] ?? item.entity}
+                            </span>
+                          </div>
+                          <span className="tabular-nums text-[11.5px] text-[var(--text-soft)]">
+                            {formatDateTime(item.at)}
+                          </span>
+                        </div>
+                        <p className="mt-2 text-[13.5px] font-semibold text-[var(--foreground)]">
+                          {item.actorName}
+                          {item.actorId ? (
+                            <span className="ml-1.5 text-[12px] font-normal text-[var(--text-soft)]">{item.actorId}</span>
+                          ) : null}
+                        </p>
+                        <p className="mt-1 break-words text-[13px] text-[var(--text-muted)]">
+                          {item.reason || "—"}
+                        </p>
+                        <div className="mt-2.5 flex justify-end border-t border-[var(--v10-card-outer-ring)] pt-2">
+                          <Button onClick={() => setSelected(item)} size="sm" variant="secondary">
+                            Xem đối chiếu
+                          </Button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="v10-table-wrap mt-3 hidden md:block">
+                    <table className="v10-table">
+                      <thead>
+                        <tr>
+                          <th>Thời gian</th>
+                          <th>Người thực hiện</th>
+                          <th>Phân hệ</th>
+                          <th>Hành động</th>
+                          <th>Lý do / Ghi chú</th>
+                          <th className="text-right">Chi tiết</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        {filtered.map((item) => (
+                          <tr key={item.id}>
+                            <td className="tabular-nums text-[12.5px] text-[var(--text-muted)]">
+                              {formatDateTime(item.at)}
+                            </td>
+                            <td>
+                              <span className="font-semibold text-[var(--foreground)]">{item.actorName}</span>
+                              {item.actorId ? (
+                                <span className="ml-1.5 text-[12px] text-[var(--text-soft)]">{item.actorId}</span>
+                              ) : null}
+                            </td>
+                            <td className="text-[13px] text-[var(--text-muted)]">
+                              {ENTITY_LABELS[item.entity] ?? item.entity}
+                            </td>
+                            <td>
+                              <Badge tone={ACTION_TONE[item.action] ?? "neutral"}>{item.action}</Badge>
+                            </td>
+                            <td className="max-w-xs break-words text-[13px] text-[var(--foreground)]">
+                              {item.reason || "—"}
+                            </td>
+                            <td className="text-right">
+                              <Button onClick={() => setSelected(item)} size="sm" variant="ghost">
+                                Xem đối chiếu
+                              </Button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </Widget>
           ) : null}

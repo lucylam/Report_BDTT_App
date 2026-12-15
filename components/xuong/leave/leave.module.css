@@ -313,6 +313,8 @@
   font-weight: 700;
   font-size: 12px;
   line-height: 1.35;
+  white-space: nowrap;
+  overflow-wrap: normal;
   border: 1px solid transparent;
 }
 .chipCompound {
@@ -672,10 +674,25 @@
   background: var(--v10-emerald-soft) !important;
 }
 
+@media (pointer: coarse), (max-width: 767px) {
+  .fillHandle {
+    display: none !important;
+  }
+}
+
 @media (max-width: 640px) {
   .grid th.name,
   .grid td.name {
-    min-width: 128px;
-    max-width: 140px;
+    min-width: 112px;
+    max-width: 122px;
+    padding: 4px 6px;
+  }
+
+  .name b {
+    font-size: 0.8125rem;
+  }
+
+  .name small {
+    font-size: 0.72rem;
   }
 }

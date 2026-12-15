@@ -71,15 +71,52 @@ export const XuongTestBar = (): React.ReactElement | null => {
   const persona = getTestPersona(personaId);
 
   return (
-    <div className="border-b border-amber-500/30 bg-amber-50/85 px-3 py-1.5 text-amber-950 backdrop-blur-md dark:border-amber-400/20 dark:bg-amber-950/70 dark:text-amber-100 print:hidden">
-      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2">
+    <div className="border-b border-amber-500/30 bg-amber-50/85 px-2.5 py-1.5 text-amber-950 backdrop-blur-md dark:border-amber-400/20 dark:bg-amber-950/70 dark:text-amber-100 sm:px-3 print:hidden">
+      <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-2 sm:hidden">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+          <Badge className="v10-nowrap shrink-0" tone="warning">TEST</Badge>
+          <select
+            aria-label="Đóng vai kiểm thử"
+            className="focus-ring min-h-8 min-w-0 flex-1 rounded-lg border border-amber-600/30 bg-white/85 px-2 text-[12px] font-semibold text-amber-950 dark:border-amber-400/25 dark:bg-amber-900/50 dark:text-amber-100"
+            onChange={(e) => switchTestPersona(e.target.value)}
+            value={persona.id}
+          >
+            {TEST_PERSONAS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.shortLabel} · {p.actor.fullName}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            className="focus-ring v10-nowrap min-h-8 rounded-lg border border-amber-600/30 bg-white/85 px-2 text-[11.5px] font-semibold text-amber-950 dark:border-amber-400/25 dark:bg-amber-900/40 dark:text-amber-100"
+            onClick={() => {
+              resetTestDb();
+              window.location.reload();
+            }}
+            type="button"
+          >
+            Đặt lại
+          </button>
+          <button
+            className="focus-ring v10-nowrap min-h-8 rounded-lg bg-rose-600 px-2 text-[11.5px] font-semibold text-white"
+            onClick={exitTestMode}
+            type="button"
+          >
+            Thoát
+          </button>
+        </div>
+      </div>
+
+      <div className="mx-auto hidden max-w-[1600px] flex-wrap items-center justify-between gap-2 sm:flex">
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge tone="warning">TEST · Lưu cục bộ</Badge>
           <span className="text-[12.5px] font-semibold">Đang đóng vai: {persona.actor.fullName}</span>
           <div aria-label="Chuyển nhanh vai trò test" className="flex flex-wrap gap-1" role="group">
             {TEST_PERSONAS.map((p) => (
               <button
-                className={`focus-ring min-h-7 rounded-full border px-2.5 text-[12px] font-semibold transition-colors ${
+                className={`focus-ring v10-nowrap min-h-7 shrink-0 rounded-full border px-2.5 text-[12px] font-semibold transition-colors ${
                   p.id === persona.id
                     ? "border-amber-700 bg-amber-700 text-white"
                     : "border-amber-600/30 bg-white/75 text-amber-950 hover:bg-amber-100 dark:border-amber-400/25 dark:bg-amber-900/40 dark:text-amber-100 dark:hover:bg-amber-900/70"

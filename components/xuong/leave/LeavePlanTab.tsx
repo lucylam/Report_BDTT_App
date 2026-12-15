@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Alert, Badge, Button, Dialog, EmptyState, Input, SectionSkeleton, Select, Textarea, Widget, WidgetHeader } from "@/components/ui";
 import { V10PillTabs, V10WorkflowStepper, type V10WorkflowStep, type V10WorkflowStepState } from "@/components/v10/V10Visuals";
 import { formatVnDateTime, monthLabel, type MonthKey } from "@/lib/xuong/leave/calendar";
@@ -11,7 +12,8 @@ import type { LeaveIssue, LeaveSumColumn } from "@/lib/xuong/leave/types";
 import type { LeaveChangeRequestView, LeavePlanResponse, LeaveRowSaved, LeaveUnitRef } from "@/lib/xuong/leave/view";
 import { NVX_UNIT } from "@/lib/xuong/leave/workflow";
 import { CodeChip } from "./CodeChip";
-import { LeaveGrid, type CellChange, type GridRowData, type LeaveGridHandle } from "./LeaveGrid";
+import { LeaveGrid, type CellChange, type GridRowData, type LeaveGridHandle, type Selection } from "./LeaveGrid";
+import { LeaveMobileCalendar } from "./LeaveMobileCalendar";
 import { fetchJson, PlanStatusBadge, PromptDialog, type PromptRequest, Toast, useToast } from "./shared";
 import styles from "./leave.module.css";
 
@@ -32,6 +34,7 @@ interface UndoEntry {
 
 const SAVE_DELAY_MS = 700;
 const ALWAYS_SUMS: readonly LeaveSumColumn[] = ["HC", "P", "TOT"];
+const QUICK_PICK_CODES = ["NM", "P", "CT", "NB", "N", "Đ", "VP", "HT", "O", "H"] as const;
 
 const formatTimer = (ms: number): string => {
   const seconds = Math.round(ms / 1000);
@@ -75,6 +78,11 @@ export const LeavePlanTab = ({
   const [prompt, setPrompt] = useState<PromptRequest | null>(null);
   const [timer, setTimer] = useState<{ start: number; end: number | null } | null>(null);
   const [changeDialog, setChangeDialog] = useState<{ days: number[] } | null>(null);
+  const [mobileView, setMobileView] = useState<"my" | "unit">("my");
+  const [selectedCalendarDays, setSelectedCalendarDays] = useState<ReadonlySet<number>>(new Set());
+  const [calendarMultiSelect, setCalendarMultiSelect] = useState(false);
+  const [gridSelection, setGridSelection] = useState<Selection | null>(null);
+  const [showAllCodesSheet, setShowAllCodesSheet] = useState(false);
   const toast = useToast();
   const gridRef = useRef<LeaveGridHandle>(null);
   const pending = useRef<Map<string, PendingRow>>(new Map());
@@ -126,6 +134,10 @@ export const LeavePlanTab = ({
     inflight.current = new Map();
     undo.current = [];
     redo.current = [];
+    setSelectedCalendarDays(new Set());
+    setGridSelection(null);
+    const meRowLoaded = result.data.rows.find((row) => row.person.id === result.data.me.employeeId);
+    setMobileView(meRowLoaded?.canEdit ? "my" : "unit");
     syncPending();
   }, [month, onUnitChange, syncPending, unitId]);
 
@@ -352,6 +364,48 @@ export const LeavePlanTab = ({
     [flush, load, toast]
   );
 
+  const quickPickCodes = useMemo(() => {
+    const picked = QUICK_PICK_CODES.flatMap((code) => {
+      const found = codeLookup.get(code);
+      return found ? [found] : [];
+    });
+    return picked.length > 0 ? picked : codes.slice(0, 8);
+  }, [codeLookup, codes]);
+
+  const canEditSelectedGrid = useMemo(() => {
+    if (!gridSelection) return false;
+    return gridRows.slice(gridSelection.r0, gridSelection.r1 + 1).some((row) => row.canEdit);
+  }, [gridRows, gridSelection]);
+
+  const myGridRow = data ? gridRows.find((row) => row.person.id === data.me.employeeId) ?? null : null;
+  const activeMobileView: "my" | "unit" = myGridRow ? mobileView : "unit";
+  const mobilePickerMode: "calendar" | "grid" | null = data?.plan
+    ? activeMobileView === "my" && myGridRow?.canEdit && selectedCalendarDays.size > 0
+      ? "calendar"
+      : activeMobileView === "unit" && canEditSelectedGrid
+        ? "grid"
+        : null
+    : null;
+
+  const mobilePickerTitle = useMemo(() => {
+    if (!data) return "";
+    if (mobilePickerMode === "calendar") {
+      const sorted = [...selectedCalendarDays].sort((a, b) => a - b);
+      if (sorted.length === 1) return `Ngày ${sorted[0] + 1}/${data.month.slice(5)}`;
+      return `${sorted.length} ngày đang chọn`;
+    }
+    if (mobilePickerMode === "grid" && gridSelection) {
+      const count = (gridSelection.r1 - gridSelection.r0 + 1) * (gridSelection.c1 - gridSelection.c0 + 1);
+      if (count === 1) {
+        const target = gridRows[gridSelection.r0];
+        const shortName = target?.person.fullName.split(/\s+/).slice(-2).join(" ") ?? "";
+        return `Ngày ${gridSelection.c0 + 1}/${data.month.slice(5)} · ${shortName}`;
+      }
+      return `${count} ô đang chọn`;
+    }
+    return "";
+  }, [data, gridRows, gridSelection, mobilePickerMode, selectedCalendarDays]);
+
   if (loading && !data) {
     return <SectionSkeleton label={`Đang tải bảng tháng ${monthLabel(month)}…`} rows={6} variant="table" />;
   }
@@ -487,35 +541,108 @@ export const LeavePlanTab = ({
   const openChangeRequest = (): void => {
     const sel = gridRef.current?.getSelection();
     const myIndex = gridRows.findIndex((row) => row.person.id === me.employeeId);
-    if (!sel || sel.r0 !== myIndex || sel.r1 !== myIndex) {
-      toast.show("Chọn các ngày trên dòng của bạn rồi bấm Đề nghị đổi");
-      gridRef.current?.focusCell(me.employeeId, sel?.fc ?? 0);
+    if (sel && sel.r0 === myIndex && sel.r1 === myIndex) {
+      const days: number[] = [];
+      for (let c = sel.c0; c <= sel.c1; c += 1) days.push(c + 1);
+      setChangeDialog({ days });
       return;
     }
-    const days: number[] = [];
-    for (let c = sel.c0; c <= sel.c1; c += 1) days.push(c + 1);
-    setChangeDialog({ days });
+    if (selectedCalendarDays.size > 0) {
+      setChangeDialog({ days: [...selectedCalendarDays].sort((a, b) => a - b).map((d) => d + 1) });
+      return;
+    }
+    toast.show("Chọn các ngày trên dòng của bạn rồi bấm Đề nghị đổi");
+    gridRef.current?.focusCell(me.employeeId, sel?.fc ?? 0);
   };
 
   const units: readonly LeaveUnitRef[] = data.units;
 
+  const applyMobilePickedCode = (code: string): void => {
+    if (mobilePickerMode === "calendar" && myGridRow) {
+      const days = [...selectedCalendarDays].sort((a, b) => a - b);
+      applyChanges(
+        days.map((day) => ({ employeeId: myGridRow.person.id, day, value: code })),
+        days.length > 1 ? `Đã điền ${code || "trống"} cho ${days.length} ngày` : undefined
+      );
+      setShowAllCodesSheet(false);
+      if (calendarMultiSelect) setSelectedCalendarDays(new Set());
+      return;
+    }
+    if (mobilePickerMode === "grid") {
+      gridRef.current?.applyCode(code);
+      setShowAllCodesSheet(false);
+    }
+  };
+
+  const clearMobileSelection = (): void => {
+    setShowAllCodesSheet(false);
+    if (mobilePickerMode === "calendar") {
+      setSelectedCalendarDays(new Set());
+    } else if (mobilePickerMode === "grid") {
+      gridRef.current?.clearSelection();
+    }
+  };
+
+  const onSelectCalendarDay = (day: number): void => {
+    if (!myGridRow?.canEdit) return;
+    setSelectedCalendarDays((prev) => {
+      if (calendarMultiSelect) {
+        const next = new Set(prev);
+        if (next.has(day)) next.delete(day);
+        else next.add(day);
+        return next;
+      }
+      if (prev.size === 1 && prev.has(day)) return new Set();
+      return new Set([day]);
+    });
+  };
+
+  const hasNoteInput = Boolean(myRow && myRow.canEdit && myLocal);
+  const hasActionButtons = Boolean(
+    (myRow && open && myRow.canEdit) ||
+      (permissions.approveL1 && open) ||
+      qdCanApprove ||
+      (permissions.returnPlan && qdCanApprove) ||
+      (permissions.reopen && status === "approved") ||
+      myRow?.canRequestChange ||
+      permissions.exportAnnex
+  );
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className={`flex flex-col gap-3.5 sm:gap-4 ${mobilePickerMode ? "pb-28 md:pb-0" : ""}`}>
       <div className="v10-toolbar justify-between">
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           {units.length > 1 ? (
-            <V10PillTabs
-              activeKey={data.unit.id}
-              ariaLabel="Chọn đơn vị"
-              items={units.map((unit) => ({ key: unit.id, label: unit.name.replace("Đội TB ", "") }))}
-              onChange={onUnitChange}
-              size="sm"
-            />
+            <>
+              <div className="hidden md:block">
+                <V10PillTabs
+                  activeKey={data.unit.id}
+                  ariaLabel="Chọn đơn vị"
+                  items={units.map((unit) => ({ key: unit.id, label: unit.name.replace("Đội TB ", "") }))}
+                  onChange={onUnitChange}
+                  size="sm"
+                />
+              </div>
+              <div className="flex min-w-0 flex-1 items-center gap-2 md:hidden">
+                <Select
+                  aria-label="Chọn đơn vị"
+                  className="!min-h-9 flex-1 text-[13px] font-semibold"
+                  onChange={(e) => onUnitChange(e.target.value)}
+                  value={data.unit.id}
+                >
+                  {units.map((unit) => (
+                    <option key={unit.id} value={unit.id}>
+                      {unit.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            </>
           ) : (
             <b className="text-[13.5px] font-semibold">{unitName}</b>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <PlanStatusBadge status={status} />
           {plan ? (
             <span className="text-[12.5px] text-[var(--text-muted)]">
@@ -552,120 +679,251 @@ export const LeavePlanTab = ({
             </Alert>
           ) : null}
 
-          <div className="v10-card flex flex-col gap-3 p-3.5 sm:p-4">
-            <div className="flex flex-wrap items-start gap-2.5">
-              {myRow && myRow.canEdit && myLocal ? (
-                <Textarea
-                  aria-label="Lý do, nơi nghỉ của tôi"
-                  className="!min-h-0 flex-[1_1_18rem] py-2 text-sm"
-                  onChange={(event) => onNote(me.employeeId, event.target.value)}
-                  placeholder="Lý do, nơi nghỉ (nếu có)…"
-                  rows={Math.min(4, Math.max(1, myLocal.note.split("\n").length))}
-                  value={myLocal.note}
-                />
+          {myGridRow ? (
+            <div className="flex items-center justify-between gap-2 md:hidden">
+              <V10PillTabs
+                activeKey={activeMobileView}
+                ariaLabel="Chế độ xem trên di động"
+                items={[
+                  { key: "my", label: "Lịch của tôi" },
+                  { key: "unit", label: `Bảng đơn vị (${gridRows.length})` }
+                ]}
+                onChange={(key) => {
+                  setShowAllCodesSheet(false);
+                  setMobileView(key as "my" | "unit");
+                }}
+                size="sm"
+              />
+            </div>
+          ) : null}
+
+          <div className="flex flex-col gap-3.5 sm:gap-4">
+            {(hasNoteInput || hasActionButtons) ? (
+              <div className="v10-card order-2 flex flex-col gap-3 p-3.5 sm:p-4 md:order-1">
+                <div className="flex flex-wrap items-start gap-2.5">
+                  {hasNoteInput && myLocal ? (
+                    <Textarea
+                      aria-label="Lý do, nơi nghỉ của tôi"
+                      className="!min-h-0 flex-[1_1_18rem] py-2 text-sm"
+                      onChange={(event) => onNote(me.employeeId, event.target.value)}
+                      placeholder="Lý do, nơi nghỉ (nếu có)…"
+                      rows={Math.min(4, Math.max(1, myLocal.note.split("\n").length))}
+                      value={myLocal.note}
+                    />
+                  ) : null}
+                  {hasActionButtons ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {myRow && open && myRow.canEdit ? (
+                        myLocal?.confirmedAt ? (
+                          <Button onClick={() => void runAction("unconfirm")} variant="secondary">
+                            ✓ Đã xác nhận · sửa lại
+                          </Button>
+                        ) : (
+                          // Trưởng đơn vị: nút chính là "Duyệt & gửi", xác nhận dòng mình là nút phụ (tránh 2 nút chính cạnh nhau).
+                          <Button onClick={confirm} variant={permissions.approveL1 && open ? "secondary" : "primary"}>
+                            Xác nhận đã điền
+                          </Button>
+                        )
+                      ) : null}
+                      {permissions.approveL1 && open ? <Button onClick={approveL1}>Duyệt &amp; gửi Quản đốc</Button> : null}
+                      {qdCanApprove ? <Button onClick={approveL2}>Quản đốc duyệt</Button> : null}
+                      {permissions.returnPlan && qdCanApprove ? (
+                        <Button onClick={returnPlan} variant="danger">
+                          Trả lại
+                        </Button>
+                      ) : null}
+                      {permissions.reopen && status === "approved" ? (
+                        <Button onClick={reopen} variant="secondary">
+                          Mở lại bảng
+                        </Button>
+                      ) : null}
+                      {myRow?.canRequestChange ? (
+                        <Button onClick={openChangeRequest} variant="secondary">
+                          Đề nghị đổi
+                        </Button>
+                      ) : null}
+                      {permissions.exportAnnex ? (
+                        <Button onClick={() => onOpenAnnex(data.unit.id)} variant="secondary">
+                          Xem phụ lục
+                        </Button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+
+                <details className={`${styles.help} hidden md:block`}>
+                  <summary>Cách nhập nhanh: gõ mã, kéo chọn, dán từ Excel, hoàn tác</summary>
+                  <ul>
+                    <li>
+                      Gõ mã rồi <kbd>Enter</kbd>, gõ không dấu được (vd <kbd>P</kbd> <kbd>CT</kbd> <kbd>DT</kbd>=ĐT, <kbd>n.472</kbd>)
+                    </li>
+                    <li>Kéo chọn nhiều ngày rồi gõ mã 1 lần</li>
+                    <li>
+                      Kéo <b>ô vuông xanh</b> ở góc ô để chép sang ô bên cạnh
+                    </li>
+                    <li>
+                      <kbd>Ctrl</kbd>+<kbd>V</kbd> dán vùng chép từ Excel
+                    </li>
+                    <li>
+                      <kbd>Delete</kbd> trả ô về mặc định
+                    </li>
+                    <li>
+                      <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> hoàn tác, làm lại
+                    </li>
+                  </ul>
+                </details>
+              </div>
+            ) : null}
+
+            <div className="order-1 md:order-2">
+              {activeMobileView === "my" && myGridRow ? (
+                <div className="md:hidden">
+                  <LeaveMobileCalendar
+                    codeMap={codeLookup}
+                    codes={codes}
+                    holidays={holidays}
+                    month={data.month}
+                    multiSelect={calendarMultiSelect}
+                    onClearSelection={() => setSelectedCalendarDays(new Set())}
+                    onSelectDay={onSelectCalendarDay}
+                    onToggleMultiSelect={() => setCalendarMultiSelect((prev) => !prev)}
+                    row={myGridRow}
+                    selectedDays={selectedCalendarDays}
+                  />
+                </div>
               ) : null}
-              <div className="flex flex-wrap items-center gap-2">
-                {myRow && open && myRow.canEdit ? (
-                  myLocal?.confirmedAt ? (
-                    <Button onClick={() => void runAction("unconfirm")} variant="secondary">
-                      ✓ Đã xác nhận · sửa lại
-                    </Button>
-                  ) : (
-                    // Trưởng đơn vị: nút chính là "Duyệt & gửi", xác nhận dòng mình là nút phụ (tránh 2 nút chính cạnh nhau).
-                    <Button onClick={confirm} variant={permissions.approveL1 && open ? "secondary" : "primary"}>
-                      Xác nhận đã điền
-                    </Button>
-                  )
-                ) : null}
-                {permissions.approveL1 && open ? <Button onClick={approveL1}>Duyệt &amp; gửi Quản đốc</Button> : null}
-                {qdCanApprove ? <Button onClick={approveL2}>Quản đốc duyệt</Button> : null}
-                {permissions.returnPlan && qdCanApprove ? (
-                  <Button onClick={returnPlan} variant="danger">
-                    Trả lại
-                  </Button>
-                ) : null}
-                {permissions.reopen && status === "approved" ? (
-                  <Button onClick={reopen} variant="secondary">
-                    Mở lại bảng
-                  </Button>
-                ) : null}
-                {myRow?.canRequestChange ? (
-                  <Button onClick={openChangeRequest} variant="secondary">
-                    Đề nghị đổi
-                  </Button>
-                ) : null}
-                {permissions.exportAnnex ? (
-                  <Button onClick={() => onOpenAnnex(data.unit.id)} variant="secondary">
-                    Xem phụ lục
-                  </Button>
-                ) : null}
+
+              <div className={activeMobileView === "my" && myGridRow ? "hidden md:block" : undefined}>
+                <LeaveGrid
+                  codes={codes}
+                  holidays={holidays}
+                  meId={me.employeeId}
+                  month={data.month}
+                  onChange={applyChanges}
+                  onNote={onNote}
+                  onRedo={onRedo}
+                  onSelectionChange={setGridSelection}
+                  onToast={toast.show}
+                  onUndo={onUndo}
+                  ref={gridRef}
+                  rows={gridRows}
+                  sumColumns={sumColumns}
+                />
               </div>
             </div>
-
-            <details className={styles.help}>
-              <summary>Cách nhập nhanh: gõ mã, kéo chọn, dán từ Excel, hoàn tác</summary>
-              <ul>
-                <li>
-                  Gõ mã rồi <kbd>Enter</kbd>, gõ không dấu được (vd <kbd>P</kbd> <kbd>CT</kbd> <kbd>DT</kbd>=ĐT, <kbd>n.472</kbd>)
-                </li>
-                <li>Kéo chọn nhiều ngày rồi gõ mã 1 lần</li>
-                <li>
-                  Kéo <b>ô vuông xanh</b> ở góc ô để chép sang ô bên cạnh
-                </li>
-                <li>
-                  <kbd>Ctrl</kbd>+<kbd>V</kbd> dán vùng chép từ Excel
-                </li>
-                <li>
-                  <kbd>Delete</kbd> trả ô về mặc định
-                </li>
-                <li>
-                  <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> hoàn tác, làm lại
-                </li>
-              </ul>
-            </details>
           </div>
 
-          <LeaveGrid
-            codes={codes}
-            holidays={holidays}
-            meId={me.employeeId}
-            month={data.month}
-            onChange={applyChanges}
-            onNote={onNote}
-            onRedo={onRedo}
-            onToast={toast.show}
-            onUndo={onUndo}
-            ref={gridRef}
-            rows={gridRows}
-            sumColumns={sumColumns}
-          />
-
           {gridRows.some((row) => row.canEdit) ? (
-            <div aria-label="Bấm mã để điền vào các ô đang chọn" className={`v10-card p-4 ${styles.palette}`} role="group">
-              <div className={styles.paletteHeader}>
-                <div>
-                  <h3 className="text-[13.5px] font-semibold text-[var(--foreground)]">Chú giải &amp; điền nhanh</h3>
-                  <p className="text-[12px] text-[var(--text-muted)]">Chọn một hoặc nhiều ô trên bảng rồi bấm mã bên dưới</p>
+            <>
+              <details className="v10-card p-3.5 md:hidden">
+                <summary className="cursor-pointer text-[13px] font-semibold text-[var(--foreground)]">
+                  Chú giải đầy đủ các ký hiệu chấm công
+                </summary>
+                <div className={`mt-3 ${styles.palette}`}>
+                  {groupLeaveCodes(codes).map((group) => (
+                    <div className={styles.paletteGroup} key={group.key}>
+                      <span className={styles.paletteLabel}>{group.label}</span>
+                      <div className={styles.paletteItems}>
+                        {group.codes.map((code) => (
+                          <button
+                            key={code.code}
+                            onClick={() => {
+                              if (mobilePickerMode) applyMobilePickedCode(code.code);
+                            }}
+                            type="button"
+                          >
+                            <CodeChip code={code.code} codes={codeLookup} />
+                            <span>{code.name}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <button
-                  className={styles.palClear}
-                  onClick={() => gridRef.current?.applyCode("")}
-                  onMouseDown={(event) => event.preventDefault()}
-                  type="button"
-                >
-                  Để trống ô đang chọn
-                </button>
+              </details>
+
+              <div className="hidden md:block">
+                <div aria-label="Bấm mã để điền vào các ô đang chọn" className={`v10-card p-4 ${styles.palette}`} role="group">
+                  <div className={styles.paletteHeader}>
+                    <div>
+                      <h3 className="text-[13.5px] font-semibold text-[var(--foreground)]">Chú giải &amp; điền nhanh</h3>
+                      <p className="text-[12px] text-[var(--text-muted)]">Chọn một hoặc nhiều ô trên bảng rồi bấm mã bên dưới</p>
+                    </div>
+                    <button
+                      className={styles.palClear}
+                      onClick={() => gridRef.current?.applyCode("")}
+                      onMouseDown={(event) => event.preventDefault()}
+                      type="button"
+                    >
+                      Để trống ô đang chọn
+                    </button>
+                  </div>
+                  {groupLeaveCodes(codes).map((group) => (
+                    <div className={styles.paletteGroup} key={group.key}>
+                      <span className={styles.paletteLabel}>{group.label}</span>
+                      <div className={styles.paletteItems}>
+                        {group.codes.map((code) => (
+                          <button
+                            key={code.code}
+                            onClick={() => gridRef.current?.applyCode(code.code)}
+                            onMouseDown={(event) => event.preventDefault()}
+                            title={`${code.name} · gõ ${code.typingKey}`}
+                            type="button"
+                          >
+                            <CodeChip code={code.code} codes={codeLookup} />
+                            <span>{code.name}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
-              {groupLeaveCodes(codes).map((group) => (
-                <div className={styles.paletteGroup} key={group.key}>
-                  <span className={styles.paletteLabel}>{group.label}</span>
-                  <div className={styles.paletteItems}>
-                    {group.codes.map((code) => (
+            </>
+          ) : null}
+
+          {mobilePickerMode && typeof document !== "undefined"
+            ? createPortal(
+                <div
+                  aria-label="Thanh điền mã nhanh trên di động"
+                  className="v10-dialog fixed inset-x-2 bottom-[calc(4.35rem+var(--safe-bottom))] z-[45] rounded-2xl p-2.5 md:hidden print:hidden"
+                  role="region"
+                >
+                  <div className="flex items-center justify-between gap-2 pb-2">
+                    <span className="truncate text-[12px] font-semibold text-[var(--foreground)]">{mobilePickerTitle}</span>
+                    <div className="flex shrink-0 items-center gap-1.5">
                       <button
-                        key={code.code}
-                        onClick={() => gridRef.current?.applyCode(code.code)}
+                        className="focus-ring v10-nowrap rounded-lg border border-dashed border-[var(--v10-card-outer-ring)] px-2 py-1 text-[11.5px] font-semibold text-[var(--text-muted)] hover:text-[var(--foreground)]"
+                        onClick={() => applyMobilePickedCode("")}
                         onMouseDown={(event) => event.preventDefault()}
-                        title={`${code.name} · gõ ${code.typingKey}`}
+                        type="button"
+                      >
+                        Xóa ô
+                      </button>
+                      <button
+                        className="focus-ring v10-nowrap rounded-lg border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-2 py-1 text-[11.5px] font-semibold text-[var(--v10-emerald-strong)]"
+                        onClick={() => setShowAllCodesSheet(true)}
+                        type="button"
+                      >
+                        Tất cả mã
+                      </button>
+                      <button
+                        aria-label="Đóng thanh chọn mã"
+                        className="focus-ring inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--v10-card-outer-ring)] text-sm font-semibold text-[var(--text-muted)]"
+                        onClick={clearMobileSelection}
+                        type="button"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5">
+                    {quickPickCodes.map((code) => (
+                      <button
+                        className="focus-ring v10-nowrap inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card-solid)] px-2.5 py-1.5 text-[12px] font-semibold text-[var(--foreground)] shadow-2xs active:scale-95"
+                        key={code.code}
+                        onClick={() => applyMobilePickedCode(code.code)}
+                        onMouseDown={(event) => event.preventDefault()}
                         type="button"
                       >
                         <CodeChip code={code.code} codes={codeLookup} />
@@ -673,9 +931,47 @@ export const LeavePlanTab = ({
                       </button>
                     ))}
                   </div>
-                </div>
-              ))}
-            </div>
+                </div>,
+                document.body
+              )
+            : null}
+
+          {showAllCodesSheet && mobilePickerMode ? (
+            <Dialog
+              className="sm:max-w-lg"
+              description={mobilePickerTitle}
+              onClose={() => setShowAllCodesSheet(false)}
+              title="Chọn ký hiệu chấm công"
+            >
+              <div className="flex max-h-[65dvh] flex-col gap-3 overflow-y-auto pr-0.5">
+                {groupLeaveCodes(codes).map((group) => (
+                  <div className="space-y-1.5" key={group.key}>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.04em] text-[var(--text-soft)]">{group.label}</p>
+                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      {group.codes.map((code) => (
+                        <button
+                          className="v10-subcard focus-ring flex min-h-10 items-center gap-2 px-2.5 py-1.5 text-left text-[12.5px] font-medium text-[var(--foreground)] hover:border-[var(--v10-emerald)]"
+                          key={code.code}
+                          onClick={() => applyMobilePickedCode(code.code)}
+                          type="button"
+                        >
+                          <CodeChip code={code.code} codes={codeLookup} />
+                          <span className="min-w-0 flex-1">{code.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3 flex justify-between gap-2 border-t border-[var(--v10-card-outer-ring)] pt-3">
+                <Button onClick={() => applyMobilePickedCode("")} size="sm" variant="secondary">
+                  Để trống ô đang chọn
+                </Button>
+                <Button onClick={() => setShowAllCodesSheet(false)} size="sm" variant="ghost">
+                  Đóng
+                </Button>
+              </div>
+            </Dialog>
           ) : null}
 
           <div className="grid gap-4 lg:grid-cols-2">

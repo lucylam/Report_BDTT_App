@@ -34,6 +34,25 @@ export const isWeekend = (month: MonthKey, dayIndex: number): boolean => {
 export const WEEKDAY_SHORT = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"] as const;
 export const WEEKDAY_ANNEX = ["chủ nhật", "thứ 2", "thứ 3", "thứ 4", "thứ 5", "thứ 6", "thứ 7"] as const;
 
+/**
+ * Ma trận các tuần trong tháng (mỗi tuần 7 cột: T2 -> CN),
+ * giá trị là dayIndex (0-based) hoặc null với ô trống đầu/cuối tháng.
+ */
+export const buildMonthCalendarWeeks = (month: MonthKey): readonly (number | null)[][] => {
+  const total = daysInMonth(month);
+  if (total <= 0) return [];
+  // dayOfWeek: 0=CN..6=T7 -> chuyển sang offset theo chuẩn T2=0..CN=6.
+  const firstOffset = (dayOfWeek(month, 0) + 6) % 7;
+  const cells: (number | null)[] = Array.from({ length: firstOffset }, () => null);
+  for (let day = 0; day < total; day += 1) cells.push(day);
+  while (cells.length % 7 !== 0) cells.push(null);
+  const weeks: (number | null)[][] = [];
+  for (let i = 0; i < cells.length; i += 7) {
+    weeks.push(cells.slice(i, i + 7));
+  }
+  return weeks;
+};
+
 export const shiftMonth = (month: MonthKey, delta: number): MonthKey => {
   const [year, mon] = month.split("-").map(Number);
   const date = new Date(Date.UTC(year, mon - 1 + delta, 1));

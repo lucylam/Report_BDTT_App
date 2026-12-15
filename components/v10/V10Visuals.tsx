@@ -50,7 +50,7 @@ const useIsDarkTheme = (): boolean => {
   return dark;
 };
 
-/** Hiệu ứng chuyển trang / chuyển tab mượt kiểu V10 (fade + slide + glass blur). */
+/** Hiệu ứng chuyển trang / chuyển tab mượt kiểu V10 (fade + slide nhẹ, không giữ filter để tránh khóa position:fixed). */
 export const V10PageMotion = ({
   children,
   className
@@ -59,10 +59,10 @@ export const V10PageMotion = ({
   readonly className?: string;
 }): React.ReactElement => (
   <motion.div
-    animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+    animate={{ opacity: 1, y: 0 }}
     className={className}
-    initial={{ opacity: 0, y: 10, filter: "blur(3px)" }}
-    transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+    initial={{ opacity: 0, y: 8 }}
+    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
   >
     {children}
   </motion.div>
@@ -146,15 +146,15 @@ export const V10TopBar = ({
 }): React.ReactElement => {
   const displayDate = dateLabel ?? formatVietnameseTopDate();
   return (
-    <div className={cn("v10-topbar px-4 py-2.5 lg:px-6", className)}>
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--v10-card-border)] bg-[var(--v10-card)] px-3 py-1 text-xs font-medium text-[var(--text-muted)] shadow-xs backdrop-blur-md">
+    <div className={cn("v10-topbar px-3 py-2 sm:px-4 sm:py-2.5 lg:px-6", className)}>
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-2.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+          <span className="hidden items-center gap-1.5 rounded-full border border-[var(--v10-card-border)] bg-[var(--v10-card)] px-3 py-1 text-xs font-medium text-[var(--text-muted)] shadow-xs backdrop-blur-md sm:inline-flex">
             <Icon className="h-3.5 w-3.5 text-[var(--v10-emerald)]" name="calendar" strokeWidth={1.8} />
             <span>{displayDate}</span>
           </span>
           {contextPill ? (
-            <span className="inline-flex items-center rounded-full bg-[var(--v10-emerald-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--v10-emerald-strong)]">
+            <span className="inline-flex items-center rounded-full bg-[var(--v10-emerald-soft)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--v10-emerald-strong)] sm:py-1 sm:text-xs">
               {contextPill}
             </span>
           ) : null}
@@ -898,47 +898,132 @@ export const V10WorkflowStepper = ({
   readonly steps: readonly V10WorkflowStep[];
   readonly className?: string;
   readonly label?: string;
-}): React.ReactElement => (
-  <nav aria-label={label} className={cn("v10-stepper print:hidden", className)}>
-    {steps.map((step, index) => (
-      <div className="inline-flex items-center gap-1.5" key={step.key}>
-        {index > 0 ? (
-          <span
-            aria-hidden="true"
-            className={cn(
-              "v10-step-line hidden sm:inline-block",
-              steps[index - 1]?.state === "done" && "v10-step-line-done"
-            )}
-          />
-        ) : null}
-        <span
-          aria-current={step.state === "current" ? "step" : undefined}
-          className={cn(
-            "v10-step",
-            step.state === "done"
-              ? "v10-step-done"
-              : step.state === "danger"
-                ? "v10-step-danger"
-                : step.state === "current"
-                  ? "v10-step-current"
-                  : "v10-step-upcoming"
-          )}
-        >
-          <span aria-hidden="true" className="v10-step-dot">
-            {step.state === "done" ? (
-              <Icon className="h-3 w-3" name="check" strokeWidth={2.75} />
-            ) : step.state === "danger" ? (
-              "!"
-            ) : step.state === "current" ? (
-              <span className="h-2 w-2 rounded-full bg-[var(--v10-emerald)]" />
-            ) : (
-              index + 1
-            )}
-          </span>
-          <span>{step.label}</span>
-          {step.meta ? <span className="v10-step-meta">{step.meta}</span> : null}
-        </span>
+}): React.ReactElement => {
+  const doneCount = steps.filter((s) => s.state === "done").length;
+  const currentIdx = steps.findIndex((s) => s.state === "danger" || s.state === "current");
+  const focusIdx = currentIdx >= 0 ? currentIdx : Math.max(0, steps.length - 1);
+  const focusStep = steps[focusIdx];
+  const progressPct = steps.length > 0 ? Math.round((doneCount / steps.length) * 100) : 0;
+
+  return (
+    <>
+      <details className={cn("v10-stepper-mobile sm:hidden print:hidden", className)}>
+        <summary className="list-none cursor-pointer focus-ring rounded-xl">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "v10-step-dot",
+                  focusStep?.state === "done"
+                    ? "bg-[var(--v10-emerald)] text-white"
+                    : focusStep?.state === "danger"
+                      ? "bg-[#ef4444] text-white"
+                      : "bg-[var(--v10-emerald-soft)] text-[var(--v10-emerald-strong)]"
+                )}
+              >
+                {focusStep?.state === "done" ? (
+                  <Icon className="h-3 w-3" name="check" strokeWidth={2.75} />
+                ) : focusStep?.state === "danger" ? (
+                  "!"
+                ) : (
+                  focusIdx + 1
+                )}
+              </span>
+              <span className="text-[12.5px] font-semibold text-[var(--foreground)]">
+                Bước {focusIdx + 1}/{steps.length}: {focusStep?.label ?? ""}
+              </span>
+              {focusStep?.meta ? <span className="v10-step-meta">{focusStep.meta}</span> : null}
+            </div>
+            <Icon className="h-4 w-4 shrink-0 text-[var(--text-muted)]" name="chevronDown" strokeWidth={2} />
+          </div>
+          <div aria-hidden="true" className="mt-2 h-1 w-full overflow-hidden rounded-full bg-[var(--v10-card-outer-ring)]">
+            <div
+              className="h-full rounded-full bg-[var(--v10-emerald)] transition-[width] duration-300"
+              style={{ width: `${Math.max(progressPct, focusStep?.state === "current" ? Math.round(((focusIdx + 0.35) / Math.max(steps.length, 1)) * 100) : progressPct)}%` }}
+            />
+          </div>
+        </summary>
+        <ol aria-label={label} className="mt-2.5 flex flex-col gap-1.5 border-t border-[var(--v10-card-outer-ring)] pt-2.5">
+          {steps.map((step, index) => (
+            <li
+              aria-current={step.state === "current" ? "step" : undefined}
+              className={cn(
+                "v10-step w-full justify-between",
+                step.state === "done"
+                  ? "v10-step-done"
+                  : step.state === "danger"
+                    ? "v10-step-danger"
+                    : step.state === "current"
+                      ? "v10-step-current"
+                      : "v10-step-upcoming"
+              )}
+              key={step.key}
+            >
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <span aria-hidden="true" className="v10-step-dot">
+                  {step.state === "done" ? (
+                    <Icon className="h-3 w-3" name="check" strokeWidth={2.75} />
+                  ) : step.state === "danger" ? (
+                    "!"
+                  ) : step.state === "current" ? (
+                    <span className="h-2 w-2 rounded-full bg-[var(--v10-emerald)]" />
+                  ) : (
+                    index + 1
+                  )}
+                </span>
+                <span>{step.label}</span>
+              </span>
+              {step.meta ? <span className="v10-step-meta">{step.meta}</span> : null}
+            </li>
+          ))}
+        </ol>
+      </details>
+
+      <div className="hidden sm:block print:hidden">
+        <nav aria-label={label} className={cn("v10-stepper", className)}>
+          {steps.map((step, index) => (
+            <div className="inline-flex items-center gap-1.5" key={step.key}>
+              {index > 0 ? (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "v10-step-line hidden sm:inline-block",
+                    steps[index - 1]?.state === "done" && "v10-step-line-done"
+                  )}
+                />
+              ) : null}
+              <span
+                aria-current={step.state === "current" ? "step" : undefined}
+                className={cn(
+                  "v10-step",
+                  step.state === "done"
+                    ? "v10-step-done"
+                    : step.state === "danger"
+                      ? "v10-step-danger"
+                      : step.state === "current"
+                        ? "v10-step-current"
+                        : "v10-step-upcoming"
+                )}
+              >
+                <span aria-hidden="true" className="v10-step-dot">
+                  {step.state === "done" ? (
+                    <Icon className="h-3 w-3" name="check" strokeWidth={2.75} />
+                  ) : step.state === "danger" ? (
+                    "!"
+                  ) : step.state === "current" ? (
+                    <span className="h-2 w-2 rounded-full bg-[var(--v10-emerald)]" />
+                  ) : (
+                    index + 1
+                  )}
+                </span>
+                <span>{step.label}</span>
+                {step.meta ? <span className="v10-step-meta">{step.meta}</span> : null}
+              </span>
+            </div>
+          ))}
+        </nav>
       </div>
-    ))}
-  </nav>
-);
+    </>
+  );
+};

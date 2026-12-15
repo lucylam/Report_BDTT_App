@@ -292,14 +292,13 @@ body:has(> .xuong-workspace) {
 }
 
 .xuong-workspace-sidebar-inner {
-  max-height: 55dvh;
-  overflow-y: auto;
-  padding: max(0.65rem, var(--safe-top)) 0.75rem 0.65rem;
+  padding: max(0.45rem, var(--safe-top)) 0.75rem 0.45rem;
 }
 
 .xuong-workspace-content {
   min-width: 0;
   background: transparent;
+  padding-bottom: calc(4.75rem + var(--safe-bottom));
 }
 
 @media (min-width: 1024px) {
@@ -317,6 +316,10 @@ body:has(> .xuong-workspace) {
     border-radius: var(--radius-panel);
     overflow: clip;
     box-shadow: var(--shadow-soft-md);
+  }
+
+  .xuong-workspace-content {
+    padding-bottom: 0;
   }
 
   .xuong-workspace-sidebar {
@@ -366,6 +369,10 @@ body:has(> .xuong-workspace) {
 
   .xuong-workspace-sidebar {
     display: none;
+  }
+
+  .xuong-workspace-content {
+    padding-bottom: 0;
   }
 }
 
