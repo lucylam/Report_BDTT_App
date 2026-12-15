@@ -1,5 +1,7 @@
 # 05 · Lõi Công việc (`task_*`)
 
+> **Ghi chú 15/12/2026 (anh Vinh chốt):** bảng thật trên repo và production là `cv_tasks`, `cv_task_updates` (migration `20261214000200`), không phải `task_items`, `task_updates`. Tên cột khác bản thiết kế dưới đây: `status_text` (= `status_note`), `report_to_xuong` (= `to_workshop`), `image_file_ids` (= `image_paths`); `kind` và `state` dùng giá trị tiếng Việt không dấu. Đối chiếu đầy đủ ở `13-quy-uoc-du-lieu.md` mục 4a. Đọc `task_items`/`task_updates` trong file này là `cv_tasks`/`cv_task_updates`.
+
 Một **công việc** là một bản ghi duy nhất, sống từ lúc tạo đến lúc đóng, qua nhiều tuần.
 Báo cáo tuần Đội, báo cáo Xưởng, KHMT, dự án… **đọc** từ đây, không chép dữ liệu.
 

@@ -1,7 +1,7 @@
 # PROJECT STATUS · WebApp_BDTT & Cổng quản lý Xưởng Điều khiển
 
 > **Tài liệu sống (Living Document):** Tổng hợp toàn bộ lịch sử, mục tiêu, công nghệ, cấu trúc mã nguồn, lược đồ dữ liệu, hiện trạng và hướng dẫn nhập môn cho bất kỳ thành viên hoặc AI agent mới nào tiếp nhận dự án.  
-> **Cập nhật lần cuối:** 15/12/2026 (nhánh `fix/xuong-bugfixes`, sau PR #14 trên `main`)  
+> **Cập nhật lần cuối:** 15/12/2026 (nhánh `xuong/chung-dong-bo-prod-tai-lieu`, sau PR #16 trên `main`)  
 > **Quy tắc bắt buộc:** Mọi agent trước khi bắt đầu việc phải đọc file này, và sau khi hoàn tất bất kỳ thay đổi nào (tính năng, sửa lỗi lớn, migration, đổi cấu trúc/UI) **bắt buộc cập nhật lại file này** trước khi tạo PR.
 
 ---
@@ -40,7 +40,7 @@ Lấy đúng theo `package.json`:
 - **Xác thực tùy biến (không dùng Supabase Auth):** Mật khẩu hash `scrypt` lưu trong `public.profiles`; phiên đăng nhập qua HTTP-only cookie `bdtt-auth-session` ký HMAC.
 - **Truy cập DB:** Toàn bộ đọc/ghi Supabase đi qua Next.js server API dùng Service Role Key (`createSupabaseAdminClient`), không để lộ service key xuống browser.
 - **Chống CSRF:** Các route ghi dùng `isAllowedRequestOrigin` kiểm tra origin hợp lệ.
-- **Chế độ Test (`/xuong/test`, `XuongTestBar` & tài khoản `test` / `test`):** Bật trong dev (`NODE_ENV !== "production"`), khi đặt `NEXT_PUBLIC_XUONG_TEST_MODE=1`, hoặc khi đăng nhập trực tiếp bằng tài khoản `test` / `test` (tự động kích hoạt phiên Test cục bộ trong `localStorage`). Hỗ trợ chọn đóng vai **toàn bộ 55 CBCNV** chia theo 5 đơn vị trên dropdown list, chặn `fetch` sang `/api/xuong/*`, `/api/modules`, `/api/notifications`, `/api/auth/logout` và lưu cục bộ **mà tuyệt đối không chạm DB Supabase**.
+- **Chế độ Test (`/xuong/test`, `XuongTestBar` & tài khoản `test` / `test`):** Chỉ bật trong dev (`NODE_ENV !== "production"`) hoặc khi đặt `NEXT_PUBLIC_XUONG_TEST_MODE=1` (Vercel preview cần đặt biến này). Tài khoản `test` / `test` chỉ hoạt động khi cờ đã bật; trên production không đặt cờ, `test` đi đường đăng nhập thường và bị từ chối (từ 15/12/2026). Hỗ trợ chọn đóng vai **toàn bộ 55 CBCNV** chia theo 5 đơn vị trên dropdown list, chặn `fetch` sang `/api/xuong/*`, `/api/modules`, `/api/notifications`, `/api/auth/logout` và lưu cục bộ **mà tuyệt đối không chạm DB Supabase**.
 
 ---
 
@@ -54,7 +54,7 @@ BDTT_Webapp/
 │   ├── CLAUDE.md                      # Hướng dẫn kỹ thuật chi tiết cho Cổng Xưởng
 │   ├── docs/00-tong-quan.md .. 13-quy-uoc-du-lieu.md
 │   └── reference/                     # Mẫu Excel báo cáo tuần, tờ trình 12/2026
-├── supabase/migrations/               # 36 file migration (BDTT + AM + Cổng Xưởng)
+├── supabase/migrations/               # 39 file migration (BDTT + AM + Cổng Xưởng)
 ├── app/                               # App Router pages & 63 API route handlers
 │   ├── page.tsx                       # Trang chủ gộp đăng nhập (style Facebook V10) / điều hướng vào Xưởng
 │   ├── login/, change-password/, help/
@@ -102,9 +102,11 @@ BDTT_Webapp/
 
 ---
 
-## 4. Lược đồ dữ liệu (Data Schema — 36 migrations, 55 bảng)
+## 4. Lược đồ dữ liệu (Data Schema — 39 migrations, 55 bảng + 1 bảng cũ trên production)
 
-Toàn bộ schema nằm trong `supabase/migrations/` (36 file, chuẩn hóa quy ước trạng thái/vai trò tiếng Anh).
+Toàn bộ schema nằm trong `supabase/migrations/` (39 file, chuẩn hóa quy ước trạng thái/vai trò tiếng Anh; ngoại lệ `cv_*`/`pr_*` xem 4.6).
+
+> **Production (`BDTT_WebApp`) so với repo (rà 15/12/2026):** production đã có đủ bảng Xưởng `core_*`, `lv_*`, `wr_*`, `cv_*`, `pr_*`. 3 migration chạy trên production 14/12 trước đây không có file trong repo, nay đã thêm đúng version: `20261214082624_xuong_weekly_compat_columns`, `20261214082653_xuong_weekly_status_check_compat`, `20261214084312_fix_pr_reports_rls_english_roles`. Các file `20261209*`, `20261214000100..000300` trong repo mang version khác với lịch sử migration của production (production ghi theo giờ chạy). Production còn bảng cũ `wr_month_numbers` (đã thay bằng `wr_pm_monthly`).
 
 ### 4.1. Nền tảng chung & Cổng (4 bảng)
 - `profiles`: Tài khoản đăng nhập, `password_hash` (`scrypt`), trạng thái hoạt động, cờ đổi mật khẩu, vai trò tổng.
@@ -141,7 +143,8 @@ Toàn bộ schema nằm trong `supabase/migrations/` (36 file, chuẩn hóa quy 
 - `wr_pm_monthly`: Số liệu BDĐK kế hoạch / thực hiện tháng theo từng đội & tổ chuyên môn.
 - `wr_gsheet_sources`: Cấu hình nguồn Google Sheet dự phòng cho đội.
 - `cv_tasks`, `cv_task_updates`: Sổ công việc sống (8 loại việc Mục 3–9: SCĐX, tồn đọng BDĐK, mua sắm, dự án, cải tiến...), cập nhật tiến độ `%`, lịch sử hoàn thành năm.
-- `pr_reports`: Báo cáo tuần cấp Xưởng tổng hợp từ các đội (`nhap` / `cho_duyet` / `da_duyet` / `tra_lai` — chờ đồng bộ dần sang quy ước tiếng Anh ở các đợt refactor tới).
+- `pr_reports`: Báo cáo tuần cấp Xưởng tổng hợp từ các đội (`nhap` Đang tổng hợp → `cho_qd` Chờ Quản đốc → `da_gui` Đã duyệt chốt).
+- **Ngoại lệ đặt tên (anh Vinh chốt 15/12/2026):** `cv_*`, `pr_*` giữ tên và giá trị đang chạy, không đổi sang `task_items`/`wr_workshop_reports`. Chi tiết ở `docs/cong-quan-ly-xuong/docs/13-quy-uoc-du-lieu.md` mục 4a; docs 05–08 đã ghi chú tên thật.
 
 ---
 
@@ -156,7 +159,7 @@ Toàn bộ schema nằm trong `supabase/migrations/` (36 file, chuẩn hóa quy 
 | **GĐ 3: Báo cáo Xưởng tự gộp** | Đã làm phần lõi (`pr_reports`) | Tự gộp báo cáo từ các đội đã gửi, Tổng hợp rà soát & trình QĐ, QĐ nhận xét & duyệt chốt, xuất Excel | Kết nối email gửi GĐNM & chốt mẫu Excel chính thức của Xưởng |
 | **GĐ 4: KHMT** | Chưa làm | Đã khóa mục trên điều hướng | Thiết kế bảng & giao diện mục tiêu năm |
 | **GĐ 5: Module khác & nối BDTT** | Chưa làm | Đã gom BDTT & AM vào nhóm `Nhiệm vụ Xưởng` trên điều hướng | Nối dữ liệu xuyên suốt BDĐK/phiếu bất thường/dự án |
-| **Giao diện V10 & Mobile UX** | Đã merge PR #14 + nâng cấp Bộ icon A/B & Test 55 CBCNV trên `fix/xuong-bugfixes` | Glassmorphism Light/Dark, gộp Login kiểu Facebook (+ tài khoản `test`/`test`), logo PVCFC tách nền, `V10WorkflowStepper` timeline, thông báo gọn kiểu Facebook; Mobile Floating Pill 3 mục (`Tổng quan`, `Việc của tôi` làm mờ, `Công cụ` -> lưới icon 4 cột `/xuong/cong-cu`), **Bộ icon phân hệ V10** (`XuongModuleIcon.tsx`: Bộ A Trắng sứ 3D sáng & Bộ B Kính xanh ngọc tối), Mobile App Icon bo tròn 3D + bóng đổ (`sw.js` v5), ẩn nút `Mở Báo cáo tuần` trên mobile, dropdown 55 CBCNV ở Chế độ Test | Merge PR `fix/xuong-bugfixes` vào `main`; mở khóa `Việc của tôi`, `BDTT`, `AM` khi sẵn sàng |
+| **Giao diện V10 & Mobile UX** | Đã lên `main` (PR #10–#16) | Glassmorphism Light/Dark, gộp Login kiểu Facebook (+ tài khoản `test`/`test`), logo PVCFC tách nền, `V10WorkflowStepper` timeline, thông báo gọn kiểu Facebook; Mobile Floating Pill 3 mục (`Tổng quan`, `Việc của tôi` làm mờ, `Công cụ` -> lưới icon 4 cột `/xuong/cong-cu`), **Bộ icon phân hệ V10** (`XuongModuleIcon.tsx`: Bộ A Trắng sứ 3D sáng & Bộ B Kính xanh ngọc tối), Mobile App Icon bo tròn 3D + bóng đổ (`sw.js` v5), ẩn nút `Mở Báo cáo tuần` trên mobile, dropdown 55 CBCNV ở Chế độ Test | Mở khóa `Việc của tôi`, `BDTT`, `AM` khi sẵn sàng |
 
 ---
 
@@ -170,18 +173,21 @@ Toàn bộ schema nằm trong `supabase/migrations/` (36 file, chuẩn hóa quy 
 | 15/12/2026 | PR `#12` (`795c371`) | Gộp trang chủ/đăng nhập kiểu Facebook + logo tách nền; đồng bộ Nghỉ phép V10; `V10WorkflowStepper` động; thông báo kiểu Facebook & tắt nhắc trễ BDTT; chuẩn hóa phân quyền `admin` + 2 trang `/xuong/quan-tri/*`; sửa tự xóa `?donVi` cũ khi đổi vai |
 | 15/12/2026 | PR `#13` (`064d4de`) | Tối ưu Mobile UX (P0+P1+P2): Mobile Card List `Vai trò`/`Nhật ký`, `V10WorkflowStepper` gọn 1 dòng, **`Lịch của tôi` 7 cột T2–CN** + **Sticky Bottom Code Picker** (Portal), và tạo `project_status.md` |
 | 15/12/2026 | PR `#14` (`5a9a16a`) | Thiết kế lại Mobile 3 tab Floating Pill (`Tổng quan`, `Việc của tôi` làm mờ, `Công cụ`), trang App Launcher `/xuong/cong-cu` dạng lưới khối icon, Header mobile 1 dòng thoáng kiểu *Revixo*, KPI 2×2 trên `/xuong`, làm mờ chưa cho bấm `Việc của tôi`, `BDTT`, `AM` trên cả Mobile & Desktop sidebar |
-| 15/12/2026 | `fix/xuong-bugfixes` (đang chờ merge) | Bộ icon phân hệ 2 theme (`XuongModuleIcon.tsx`: Bộ A Trắng sứ 3D cho theme sáng, Bộ B Kính xanh ngọc phát sáng cho theme tối), làm lại Mobile App Icon bo tròn 3D + bóng đổ (`app-icon-192/512.png`, `app-icon-maskable-512.png`, `apple-touch-icon.png`, `sw.js` v5), thu gọn `/xuong/cong-cu` thành 4 icon 1 hàng, thẻ tài khoản 3 dòng (`nvx` ghi `Xưởng Điều khiển`), ẩn nút `Mở Báo cáo tuần` trên mobile, hỗ trợ đăng nhập tài khoản `test`/`test` mặc định Chế độ Test lưu `localStorage`, và đổi bộ chọn vai trò test sang dropdown 55 CBCNV chia 5 đơn vị |
+| 15/12/2026 | PR `#15`, `#16` (`e5950d6`) | Bộ icon phân hệ 2 theme (`XuongModuleIcon.tsx`: Bộ A Trắng sứ 3D cho theme sáng, Bộ B Kính xanh ngọc phát sáng cho theme tối), làm lại Mobile App Icon bo tròn 3D + bóng đổ (`app-icon-192/512.png`, `app-icon-maskable-512.png`, `apple-touch-icon.png`, `sw.js` v5), thu gọn `/xuong/cong-cu` thành 4 icon 1 hàng, thẻ tài khoản 3 dòng (`nvx` ghi `Xưởng Điều khiển`), ẩn nút `Mở Báo cáo tuần` trên mobile, hỗ trợ đăng nhập tài khoản `test`/`test` mặc định Chế độ Test lưu `localStorage`, và đổi bộ chọn vai trò test sang dropdown 55 CBCNV chia 5 đơn vị |
+| 15/12/2026 | `xuong/chung-dong-bo-prod-tai-lieu` | Đưa 3 migration chỉ có trên production vào repo (đúng version), chốt giữ tên `cv_*`/`pr_*` (sửa docs 05–08, 13 mục 4a), khóa tài khoản `test`/`test` chỉ chạy khi bật `NEXT_PUBLIC_XUONG_TEST_MODE=1` |
 
 ---
 
 ## 7. Các điểm mở & Việc cần làm tiếp theo
 
 Tham chiếu chi tiết thêm ở [11-cac-diem-can-chot.md](docs/cong-quan-ly-xuong/docs/11-cac-diem-can-chot.md):
-1. **Merge & kiểm thử thực tế Mobile:** Merge PR `fix/xuong-bugfixes` vào `main`, test thực tế trên điện thoại iOS/Android của CBCNV; kích hoạt lại `Việc của tôi`, `BDTT`, `AM` khi hoàn thiện tích hợp.
+1. **Kiểm thử thực tế Mobile:** Test thực tế trên điện thoại iOS/Android của CBCNV; kích hoạt lại `Việc của tôi`, `BDTT`, `AM` khi hoàn thiện tích hợp.
 2. **Các điểm nghiệp vụ cần chốt (#1, #14, #16, #17):** Chốt người tổng hợp chính + form Excel Xưởng, danh sách email CC khi gửi báo cáo, biểu mẫu báo cáo tuần cho **Tổ Trực ca (`tructa`)**, và luồng đồng bộ Work Order.
 3. **Nợ kỹ thuật nhỏ cần dọn dần:**
    - Chuyển kiểm tra quyền `Tổ trưởng` từ so khớp chuỗi `title === "Tổ trưởng"` sang bản ghi trong `core_role_assignments`.
-   - Đồng bộ tên bảng/giá trị GĐ2 (`cv_*`/`pr_*`) theo quy ước tiếng Anh trong `13-quy-uoc-du-lieu.md` nếu mở rộng GĐ4–GĐ5.
+   - `cv_*`/`pr_*` giữ tên đang chạy (đã chốt, `13-…` mục 4a). Dọn bảng cũ `wr_month_numbers` và cột tương thích của `wr_reports` khi anh Vinh đồng ý (cần backup).
+   - **Lỗi tiềm ẩn cần sửa:** migration `20261214082653` đặt mặc định `wr_reports.status = 'nhap'`, nhưng code chỉ hiểu `draft/pending/approved/returned` và không gửi `status` khi tạo dòng mới (`lib/xuong/weekly/bookServer.ts`, `server.ts`). Dòng báo cáo tuần đầu tiên trên production sẽ mang `nhap`. Cần migration mới đặt lại mặc định `draft` (hoặc code gửi `status: "draft"` khi tạo).
+   - Tên 55 CBCNV của Chế độ Test (`lib/xuong/testPersonas.ts`) vẫn nằm trong bundle JS phía trình duyệt dù đã khóa đăng nhập `test`.
    - Bổ sung cron/email tự động nhắc hạn báo cáo tuần & xuất ảnh snapshot.
 4. **Lộ trình tiếp theo:** Thí điểm Nghỉ phép & Báo cáo tuần GĐ2 trên Production → Triển khai GĐ4 (KHMT) → GĐ5 (nối BDTT & bất thường).
 
@@ -197,7 +203,7 @@ Tham chiếu chi tiết thêm ở [11-cac-diem-can-chot.md](docs/cong-quan-ly-xu
 3. **Bộ lệnh kiểm định chuẩn (phải pass 100% trước khi push PR):**
    - `npm run typecheck` (kỳ vọng 0 lỗi)
    - `npm run lint` (kỳ vọng 0 lỗi / 0 cảnh báo)
-   - `npm test` / `npx vitest run` (hiện **57 file / 447 tests pass**)
+   - `npm test` / `npx vitest run` (hiện **58 file / 450 tests pass**)
    - `npm run build` (hiện **47/47 route**; trên Windows phải dừng `npm run dev` trước khi chạy `npm run build` để tránh khóa `.next`; cần mạng để Next.js tải Google Font `Plus Jakarta Sans`)
 4. **Cạm bẫy CSS/UI V10 cần tránh:**
    - **`overflow: hidden` làm hỏng `position: sticky`:** `.xuong-workspace` và `.app-shell` phải dùng `overflow: clip`.
