@@ -39,13 +39,17 @@ export const switchTestPersona = (personaId: string): void => {
   window.localStorage.setItem(TEST_MODE_KEY, "1");
   window.localStorage.setItem(TEST_ROLE_KEY, personaId);
   ensureTestFetchInterceptor();
-  window.location.reload();
+  const nextUrl = new URL(window.location.href);
+  nextUrl.searchParams.delete("donVi");
+  window.location.assign(nextUrl.toString());
 };
 
 export const exitTestMode = (): void => {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(TEST_MODE_KEY);
-  window.location.reload();
+  const nextUrl = new URL(window.location.href);
+  nextUrl.searchParams.delete("donVi");
+  window.location.assign(nextUrl.toString());
 };
 
 /** Thanh chuyển vai nhanh ở đầu trang — chỉ hiện khi Chế độ Test đang BẬT. */

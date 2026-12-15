@@ -63,7 +63,7 @@ export const LeavePlanTab = ({
 }: {
   readonly month: MonthKey;
   readonly unitId: string | null;
-  readonly onUnitChange: (unitId: string) => void;
+  readonly onUnitChange: (unitId: string | null) => void;
   readonly onOpenAnnex: (unitId: string) => void;
 }): React.ReactElement => {
   const [data, setData] = useState<LeavePlanResponse | null>(null);
@@ -106,6 +106,10 @@ export const LeavePlanTab = ({
     const query = new URLSearchParams({ thang: month });
     if (unitId) query.set("donVi", unitId);
     const result = await fetchJson<LeavePlanResponse>(`/api/xuong/nghi-phep/bang?${query.toString()}`);
+    if (!result.ok && result.status === 403 && unitId) {
+      onUnitChange(null);
+      return;
+    }
     setLoading(false);
     if (!result.ok) {
       setError(result.error);
@@ -123,7 +127,7 @@ export const LeavePlanTab = ({
     undo.current = [];
     redo.current = [];
     syncPending();
-  }, [month, syncPending, unitId]);
+  }, [month, onUnitChange, syncPending, unitId]);
 
   useEffect(() => {
     const id = window.setTimeout(() => void load(), 0);

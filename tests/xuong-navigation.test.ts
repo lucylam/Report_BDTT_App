@@ -46,6 +46,21 @@ describe("getActiveNavKey", () => {
     expect(ktvGroups.find((g) => g.label === "Quản trị")).toBeUndefined();
   });
 
+  it("trưởng đơn vị thấy Nhật ký thay đổi nhưng không thấy Vai trò & tài khoản", () => {
+    const dtTbch: XuongActor = {
+      employeeId: "000126",
+      profileId: "p3",
+      fullName: "Lý Ngọc Lĩnh",
+      title: "Đội trưởng",
+      workMode: "office",
+      unitId: "tbch",
+      unitName: "Đội TB Chấp hành",
+      roles: [{ role: "unit_head", scopeUnitId: "tbch", validFrom: "2026-01-01", validTo: null }]
+    };
+    const adminItems = getXuongNavigation(dtTbch, []).find((g) => g.label === "Quản trị")?.items ?? [];
+    expect(adminItems.map((i) => [i.key, i.href])).toEqual([["audit", "/xuong/quan-tri/nhat-ky"]]);
+  });
+
   it("tổng quan → home", () => {
     expect(getActiveNavKey(groups, "/xuong", "")).toBe("home");
   });

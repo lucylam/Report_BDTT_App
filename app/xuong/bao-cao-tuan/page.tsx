@@ -85,7 +85,7 @@ const XuongWeeklyPage = (): React.ReactElement => {
             {tab.key === "doi" ? (
               <WeeklyTeamTab
                 key={`${unitId ?? ""}-${week ?? ""}`}
-                onChange={(patch) => navigate({ ...(patch.donVi ? { donVi: patch.donVi } : {}), ...(patch.tuan ? { tuan: patch.tuan } : {}) })}
+                onChange={(patch) => navigate({ ...(patch.donVi !== undefined ? { donVi: patch.donVi } : {}), ...(patch.tuan !== undefined ? { tuan: patch.tuan } : {}) })}
                 unitId={unitId}
                 week={week}
               />

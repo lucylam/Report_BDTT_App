@@ -87,7 +87,7 @@ export const getXuongNavigation = (
 
   const canAccessRoles =
     canXuong(actor, "role.manage") || canXuong(actor, "account.resetPassword");
-  const canViewAudit = canXuong(actor, "audit.view");
+  const canViewAudit = canXuong(actor, "audit.view", { unitId: actor?.unitId });
   const adminItems: XuongNavItem[] = [
     ...(canAccessRoles
       ? [{ key: "access", label: "Vai trò & tài khoản", shortLabel: "Vai trò", icon: "shield" as const, href: "/xuong/quan-tri/vai-tro" }]

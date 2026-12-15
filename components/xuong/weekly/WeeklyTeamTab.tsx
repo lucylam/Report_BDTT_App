@@ -72,7 +72,7 @@ export const WeeklyTeamTab = ({
 }: {
   readonly unitId: string | null;
   readonly week: string | null;
-  readonly onChange: (patch: { readonly donVi?: string; readonly tuan?: string }) => void;
+  readonly onChange: (patch: { readonly donVi?: string | null; readonly tuan?: string | null }) => void;
 }): React.ReactElement => {
   const [state, setState] = useState<{ status: "loading" } | { status: "error"; error: string } | { status: "ready"; data: WeeklyTeamResponse }>({ status: "loading" });
   const [mode, setMode] = useState<Mode>("dash");
@@ -92,8 +92,12 @@ export const WeeklyTeamTab = ({
     if (unitId) q.set("donVi", unitId);
     if (week) q.set("tuan", week);
     const result = await fetchJson<WeeklyTeamResponse>(`/api/xuong/bao-cao-tuan?${q.toString()}`);
+    if (!result.ok && result.status === 403 && unitId) {
+      onChange({ donVi: null });
+      return;
+    }
     setState(result.ok ? { status: "ready", data: result.data } : { status: "error", error: result.error });
-  }, [unitId, week]);
+  }, [onChange, unitId, week]);
 
   useEffect(() => {
     const id = window.setTimeout(() => void load(), 0);
