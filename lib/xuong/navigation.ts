@@ -9,6 +9,8 @@ export interface XuongNavItem {
   readonly icon: IconName;
   /** null = chưa có (bôi xám, nhãn "Chưa có"). */
   readonly href: string | null;
+  /** true = hiển thị làm mờ, chưa cho bấm vào trên UI điều hướng. */
+  readonly disabled?: boolean;
   /** Giai đoạn dự kiến (docs/00 mục 3), hiện trong tooltip mục chưa có. */
   readonly phase?: string;
 }
@@ -52,14 +54,15 @@ export const getXuongNavigation = (
       label: PORTAL_LABELS[module.key] ?? module.label,
       shortLabel: module.shortLabel,
       icon: module.icon,
-      href: module.href
+      href: module.href,
+      disabled: module.key === "bdtt" || module.key === "am"
     }));
   const groups: XuongNavGroup[] = [
     {
       label: "Chung",
       items: [
         { key: "home", label: "Tổng quan", shortLabel: "Tổng quan", icon: "dashboard", href: "/xuong" },
-        { key: "mywork", label: "Việc của tôi", shortLabel: "Việc", icon: "check", href: null, phase: "Giai đoạn 2" }
+        { key: "mywork", label: "Việc của tôi", shortLabel: "Việc của tôi", icon: "check", href: null, disabled: true, phase: "Giai đoạn 2" }
       ]
     },
     {

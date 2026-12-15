@@ -944,37 +944,41 @@ export const V10WorkflowStepper = ({
             />
           </div>
         </summary>
-        <ol aria-label={label} className="mt-2.5 flex flex-col gap-1.5 border-t border-[var(--v10-card-outer-ring)] pt-2.5">
+        <ol aria-label={label} className="relative mt-2.5 space-y-2 border-t border-[var(--v10-card-outer-ring)] pt-3 pl-5">
+          <span aria-hidden="true" className="absolute bottom-4 left-[13px] top-5 w-0.5 bg-[var(--v10-card-outer-ring)]" />
           {steps.map((step, index) => (
             <li
               aria-current={step.state === "current" ? "step" : undefined}
-              className={cn(
-                "v10-step w-full justify-between",
-                step.state === "done"
-                  ? "v10-step-done"
-                  : step.state === "danger"
-                    ? "v10-step-danger"
-                    : step.state === "current"
-                      ? "v10-step-current"
-                      : "v10-step-upcoming"
-              )}
+              className="relative flex items-center justify-between gap-2 text-[12.5px]"
               key={step.key}
             >
-              <span className="inline-flex min-w-0 items-center gap-2">
-                <span aria-hidden="true" className="v10-step-dot">
-                  {step.state === "done" ? (
-                    <Icon className="h-3 w-3" name="check" strokeWidth={2.75} />
-                  ) : step.state === "danger" ? (
-                    "!"
-                  ) : step.state === "current" ? (
-                    <span className="h-2 w-2 rounded-full bg-[var(--v10-emerald)]" />
-                  ) : (
-                    index + 1
-                  )}
-                </span>
-                <span>{step.label}</span>
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "v10-step-dot absolute -left-5",
+                  step.state === "done"
+                    ? "bg-[var(--v10-emerald)] text-white"
+                    : step.state === "danger"
+                      ? "bg-[#ef4444] text-white"
+                      : step.state === "current"
+                        ? "border-2 border-[var(--v10-emerald)] bg-[var(--v10-card-solid)] text-[var(--v10-emerald)]"
+                        : "bg-[var(--v10-card-solid)] text-[var(--text-soft)] ring-1 ring-[var(--v10-card-outer-ring)]"
+                )}
+              >
+                {step.state === "done" ? (
+                  <Icon className="h-3 w-3" name="check" strokeWidth={2.75} />
+                ) : step.state === "danger" ? (
+                  "!"
+                ) : step.state === "current" ? (
+                  <span className="h-2 w-2 rounded-full bg-[var(--v10-emerald)]" />
+                ) : (
+                  index + 1
+                )}
               </span>
-              {step.meta ? <span className="v10-step-meta">{step.meta}</span> : null}
+              <span className={cn(step.state === "upcoming" ? "font-medium text-[var(--text-muted)]" : "font-semibold text-[var(--foreground)]")}>
+                {step.label}
+              </span>
+              {step.meta ? <span className="v10-step-meta shrink-0">{step.meta}</span> : null}
             </li>
           ))}
         </ol>

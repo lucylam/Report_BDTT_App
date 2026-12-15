@@ -7,6 +7,7 @@ import {
   CalendarDays,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
   CircleHelp,
   X,
   Database,
@@ -18,6 +19,7 @@ import {
   History,
   Info,
   LayoutDashboard,
+  LayoutGrid,
   ListChecks,
   LoaderCircle,
   LogOut,
@@ -46,6 +48,7 @@ export type IconName =
   | "chart"
   | "check"
   | "chevronDown"
+  | "chevronLeft"
   | "close"
   | "dashboard"
   | "data"
@@ -53,6 +56,7 @@ export type IconName =
   | "download"
   | "filter"
   | "demo"
+  | "grid"
   | "help"
   | "history"
   | "info"
@@ -88,6 +92,7 @@ const iconMap: Record<IconName, LucideIcon> = {
   chart: BarChart3,
   check: CheckCircle2,
   chevronDown: ChevronDown,
+  chevronLeft: ChevronLeft,
   close: X,
   dashboard: LayoutDashboard,
   data: Database,
@@ -95,6 +100,7 @@ const iconMap: Record<IconName, LucideIcon> = {
   download: Download,
   filter: ListFilter,
   demo: FlaskConical,
+  grid: LayoutGrid,
   help: CircleHelp,
   history: History,
   info: Info,

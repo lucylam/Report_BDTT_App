@@ -105,6 +105,12 @@ describe("Đưa BDTT và AM vào menu Cổng Xưởng", () => {
     ]);
     expect(getActiveNavKey(groupsWithAm, "/am", "")).toBe("module-am");
     expect(getActiveNavKey(groupsWithAm, "/xuong/am", "")).toBe("module-am");
+
+    const flat = groupsWithAm.flatMap((item) => item.items);
+    expect(flat.find((i) => i.key === "mywork")?.disabled).toBe(true);
+    expect(flat.find((i) => i.key === "module-bdtt")?.disabled).toBe(true);
+    expect(flat.find((i) => i.key === "module-am")?.disabled).toBe(true);
+    expect(flat.find((i) => i.key === "leave")?.disabled).toBeUndefined();
   });
 
   it("trang chủ chuyển sang /xuong khi được cấp công tác Xưởng", () => {

@@ -609,7 +609,7 @@ export const LeavePlanTab = ({
   );
 
   return (
-    <div className={`flex flex-col gap-3.5 sm:gap-4 ${mobilePickerMode ? "pb-28 md:pb-0" : ""}`}>
+    <div className={`flex flex-col gap-3.5 sm:gap-4 ${mobilePickerMode ? "pb-32 md:pb-0" : ""}`}>
       <div className="v10-toolbar justify-between">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           {units.length > 1 ? (
@@ -886,7 +886,7 @@ export const LeavePlanTab = ({
             ? createPortal(
                 <div
                   aria-label="Thanh điền mã nhanh trên di động"
-                  className="v10-dialog fixed inset-x-2 bottom-[calc(4.35rem+var(--safe-bottom))] z-[45] rounded-2xl p-2.5 md:hidden print:hidden"
+                  className="v10-dialog fixed inset-x-3 bottom-[calc(5.25rem+var(--safe-bottom))] z-[45] rounded-2xl p-2.5 md:hidden print:hidden"
                   role="region"
                 >
                   <div className="flex items-center justify-between gap-2 pb-2">

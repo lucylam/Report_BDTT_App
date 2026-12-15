@@ -288,7 +288,15 @@ body:has(> .xuong-workspace) {
   position: sticky;
   top: 0;
   z-index: 30;
-  border-bottom: 1px solid var(--v10-sidebar-border);
+}
+
+@media (max-width: 1023px) {
+  .xuong-workspace-sidebar {
+    background: var(--v10-topbar-bg);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    border-bottom: 1px solid var(--v10-topbar-border);
+  }
 }
 
 .xuong-workspace-sidebar-inner {
@@ -298,7 +306,7 @@ body:has(> .xuong-workspace) {
 .xuong-workspace-content {
   min-width: 0;
   background: transparent;
-  padding-bottom: calc(4.75rem + var(--safe-bottom));
+  padding-bottom: calc(5.75rem + var(--safe-bottom));
 }
 
 @media (min-width: 1024px) {
@@ -324,6 +332,8 @@ body:has(> .xuong-workspace) {
 
   .xuong-workspace-sidebar {
     position: static;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     border-bottom: 0;
     border-right: 1px solid var(--v10-sidebar-border);
     border-radius: var(--radius-panel) 0 0 var(--radius-panel);
