@@ -148,7 +148,7 @@ const AdminPersonnelPage = (): React.ReactElement => {
       {canEditPersonnel && selectedProfile && selectedMember && selectedCampaign ? (
         <PersonnelEditorDialog
           campaign={selectedCampaign}
-          canResetPassword={currentAccount.role === "admin"}
+          canResetPassword={isDataAdminAccount(currentAccount)}
           groups={data.campaignGroups ?? []}
           key={selectedProfile.id}
           memberId={selectedMember.id}

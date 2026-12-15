@@ -88,12 +88,25 @@ describe("ma trận quyền docs/02 mục 4", () => {
     expect(canXuong(qd, "xuongReport.approve", o)).toBe(true);
   });
 
-  it("cấu hình và nhật ký: admin cấu hình, không có quyền nghiệp vụ", () => {
+  it("cấu hình, tài khoản và nhật ký: chỉ admin kỹ thuật reset MK & khóa tài khoản; không có quyền duyệt nghiệp vụ", () => {
     expect(canXuong(admin, "config.edit", o)).toBe(true);
     expect(canXuong(qd, "config.edit", o)).toBe(false);
     expect(canXuong(tongHop, "config.editHolidaysQuota", o)).toBe(true);
     expect(canXuong(admin, "plan.approveL2", o)).toBe(false);
     expect(canXuong(ktvTbdl, "audit.view", { ...o, unitId: "tbdl" })).toBe(false);
+
+    expect(canXuong(admin, "account.resetPassword", o)).toBe(true);
+    expect(canXuong(qd, "account.resetPassword", o)).toBe(false);
+    expect(canXuong(tongHop, "account.resetPassword", o)).toBe(false);
+    expect(canXuong(leadTbdl, "account.resetPassword", o)).toBe(false);
+    expect(canXuong(ktvTbdl, "account.resetPassword", o)).toBe(false);
+
+    expect(canXuong(admin, "account.manageStatus", o)).toBe(true);
+    expect(canXuong(qd, "account.manageStatus", o)).toBe(false);
+
+    expect(canXuong(admin, "role.manage", o)).toBe(true);
+    expect(canXuong(qd, "role.manage", o)).toBe(true);
+    expect(canXuong(leadTbdl, "role.manage", o)).toBe(false);
   });
 
   it("vai trò hết hạn (ủy quyền) tự hết quyền", () => {

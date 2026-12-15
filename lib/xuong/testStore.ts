@@ -6,6 +6,7 @@
 import { buildPersonnelView } from "@/lib/xuong/personnel";
 import { getXuongToday } from "@/lib/xuong/permissions";
 import { getTestPersona, SEED_PERSONNEL_ROWS, toTestXuongMe } from "@/lib/xuong/testPersonas";
+import { handleTestAdminRequest, resetTestAdminCache } from "@/lib/xuong/testAdminStore";
 import { handleTestLeaveRequest, resetTestLeaveCache } from "@/lib/xuong/testLeaveStore";
 import rawSeed from "@/lib/xuong/testWeeklySeed.json";
 import {
@@ -288,6 +289,7 @@ export const saveTestDb = (db: LocalTestDb): void => {
 export const resetTestDb = (): void => {
   saveTestDb(createSeedDb());
   resetTestLeaveCache();
+  resetTestAdminCache();
 };
 
 const jsonRes = (body: unknown, status = 200): Response =>
@@ -346,12 +348,12 @@ export const handleTestApiRequest = async (
   const url = new URL(urlStr, window.location.origin);
   const path = url.pathname;
   const method = (init?.method ?? "GET").toUpperCase();
-  if (!path.startsWith("/api/xuong/")) return null;
+  const isAdminReset = path === "/api/auth/admin-reset-password";
+  if (!path.startsWith("/api/xuong/") && !isAdminReset) return null;
 
   const today = getXuongToday();
   const persona = getTestPersona(window.localStorage.getItem(TEST_ROLE_KEY));
   const actor = persona.actor;
-  const db = loadTestDb();
   const readBody = <T,>(): T => {
     try {
       return (typeof init?.body === "string" ? JSON.parse(init.body) : {}) as T;
@@ -359,6 +361,12 @@ export const handleTestApiRequest = async (
       return {} as T;
     }
   };
+
+  if (isAdminReset || path.startsWith("/api/xuong/quan-tri/")) {
+    return handleTestAdminRequest(path, method, url, readBody, actor);
+  }
+
+  const db = loadTestDb();
 
   if (path === "/api/xuong/me") {
     return jsonRes(toTestXuongMe(persona));

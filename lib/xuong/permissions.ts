@@ -32,7 +32,10 @@ export type XuongAction =
   | "config.edit"
   | "config.editHolidaysQuota"
   | "audit.view"
-  | "personnel.view";
+  | "personnel.view"
+  | "account.resetPassword"
+  | "account.manageStatus"
+  | "role.manage";
 
 export interface XuongCheckOptions {
   /** Đơn vị của dữ liệu đang thao tác. */
@@ -141,6 +144,11 @@ export const canXuong = (
       return manager || hasXuongRole(actor, "admin", null, today) || lead;
     case "personnel.view":
       return true;
+    case "account.resetPassword":
+    case "account.manageStatus":
+      return hasXuongRole(actor, "admin", null, today);
+    case "role.manage":
+      return hasXuongRole(actor, "admin", null, today) || manager;
     default:
       return false;
   }

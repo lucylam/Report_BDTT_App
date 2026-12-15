@@ -25,8 +25,25 @@ describe("getActiveNavKey", () => {
       ["weekly", "/xuong/bao-cao-tuan"],
       ["module-bdtt", "/admin"],
       ["people", "/xuong/nhan-su"],
-      ["leave", "/xuong/nghi-phep"]
+      ["leave", "/xuong/nghi-phep"],
+      ["access", "/xuong/quan-tri/vai-tro"],
+      ["audit", "/xuong/quan-tri/nhat-ky"]
     ]);
+  });
+
+  it("CBCNV thường không thấy nhóm Quản trị", () => {
+    const ktv: XuongActor = {
+      employeeId: "000329",
+      profileId: "p2",
+      fullName: "KTV",
+      title: "Kỹ thuật viên",
+      workMode: "office",
+      unitId: "tbdl",
+      unitName: "Đội TB Đo lường",
+      roles: []
+    };
+    const ktvGroups = getXuongNavigation(ktv, []);
+    expect(ktvGroups.find((g) => g.label === "Quản trị")).toBeUndefined();
   });
 
   it("tổng quan → home", () => {
