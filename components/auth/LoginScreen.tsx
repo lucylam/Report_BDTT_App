@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { PwaInstallButton } from "@/components/PwaInstallButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Alert, Button, Field, Icon, Input } from "@/components/ui";
+import { enterTestAccountSession } from "@/components/xuong/XuongTestBar";
 import { loadRememberLoginPreference } from "@/lib/storage";
 import type { AuthAccount } from "@/types/domain";
 
@@ -40,6 +41,10 @@ export const LoginScreen = ({ onLogin }: LoginScreenProps): React.ReactElement =
     event.preventDefault();
     setError("");
     setIsSubmitting(true);
+    if (username.trim().toLowerCase() === "test" && password === "test") {
+      enterTestAccountSession();
+      return;
+    }
     try {
       const account = await onLogin(username, password, rememberLogin);
       if (account.mustChangePassword) {

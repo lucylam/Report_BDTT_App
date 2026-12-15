@@ -3,10 +3,13 @@
  * Lần đầu mở 1 đơn vị/tháng: đọc dữ liệu thật (chỉ đọc GET) làm gốc vào localStorage, sau đó mọi thao tác
  * sửa ô, xác nhận, duyệt cấp 1/2, trả lại, mở lại đều chạy bằng logic thật và lưu cục bộ — không ghi lên Supabase.
  */
-import { isValidLeaveCell, parseLeaveInput } from "@/lib/xuong/leave/codes";
-import type { LeaveApprovalResponse, LeaveApprovalUnitView, LeavePlanResponse, LeaveRowSaved } from "@/lib/xuong/leave/view";
+import { defaultLeaveRow } from "@/lib/xuong/leave/calendar";
+import { DEFAULT_LEAVE_CODES, isValidLeaveCell, parseLeaveInput } from "@/lib/xuong/leave/codes";
+import type { LeavePerson, ShiftPattern } from "@/lib/xuong/leave/types";
+import type { LeaveApprovalResponse, LeaveApprovalUnitView, LeavePlanResponse, LeaveRowSaved, LeaveRowView } from "@/lib/xuong/leave/view";
 import { applyCellChanges, canEditLeaveRow, canRequestLeaveChange, checkPlanAction, NVX_UNIT, type LeavePlanAction } from "@/lib/xuong/leave/workflow";
 import { canXuong, getViewableUnitIds, getXuongToday, isXuongManager } from "@/lib/xuong/permissions";
+import { SEED_PERSONNEL_ROWS } from "@/lib/xuong/testPersonas";
 import type { XuongActor } from "@/lib/xuong/types";
 
 export const TEST_LEAVE_DB_KEY = "xuong_test_leave_v1";
@@ -76,12 +79,133 @@ const applyActorToPlanResponse = (base: LeavePlanResponse, actor: XuongActor, to
   };
 };
 
+const TEST_SHIFT_PATTERN: ShiftPattern = {
+  anchor: "2026-01-01",
+  cycle: ["N", "N", "Đ", "Đ", "", "", "", ""],
+  crewOffset: 2
+};
+
+const ALL_SEED_UNITS = SEED_PERSONNEL_ROWS.units.map((u) => ({
+  id: u.id,
+  name: u.name,
+  shortName: u.short_name
+}));
+
+const buildLocalSeedLeavePlan = (unitId: string, month: string, actor: XuongActor, today: string): LeavePlanResponse => {
+  const unitMeta = SEED_PERSONNEL_ROWS.units.find((u) => u.id === unitId) ?? SEED_PERSONNEL_ROWS.units[0];
+  const empById = new Map(SEED_PERSONNEL_ROWS.employees.map((e) => [e.id, e]));
+  const rows: LeaveRowView[] = SEED_PERSONNEL_ROWS.assignments
+    .filter((a) => a.org_unit_id === unitId)
+    .flatMap<LeaveRowView>((a) => {
+      const emp = empById.get(a.employee_id);
+      if (!emp) return [];
+      const person: LeavePerson = {
+        id: emp.id,
+        fullName: emp.full_name,
+        title: emp.title,
+        workMode: emp.work_mode,
+        crew: a.crew
+      };
+      const defaults = defaultLeaveRow(person, month, new Set(), TEST_SHIFT_PATTERN);
+      return [
+        {
+          person,
+          cells: [...defaults],
+          defaults,
+          note: "",
+          confirmedAt: null,
+          adjustedDays: [],
+          balanceBase: null,
+          canEdit: false,
+          canRequestChange: false,
+          updatedAt: null
+        }
+      ];
+    });
+
+  const base: LeavePlanResponse = {
+    ok: true,
+    month,
+    unit: { id: unitMeta.id, name: unitMeta.name, shortName: unitMeta.short_name },
+    units: ALL_SEED_UNITS,
+    plan: {
+      id: `test-plan-${unitId}-${month}`,
+      unitId,
+      month,
+      status: "draft",
+      l1By: null,
+      l1ByName: null,
+      l1At: null,
+      qdBy: null,
+      qdByName: null,
+      qdAt: null,
+      returnedByName: null,
+      returnedAt: null,
+      returnReason: null,
+      reopenedByName: null,
+      reopenedAt: null,
+      reopenReason: null,
+      toTrinhNo: null
+    },
+    canCreate: true,
+    rows,
+    codes: DEFAULT_LEAVE_CODES,
+    holidays: [],
+    shiftPattern: TEST_SHIFT_PATTERN,
+    me: { employeeId: actor.employeeId, fullName: actor.fullName },
+    permissions: {
+      editUnit: false,
+      approveL1: false,
+      approveL2: false,
+      returnPlan: false,
+      reopen: false,
+      exportAnnex: false,
+      viewAudit: false,
+      decideChange: false
+    },
+    changeRequests: [],
+    audit: []
+  };
+
+  return applyActorToPlanResponse(base, actor, today);
+};
+
+const loadOrBuildCachedPlan = async (
+  unitId: string,
+  month: string,
+  actor: XuongActor,
+  today: string,
+  cache: LeaveCache,
+  nativeFetch?: typeof window.fetch
+): Promise<LeavePlanResponse> => {
+  const key = `${unitId}|${month}`;
+  let cached = cache[key];
+  if (!cached && nativeFetch) {
+    try {
+      const realRes = await nativeFetch(`/api/xuong/nghi-phep/bang?donVi=${encodeURIComponent(unitId)}&thang=${encodeURIComponent(month)}`, {
+        cache: "no-store"
+      });
+      if (realRes.ok) {
+        cached = (await realRes.json()) as LeavePlanResponse;
+      }
+    } catch {
+      // ignore network error and fall back to local seed
+    }
+  }
+  if (!cached) {
+    cached = buildLocalSeedLeavePlan(unitId, month, actor, today);
+  }
+  cache[key] = cached;
+  saveLeaveCache(cache);
+  return cached;
+};
+
 export const handleTestLeaveRequest = async (
   url: URL,
   method: string,
   init: RequestInit | undefined,
   actor: XuongActor,
-  nativeFetch: typeof window.fetch
+  nativeFetch?: typeof window.fetch
 ): Promise<Response | null> => {
   const path = url.pathname;
   const today = getXuongToday();
@@ -90,44 +214,26 @@ export const handleTestLeaveRequest = async (
   if (path === "/api/xuong/nghi-phep/duyet" && method === "GET") {
     const month = url.searchParams.get("thang") ?? today.slice(0, 7);
     const manager = isXuongManager(actor, today);
-    const allUnits = [
-      { id: "tbch", name: "Đội TB Chấp hành", shortName: "TBCH" },
-      { id: "tbhtdk", name: "Đội TB Hệ thống điều khiển", shortName: "TBHTĐK" },
-      { id: "tbdl", name: "Đội TB Đo lường", shortName: "TBĐL" },
-      { id: "tructa", name: "Tổ Trực ca điều khiển", shortName: "TCĐK" },
-      { id: "nvx", name: "Nhân viên Xưởng", shortName: "XĐK" }
-    ];
-    const units = allUnits.filter((u) => manager || canXuong(actor, "plan.decideChange", { unitId: u.id, today }));
+    const units = ALL_SEED_UNITS.filter((u) => manager || canXuong(actor, "plan.decideChange", { unitId: u.id, today }));
     if (!units.length) return jsonRes({ ok: false, error: "Chỉ trưởng đơn vị và Quản đốc dùng màn Duyệt." }, 403);
 
     const cache = loadLeaveCache();
     const result: LeaveApprovalUnitView[] = [];
     for (const u of units) {
-      const key = `${u.id}|${month}`;
-      let cached = cache[key];
-      if (!cached) {
-        const realRes = await nativeFetch(`/api/xuong/nghi-phep/bang?donVi=${encodeURIComponent(u.id)}&thang=${encodeURIComponent(month)}`, {
-          cache: "no-store"
-        });
-        if (realRes.ok) {
-          cached = (await realRes.json()) as LeavePlanResponse;
-          cache[key] = cached;
-          saveLeaveCache(cache);
-        }
-      }
+      const cached = await loadOrBuildCachedPlan(u.id, month, actor, today, cache, nativeFetch);
       result.push({
-        unit: cached?.unit ?? { ...u, kind: "team" },
-        planId: cached?.plan?.id ?? null,
-        status: cached?.plan?.status ?? null,
-        confirmed: cached ? cached.rows.filter((r) => Boolean(r.confirmedAt)).length : 0,
-        total: cached ? cached.rows.length : 0,
+        unit: cached.unit,
+        planId: cached.plan?.id ?? null,
+        status: cached.plan?.status ?? null,
+        confirmed: cached.rows.filter((r) => Boolean(r.confirmedAt)).length,
+        total: cached.rows.length,
         errors: 0,
         warnings: 0,
-        l1ByName: cached?.plan?.l1ByName ?? null,
-        l1At: cached?.plan?.l1At ?? null,
-        qdByName: cached?.plan?.qdByName ?? null,
-        qdAt: cached?.plan?.qdAt ?? null,
-        returnReason: cached?.plan?.returnReason ?? null
+        l1ByName: cached.plan?.l1ByName ?? null,
+        l1At: cached.plan?.l1At ?? null,
+        qdByName: cached.plan?.qdByName ?? null,
+        qdAt: cached.plan?.qdAt ?? null,
+        returnReason: cached.plan?.returnReason ?? null
       });
     }
     const body: LeaveApprovalResponse = { ok: true, month, units: result, changeRequests: [], isManager: manager };
@@ -138,7 +244,7 @@ export const handleTestLeaveRequest = async (
   if (path === "/api/xuong/nghi-phep/bang" && method === "GET") {
     const month = url.searchParams.get("thang") ?? today.slice(0, 7);
     const wanted = url.searchParams.get("donVi");
-    const allUnitIds = ["tbch", "tbhtdk", "tbdl", "tructa", "nvx"];
+    const allUnitIds = ALL_SEED_UNITS.map((u) => u.id);
     const viewable = getViewableUnitIds(actor, allUnitIds, today);
     if (!viewable.length) return jsonRes({ ok: false, error: "Bạn không có quyền xem bảng kế hoạch nghỉ phép." }, 403);
     const unitId =
@@ -149,17 +255,8 @@ export const handleTestLeaveRequest = async (
           : null;
     if (!unitId) return jsonRes({ ok: false, error: "Bạn không xem được bảng của đơn vị này." }, 403);
 
-    const key = `${unitId}|${month}`;
     const cache = loadLeaveCache();
-    let cached = cache[key];
-    if (!cached) {
-      const realUrl = `/api/xuong/nghi-phep/bang?donVi=${encodeURIComponent(unitId)}&thang=${encodeURIComponent(month)}`;
-      const realRes = await nativeFetch(realUrl, { cache: "no-store" });
-      if (!realRes.ok) return realRes;
-      cached = (await realRes.json()) as LeavePlanResponse;
-      cache[key] = cached;
-      saveLeaveCache(cache);
-    }
+    const cached = await loadOrBuildCachedPlan(unitId, month, actor, today, cache, nativeFetch);
     return jsonRes(applyActorToPlanResponse(cached, actor, today));
   }
 

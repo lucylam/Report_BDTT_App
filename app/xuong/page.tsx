@@ -100,9 +100,9 @@ const XuongHomeDashboard = ({
           setOverview({ kind: "none" });
           return;
         }
-        if ("teams" in payload && "view" in payload) {
+        if (canSeeXuong && "teams" in payload && "view" in payload) {
           setOverview({ kind: "xuong", data: payload as WeeklyXuongResponse });
-        } else if ("selectedUnit" in payload) {
+        } else if (!canSeeXuong && "unitId" in payload && "view" in payload) {
           setOverview({ kind: "team", data: payload as WeeklyTeamResponse });
         } else {
           setOverview({ kind: "none" });
@@ -137,7 +137,7 @@ const XuongHomeDashboard = ({
         pmDelta: v.bddk.pace.label,
         pmTone: (v.bddk.pace.tone === "good" ? "positive" : v.bddk.pace.tone === "warn" ? "warning" : "danger") as "positive" | "warning" | "danger",
         pmSpark: spark.length >= 2 ? spark : [40, 48, 52, 60, pmPct || 65],
-        scdxValue: v.scdx.pct === null ? "—" : `${v.scdx.pct.toFixed(1)}%`,
+        scdxValue: v.scdx.pct == null ? "—" : `${v.scdx.pct.toFixed(1)}%`,
         scdxSub: `${v.scdx.dat}/${v.scdx.total} đạt`,
         scdxDelta: v.notOk.length > 0 ? `${v.notOk.length} hạng mục K.Đạt` : "Ổn định",
         scdxTone: (v.notOk.length > 0 ? "warning" : "positive") as "positive" | "warning",
@@ -172,12 +172,12 @@ const XuongHomeDashboard = ({
       const spark = (v?.year.months ?? []).map((m) => Math.round(m.pct));
       return {
         week: data.week,
-        pmValue: pmPct === null ? "—" : `${pmPct.toFixed(1)}%`,
+        pmValue: pmPct == null ? "—" : `${pmPct.toFixed(1)}%`,
         pmSub: v ? `${v.bddk.th}/${v.bddk.kh}` : undefined,
         pmDelta: v?.bddk.pace.label ?? "Chưa có số liệu",
         pmTone: (v?.bddk.pace.tone === "good" ? "positive" : v?.bddk.pace.tone === "warn" ? "warning" : "neutral") as "positive" | "warning" | "neutral",
         pmSpark: spark.length >= 2 ? spark : [35, 44, 51, 58, pmPct ?? 62],
-        scdxValue: scdxPct === null ? "—" : `${scdxPct.toFixed(1)}%`,
+        scdxValue: scdxPct == null ? "—" : `${scdxPct.toFixed(1)}%`,
         scdxSub: v && v.scdx.total !== null ? `${v.scdx.dat}/${v.scdx.total} đạt` : undefined,
         scdxDelta: v && v.notOk.length > 0 ? `${v.notOk.length} K.Đạt` : "Ổn định",
         scdxTone: (v && v.notOk.length > 0 ? "warning" : "positive") as "positive" | "warning",
@@ -341,7 +341,7 @@ const XuongHomeDashboard = ({
                   <div className="min-w-0">
                     <p className="font-semibold text-[var(--foreground)]">{t.name}</p>
                     <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                      BDĐK: {t.bddkPct === null ? "—" : `${t.bddkPct.toFixed(1)}%`} · SCĐX: {t.scdxPct === null ? "—" : `${t.scdxPct.toFixed(1)}%`} · Tồn đọng: {t.backlog}
+                      BDĐK: {t.bddkPct == null ? "—" : `${t.bddkPct.toFixed(1)}%`} · SCĐX: {t.scdxPct == null ? "—" : `${t.scdxPct.toFixed(1)}%`} · Tồn đọng: {t.backlog ?? 0}
                     </p>
                   </div>
                   <WeeklyStatusBadge status={t.status} />
@@ -430,6 +430,7 @@ const XuongHomePage = (): React.ReactElement => {
   return (
     <XuongShell
       hideDefaultHeader
+      hideMobileTopBar
       primaryAction={
         <Link className="v10-cta-pill focus-ring" href="/xuong/bao-cao-tuan">
           <Icon className="h-4 w-4" name="chart" strokeWidth={1.85} />

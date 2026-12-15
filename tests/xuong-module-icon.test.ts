@@ -16,11 +16,13 @@ const extractGlyphContent = (markup: string): string => {
 describe("XuongModuleIcon", () => {
   const keys = ["weekly", "module-bdtt", "module-am", "people", "leave", "access", "audit", "wo", "khmt", "unknown-key"] as const;
 
-  it("render đầy đủ SVG 64x64 cho mọi module key và fallback", () => {
+  it("render đầy đủ SVG 64x64 cho mọi module key và fallback (đủ Bộ A sáng & Bộ B tối)", () => {
     for (const key of keys) {
       const html = renderIcon(key);
       expect(html).toContain('viewBox="0 0 64 64"');
       expect(html).toContain(`data-module-key="${key}"`);
+      expect(html).toContain("v10-mi-light");
+      expect(html).toContain("v10-mi-dark");
       expect(html).toContain("<svg");
     }
   });

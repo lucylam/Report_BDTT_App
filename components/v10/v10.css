@@ -839,22 +839,46 @@
   }
 }
 
-/* Bộ icon phân hệ V10 Jewel-Glass (App Launcher & Truy cập nhanh) */
+/* Bộ icon phân hệ V10 (Bộ A: Trắng sứ 3D theme sáng · Bộ B: Kính xanh ngọc phát sáng theme tối) */
 .v10-module-icon {
   position: relative;
   display: inline-flex;
   flex-shrink: 0;
   overflow: hidden;
+  background: linear-gradient(155deg, #ffffff 0%, #f4f8f6 62%, #e6efeb 100%);
   box-shadow:
-    0 10px 22px -10px rgba(15, 45, 33, 0.34),
-    0 2px 6px -1px rgba(15, 45, 33, 0.14);
+    inset 0 2px 3px rgba(255, 255, 255, 0.96),
+    inset 0 -2px 5px rgba(16, 52, 38, 0.08),
+    0 0 0 1px rgba(255, 255, 255, 0.92),
+    0 10px 22px -10px rgba(15, 45, 33, 0.24),
+    0 3px 8px -2px rgba(15, 45, 33, 0.12);
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
 }
 
+.v10-mi-light {
+  display: inline;
+}
+
+.v10-mi-dark {
+  display: none;
+}
+
 .dark .v10-module-icon {
+  background: linear-gradient(145deg, #274d3e 0%, #163328 52%, #0d2119 100%);
   box-shadow:
-    0 12px 26px -10px rgba(0, 0, 0, 0.68),
-    0 0 0 1px rgba(255, 255, 255, 0.12);
+    inset 0 1.5px 1px rgba(186, 238, 214, 0.22),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(110, 231, 183, 0.16),
+    0 12px 26px -8px rgba(0, 0, 0, 0.72),
+    0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.dark .v10-mi-light {
+  display: none;
+}
+
+.dark .v10-mi-dark {
+  display: inline;
 }
 
 .v10-module-icon-disabled {
@@ -866,14 +890,20 @@
 .v10-module-tile:hover .v10-module-icon {
   transform: translateY(-2px) scale(1.03);
   box-shadow:
-    0 14px 28px -10px rgba(15, 45, 33, 0.4),
-    0 4px 10px -2px rgba(15, 45, 33, 0.18);
+    inset 0 2px 3px rgba(255, 255, 255, 0.98),
+    inset 0 -2px 5px rgba(16, 52, 38, 0.1),
+    0 0 0 1px rgba(255, 255, 255, 0.96),
+    0 14px 28px -10px rgba(15, 45, 33, 0.3),
+    0 5px 12px -2px rgba(15, 45, 33, 0.16);
 }
 
 .dark .v10-module-tile:hover .v10-module-icon {
   box-shadow:
-    0 16px 32px -10px rgba(0, 0, 0, 0.78),
-    0 0 0 1px rgba(110, 231, 183, 0.28);
+    inset 0 1.5px 1px rgba(186, 238, 214, 0.3),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.48),
+    0 0 0 1px rgba(110, 231, 183, 0.32),
+    0 16px 32px -10px rgba(0, 0, 0, 0.8),
+    0 4px 12px rgba(52, 211, 153, 0.14);
 }
 
 .v10-module-tile:active .v10-module-icon {

@@ -10,6 +10,7 @@ import { GlobalNotifications } from "@/components/GlobalNotifications";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Alert, AppLoadingState, Badge, Icon, type IconName } from "@/components/ui";
 import { getVietnameseGreeting, V10GreetingHeader, V10TopBar } from "@/components/v10/V10Visuals";
+import { isTestAccountSession } from "@/components/xuong/XuongTestBar";
 import { isSessionOnlyAppData, useAppData } from "@/hooks/useAppData";
 import { usePortalModules } from "@/hooks/usePortalModules";
 import { formatViDate, getOperationalReportDate } from "@/lib/date";
@@ -60,6 +61,10 @@ const HomePage = (): React.ReactElement => {
       console.warn("[HomePage.refreshRemoteData]", error);
     });
   }, [needsFullData, refreshRemoteData]);
+
+  useEffect(() => {
+    if (isTestAccountSession()) router.replace("/xuong");
+  }, [router]);
 
   useEffect(() => {
     if (currentAccount?.mustChangePassword) router.replace("/change-password");

@@ -3,8 +3,14 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Badge, Button } from "@/components/ui";
-import { getTestPersona, TEST_PERSONAS } from "@/lib/xuong/testPersonas";
-import { handleTestApiRequest, resetTestDb, TEST_MODE_KEY, TEST_ROLE_KEY } from "@/lib/xuong/testStore";
+import { formatTestPersonaOption, getTestPersona, TEST_PERSONA_GROUPS } from "@/lib/xuong/testPersonas";
+import {
+  handleTestApiRequest,
+  resetTestDb,
+  TEST_ACCOUNT_KEY,
+  TEST_MODE_KEY,
+  TEST_ROLE_KEY
+} from "@/lib/xuong/testStore";
 
 let fetchPatched = false;
 let nativeFetch: typeof window.fetch | null = null;
@@ -13,15 +19,41 @@ let nativeFetch: typeof window.fetch | null = null;
 export const isTestFeatureEnabled = (): boolean =>
   process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_XUONG_TEST_MODE === "1";
 
+/** Kiểm tra phiên hiện tại được mở bằng tài khoản test/test (lưu cục bộ 100%). */
+export const isTestAccountSession = (): boolean =>
+  typeof window !== "undefined" && window.localStorage.getItem(TEST_ACCOUNT_KEY) === "1";
+
+/** Runtime cho phép dùng Chế độ Test: bật cờ hệ thống HOẶC đăng nhập bằng tài khoản test/test. */
+export const canUseTestRuntime = (): boolean => isTestFeatureEnabled() || isTestAccountSession();
+
 export const isTestModeActive = (): boolean =>
-  isTestFeatureEnabled() && typeof window !== "undefined" && window.localStorage.getItem(TEST_MODE_KEY) === "1";
+  typeof window !== "undefined" &&
+  (isTestAccountSession() || (isTestFeatureEnabled() && window.localStorage.getItem(TEST_MODE_KEY) === "1"));
 
 export const getActiveTestPersonaId = (): string =>
   (typeof window !== "undefined" ? window.localStorage.getItem(TEST_ROLE_KEY) : null) || "dt_tbdl";
 
-/** Cài bộ chặn fetch trên trình duyệt cho /api/xuong/* khi Chế độ Test được phép bật. */
+export const clearTestSessionKeys = (): void => {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(TEST_ACCOUNT_KEY);
+  window.localStorage.removeItem(TEST_MODE_KEY);
+};
+
+/** Hook kiểm tra khả năng dùng Chế độ Test an toàn với SSR hydration. */
+export const useTestRuntimeAvailable = (): boolean => {
+  const [available, setAvailable] = useState<boolean>(() => isTestFeatureEnabled());
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      setAvailable(canUseTestRuntime());
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, []);
+  return available;
+};
+
+/** Cài bộ chặn fetch trên trình duyệt cho /api/xuong/* (và các API phụ của tài khoản test) khi Chế độ Test được phép bật. */
 export const ensureTestFetchInterceptor = (): void => {
-  if (!isTestFeatureEnabled() || typeof window === "undefined" || fetchPatched) return;
+  if (!canUseTestRuntime() || typeof window === "undefined" || fetchPatched) return;
   nativeFetch = window.fetch.bind(window);
   fetchPatched = true;
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -34,8 +66,20 @@ export const ensureTestFetchInterceptor = (): void => {
   };
 };
 
+/** Đăng nhập bằng tài khoản test/test -> mặc định vào Cổng Xưởng ở Chế độ Test (localStorage). */
+export const enterTestAccountSession = (defaultPersonaId = "tong_hop"): void => {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(TEST_ACCOUNT_KEY, "1");
+  window.localStorage.setItem(TEST_MODE_KEY, "1");
+  if (!window.localStorage.getItem(TEST_ROLE_KEY)) {
+    window.localStorage.setItem(TEST_ROLE_KEY, defaultPersonaId);
+  }
+  ensureTestFetchInterceptor();
+  window.location.assign("/xuong");
+};
+
 export const switchTestPersona = (personaId: string): void => {
-  if (!isTestFeatureEnabled() || typeof window === "undefined") return;
+  if (!canUseTestRuntime() || typeof window === "undefined") return;
   window.localStorage.setItem(TEST_MODE_KEY, "1");
   window.localStorage.setItem(TEST_ROLE_KEY, personaId);
   ensureTestFetchInterceptor();
@@ -46,28 +90,49 @@ export const switchTestPersona = (personaId: string): void => {
 
 export const exitTestMode = (): void => {
   if (typeof window === "undefined") return;
+  if (isTestAccountSession()) {
+    clearTestSessionKeys();
+    window.location.assign("/");
+    return;
+  }
   window.localStorage.removeItem(TEST_MODE_KEY);
   const nextUrl = new URL(window.location.href);
   nextUrl.searchParams.delete("donVi");
   window.location.assign(nextUrl.toString());
 };
 
+const PersonaOptGroups = (): React.ReactElement => (
+  <>
+    {TEST_PERSONA_GROUPS.map((group) => (
+      <optgroup key={group.unitId} label={group.unitLabel}>
+        {group.personas.map((p) => (
+          <option key={p.id} value={p.id}>
+            {formatTestPersonaOption(p)}
+          </option>
+        ))}
+      </optgroup>
+    ))}
+  </>
+);
+
 /** Thanh chuyển vai nhanh ở đầu trang — chỉ hiện khi Chế độ Test đang BẬT. */
 export const XuongTestBar = (): React.ReactElement | null => {
   const [active, setActive] = useState(false);
   const [personaId, setPersonaId] = useState("dt_tbdl");
+  const [testAccount, setTestAccount] = useState(false);
 
   useEffect(() => {
-    if (!isTestFeatureEnabled()) return;
+    if (!canUseTestRuntime()) return;
     ensureTestFetchInterceptor();
     const id = window.setTimeout(() => {
       setActive(isTestModeActive());
       setPersonaId(getActiveTestPersonaId());
+      setTestAccount(isTestAccountSession());
     }, 0);
     return () => window.clearTimeout(id);
   }, []);
 
-  if (!isTestFeatureEnabled() || !active) return null;
+  if (!active) return null;
   const persona = getTestPersona(personaId);
 
   return (
@@ -76,16 +141,12 @@ export const XuongTestBar = (): React.ReactElement | null => {
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
           <Badge className="v10-nowrap shrink-0" tone="warning">TEST</Badge>
           <select
-            aria-label="Đóng vai kiểm thử"
+            aria-label="Chọn nhân sự đóng vai kiểm thử"
             className="focus-ring min-h-8 min-w-0 flex-1 rounded-lg border border-amber-600/30 bg-white/85 px-2 text-[12px] font-semibold text-amber-950 dark:border-amber-400/25 dark:bg-amber-900/50 dark:text-amber-100"
             onChange={(e) => switchTestPersona(e.target.value)}
             value={persona.id}
           >
-            {TEST_PERSONAS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.shortLabel} · {p.actor.fullName}
-              </option>
-            ))}
+            <PersonaOptGroups />
           </select>
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -110,28 +171,24 @@ export const XuongTestBar = (): React.ReactElement | null => {
       </div>
 
       <div className="mx-auto hidden max-w-[1600px] flex-wrap items-center justify-between gap-2 sm:flex">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Badge tone="warning">TEST · Lưu cục bộ</Badge>
-          <span className="text-[12.5px] font-semibold">Đang đóng vai: {persona.actor.fullName}</span>
-          <div aria-label="Chuyển nhanh vai trò test" className="flex flex-wrap gap-1" role="group">
-            {TEST_PERSONAS.map((p) => (
-              <button
-                className={`focus-ring v10-nowrap min-h-7 shrink-0 rounded-full border px-2.5 text-[12px] font-semibold transition-colors ${
-                  p.id === persona.id
-                    ? "border-amber-700 bg-amber-700 text-white"
-                    : "border-amber-600/30 bg-white/75 text-amber-950 hover:bg-amber-100 dark:border-amber-400/25 dark:bg-amber-900/40 dark:text-amber-100 dark:hover:bg-amber-900/70"
-                }`}
-                key={p.id}
-                onClick={() => switchTestPersona(p.id)}
-                title={p.summary}
-                type="button"
-              >
-                {p.shortLabel}
-              </button>
-            ))}
-          </div>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <Badge className="v10-nowrap shrink-0" tone="warning">
+            {testAccount ? "Tài khoản TEST · Lưu cục bộ" : "TEST · Lưu cục bộ"}
+          </Badge>
+          <label className="text-[12.5px] font-semibold" htmlFor="xuong-test-persona-select">
+            Đóng vai (55 CBCNV):
+          </label>
+          <select
+            aria-label="Chọn bất kỳ CBCNV nào để đóng vai kiểm thử"
+            className="focus-ring min-h-8 min-w-[260px] max-w-[380px] flex-1 rounded-xl border border-amber-600/30 bg-white/85 px-2.5 text-[12.5px] font-semibold text-amber-950 dark:border-amber-400/25 dark:bg-amber-900/50 dark:text-amber-100"
+            id="xuong-test-persona-select"
+            onChange={(e) => switchTestPersona(e.target.value)}
+            value={persona.id}
+          >
+            <PersonaOptGroups />
+          </select>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
           <Link
             className="focus-ring inline-flex min-h-8 items-center rounded-xl border border-amber-600/30 bg-white/75 px-3 text-[12.5px] font-semibold text-amber-950 no-underline hover:bg-amber-100 dark:border-amber-400/25 dark:bg-amber-900/40 dark:text-amber-100"
             href="/xuong/test"
@@ -149,7 +206,7 @@ export const XuongTestBar = (): React.ReactElement | null => {
             Đặt lại dữ liệu mẫu
           </Button>
           <Button onClick={exitTestMode} size="sm" variant="danger">
-            Thoát Test
+            {testAccount ? "Đăng xuất Test" : "Thoát Test"}
           </Button>
         </div>
       </div>

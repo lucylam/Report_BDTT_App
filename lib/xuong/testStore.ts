@@ -3,6 +3,7 @@
  * Nạp 100% DỮ LIỆU THẬT từ các báo cáo tuần 3 đội (testWeeklySeed.json) + 55 nhân sự thật (testPersonas.ts),
  * lưu cục bộ trên trình duyệt, tuyệt đối không ghi lên Supabase.
  */
+import { PORTAL_MODULES, type AccessiblePortalModule } from "@/lib/portalModules";
 import { buildPersonnelView } from "@/lib/xuong/personnel";
 import { getXuongToday } from "@/lib/xuong/permissions";
 import { getTestPersona, SEED_PERSONNEL_ROWS, toTestXuongMe } from "@/lib/xuong/testPersonas";
@@ -49,10 +50,35 @@ import type {
 import { isWeeklyLocked } from "@/lib/xuong/weekly/types";
 import type { WeeklyAuditItem, WeeklyHistoryItem, WeeklyTeamRef, WeeklyTeamResponse, WeeklyXuongResponse } from "@/lib/xuong/weekly/view";
 import { isoWeekOf, weekDeadline, weekFriday, type IsoWeek } from "@/lib/xuong/weekly/week";
+import type { XuongActor } from "@/lib/xuong/types";
 
+export const TEST_ACCOUNT_KEY = "xuong_test_account";
 export const TEST_MODE_KEY = "xuong_test_mode";
 export const TEST_ROLE_KEY = "xuong_test_role";
 export const TEST_DB_KEY = "xuong_test_db_v3";
+
+const buildTestPortalModules = (actor: XuongActor): AccessiblePortalModule[] => {
+  const isAdmin = actor.roles.some((r) => r.role === "admin");
+  const primaryRole = actor.roles[0]?.role ?? "staff";
+  return [
+    {
+      key: "xuong",
+      label: "Xưởng Điều khiển",
+      shortLabel: "Xưởng ĐK",
+      description: "Cổng vận hành nội bộ của Xưởng Điều khiển.",
+      icon: "dashboard",
+      adminHref: "/xuong",
+      workerHref: "/xuong",
+      href: "/xuong",
+      role: primaryRole
+    },
+    ...PORTAL_MODULES.map((m) => ({
+      ...m,
+      href: isAdmin ? m.adminHref : m.workerHref,
+      role: isAdmin ? "admin" : "worker"
+    }))
+  ];
+};
 
 const SEED = rawSeed as unknown as Readonly<Record<"tbch_W49" | "tbhtdk_W49" | "tbdl_W49" | "tbdl_W50", WeeklyStored>>;
 
@@ -349,11 +375,33 @@ export const handleTestApiRequest = async (
   const path = url.pathname;
   const method = (init?.method ?? "GET").toUpperCase();
   const isAdminReset = path === "/api/auth/admin-reset-password";
-  if (!path.startsWith("/api/xuong/") && !isAdminReset) return null;
+  const isModulesApi = path === "/api/modules";
+  const isNotificationsApi = path === "/api/notifications";
+  const isLogoutApi = path === "/api/auth/logout";
+  if (!path.startsWith("/api/xuong/") && !isAdminReset && !isModulesApi && !isNotificationsApi && !isLogoutApi) {
+    return null;
+  }
 
   const today = getXuongToday();
   const persona = getTestPersona(window.localStorage.getItem(TEST_ROLE_KEY));
   const actor = persona.actor;
+
+  if (isLogoutApi && method === "POST") {
+    if (window.localStorage.getItem(TEST_ACCOUNT_KEY) === "1") {
+      window.localStorage.removeItem(TEST_ACCOUNT_KEY);
+      window.localStorage.removeItem(TEST_MODE_KEY);
+      return jsonRes({ ok: true });
+    }
+    return null;
+  }
+
+  if (isModulesApi && method === "GET") {
+    return jsonRes({ ok: true, modules: buildTestPortalModules(actor) });
+  }
+
+  if (isNotificationsApi) {
+    return jsonRes({ ok: true, notifications: [] });
+  }
   const readBody = <T,>(): T => {
     try {
       return (typeof init?.body === "string" ? JSON.parse(init.body) : {}) as T;
@@ -777,8 +825,9 @@ export const handleTestApiRequest = async (
   }
 
   // Kế hoạch nghỉ phép: chạy 100% cục bộ trong localStorage theo đúng vai trò đang đóng vai.
-  if (path.startsWith("/api/xuong/nghi-phep") && nativeFetch) {
-    return handleTestLeaveRequest(url, method, init, actor, nativeFetch);
+  if (path.startsWith("/api/xuong/nghi-phep")) {
+    const isTestAccount = typeof window !== "undefined" && window.localStorage.getItem(TEST_ACCOUNT_KEY) === "1";
+    return handleTestLeaveRequest(url, method, init, actor, isTestAccount ? undefined : nativeFetch);
   }
 
   return null;

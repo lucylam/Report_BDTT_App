@@ -21,6 +21,7 @@ interface XuongShellProps {
   readonly actions?: ReactNode;
   readonly primaryAction?: ReactNode;
   readonly hideDefaultHeader?: boolean;
+  readonly hideMobileTopBar?: boolean;
   readonly children: (me: XuongMe, modules: readonly AccessiblePortalModule[]) => ReactNode;
 }
 
@@ -31,6 +32,7 @@ export const XuongShell = ({
   actions,
   primaryAction,
   hideDefaultHeader = false,
+  hideMobileTopBar = false,
   children
 }: XuongShellProps): React.ReactElement => {
   const router = useRouter();
@@ -65,7 +67,7 @@ export const XuongShell = ({
   const { me } = state;
   const currentWeek = weekNumber(isoWeekOf(getXuongToday()));
 
-  const hasMobileTopControls = Boolean(actions || primaryAction);
+  const hasMobileTopControls = !hideMobileTopBar && Boolean(actions || primaryAction);
 
   return (
     <div className="flex min-w-0 flex-col">

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Badge, Button, Icon } from "@/components/ui";
 import { XuongModuleIcon } from "@/components/xuong/XuongModuleIcon";
 import { XuongShell } from "@/components/xuong/XuongShell";
-import { isTestFeatureEnabled } from "@/components/xuong/XuongTestBar";
+import { clearTestSessionKeys, useTestRuntimeAvailable } from "@/components/xuong/XuongTestBar";
 import { formatXuongUnitLabel, getXuongNavigation, type XuongNavItem } from "@/lib/xuong/navigation";
 
 const initialsOf = (fullName: string): string => {
@@ -14,6 +14,7 @@ const initialsOf = (fullName: string): string => {
 };
 
 const logout = async (): Promise<void> => {
+  clearTestSessionKeys();
   await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
   window.location.assign("/");
 };
@@ -61,7 +62,7 @@ const ToolTile = ({ item }: { readonly item: XuongNavItem }): React.ReactElement
 };
 
 const XuongToolsPage = (): React.ReactElement => {
-  const testModeAvailable = isTestFeatureEnabled();
+  const testModeAvailable = useTestRuntimeAvailable();
 
   return (
     <XuongShell description="Chọn nhanh phân hệ, công cụ tác nghiệp và cài đặt tài khoản." title="Công cụ Xưởng">
