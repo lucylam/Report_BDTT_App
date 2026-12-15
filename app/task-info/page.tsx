@@ -9,11 +9,14 @@ import { ModeSwitch } from "@/components/ModeSwitch";
 import { TaskInformationView } from "@/components/task-info/TaskInformationView";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AppLoadingState, PageHeader } from "@/components/ui";
+import { V10TopBar } from "@/components/v10/V10Visuals";
+import { useXuongWorkspace } from "@/components/xuong/XuongWorkspace";
 import { useAppData } from "@/hooks/useAppData";
 import { isReadOnlyBdttAccount, isZoneViewerAccount } from "@/lib/permissions";
 
 const TaskInfoPage = (): React.ReactElement => {
   const router = useRouter();
+  const { hasNavigation } = useXuongWorkspace();
   const { currentAccount, data, logout } = useAppData();
 
   useEffect(() => {
@@ -38,7 +41,7 @@ const TaskInfoPage = (): React.ReactElement => {
 
   return (
     <main className="mobile-native-page min-h-dvh w-full max-w-[100vw] overflow-x-hidden px-2 pb-2 pt-2 sm:px-3 sm:pt-3 lg:p-3 2xl:p-4">
-      <div className="app-shell mobile-native-shell mx-auto min-h-[calc(100dvh-1rem)] w-full max-w-none overflow-hidden rounded-[var(--radius-panel)] lg:min-h-[calc(100dvh-1.5rem)] 2xl:min-h-[calc(100dvh-2rem)]">
+      <div className="app-shell v10-shell mobile-native-shell mx-auto min-h-[calc(100dvh-1rem)] w-full max-w-none overflow-hidden rounded-[var(--radius-panel)] lg:min-h-[calc(100dvh-1.5rem)] 2xl:min-h-[calc(100dvh-2rem)]">
         <MobileAppHeader
           account={currentAccount}
           accountStatusLabel="Thông tin"
@@ -59,35 +62,39 @@ const TaskInfoPage = (): React.ReactElement => {
           title={`Thông tin ${campaign.code}`}
         />
 
-        <header className="hidden border-b border-[var(--line)] bg-[var(--surface)]/96 px-5 py-5 backdrop-blur-xl lg:block">
-          <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center">
+        <div className="hidden lg:block">
+          <V10TopBar
+            contextPill={`Thông tin · ${campaign.code}`}
+            rightSlot={
+              <>
+                <GlobalNotifications />
+                {!hasNavigation ? <ThemeToggle className="!h-9 !w-9 !min-h-9 !min-w-9 !rounded-full" /> : null}
+                <ModeSwitch
+                  activeMode="taskInfo"
+                  showSupervision={showSupervision}
+                  showWorkspace={!readOnlyAccount}
+                  supervisionHref={supervisionHref}
+                  supervisionLabel={readOnlyZoneViewer ? "WorkOrder" : "Giám sát"}
+                />
+                <AccountMenu
+                  account={currentAccount}
+                  onLogout={logout}
+                  showInstallButton
+                  statusLabel="Thông tin"
+                />
+              </>
+            }
+          />
+          <header className="px-6 pt-5 pb-3">
             <PageHeader
-              className="min-w-0 flex-1"
+              className="min-w-0"
               description="Lịch dừng và khởi động Nhà máy"
-              eyebrow={`Thông tin · ${campaign.code}`}
               title="Thông tin kế hoạch"
             />
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <GlobalNotifications />
-              <ThemeToggle />
-              <ModeSwitch
-                activeMode="taskInfo"
-                showSupervision={showSupervision}
-                showWorkspace={!readOnlyAccount}
-                supervisionHref={supervisionHref}
-                supervisionLabel={readOnlyZoneViewer ? "WorkOrder" : "Giám sát"}
-              />
-              <AccountMenu
-                account={currentAccount}
-                onLogout={logout}
-                showInstallButton
-                statusLabel="Thông tin"
-              />
-            </div>
-          </div>
-        </header>
+          </header>
+        </div>
 
-        <section className="min-w-0 bg-[var(--background)] p-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-3 lg:p-5">
+        <section className="min-w-0 bg-transparent p-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-3 lg:p-5">
           <TaskInformationView
             campaign={campaign}
             campaignEvents={data.campaignScheduleEvents ?? []}

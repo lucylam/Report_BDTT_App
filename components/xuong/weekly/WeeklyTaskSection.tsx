@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Badge, Button, Dialog } from "@/components/ui";
+import { V10PillTabs } from "@/components/v10/V10Visuals";
 import { khmtPercent } from "@/lib/xuong/weekly/parse";
 import { parseQuickPasteRows, SECTION_TO_KIND, type WeeklyBookSectionKey } from "@/lib/xuong/weekly/tasks";
 import type { WeeklyLeaveSummaryItem, WeeklyTaskRecord } from "@/lib/xuong/weekly/types";
@@ -12,9 +13,9 @@ import s from "./weekly.module.css";
 const QUICK_PCTS = [0, 25, 50, 75, 100] as const;
 
 const fieldCls =
-  "mt-1 min-h-10 w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]";
+  "v10-input mt-1 min-h-9 w-full px-3 py-1.5 text-[13.5px] font-medium";
 const areaCls =
-  "mt-1 min-h-24 w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm leading-relaxed text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]";
+  "v10-textarea mt-1 min-h-24 w-full px-3 py-2 text-[13.5px] font-normal leading-relaxed";
 
 export interface TaskPatchBody {
   readonly detail?: Record<string, string>;
@@ -150,11 +151,15 @@ export const WeeklyTaskSection = ({
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [taskFilter, setTaskFilter] = useState<"all" | "open" | "done">("all");
   const datalistId = `wr-members-${section}`;
 
   const spec = SECTION_FIELDS[section];
   const showPct = section !== "pm_backlog" && section !== "next_week" && section !== "targets";
   const editingTask = editingId ? (tasks.find((t) => t.id === editingId) ?? null) : null;
+  const visibleTasks = tasks.filter((t) =>
+    taskFilter === "open" ? t.state === "mo" : taskFilter === "done" ? t.state === "xong" : true
+  );
 
   return (
     <div className={s.stack}>
@@ -165,10 +170,10 @@ export const WeeklyTaskSection = ({
       </datalist>
 
       {section === "next_week" ? (
-        <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] p-3 text-sm">
+        <div className="v10-subcard p-3 text-[13px]">
           <div className="font-semibold">Nhân sự nghỉ phép tuần tới (tự kéo từ Kế hoạch nghỉ phép)</div>
           {nextWeekLeaves.length ? (
-            <ul className="mt-1 list-disc pl-5">
+            <ul className="mt-1 list-disc pl-5 text-[var(--text-muted)]">
               {nextWeekLeaves.map((lv) => (
                 <li key={lv.employeeId}>{lv.summary}</li>
               ))}
@@ -180,8 +185,22 @@ export const WeeklyTaskSection = ({
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-sm font-bold">
-          {title} <Badge tone="neutral">{tasks.length} dòng</Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-bold">{title}</span>
+          <Badge tone="neutral">{tasks.length} dòng</Badge>
+          {tasks.length > 0 ? (
+            <V10PillTabs
+              activeKey={taskFilter}
+              ariaLabel="Lọc trạng thái công việc"
+              items={[
+                { key: "all", label: "Tất cả" },
+                { key: "open", label: "Đang mở" },
+                { key: "done", label: "Đã xong" }
+              ]}
+              onChange={setTaskFilter}
+              size="sm"
+            />
+          ) : null}
         </div>
         <div className="flex flex-wrap gap-1.5">
           <Button disabled={busy} onClick={() => onAdd(section)} size="sm">
@@ -194,13 +213,13 @@ export const WeeklyTaskSection = ({
       </div>
 
       {pasteOpen ? (
-        <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] p-3">
+        <div className="v10-subcard p-3.5">
           <p className={`${s.mut} ${s.sm} mb-2`}>
             Dán mỗi dòng 1 việc (copy nhiều dòng từ Excel giữ nguyên cột Tab, hoặc dán danh sách từ Zalo). Xem trước:{" "}
             <b>{parseQuickPasteRows(section, pasteText).length} dòng</b>.
           </p>
           <textarea
-            className="min-h-24 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-2 text-sm"
+            className="v10-textarea min-h-24 w-full p-2.5 text-[13.5px]"
             onChange={(e) => setPasteText(e.target.value)}
             placeholder={`Dán các dòng cho mục ${title}…`}
             value={pasteText}
@@ -232,16 +251,16 @@ export const WeeklyTaskSection = ({
             <thead>
               <tr>
                 <th className={s.r} style={{ width: 42 }}>STT</th>
-                <th style={{ minWidth: 320 }}>Nội dung &amp; Tình hình xử lý</th>
-                {section === "corrective" ? <th style={{ width: 115 }}>Kết quả</th> : null}
-                {section === "targets" ? <th className={s.r} style={{ width: 120 }}>Tích lũy / KH</th> : null}
-                {showPct ? <th style={{ minWidth: 185 }}>Tiến độ</th> : null}
-                <th style={{ minWidth: 135 }}>Phụ trách</th>
-                <th className={s.r} style={{ minWidth: 190 }}>Thao tác</th>
+                <th style={{ minWidth: 230 }}>Nội dung &amp; Tình hình xử lý</th>
+                {section === "corrective" ? <th style={{ minWidth: 110 }}>Kết quả</th> : null}
+                {section === "targets" ? <th className={s.r} style={{ width: 115 }}>Tích lũy / KH</th> : null}
+                {showPct ? <th style={{ minWidth: 165 }}>Tiến độ</th> : null}
+                <th style={{ minWidth: 115 }}>Phụ trách</th>
+                <th className={s.r} style={{ minWidth: 160 }}>Thao tác</th>
               </tr>
             </thead>
             <tbody>
-              {tasks.map((task, idx) => {
+              {visibleTasks.map((task, idx) => {
                 const pText = task.detail[spec.primary[0]] || task.title || "(Chưa nhập nội dung)";
                 const sText = spec.secondary ? (task.detail[spec.secondary[0]] ?? "") : "";
                 const metaBits = [
@@ -272,12 +291,12 @@ export const WeeklyTaskSection = ({
                         {pText}
                       </div>
                       {sText && sText !== pText ? (
-                        <div className="mt-0.5 whitespace-pre-wrap text-xs leading-relaxed text-[var(--text-muted)]">
+                        <div className="mt-0.5 whitespace-pre-wrap text-[12.5px] leading-relaxed text-[var(--text-muted)]">
                           {sText}
                         </div>
                       ) : null}
                       {task.statusText && section !== "next_week" ? (
-                        <div className="mt-1 whitespace-pre-wrap rounded-lg bg-[var(--surface-muted)] px-2 py-1 text-xs leading-relaxed text-[var(--foreground)]">
+                        <div className="v10-subcard mt-1.5 whitespace-pre-wrap px-2.5 py-1.5 text-[12.5px] leading-relaxed text-[var(--foreground)]">
                           {task.statusText}
                         </div>
                       ) : null}
@@ -285,7 +304,7 @@ export const WeeklyTaskSection = ({
                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                           {metaBits.map((bit) => (
                             <span
-                              className="rounded-md bg-[var(--surface-muted)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-muted)]"
+                              className="rounded-md border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-1.5 py-0.5 text-[11.5px] font-medium text-[var(--text-muted)]"
                               key={bit}
                             >
                               {bit}
@@ -300,7 +319,7 @@ export const WeeklyTaskSection = ({
 
                     {section === "corrective" ? (
                       <td className="align-top">
-                        <Badge tone={resultTone(task.detail.result)}>{task.detail.result || "Đang xử lý"}</Badge>
+                        <Badge className="v10-nowrap" tone={resultTone(task.detail.result)}>{task.detail.result || "Đang xử lý"}</Badge>
                       </td>
                     ) : null}
 
@@ -319,11 +338,11 @@ export const WeeklyTaskSection = ({
 
                     {showPct ? (
                       <td className="align-top">
-                        <div className="mb-1 flex items-center justify-between text-xs font-bold tabular-nums">
+                        <div className="mb-1.5 flex items-center justify-between text-[12px] font-semibold tabular-nums">
                           <span>{task.progress}%</span>
-                          <div className="h-1.5 w-24 overflow-hidden rounded-full bg-[var(--surface-muted)]">
+                          <div className="h-1.5 w-24 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
                             <div
-                              className="h-full rounded-full bg-[var(--primary)] transition-all"
+                              className="h-full rounded-full bg-[var(--v10-emerald)] transition-all"
                               style={{ width: `${Math.min(100, Math.max(0, task.progress))}%` }}
                             />
                           </div>
@@ -331,10 +350,10 @@ export const WeeklyTaskSection = ({
                         <div className="flex flex-wrap gap-1">
                           {QUICK_PCTS.map((p) => (
                             <button
-                              className={`min-h-7 rounded-md border px-1.5 text-[11px] font-semibold transition-colors ${
+                              className={`focus-ring min-h-7 rounded-lg border px-2 text-[11.5px] font-semibold transition-colors ${
                                 task.progress === p
-                                  ? "border-[var(--primary)] bg-[var(--primary)] text-white"
-                                  : "border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--surface-muted)]"
+                                  ? "border-[var(--v10-emerald)] bg-[var(--v10-emerald)] text-white"
+                                  : "border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] text-[var(--text-muted)] hover:border-[var(--v10-card-hover-border)] hover:text-[var(--foreground)]"
                               }`}
                               disabled={busy}
                               key={p}
@@ -348,7 +367,7 @@ export const WeeklyTaskSection = ({
                       </td>
                     ) : null}
 
-                    <td className="align-top text-xs font-medium text-[var(--foreground)]">
+                    <td className="align-top text-[12.5px] font-medium text-[var(--foreground)]">
                       {task.assigneeText || task.assigneeId || <span className={s.mut}>—</span>}
                     </td>
 
@@ -356,10 +375,10 @@ export const WeeklyTaskSection = ({
                       <div className="flex flex-wrap justify-end gap-1">
                         {section === "pm_backlog" ? (
                           <button
-                            className={`min-h-8 rounded-lg border px-2 text-xs font-semibold ${
+                            className={`focus-ring min-h-8 rounded-lg border px-2.5 text-[12px] font-semibold transition-colors ${
                               task.closed || task.state === "xong"
-                                ? "border-emerald-600 bg-emerald-50 text-emerald-700"
-                                : "border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--surface-muted)]"
+                                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                : "border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] text-[var(--text-muted)] hover:border-[var(--v10-card-hover-border)] hover:text-[var(--foreground)]"
                             }`}
                             disabled={busy}
                             onClick={() => onUpdate(task.id, { closed: !(task.closed || task.state === "xong") })}
@@ -370,10 +389,10 @@ export const WeeklyTaskSection = ({
                         ) : null}
                         {section !== "next_week" ? (
                           <button
-                            className={`min-h-8 rounded-lg border px-2 text-xs font-semibold ${
+                            className={`focus-ring min-h-8 rounded-lg border px-2.5 text-[12px] font-semibold transition-colors ${
                               confirmed
-                                ? "border-emerald-600 bg-emerald-50 text-emerald-700"
-                                : "border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--surface-muted)]"
+                                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                : "border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] text-[var(--text-muted)] hover:border-[var(--v10-card-hover-border)] hover:text-[var(--foreground)]"
                             }`}
                             disabled={busy}
                             onClick={() => onUpdate(task.id, { noChangeWeek: week })}
@@ -388,7 +407,7 @@ export const WeeklyTaskSection = ({
                         </Button>
                         <button
                           aria-label="Xóa dòng"
-                          className="min-h-8 rounded-lg border border-[var(--line)] px-2 text-xs text-rose-600 hover:bg-rose-50"
+                          className="focus-ring min-h-8 rounded-lg border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-2.5 text-[12px] font-semibold text-rose-600 transition-colors hover:border-rose-400/50 hover:bg-rose-500/10 dark:text-rose-400"
                           disabled={busy}
                           onClick={() => onDelete(task.id)}
                           type="button"
@@ -569,10 +588,10 @@ const TaskEditModal = ({
               <div className="mt-1 flex flex-wrap gap-1">
                 {QUICK_PCTS.map((p) => (
                   <button
-                    className={`min-h-10 flex-1 rounded-lg border text-xs font-semibold ${
+                    className={`focus-ring min-h-9 flex-1 rounded-xl border text-[12px] font-semibold transition-colors ${
                       progress === p
-                        ? "border-[var(--primary)] bg-[var(--primary)] text-white"
-                        : "border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--surface-muted)]"
+                        ? "border-[var(--v10-emerald)] bg-[var(--v10-emerald)] text-white"
+                        : "border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] hover:border-[var(--v10-card-hover-border)]"
                     }`}
                     key={p}
                     onClick={() => setProgress(p)}

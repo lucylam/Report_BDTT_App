@@ -146,7 +146,7 @@ export const WorkerSearchControls = ({
           </span>
           <input
             autoComplete="off"
-            className="focus-ring control-pill min-h-11 w-full rounded-[var(--radius-field)] px-3 text-base font-medium text-[var(--foreground)] outline-none placeholder:font-normal placeholder:text-[var(--text-soft)] lg:text-sm"
+            className="v10-input min-h-10 w-full px-3.5 text-[13.5px] font-medium placeholder:font-normal placeholder:text-[var(--text-soft)]"
             id={inputId}
             onChange={(event) => onSearchChange(event.target.value)}
             placeholder="Tag, WorkOrder, hạng mục hoặc khu vực"
@@ -159,14 +159,14 @@ export const WorkerSearchControls = ({
           <button
             aria-controls={`${inputId}-filters`}
             aria-expanded={filtersExpanded}
-            className="focus-ring pressable inline-flex min-h-11 min-w-36 flex-1 items-center justify-center gap-2 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--foreground)] hover:border-[var(--primary)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary-strong)] sm:flex-none"
+            className="focus-ring pressable inline-flex min-h-10 min-w-36 flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-3.5 text-[13.5px] font-semibold text-[var(--foreground)] backdrop-blur-md hover:border-[var(--v10-card-hover-border)] hover:bg-[var(--v10-emerald-soft)] hover:text-[var(--primary-strong)] sm:flex-none"
             onClick={() => setFiltersExpanded((current) => !current)}
             type="button"
           >
             <Icon className="h-4 w-4" name="filter" />
             <span>Bộ lọc</span>
             {activeFilters.length > 0 ? (
-              <span className="inline-flex min-h-6 min-w-6 items-center justify-center rounded-full bg-[var(--primary-soft)] px-1.5 text-xs font-bold text-[var(--primary-strong)]">
+              <span className="inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[var(--v10-emerald-soft)] px-1.5 text-[11px] font-bold text-[var(--primary-strong)]">
                 {activeFilters.length}
               </span>
             ) : null}
@@ -178,7 +178,7 @@ export const WorkerSearchControls = ({
 
           {hasCustomFilter ? (
             <button
-              className="focus-ring pressable min-h-11 shrink-0 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface-muted)] px-3 text-sm font-semibold text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--foreground)]"
+              className="focus-ring pressable min-h-10 shrink-0 rounded-xl border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-3.5 text-[13.5px] font-semibold text-[var(--text-muted)] hover:border-[var(--v10-card-hover-border)] hover:text-[var(--foreground)]"
               onClick={resetFilters}
               type="button"
             >
@@ -190,7 +190,7 @@ export const WorkerSearchControls = ({
 
       {filtersExpanded ? (
         <div
-          className="mt-3 rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface-muted)] p-3"
+          className="v10-subcard mt-3 p-3.5"
           id={`${inputId}-filters`}
         >
           <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3 min-[1800px]:grid-cols-4">

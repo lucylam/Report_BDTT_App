@@ -1,15 +1,17 @@
 "use client";
 
+import { motion } from "motion/react";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { AccountMenu } from "@/components/AccountMenu";
-import { CompanyBrand } from "@/components/CompanyBrand";
 import { DeveloperMark } from "@/components/DeveloperMark";
 import { GlobalNotifications } from "@/components/GlobalNotifications";
 import { ModeSwitch } from "@/components/ModeSwitch";
 import { ModuleSwitcher } from "@/components/ModuleSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Alert, Icon, PageHeader, Widget, WidgetHeader, type IconName } from "@/components/ui";
+import { V10PageMotion, V10SidebarProfile, V10TopBar } from "@/components/v10/V10Visuals";
 import { CountdownBanner } from "@/components/worker/CountdownBanner";
 import { SummaryPills } from "@/components/worker/SummaryPills";
 import {
@@ -109,13 +111,6 @@ const tabs: readonly {
   { key: "overview", label: "Tổng quan", icon: "chart" },
   { key: "history", label: "Lịch sử", icon: "history" }
 ];
-
-const sidebarNavTypographyStyle = {
-  fontFamily: "var(--font-sans)",
-  fontSize: "0.9375rem",
-  fontWeight: 600,
-  lineHeight: "1.375rem"
-};
 
 const SEARCH_INPUT_ID = "worker-desktop-task-search";
 
@@ -284,8 +279,9 @@ export const WorkerDesktopView = ({
   const sectionTabs = (
     <nav
       aria-label="Điều hướng công việc"
-      className={hasNavigation ? "mt-3 flex flex-wrap gap-1 border-t border-[var(--line)] pt-2 [&>button]:w-auto" : "mt-4 flex-1 space-y-1"}
+      className={hasNavigation ? "v10-pill-tabs mt-3" : "mt-4 flex-1 space-y-1"}
     >
+      {!hasNavigation ? <p className="v10-nav-group-label px-2.5 pb-1">Công việc BDTT</p> : null}
       {tabs.map((item) => (
         <DesktopNavButton
           active={item.key === tab}
@@ -293,6 +289,7 @@ export const WorkerDesktopView = ({
           key={item.key}
           label={item.label}
           onClick={() => setTab(item.key)}
+          pill={hasNavigation}
         />
       ))}
     </nav>
@@ -300,52 +297,52 @@ export const WorkerDesktopView = ({
 
   return (
     <main className="xuong-module-page hidden min-h-dvh w-full max-w-[100vw] overflow-x-hidden p-3 lg:block 2xl:p-4">
-      <div className="app-shell desktop-shell-grid mx-auto grid min-h-[calc(100dvh-1.5rem)] w-full max-w-none overflow-hidden rounded-[var(--radius-panel)] 2xl:min-h-[calc(100dvh-2rem)]">
+      <div className="app-shell v10-shell desktop-shell-grid mx-auto grid min-h-[calc(100dvh-1.5rem)] w-full max-w-none overflow-hidden rounded-[var(--radius-panel)] 2xl:min-h-[calc(100dvh-2rem)]">
         {!hasNavigation ? (
-          <aside className="desktop-sidebar-safe flex border-r border-[var(--line)] bg-[var(--surface)] p-4">
+          <aside className="v10-sidebar desktop-sidebar-safe flex border-r p-4">
             <div className="flex min-h-full w-full flex-col">
               <Link
-                className="focus-ring rounded-[var(--radius-card)] p-1"
+                className="focus-ring flex items-center gap-2.5 rounded-[var(--radius-card)] p-1 text-white no-underline"
                 href="/"
               >
-                <CompanyBrand variant="sidebar" />
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/95 p-1 shadow-sm">
+                  <Image alt="PVCFC" className="h-full w-full object-contain" height={36} src="/brand/pvcfc-logo.png" width={36} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-bold leading-tight text-white">Xưởng Điều khiển</span>
+                  <span className="block truncate text-[11px] font-medium text-[var(--v10-sidebar-muted)]">Công việc BDTT {reportDate.slice(0, 4)}</span>
+                </span>
               </Link>
               <ModuleSwitcher
                 activeModule="bdtt"
                 bdttHref={isAdminAccount ? "/admin" : "/worker"}
                 className="mt-4"
                 compact
+                darkSurface
               />
 
               {sectionTabs}
 
-              <div className="rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface-muted)] p-3">
-                <p className="text-[11px] font-semibold uppercase text-[var(--text-soft)]">
-                  Phiên làm việc
-                </p>
-                <p className="mt-2 truncate text-sm font-semibold text-[var(--foreground)]">
-                  {account.fullName}
-                </p>
-                <p className="mt-0.5 truncate text-xs font-semibold text-[var(--text-muted)]">
-                  {worker.orgTitle}
-                </p>
+              <div className="mt-3 space-y-2 border-t border-[var(--v10-sidebar-border)] pt-3">
+                <V10SidebarProfile
+                  extraActions={
+                    <ThemeToggle className="!h-8 !w-8 !min-h-8 !min-w-8 !flex-none !rounded-lg !border-white/15 !bg-white/10 !text-white hover:!bg-white/20" />
+                  }
+                  fullName={account.fullName}
+                  onLogout={onLogout}
+                  subtitle={worker.orgTitle}
+                />
+                <DeveloperMark className="!text-[var(--v10-sidebar-muted)] opacity-80" compact />
               </div>
-              <DeveloperMark className="mt-3" compact />
             </div>
           </aside>
         ) : null}
 
-        <section className="min-w-0">
-          <header className="border-b border-[var(--line)] bg-[var(--surface)]/96 px-5 py-5 backdrop-blur-xl">
-            <div className="grid min-w-0 gap-3 min-[1800px]:grid-cols-[minmax(18rem,1fr)_auto] min-[1800px]:items-center">
-              <PageHeader
-                className="min-w-0"
-                description={`Ngày báo cáo: ${formatViDate(reportDate)} · ${worker.orgTitle}${planVersion ? ` · KH cập nhật ${new Date(planVersion.importedAt).toLocaleString("vi-VN")}` : ""}`}
-                eyebrow={`Công việc · BDTT ${reportDate.slice(0, 4)}`}
-                title="Báo cáo tiến độ"
-              />
-
-              <div className="flex min-w-0 flex-wrap items-center gap-2 min-[1800px]:justify-end">
+        <section className="min-w-0 bg-transparent">
+          <V10TopBar
+            contextPill={`Công việc · BDTT ${reportDate.slice(0, 4)}`}
+            rightSlot={
+              <>
                 <p
                   aria-live="polite"
                   className={`inline-flex min-h-8 items-center rounded-full px-3 text-xs font-semibold ${
@@ -357,7 +354,6 @@ export const WorkerDesktopView = ({
                   {isOnline ? "Trực tuyến" : "Ngoại tuyến"}
                 </p>
                 <GlobalNotifications />
-                <ThemeToggle />
                 <ModeSwitch activeMode="workspace" showSupervision={isAdminAccount} />
                 <AccountMenu
                   account={account}
@@ -366,13 +362,20 @@ export const WorkerDesktopView = ({
                   statusLabel={isOnline ? "Trực tuyến" : "Ngoại tuyến"}
                   statusTone={isOnline ? "success" : "warning"}
                 />
-              </div>
-            </div>
+              </>
+            }
+          />
+          <header className="px-6 pt-5 pb-3">
+            <PageHeader
+              className="min-w-0"
+              description={`Ngày báo cáo: ${formatViDate(reportDate)} · ${worker.orgTitle}${planVersion ? ` · KH cập nhật ${new Date(planVersion.importedAt).toLocaleString("vi-VN")}` : ""}`}
+              title="Báo cáo tiến độ"
+            />
             {hasNavigation ? sectionTabs : null}
           </header>
 
           <div className="min-w-0 px-5 pb-6 pt-4">
-            <div className="mx-auto flex w-full max-w-none min-w-0 flex-col gap-4">
+            <V10PageMotion className="mx-auto flex w-full max-w-none min-w-0 flex-col gap-4" key={tab}>
               {tab === "tasks" ? <CountdownBanner /> : null}
 
               {tab === "tasks" ? (
@@ -453,7 +456,7 @@ export const WorkerDesktopView = ({
                 />
               ) : null}
 
-            </div>
+            </V10PageMotion>
           </div>
         </section>
       </div>
@@ -792,29 +795,29 @@ const HistoryWorkspace = ({
         {historyRows.map((row) => {
           const isSelected = selectedHistoryDate === row.date;
           return (
-            <article className="overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)]" key={row.date}>
+            <article className="v10-subcard overflow-hidden" key={row.date}>
               <button
                 aria-expanded={isSelected}
-                className="focus-ring pressable flex min-h-16 w-full items-center justify-between gap-3 p-3 text-left"
+                className="focus-ring pressable flex min-h-14 w-full items-center justify-between gap-3 p-3.5 text-left"
                 onClick={() =>
                   onSelectedHistoryDateChange(isSelected ? null : row.date)
                 }
                 type="button"
               >
                 <span>
-                  <span className="block font-semibold">{formatViDate(row.date)}</span>
-                  <span className="mt-1 block text-sm text-[var(--text-muted)]">
+                  <span className="block text-[14px] font-semibold">{formatViDate(row.date)}</span>
+                  <span className="mt-0.5 block text-[12.5px] text-[var(--text-muted)]">
                     {row.updates.length} hạng mục có cập nhật
                   </span>
                 </span>
                 <span
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-field)] border text-sm font-semibold ${
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border text-sm font-semibold ${
                     isSelected
-                      ? "border-[var(--primary)] bg-[var(--primary-strong)] text-[var(--primary-contrast)]"
-                      : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--primary-strong)]"
+                      ? "border-[var(--v10-emerald)] bg-[var(--v10-emerald)] text-white"
+                      : "border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] text-[var(--primary-strong)]"
                   }`}
                 >
-                  {isSelected ? "-" : "+"}
+                  {isSelected ? "−" : "+"}
                 </span>
               </button>
               {isSelected ? <HistoryUpdateList updates={row.updates} /> : null}
@@ -830,25 +833,35 @@ const DesktopNavButton = ({
   active,
   icon,
   label,
-  onClick
+  onClick,
+  pill = false
 }: {
   readonly active: boolean;
   readonly icon: IconName;
   readonly label: string;
   readonly onClick: () => void;
+  readonly pill?: boolean;
 }): React.ReactElement => (
   <button
     aria-pressed={active}
-    className={`focus-ring flex min-h-11 w-full items-center gap-2 rounded-xl border-0 bg-transparent px-3 text-left text-sm font-semibold leading-5 tracking-normal no-underline transition ${
-      active
-        ? "bg-[var(--primary-soft)] text-[var(--foreground)]"
-        : "text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
-    }`}
+    className={
+      pill
+        ? "v10-pill-tab focus-ring inline-flex items-center gap-1.5"
+        : "v10-nav-item focus-ring w-full text-left"
+    }
+    data-active={active ? "true" : undefined}
     onClick={onClick}
-    style={sidebarNavTypographyStyle}
+    style={undefined}
     type="button"
   >
-    <Icon className={active ? "text-[var(--primary-strong)]" : ""} name={icon} />
+    {active ? (
+      <motion.span
+        className={pill ? "v10-pill-tab-bg" : "v10-nav-active-glass"}
+        layoutId={pill ? "worker-pill-active" : "worker-nav-active"}
+        transition={{ type: "spring", stiffness: 420, damping: 32 }}
+      />
+    ) : null}
+    <Icon className="h-4 w-4 shrink-0" name={icon} strokeWidth={1.85} />
     <span className="break-words">{label}</span>
   </button>
 );
@@ -888,16 +901,16 @@ const WorkspaceMetric = ({
   };
   const content = (
     <>
-      <div className="flex min-w-0 items-center gap-2 pr-6">
-        <Icon name={icon} />
-        <span className="min-w-0 text-xs font-semibold uppercase leading-5 text-current [overflow-wrap:anywhere]">
+      <div className="flex min-w-0 items-center gap-2">
+        <Icon className="h-4 w-4 shrink-0" name={icon} strokeWidth={1.85} />
+        <span className="v10-kpi-label min-w-0 text-current [overflow-wrap:anywhere]">
           {label}
         </span>
       </div>
-      <div className="mt-2 flex min-w-0 items-end justify-between gap-3">
-        <span className="block text-2xl font-semibold tabular-nums text-current">{value}</span>
+      <div className="mt-2 flex min-w-0 items-end justify-between gap-2">
+        <span className="v10-kpi-value block text-current">{value}</span>
         {percentage !== undefined ? (
-          <span className="shrink-0 text-sm font-semibold tabular-nums text-current">
+          <span className="shrink-0 text-[12.5px] font-semibold tabular-nums text-current opacity-85">
             {formatPercent(percentage)}
           </span>
         ) : null}
@@ -911,10 +924,10 @@ const WorkspaceMetric = ({
       <button
         aria-label={`Lọc theo ${label}: ${value} hạng mục${percentage !== undefined ? `, ${formatPercent(percentage)}` : ""}`}
         aria-pressed={selected}
-        className={`focus-ring pressable metric-card min-w-0 cursor-pointer rounded-[var(--radius-card)] p-4 text-left transition-colors motion-reduce:transition-none ${colorClass[tone]} ${
+        className={`v10-card v10-card-interactive focus-ring pressable min-w-0 cursor-pointer p-4 text-left ${colorClass[tone]} ${
           selected
-            ? `!border-current ring-2 ring-current ring-offset-2 ring-offset-[var(--background)] ${selectedSurfaceClass[tone]}`
-            : "hover:border-current hover:bg-[var(--surface-muted)]"
+            ? `!border-[var(--v10-emerald)] ring-2 ring-[var(--v10-emerald)]/30 ${selectedSurfaceClass[tone]}`
+            : ""
         }`}
         onClick={() => onFilterChange(filter)}
         type="button"
@@ -925,7 +938,7 @@ const WorkspaceMetric = ({
   }
 
   return (
-    <article className={`metric-card min-w-0 rounded-[var(--radius-card)] p-4 ${colorClass[tone]}`}>
+    <article className={`v10-card v10-card-interactive min-w-0 p-4 ${colorClass[tone]}`}>
       {content}
     </article>
   );

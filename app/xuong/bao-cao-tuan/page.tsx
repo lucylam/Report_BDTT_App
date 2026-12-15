@@ -2,13 +2,13 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
+import { V10PillTabs } from "@/components/v10/V10Visuals";
 import { XuongShell } from "@/components/xuong/XuongShell";
 import { WeeklySourcesTab } from "@/components/xuong/weekly/WeeklySourcesTab";
 import { WeeklyTeamTab } from "@/components/xuong/weekly/WeeklyTeamTab";
 import { WeeklyXuongTab } from "@/components/xuong/weekly/WeeklyXuongTab";
 import { useXuongWorkspace } from "@/components/xuong/XuongWorkspace";
 import type { XuongMe } from "@/hooks/useXuongMe";
-import { cn } from "@/lib/ui";
 import { getXuongToday } from "@/lib/xuong/permissions";
 import { isIsoWeek } from "@/lib/xuong/weekly/week";
 
@@ -73,24 +73,14 @@ const XuongWeeklyPage = (): React.ReactElement => {
         ) : (
           <>
             {tabs.length > 1 ? (
-              <nav aria-label="Màn báo cáo tuần" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 print:hidden">
-                {tabs.map((item) => (
-                  <button
-                    aria-current={item.key === tab.key ? "page" : undefined}
-                    className={cn(
-                      "min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]",
-                      item.key === tab.key
-                        ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-contrast)]"
-                        : "border-[var(--line)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
-                    )}
-                    key={item.key}
-                    onClick={() => navigate({ tab: item.key === tabs[0].key ? null : item.key })}
-                    type="button"
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </nav>
+              <div className="print:hidden">
+                <V10PillTabs
+                  activeKey={tab.key}
+                  ariaLabel="Màn báo cáo tuần"
+                  items={tabs.map((item) => ({ key: item.key, label: item.label }))}
+                  onChange={(key) => navigate({ tab: key === tabs[0].key ? null : key })}
+                />
+              </div>
             ) : null}
             {tab.key === "doi" ? (
               <WeeklyTeamTab

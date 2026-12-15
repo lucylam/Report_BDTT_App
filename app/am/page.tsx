@@ -1,11 +1,12 @@
 "use client";
 
+import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ChangeEvent, type FormEvent, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { AccountMenu } from "@/components/AccountMenu";
-import { CompanyBrand } from "@/components/CompanyBrand";
 import { GlobalNotifications } from "@/components/GlobalNotifications";
 import {
   MobileAppHeader,
@@ -13,6 +14,7 @@ import {
 } from "@/components/MobileAppChrome";
 import { ModuleSwitcher } from "@/components/ModuleSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { V10GreetingHeader, V10KpiCard, V10PageMotion, V10PillTabs, V10SidebarProfile, V10TopBar } from "@/components/v10/V10Visuals";
 import { useXuongWorkspace } from "@/components/xuong/XuongWorkspace";
 import {
   Alert,
@@ -24,7 +26,6 @@ import {
   Icon,
   type IconName,
   Input,
-  PageHeader,
   Select,
   Textarea,
   Widget,
@@ -127,7 +128,7 @@ const AssigneePicker = ({
       <details className="group relative mt-2">
         <summary
           aria-label={`Nhân sự thực hiện: ${summary}`}
-          className="focus-ring control-pill flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-[var(--radius-field)] px-4 text-base font-semibold [&::-webkit-details-marker]:hidden"
+          className="v10-input flex min-h-10 cursor-pointer list-none items-center gap-3 px-3.5 text-[13.5px] font-medium [&::-webkit-details-marker]:hidden"
         >
           <span
             className={cn(
@@ -148,7 +149,7 @@ const AssigneePicker = ({
           />
         </summary>
 
-        <div className="mt-2 rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] p-2 shadow-[var(--shadow-soft-sm)]">
+        <div className="v10-dialog mt-2 rounded-xl p-2">
           <div className="flex min-h-10 items-center justify-between gap-3 px-2">
             <p aria-live="polite" className="text-xs font-semibold text-[var(--text-muted)]">
               Đã chọn {selectedNames.length} người
@@ -162,12 +163,12 @@ const AssigneePicker = ({
           <div className="space-y-1">
             {options.map((person) => (
               <label
-                className="focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)] flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[var(--radius-field)] px-2 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+                className="focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)] flex min-h-10 cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-[13.5px] font-medium text-[var(--foreground)] transition hover:bg-[var(--v10-card-hover)]"
                 key={person.id}
               >
                 <input
                   checked={selectedIds.includes(person.id)}
-                  className="h-5 w-5 accent-[var(--primary-strong)]"
+                  className="h-4.5 w-4.5 accent-[var(--v10-emerald)]"
                   onChange={() => onToggle(person.id)}
                   type="checkbox"
                 />
@@ -214,15 +215,15 @@ const getEventLabel = (event: AmEvent): string => {
 };
 
 const ActivityTimeline = ({ events }: { readonly events: readonly AmEvent[] }): React.ReactElement => (
-  <details className="mt-4 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface-muted)] p-3">
-    <summary className="focus-ring cursor-pointer rounded text-sm font-medium text-[var(--foreground)]">
+  <details className="v10-subcard mt-4 p-3">
+    <summary className="focus-ring cursor-pointer rounded text-[13.5px] font-medium text-[var(--foreground)]">
       Nhật ký công việc ({events.length})
     </summary>
     {events.length > 0 ? (
-      <ol className="mt-3 space-y-3 border-l border-[var(--border-strong)] pl-4">
+      <ol className="mt-3 space-y-3 border-l border-[var(--v10-card-outer-ring)] pl-4">
         {events.map((event) => (
           <li className="relative" key={event.id}>
-            <span className="absolute -left-[1.22rem] top-1.5 h-2 w-2 rounded-full bg-[var(--primary-strong)]" />
+            <span className="absolute -left-[1.22rem] top-1.5 h-2 w-2 rounded-full bg-[var(--v10-emerald)]" />
             <p className="text-sm font-medium text-[var(--foreground)]">{getEventLabel(event)}</p>
             <p className="mt-0.5 text-xs text-[var(--text-muted)]">
               {event.actorName} · {new Date(event.createdAt).toLocaleString("vi-VN")}
@@ -271,7 +272,7 @@ const PhotoStrip = ({
   };
 
   return (
-    <div className="rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface-muted)] p-3">
+    <div className="v10-subcard p-3.5">
       <div className="flex min-w-0 items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-[var(--foreground)]">{title}</p>
@@ -286,7 +287,7 @@ const PhotoStrip = ({
           aria-disabled={!canEdit || busy}
           className={cn(
             "focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)]",
-            "pressable inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--foreground)]",
+            "pressable inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-3 text-[12.5px] font-medium text-[var(--foreground)] transition hover:bg-[var(--v10-card-hover)]",
             (!canEdit || busy) && "pointer-events-none opacity-50"
           )}
           htmlFor={`${baseInputId}-choose`}
@@ -308,12 +309,12 @@ const PhotoStrip = ({
           aria-disabled={!canEdit || busy}
           className={cn(
             "focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)]",
-            "pressable inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--foreground)]",
+            "pressable inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-3 text-[12.5px] font-medium text-[var(--foreground)] transition hover:bg-[var(--v10-card-hover)]",
             (!canEdit || busy) && "pointer-events-none opacity-50"
           )}
           htmlFor={`${baseInputId}-camera`}
         >
-          <Icon className="h-4 w-4" name="upload" />
+          <Icon className="h-4 w-4" name="camera" />
           Chụp ảnh
           <input
             accept="image/*"
@@ -334,7 +335,7 @@ const PhotoStrip = ({
         <div className="mt-3 grid grid-cols-2 gap-2">
           {photos.map((photo, index) => (
             <figure
-              className="relative overflow-hidden rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)]"
+              className="v10-subcard relative overflow-hidden"
               key={photo.id}
             >
               <button
@@ -358,7 +359,7 @@ const PhotoStrip = ({
               {canEdit ? (
                 <button
                   aria-label={`Xóa ${title.toLowerCase()} ${index + 1}`}
-                  className="focus-ring pressable absolute right-1.5 top-1.5 inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-field)] bg-[var(--surface)] text-[var(--danger)]"
+                  className="focus-ring pressable absolute right-1.5 top-1.5 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--v10-card)] text-[var(--danger)] backdrop-blur-md"
                   onClick={() => onRemovePhoto(activityId, photo.id)}
                   type="button"
                 >
@@ -411,7 +412,7 @@ const ActivityCard = ({
     activity.afterPhotos.length > 0;
 
   return (
-    <article className="glass-card scroll-mt-24 rounded-[var(--radius-card)] p-3" id={`am-task-${activity.id}`}>
+    <article className="v10-card scroll-mt-24 p-4" id={`am-task-${activity.id}`}>
       <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -510,7 +511,7 @@ const ReportActions = ({
   };
 
   return (
-    <div className="min-w-0 rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] p-3">
+    <div className="v10-subcard min-w-0 p-3.5">
       <div className="flex items-center justify-between gap-3">
         <h4 className="text-sm font-semibold text-[var(--foreground)]">Kiểm tra báo cáo</h4>
         {activity.status === "submitted" ? (
@@ -533,7 +534,7 @@ const ReportActions = ({
           />
         </Field>
       ) : activity.supervisorNote ? (
-        <div className="mt-3 rounded-[var(--radius-field)] bg-[var(--surface-muted)] p-3">
+        <div className="v10-subcard mt-3 p-3">
           <p className="text-xs font-semibold text-[var(--text-soft)]">Nhận xét giám sát</p>
           <p className="mt-1 text-sm leading-6 text-[var(--foreground)]">
             {activity.supervisorNote}
@@ -548,6 +549,7 @@ const ReportActions = ({
             Duyệt báo cáo
           </Button>
           <Button
+            className="border-amber-500/40 bg-amber-500/10 text-amber-800 hover:bg-amber-500/20 dark:text-amber-300"
             onClick={() => onSetStatus(activity.id, "needsRevision")}
             size="sm"
             variant="secondary"
@@ -557,16 +559,16 @@ const ReportActions = ({
         </div>
       ) : null}
       {canAssign && activity.status !== "approved" ? (
-        <details className="mt-3 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface-muted)] p-2">
-          <summary className="focus-ring min-h-10 cursor-pointer rounded-[var(--radius-field)] px-2 py-2 text-xs font-semibold text-[var(--text-muted)]">
+        <details className="v10-subcard mt-3 p-2">
+          <summary className="focus-ring min-h-9 cursor-pointer rounded-xl px-2 py-1.5 text-[12.5px] font-medium text-[var(--text-muted)]">
             Phân công lại
           </summary>
           <div className="mt-1 space-y-1">
             {assigneeOptions.map((person) => (
-              <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-field)] px-2 text-xs font-semibold hover:bg-[var(--surface)]" key={person.id}>
+              <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-2 text-[12.5px] font-medium transition hover:bg-[var(--v10-card-hover)]" key={person.id}>
                 <input
                   checked={selectedAssigneeIds.includes(person.id)}
-                  className="h-5 w-5 accent-[var(--primary-strong)]"
+                  className="h-4.5 w-4.5 accent-[var(--v10-emerald)]"
                   onChange={() => toggleReassign(person.id)}
                   type="checkbox"
                 />
@@ -638,7 +640,7 @@ const ReportEvidenceGroup = ({
   emptyText,
   onPreviewPhoto
 }: ReportEvidenceGroupProps): React.ReactElement => (
-  <section className="rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] p-3">
+  <section className="v10-subcard p-3">
     <div className="flex items-center justify-between gap-3">
       <h4 className="text-sm font-semibold text-[var(--foreground)]">{title}</h4>
       <Badge tone={photos.length > 0 ? "success" : "warning"}>
@@ -658,7 +660,7 @@ const ReportEvidenceGroup = ({
         ))}
       </div>
     ) : (
-      <div className="mt-3 flex min-h-24 items-center justify-center rounded-[var(--radius-field)] border border-dashed border-[var(--border-strong)] bg-[var(--surface-muted)] px-3 text-center text-xs font-medium text-[var(--text-soft)]">
+      <div className="mt-3 flex min-h-24 items-center justify-center rounded-xl border border-dashed border-[var(--v10-card-outer-ring)] bg-[var(--v10-card-hover)] px-3 text-center text-[12.5px] font-medium text-[var(--text-soft)]">
         {emptyText}
       </div>
     )}
@@ -696,7 +698,7 @@ const ReportReviewCard = ({
   const evidenceComplete = activity.beforePhotos.length > 0 && activity.afterPhotos.length > 0;
 
   return (
-    <article className="overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)]">
+    <article className="v10-subcard overflow-hidden">
       <details className="group">
         <summary className="focus-ring cursor-pointer list-none px-3 py-3 [&::-webkit-details-marker]:hidden sm:px-4">
           <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(180px,0.32fr)_150px_150px] lg:items-center">
@@ -772,7 +774,7 @@ const ReportReviewCard = ({
                 </div>
               </div>
 
-              <section className="rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] p-3">
+              <section className="v10-subcard p-3">
                 <h4 className="text-sm font-semibold text-[var(--foreground)]">Nội dung báo cáo</h4>
                 <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--text-muted)]">
                   {activity.performerNote || "Người thực hiện chưa nhập ghi chú báo cáo."}
@@ -809,41 +811,46 @@ interface PhotoLightboxProps {
 const PhotoLightbox = ({ photo, onClose }: PhotoLightboxProps): React.ReactElement | null => {
   useEffect(() => {
     if (!photo) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (event.key === "Escape") onClose();
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [onClose, photo]);
 
-  if (!photo) return null;
+  if (!photo || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
       aria-label="Xem ảnh đính kèm"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3"
+      className="fixed inset-0 z-[1000] flex items-center justify-center bg-[#06120c]/80 p-3 backdrop-blur-md"
       onClick={onClose}
       role="dialog"
     >
       <div
-        className="max-h-[92dvh] w-full max-w-5xl overflow-hidden rounded-[var(--radius-card)] border border-white/20 bg-[var(--surface)] shadow-[var(--shadow-floating)]"
+        className="v10-dialog max-h-[92dvh] w-full max-w-5xl overflow-hidden"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex min-h-14 items-center justify-between gap-3 border-b border-[var(--line)] px-4">
-          <h2 className="min-w-0 truncate text-sm font-semibold text-[var(--foreground)]">
+        <div className="flex min-h-14 items-center justify-between gap-3 border-b border-[var(--v10-card-outer-ring)] px-4">
+          <h2 className="min-w-0 truncate text-[14px] font-semibold text-[var(--foreground)]">
             {photo.title}
           </h2>
           <button
             aria-label="Đóng ảnh"
-            className="focus-ring pressable inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-field)] text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
+            className="focus-ring pressable inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] text-[var(--text-muted)] transition hover:bg-[var(--v10-card-hover)] hover:text-[var(--foreground)]"
             onClick={onClose}
             type="button"
           >
             <Icon name="close" />
           </button>
         </div>
-        <div className="flex max-h-[calc(92dvh-3.5rem)] items-center justify-center overflow-auto bg-black p-2">
+        <div className="flex max-h-[calc(92dvh-3.5rem)] items-center justify-center overflow-auto bg-black/95 p-2">
           <Image
             alt={photo.title}
             className="max-h-[calc(92dvh-5rem)] w-auto max-w-full object-contain"
@@ -854,7 +861,8 @@ const PhotoLightbox = ({ photo, onClose }: PhotoLightboxProps): React.ReactEleme
           />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
@@ -1169,27 +1177,68 @@ const AmPage = (): React.ReactElement => {
 
   return (
     <main className="mobile-native-page am-mobile-page min-h-dvh w-full max-w-[100vw] overflow-x-hidden px-2 pb-[calc(var(--mobile-bottom-nav-height)+var(--safe-bottom)+0.75rem)] pt-2 sm:px-3 sm:pt-3 lg:p-3 2xl:p-4">
-      <div className="app-shell mobile-native-shell desktop-shell-grid mx-auto grid min-h-[calc(100dvh-1rem)] w-full max-w-none overflow-hidden rounded-[var(--radius-panel)] lg:min-h-[calc(100dvh-1.5rem)] 2xl:min-h-[calc(100dvh-2rem)]">
+      <div className="app-shell v10-shell mobile-native-shell desktop-shell-grid mx-auto grid min-h-[calc(100dvh-1rem)] w-full max-w-none overflow-hidden rounded-[var(--radius-panel)] lg:min-h-[calc(100dvh-1.5rem)] 2xl:min-h-[calc(100dvh-2rem)]">
         {!hasNavigation ? (
-          <aside className="desktop-sidebar-safe hidden border-r border-[var(--line)] bg-[var(--surface)] p-4 lg:flex lg:flex-col">
-            <Link className="focus-ring rounded-[var(--radius-card)] p-1" href="/">
-              <CompanyBrand variant="sidebar" />
+          <aside className="v10-sidebar desktop-sidebar-safe hidden border-r p-4 lg:flex lg:flex-col">
+            <Link className="focus-ring flex items-center gap-2.5 rounded-[var(--radius-card)] p-1 text-white no-underline" href="/">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/95 p-1 shadow-sm">
+                <Image alt="PVCFC" className="h-full w-full object-contain" height={36} src="/brand/pvcfc-logo.png" width={36} />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-bold leading-tight text-white">Xưởng Điều khiển</span>
+                <span className="block truncate text-[11px] font-medium text-[var(--v10-sidebar-muted)]">Công tác AM</span>
+              </span>
             </Link>
-            <ModuleSwitcher activeModule="am" bdttHref={bdttHref} className="mt-4" compact />
+            <ModuleSwitcher activeModule="am" bdttHref={bdttHref} className="mt-4" compact darkSurface />
 
-            <div className="mt-4 flex-1 border-t border-[var(--line)] pt-3">
-              <p className="text-xs font-medium uppercase tracking-[0.08em] text-[var(--text-soft)]">Quy trình AM</p>
-              <div className="mt-2 space-y-1.5 text-xs font-medium leading-5 text-[var(--text-muted)]">
-                <p>1. Giao nội dung, nhân sự, ngày thực hiện</p>
-                <p>2. Người thực hiện chụp ảnh trước và sau</p>
-                <p>3. Giám sát duyệt hoặc yêu cầu bổ sung</p>
+            <nav aria-label="Điều hướng AM" className="mt-4 space-y-1">
+              <p className="v10-nav-group-label px-2.5 pb-1">Phân hệ AM</p>
+              {availableViews.map((view) => (
+                <button
+                  aria-current={currentView === view.key ? "page" : undefined}
+                  className="v10-nav-item focus-ring w-full text-left"
+                  data-active={currentView === view.key ? "true" : undefined}
+                  key={view.key}
+                  onClick={() => setActiveView(view.key)}
+                  type="button"
+                >
+                  {currentView === view.key ? (
+                    <motion.span
+                      className="v10-nav-active-glass"
+                      layoutId="am-sidebar-active"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    />
+                  ) : null}
+                  <Icon className="h-4 w-4 shrink-0" name={amViewIcons[view.key]} strokeWidth={1.85} />
+                  <span>{view.label}</span>
+                </button>
+              ))}
+            </nav>
+
+            <div className="mt-4 flex-1 border-t border-[var(--v10-sidebar-border)] pt-3">
+              <p className="v10-nav-group-label px-1">Quy trình AM</p>
+              <div className="mt-2 space-y-1.5 px-1 text-xs font-medium leading-5 text-[var(--v10-sidebar-muted)]">
+                <p>1. Giao nội dung, nhân sự, ngày</p>
+                <p>2. Chụp ảnh trước &amp; sau</p>
+                <p>3. Giám sát duyệt / bổ sung</p>
                 <p>4. Xuất báo cáo tổng hợp</p>
               </div>
+            </div>
+
+            <div className="mt-3 border-t border-[var(--v10-sidebar-border)] pt-3">
+              <V10SidebarProfile
+                extraActions={
+                  <ThemeToggle className="!h-8 !w-8 !min-h-8 !min-w-8 !flex-none !rounded-lg !border-white/15 !bg-white/10 !text-white hover:!bg-white/20" />
+                }
+                fullName={currentAccount.fullName}
+                onLogout={logout}
+                subtitle={currentAccount.orgTitle}
+              />
             </div>
           </aside>
         ) : null}
 
-        <section className="min-w-0">
+        <section className="min-w-0 bg-transparent">
           <MobileAppHeader
             account={currentAccount}
             accountStatusLabel="Phiên nội bộ"
@@ -1198,69 +1247,92 @@ const AmPage = (): React.ReactElement => {
             onLogout={logout}
             title="AM"
           />
-          <header className="hidden px-5 py-5 lg:block">
-            <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center">
-              <PageHeader
-                className="min-w-0 flex-1"
-                description="Giao việc AM, cập nhật ảnh trước/sau và tổng hợp báo cáo thay cho thao tác copy từ Zalo sang Excel."
-                eyebrow="Công tác AM"
-                title="Giao nhiệm vụ và báo cáo AM"
+          <div className="hidden lg:block">
+            <V10TopBar
+              contextPill="Công tác AM"
+              primaryAction={
+                am.permissions.canAssign ? (
+                  <button
+                    className="v10-cta-pill focus-ring"
+                    onClick={() => setActiveView("assign")}
+                    type="button"
+                  >
+                    <Icon className="h-4 w-4" name="list" strokeWidth={1.85} />
+                    <span>+ Giao việc AM</span>
+                  </button>
+                ) : null
+              }
+              rightSlot={
+                <>
+                  <GlobalNotifications />
+                  <AccountMenu
+                    account={currentAccount}
+                    onLogout={logout}
+                    statusLabel="Phiên nội bộ"
+                  />
+                </>
+              }
+            />
+            <header className="px-6 pt-5 pb-3">
+              <V10GreetingHeader
+                greeting="Giao nhiệm vụ và báo cáo AM"
+                subtitle="Giao việc AM, cập nhật ảnh trước/sau và tổng hợp báo cáo thay cho thao tác copy từ Zalo sang Excel."
               />
+            </header>
+          </div>
 
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <GlobalNotifications />
-                <ThemeToggle />
-                <AccountMenu
-                  account={currentAccount}
-                  onLogout={logout}
-                  statusLabel="Phiên nội bộ"
-                />
-              </div>
-            </div>
-          </header>
-
-          <div className="min-w-0 space-y-4 px-4 py-4 lg:px-5 lg:pb-6 lg:pt-0">
+          <div className="min-w-0 space-y-4 px-4 py-4 lg:px-6 lg:pb-6 lg:pt-2">
             {currentView !== "report" ? (
-              <section className="mobile-kpi-strip grid grid-cols-2 overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] lg:grid-cols-3 xl:grid-cols-6">
-                {[
-                  ["Tổng việc", kpis.total],
-                  ["Đã giao", kpis.assigned],
-                  ["Đang làm", kpis.inProgress],
-                  ["Chờ duyệt", kpis.submitted],
-                  ["Bổ sung", kpis.needsRevision],
-                  ["Đã đạt", kpis.approved]
-                ].map(([label, value]) => (
-                  <div className="flex min-h-12 items-center justify-between gap-2 border-b border-r border-[var(--line-soft)] bg-[var(--surface)] px-3 py-2 lg:block lg:min-h-0 lg:py-2.5" key={label}>
-                    <p className="text-[11px] font-medium leading-4 text-[var(--text-muted)] lg:uppercase lg:text-[var(--text-soft)]">{label}</p>
-                    <p className="text-lg font-semibold tabular-nums text-[var(--foreground)] lg:mt-1 lg:text-xl">
-                      {value}
-                    </p>
-                  </div>
-                ))}
+              <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <V10KpiCard
+                  deltaLabel={`${kpis.assigned} đã giao · ${kpis.inProgress} đang làm`}
+                  deltaTone="neutral"
+                  icon="list"
+                  index={0}
+                  label="Tổng việc AM"
+                  sparkline={[8, 12, 15, 14, kpis.total]}
+                  value={`${kpis.total}`}
+                />
+                <V10KpiCard
+                  deltaLabel="Đang chờ giám sát duyệt"
+                  deltaTone={kpis.submitted > 0 ? "warning" : "positive"}
+                  icon="bell"
+                  index={1}
+                  label="Chờ duyệt"
+                  sparkline={[2, 4, 3, 5, kpis.submitted]}
+                  value={`${kpis.submitted}`}
+                />
+                <V10KpiCard
+                  deltaLabel={kpis.needsRevision > 0 ? "Cần bổ sung ảnh/ghi chú" : "Không có tồn đọng"}
+                  deltaTone={kpis.needsRevision > 0 ? "danger" : "positive"}
+                  icon="camera"
+                  index={2}
+                  label="Cần bổ sung"
+                  sparkline={[1, 2, 1, 1, kpis.needsRevision]}
+                  value={`${kpis.needsRevision}`}
+                />
+                <V10KpiCard
+                  deltaLabel={kpis.total > 0 ? `${Math.round((kpis.approved / kpis.total) * 100)}% hoàn thành` : "Chưa phát sinh"}
+                  deltaTone="positive"
+                  icon="check"
+                  index={3}
+                  label="Đã đạt"
+                  sparkline={[4, 6, 8, 10, kpis.approved]}
+                  value={`${kpis.approved}`}
+                />
               </section>
             ) : null}
 
-            <nav
-              aria-label="Chức năng AM"
-              className="hidden max-w-full overflow-x-auto border-b border-[var(--line)] lg:flex"
-            >
-              {availableViews.map((view) => (
-                <button
-                  aria-current={currentView === view.key ? "page" : undefined}
-                  className={cn(
-                    "focus-ring min-h-10 shrink-0 border-b-2 px-4 text-sm font-semibold",
-                    currentView === view.key
-                      ? "border-[var(--primary)] text-[var(--primary-strong)]"
-                      : "border-transparent text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
-                  )}
-                  key={view.key}
-                  onClick={() => setActiveView(view.key)}
-                  type="button"
-                >
-                  {view.label}
-                </button>
-              ))}
-            </nav>
+            <div className="hidden lg:block">
+              <V10PillTabs
+                activeKey={currentView}
+                ariaLabel="Chức năng AM"
+                items={availableViews}
+                onChange={setActiveView}
+              />
+            </div>
+
+            <V10PageMotion className="space-y-4" key={currentView}>
 
             {feedback ? <Alert tone="success">{feedback}</Alert> : null}
             {photoError ? <Alert tone="danger">{photoError}</Alert> : null}
@@ -1345,23 +1417,31 @@ const AmPage = (): React.ReactElement => {
                   title="Thiết lập thành viên Tổ AM"
                 />
                 <div className="grid gap-1.5 md:grid-cols-2 xl:grid-cols-3">
-                  {teamCandidates.map((person) => (
+                  {teamCandidates.map((person) => {
+                    const checked = selectedTeamMemberIds.includes(person.id);
+                    return (
                     <label
-                      className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface-muted)] px-3 lg:min-h-10"
+                      className={cn(
+                        "v10-subcard flex min-h-11 cursor-pointer items-center gap-2.5 px-3 py-2 transition lg:min-h-10",
+                        checked
+                          ? "border-[var(--v10-emerald)] bg-[var(--v10-emerald-soft)]"
+                          : "hover:bg-[var(--v10-card-hover)]"
+                      )}
                       key={person.id}
                     >
                       <input
-                        checked={selectedTeamMemberIds.includes(person.id)}
-                        className="h-5 w-5 accent-[var(--primary-strong)]"
+                        checked={checked}
+                        className="h-4.5 w-4.5 accent-[var(--v10-emerald)]"
                         onChange={() => toggleTeamMember(person.id)}
                         type="checkbox"
                       />
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-[var(--foreground)]">{person.fullName}</span>
-                        <span className="block truncate text-xs font-medium text-[var(--text-muted)]">@{person.username} · {person.orgTitle}</span>
+                        <span className="block truncate text-[13.5px] font-medium text-[var(--foreground)]">{person.fullName}</span>
+                        <span className="block truncate text-[12px] font-normal text-[var(--text-muted)]">@{person.username} · {person.orgTitle}</span>
                       </span>
                     </label>
-                  ))}
+                    );
+                  })}
                 </div>
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <Button disabled={am.busy} onClick={() => void handleSaveTeam()}>
@@ -1410,9 +1490,9 @@ const AmPage = (): React.ReactElement => {
 
             {currentView === "report" ? (
               <Widget>
-                <div className="flex flex-col gap-3 border-b border-[var(--line)] pb-4 lg:flex-row lg:items-start lg:justify-between">
+                <div className="flex flex-col gap-3 border-b border-[var(--v10-card-outer-ring)] pb-4 lg:flex-row lg:items-start lg:justify-between">
                   <div className="min-w-0">
-                    <h2 className="text-lg font-semibold text-[var(--foreground)]">
+                    <h2 className="text-[15px] font-semibold text-[var(--foreground)]">
                       Báo cáo và phê duyệt AM
                     </h2>
                     <p className="mt-1 max-w-3xl text-sm leading-6 text-[var(--text-muted)] [overflow-wrap:anywhere]">
@@ -1457,10 +1537,10 @@ const AmPage = (): React.ReactElement => {
                     <button
                       aria-pressed={reportFilters.status === item.key}
                       className={cn(
-                        "focus-ring pressable min-h-20 rounded-[var(--radius-field)] border px-3 py-2 text-left",
+                        "v10-subcard focus-ring pressable min-h-18 px-3.5 py-2.5 text-left transition",
                         reportFilters.status === item.key
-                          ? "border-[var(--primary)] bg-[var(--primary-soft)]"
-                          : "border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--surface-muted)]"
+                          ? "border-[var(--v10-emerald)] bg-[var(--v10-emerald-soft)]"
+                          : "hover:bg-[var(--v10-card-hover)]"
                       )}
                       key={item.key}
                       onClick={() =>
@@ -1471,15 +1551,14 @@ const AmPage = (): React.ReactElement => {
                       <span className="block text-xl font-semibold tabular-nums text-[var(--foreground)]">
                         {item.value}
                       </span>
-                      <span className="mt-1 flex items-center justify-between gap-2 text-xs font-semibold text-[var(--text-muted)]">
+                      <span className="mt-1 flex items-center justify-between gap-2 text-[12px] font-medium text-[var(--text-muted)]">
                         {item.label}
-                        <Badge tone={item.tone}>{item.value}</Badge>
                       </span>
                     </button>
                   ))}
                 </section>
 
-                <section className="mt-4 rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface-muted)] p-3" aria-label="Bộ lọc báo cáo">
+                <section className="v10-subcard mt-4 p-3.5" aria-label="Bộ lọc báo cáo">
                   <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(260px,1.2fr)_repeat(3,minmax(170px,0.6fr))]">
                     <Field label="Tìm nhiệm vụ">
                       <Input
@@ -1543,7 +1622,7 @@ const AmPage = (): React.ReactElement => {
                       </Select>
                     </Field>
                   </div>
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] pt-3">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--v10-card-outer-ring)] pt-3">
                     <p aria-live="polite" className="text-sm font-medium text-[var(--text-muted)]">
                       Hiển thị <strong className="text-[var(--foreground)]">{filteredReportActivities.length}</strong>/{reportActivities.length} nhiệm vụ
                     </p>
@@ -1604,6 +1683,7 @@ const AmPage = (): React.ReactElement => {
                 )}
               </Widget>
             ) : null}
+            </V10PageMotion>
           </div>
         </section>
       </div>

@@ -2,7 +2,8 @@
 
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Badge, EmptyState, Input, SectionSkeleton, Widget, WidgetHeader } from "@/components/ui";
+import { Alert, Badge, EmptyState, Icon, SectionSkeleton, Widget, WidgetHeader } from "@/components/ui";
+import { V10PillTabs } from "@/components/v10/V10Visuals";
 import { XuongShell } from "@/components/xuong/XuongShell";
 import { useXuongWorkspace } from "@/components/xuong/XuongWorkspace";
 import { cn } from "@/lib/ui";
@@ -69,6 +70,10 @@ const XuongPersonnelPage = (): React.ReactElement => {
   const unitsWithPeople = (view?.units ?? []).filter((unit) =>
     view?.employees.some((employee) => employee.unitId === unit.id)
   );
+  const unitTabs = useMemo(
+    () => [{ key: "all", label: "Tất cả" }, ...unitsWithPeople.map((unit) => ({ key: unit.id, label: unit.name }))],
+    [unitsWithPeople]
+  );
 
   return (
     <XuongShell
@@ -82,49 +87,45 @@ const XuongPersonnelPage = (): React.ReactElement => {
             subtitle={view ? `${filtered.length} / ${view.employees.length} người` : undefined}
             title={rolesOnly ? "Người có vai trò" : "Nhân sự theo đơn vị"}
           />
-          <div className="flex flex-col gap-3 px-4 pb-4">
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc theo đơn vị">
-              {[{ id: "all", name: "Tất cả" }, ...unitsWithPeople].map((unit) => (
-                <button
-                  aria-pressed={unitFilter === unit.id}
-                  className={cn(
-                    "focus-ring min-h-11 rounded-xl border px-3 text-sm font-semibold",
-                    unitFilter === unit.id
-                      ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--foreground)]"
-                      : "border-[var(--line)] text-[var(--text-muted)]"
-                  )}
-                  key={unit.id}
-                  onClick={() => setUnitFilter(unit.id)}
-                  type="button"
-                >
-                  {unit.name}
-                </button>
-              ))}
-              {view?.showRoles ? (
-                <button
-                  aria-pressed={rolesOnly}
-                  className={cn(
-                    "focus-ring min-h-11 rounded-xl border px-3 text-sm font-semibold",
-                    rolesOnly
-                      ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--foreground)]"
-                      : "border-[var(--line)] text-[var(--text-muted)]"
-                  )}
-                  onClick={() => setRolesOverride({ xem, value: !rolesOnly })}
-                  type="button"
-                >
-                  Chỉ người có vai trò
-                </button>
-              ) : null}
+          <div className="flex flex-col gap-4">
+            <div className="v10-toolbar justify-between">
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc theo đơn vị">
+                <V10PillTabs
+                  activeKey={unitFilter}
+                  ariaLabel="Lọc theo đơn vị"
+                  items={unitTabs}
+                  onChange={setUnitFilter}
+                  size="sm"
+                />
+                {view?.showRoles ? (
+                  <button
+                    aria-pressed={rolesOnly}
+                    className={cn(
+                      "focus-ring pressable inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[12.5px] font-semibold transition-colors",
+                      rolesOnly
+                        ? "border-[var(--v10-emerald)] bg-[var(--v10-emerald-soft)] text-[var(--primary-strong)]"
+                        : "border-[var(--v10-card-outer-ring)] bg-white/60 text-[var(--text-muted)] hover:border-[var(--v10-card-hover-border)] hover:text-[var(--foreground)] dark:bg-white/[0.04]"
+                    )}
+                    onClick={() => setRolesOverride({ xem, value: !rolesOnly })}
+                    type="button"
+                  >
+                    <Icon className="h-3.5 w-3.5" name="shield" strokeWidth={1.85} />
+                    <span>Chỉ người có vai trò</span>
+                  </button>
+                ) : null}
+              </div>
+              <label className="v10-input v10-input-group relative flex h-9 w-full items-center gap-2 px-3 sm:w-72">
+                <span className="sr-only">Tìm theo tên, mã NV, chức danh</span>
+                <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--text-soft)]" name="search" strokeWidth={1.9} />
+                <input
+                  className="min-w-0 flex-1 border-0 bg-transparent text-[13px] font-medium placeholder:text-[var(--text-soft)] focus:outline-none"
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Tìm theo tên, mã NV, chức danh"
+                  type="search"
+                  value={search}
+                />
+              </label>
             </div>
-            <label className="block max-w-md">
-              <span className="sr-only">Tìm theo tên, mã NV, chức danh</span>
-              <Input
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Tìm theo tên, mã NV, chức danh"
-                type="search"
-                value={search}
-              />
-            </label>
 
             {load.status === "loading" ? <SectionSkeleton label="Đang tải danh sách nhân sự…" rows={6} /> : null}
             {load.status === "error" ? <Alert tone="danger">{load.message}</Alert> : null}
@@ -134,31 +135,31 @@ const XuongPersonnelPage = (): React.ReactElement => {
 
             {view && filtered.length > 0 ? (
               <>
-                <div className="hidden overflow-x-auto md:block">
-                  <table className="w-full border-collapse text-sm">
+                <div className="v10-table-wrap hidden md:block">
+                  <table className="v10-table">
                     <caption className="sr-only">Danh sách nhân sự</caption>
                     <thead>
-                      <tr className="border-b border-[var(--line)] text-left text-xs uppercase text-[var(--text-soft)]">
-                        <th className="px-2 py-2" scope="col">Mã NV</th>
-                        <th className="px-2 py-2" scope="col">Họ tên</th>
-                        <th className="px-2 py-2" scope="col">Chức danh</th>
-                        <th className="px-2 py-2" scope="col">Đơn vị</th>
-                        <th className="px-2 py-2" scope="col">Chế độ</th>
-                        <th className="px-2 py-2" scope="col">Vai trò</th>
-                        {view.showRoles ? <th className="px-2 py-2" scope="col">Tài khoản</th> : null}
+                      <tr>
+                        <th scope="col">Mã NV</th>
+                        <th scope="col">Họ tên</th>
+                        <th scope="col">Chức danh</th>
+                        <th scope="col">Đơn vị</th>
+                        <th scope="col">Chế độ</th>
+                        <th scope="col">Vai trò</th>
+                        {view.showRoles ? <th scope="col">Tài khoản</th> : null}
                       </tr>
                     </thead>
                     <tbody>
                       {filtered.map((employee) => (
-                        <tr className="border-b border-[var(--line-soft)]" key={employee.id}>
-                          <td className="px-2 py-2 font-mono tabular-nums">{employee.id}</td>
-                          <td className="px-2 py-2 font-semibold text-[var(--foreground)]">{employee.fullName}</td>
-                          <td className="px-2 py-2">{employee.title}</td>
-                          <td className="px-2 py-2">{unitNames.get(employee.unitId ?? "") ?? "—"}</td>
-                          <td className="px-2 py-2">
+                        <tr key={employee.id}>
+                          <td className="v10-nowrap font-mono text-[12.5px] tabular-nums text-[var(--text-muted)]">{employee.id}</td>
+                          <td className="font-semibold text-[var(--foreground)]">{employee.fullName}</td>
+                          <td className="text-[var(--text-muted)]">{employee.title}</td>
+                          <td>{unitNames.get(employee.unitId ?? "") ?? "—"}</td>
+                          <td className="v10-nowrap text-[13px] text-[var(--text-muted)]">
                             {employee.workMode === "shift" ? `Ca${employee.crew ? ` · kíp ${employee.crew}` : ""}` : "Hành chính"}
                           </td>
-                          <td className="px-2 py-2">
+                          <td>
                             <div className="flex flex-wrap gap-1">
                               {employee.roles.map((item) => (
                                 <Badge key={`${item.role}-${item.scopeUnitId ?? "all"}`} tone="primary">
@@ -168,7 +169,7 @@ const XuongPersonnelPage = (): React.ReactElement => {
                             </div>
                           </td>
                           {view.showRoles ? (
-                            <td className="px-2 py-2">
+                            <td>
                               {employee.hasAccount ? (
                                 <Badge tone="success">Đã nối</Badge>
                               ) : (
@@ -181,15 +182,15 @@ const XuongPersonnelPage = (): React.ReactElement => {
                     </tbody>
                   </table>
                 </div>
-                <ul className="grid gap-2 md:hidden">
+                <ul className="grid gap-2.5 md:hidden">
                   {filtered.map((employee) => (
-                    <li className="rounded-xl border border-[var(--line)] p-3" key={employee.id}>
-                      <p className="font-semibold text-[var(--foreground)]">{employee.fullName}</p>
-                      <p className="text-sm text-[var(--text-muted)]">
+                    <li className="v10-subcard p-3.5" key={employee.id}>
+                      <p className="text-[14px] font-semibold text-[var(--foreground)]">{employee.fullName}</p>
+                      <p className="mt-0.5 text-[12.5px] text-[var(--text-muted)]">
                         {employee.id} · {employee.title} · {unitNames.get(employee.unitId ?? "") ?? "—"}
                       </p>
                       {employee.roles.length > 0 || view.showRoles ? (
-                        <div className="mt-2 flex flex-wrap gap-1">
+                        <div className="mt-2 flex flex-wrap gap-1.5">
                           {employee.roles.map((item) => (
                             <Badge key={`${item.role}-${item.scopeUnitId ?? "all"}`} tone="primary">
                               {XUONG_ROLE_LABELS[item.role]}

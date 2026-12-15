@@ -108,13 +108,13 @@ export const DataIssueQueue = ({
       ) : items.length === 0 ? (
         <EmptyState description="Chưa có báo sai dữ liệu trong phạm vi của bạn." title="Hàng chờ trống" />
       ) : (
-        <div className="mt-3 divide-y divide-[var(--line)] border-y border-[var(--line)]">
+        <div className="mt-3 space-y-2.5">
           {items.map((item) => {
             const task = data.tasks.find((entry) => entry.id === item.task_id);
             const reporter = data.profiles.find((entry) => entry.id === item.reported_by);
             const terminal = item.status === "resolved" || item.status === "rejected";
             return (
-              <article className="grid gap-3 py-3 xl:grid-cols-[minmax(180px,0.7fr)_minmax(260px,1.5fr)_minmax(280px,1fr)]" key={item.id}>
+              <article className="v10-subcard grid gap-3 p-3.5 xl:grid-cols-[minmax(180px,0.7fr)_minmax(260px,1.5fr)_minmax(280px,1fr)]" key={item.id}>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone={terminal ? "success" : item.status === "reviewing" ? "warning" : "info"}>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cn } from "@/lib/ui";
 
 export type WorkOrderTab = "tasks" | "adHoc" | "personnel" | "abnormalities" | "issues";
 
@@ -13,21 +14,25 @@ const tabs: readonly { readonly key: WorkOrderTab; readonly label: string }[] = 
 export const WorkOrderTabs = ({ active }: { readonly active: WorkOrderTab }): React.ReactElement => (
   <nav
     aria-label="Các chức năng WorkOrder"
-    className="control-pill flex max-w-full gap-1 overflow-x-auto rounded-[var(--radius-field)] p-1"
+    className="v10-pill-tabs max-w-full overflow-x-auto"
   >
-    {tabs.map((tab) => (
-      <Link
-        aria-current={active === tab.key ? "page" : undefined}
-        className={`focus-ring pressable min-h-11 shrink-0 rounded-[calc(var(--radius-field)-0.2rem)] px-3 py-2.5 text-sm font-semibold no-underline transition ${
-          active === tab.key
-            ? "bg-[var(--foreground)] text-[var(--surface)] shadow-sm"
-            : "text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
-        }`}
-        href={tab.key === "tasks" ? "/admin/tasks" : `/admin/tasks?tab=${tab.key}`}
-        key={tab.key}
-      >
-        {tab.label}
-      </Link>
-    ))}
+    {tabs.map((tab) => {
+      const isActive = active === tab.key;
+      return (
+        <Link
+          aria-current={isActive ? "page" : undefined}
+          className={cn(
+            "v10-pill-tab v10-nowrap focus-ring relative inline-flex shrink-0 items-center no-underline",
+            isActive ? "text-[var(--foreground)]" : "text-[var(--text-muted)]"
+          )}
+          data-active={isActive ? "true" : undefined}
+          href={tab.key === "tasks" ? "/admin/tasks" : `/admin/tasks?tab=${tab.key}`}
+          key={tab.key}
+        >
+          {isActive ? <span aria-hidden="true" className="v10-pill-tab-bg" /> : null}
+          <span>{tab.label}</span>
+        </Link>
+      );
+    })}
   </nav>
 );

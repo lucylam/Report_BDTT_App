@@ -18,13 +18,18 @@ describe("getActiveNavKey", () => {
     { key: "bdtt", label: "Bảo dưỡng tổng thể", shortLabel: "BDTT", icon: "workorder", href: "/admin" }
   ]);
 
-  it("chỉ mở 3 mục: Báo cáo tuần, Danh sách nhân sự, Kế hoạch nghỉ phép", () => {
+  it("mở 4 mục: Tổng quan, Báo cáo tuần, Danh sách nhân sự, Kế hoạch nghỉ phép", () => {
     const active = groups.flatMap((g) => g.items).filter((i) => i.href !== null);
     expect(active.map((i) => [i.key, i.href])).toEqual([
+      ["home", "/xuong"],
       ["weekly", "/xuong/bao-cao-tuan"],
       ["people", "/xuong/nhan-su"],
       ["leave", "/xuong/nghi-phep"]
     ]);
+  });
+
+  it("tổng quan → home", () => {
+    expect(getActiveNavKey(groups, "/xuong", "")).toBe("home");
   });
 
   it("báo cáo tuần → weekly", () => {

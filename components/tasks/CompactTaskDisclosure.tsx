@@ -30,7 +30,7 @@ export const CompactTaskDisclosure = ({
   return (
     <article
       className={cn(
-        "overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-soft-sm)]",
+        "v10-card overflow-hidden",
         className
       )}
     >
@@ -64,7 +64,7 @@ export const CompactTaskDisclosure = ({
       </button>
 
       {expanded ? (
-        <div className="border-t border-[var(--line)] p-3" id={detailId}>
+        <div className="border-t border-[var(--v10-card-outer-ring)] p-3" id={detailId}>
           {children}
         </div>
       ) : null}

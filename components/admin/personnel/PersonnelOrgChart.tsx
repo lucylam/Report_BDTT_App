@@ -208,7 +208,7 @@ const GroupBranch = ({
 
     return (
       <section
-        className="relative rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] p-2 before:absolute before:-left-2 before:top-4 before:w-2 before:border-t-2 before:border-[var(--border-strong)]"
+        className="v10-subcard relative p-2.5 before:absolute before:-left-2 before:top-4 before:w-2 before:border-t-2 before:border-[var(--v10-card-outer-ring)]"
         key={subgroup}
       >
         <div className="mb-1.5 flex min-w-0 items-start justify-between gap-2">
@@ -234,15 +234,15 @@ const GroupBranch = ({
   };
 
   return (
-    <article className="min-w-0 rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface-muted)] p-2.5 shadow-[var(--shadow-soft-sm)]">
-      <header className="flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-[var(--radius-field)] border border-[var(--info)] bg-[var(--info-soft)] px-2.5 py-2">
+    <article className="v10-subcard min-w-0 p-3">
+      <header className="flex min-h-10 min-w-0 items-center justify-between gap-2 rounded-xl border border-[var(--v10-card-outer-ring)] bg-[var(--v10-emerald-soft)] px-3 py-1.5">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center text-[var(--info-strong)]">
-            <Icon name="people" />
+          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center text-[var(--primary-strong)]">
+            <Icon className="h-4 w-4" name="people" />
           </span>
-          <h3 className="break-words text-sm font-semibold text-[var(--foreground)]">{group}</h3>
+          <h3 className="break-words text-[13.5px] font-semibold text-[var(--foreground)]">{group}</h3>
         </div>
-        <Badge tone="info">{profiles.length}</Badge>
+        <Badge tone="primary">{profiles.length}</Badge>
       </header>
 
       {leaders.length > 0 ? (
@@ -268,7 +268,7 @@ const GroupBranch = ({
             );
             return (
               <section
-                className="rounded-[var(--radius-field)] border border-[var(--info)] bg-[var(--info-soft)] p-1.5"
+                className="v10-subcard p-2"
                 key={deputy.id}
               >
                 <PersonNode canEdit={canEdit} onEdit={onEdit} profile={deputy} showAssignment />
@@ -279,8 +279,8 @@ const GroupBranch = ({
             );
           })}
           {directSubgroups.length > 0 ? (
-            <section className="rounded-[var(--radius-field)] border border-[var(--primary)] bg-[var(--primary-soft)] p-1.5">
-              <p className="px-1 pb-1 text-xs font-semibold uppercase text-[var(--primary-strong)]">
+            <section className="v10-subcard border-[var(--v10-emerald)]/30 bg-[var(--primary-pale)] p-2">
+              <p className="px-1 pb-1 text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--primary-strong)]">
                 Trực tiếp Nhóm trưởng
               </p>
               <div className="relative grid gap-1.5 pl-3 before:absolute before:bottom-4 before:left-1 before:top-4 before:border-l-2 before:border-[var(--border-strong)]">
@@ -313,10 +313,10 @@ const PersonNode = ({
 }): React.ReactElement => (
   <button
     aria-label={canEdit ? `Chỉnh vai trò của ${profile.fullName}` : `Xem ${profile.fullName}`}
-    className={`focus-ring flex min-h-12 w-full min-w-0 items-center gap-2 rounded-[var(--radius-field)] border bg-[var(--surface)] px-2.5 py-2 text-left shadow-[var(--shadow-soft-sm)] ${canEdit ? "pressable hover:border-[var(--primary)] hover:bg-[var(--primary-soft)]" : "cursor-default"} ${
+    className={`focus-ring flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl border bg-[var(--v10-card)] px-2.5 py-2 text-left transition ${canEdit ? "pressable hover:border-[var(--v10-card-hover-border)] hover:bg-[var(--v10-emerald-soft)]" : "cursor-default"} ${
       prominent
-        ? "border-2 border-[var(--primary-strong)] bg-[var(--primary-pale)] px-3 py-2.5 shadow-[var(--shadow-floating)] ring-4 ring-[var(--primary-soft)]"
-        : "border-[var(--line)]"
+        ? "border-l-4 border-[var(--v10-emerald)] bg-[var(--primary-pale)] px-3 py-2.5 shadow-[var(--v10-card-shadow)]"
+        : "border-[var(--v10-card-outer-ring)]"
     }`}
     onClick={() => {
       if (canEdit) onEdit(profile);

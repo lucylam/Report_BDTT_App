@@ -154,14 +154,14 @@ export const TaskFilterToolbar = ({
           <button
             aria-controls="admin-task-filters"
             aria-expanded={filtersExpanded}
-            className="focus-ring pressable inline-flex min-h-11 min-w-36 flex-1 items-center justify-center gap-2 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--foreground)] hover:border-[var(--primary)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary-strong)] sm:flex-none"
+            className="focus-ring pressable inline-flex min-h-10 min-w-36 flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-3.5 text-[13.5px] font-semibold text-[var(--foreground)] backdrop-blur-md hover:border-[var(--v10-card-hover-border)] hover:bg-[var(--v10-emerald-soft)] hover:text-[var(--primary-strong)] sm:flex-none"
             onClick={() => setFiltersExpanded((current) => !current)}
             type="button"
           >
             <Icon className="h-4 w-4" name="filter" />
             <span>Bộ lọc</span>
             {activeFilters.length > 0 ? (
-              <span className="inline-flex min-h-6 min-w-6 items-center justify-center rounded-full bg-[var(--primary-soft)] px-1.5 text-xs font-bold text-[var(--primary-strong)]">
+              <span className="inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[var(--v10-emerald-soft)] px-1.5 text-[11px] font-bold text-[var(--primary-strong)]">
                 {activeFilters.length}
               </span>
             ) : null}
@@ -173,7 +173,7 @@ export const TaskFilterToolbar = ({
 
           {hasCustomFilter ? (
             <button
-              className="focus-ring pressable min-h-11 shrink-0 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface-muted)] px-3 text-sm font-semibold text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--foreground)]"
+              className="focus-ring pressable min-h-10 shrink-0 rounded-xl border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-3.5 text-[13.5px] font-semibold text-[var(--text-muted)] hover:border-[var(--v10-card-hover-border)] hover:text-[var(--foreground)]"
               onClick={onReset}
               type="button"
             >
@@ -185,7 +185,7 @@ export const TaskFilterToolbar = ({
 
       {filtersExpanded ? (
         <div
-          className="mt-3 rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface-muted)] p-3"
+          className="v10-subcard mt-3 p-3.5"
           id="admin-task-filters"
         >
           <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -196,7 +196,6 @@ export const TaskFilterToolbar = ({
                 Phân nhóm
               </span>
               <Select
-                className="min-h-11"
                 disabled={orgGroup === "all" || subgroups.length === 0}
                 onChange={(event) => onSubgroupChange(event.target.value)}
                 value={subgroup}
@@ -217,7 +216,6 @@ export const TaskFilterToolbar = ({
                 Ngày kế hoạch
               </span>
               <Input
-                className="min-h-11"
                 onChange={(event) => onPlanDateChange(event.target.value)}
                 type="date"
                 value={planDate}
@@ -229,7 +227,6 @@ export const TaskFilterToolbar = ({
                 Priority
               </span>
               <Select
-                className="min-h-11"
                 onChange={(event) => onPriorityChange(event.target.value)}
                 value={priority}
               >
@@ -245,7 +242,6 @@ export const TaskFilterToolbar = ({
                 Trạng thái
               </span>
               <Select
-                className="min-h-11"
                 onChange={(event) => onStatusChange(event.target.value as StatusFilter)}
                 value={status}
               >
@@ -262,7 +258,6 @@ export const TaskFilterToolbar = ({
                 Lọc nhanh
               </span>
               <Select
-                className="min-h-11"
                 onChange={(event) => onQuickFilterChange(event.target.value as QuickFilter)}
                 value={quickFilter}
               >
@@ -283,7 +278,7 @@ export const TaskFilterToolbar = ({
           {activeFilters.map((item) => (
             <button
               aria-label={`Xóa bộ lọc ${item.label}`}
-              className="focus-ring pressable inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-[var(--primary)] bg-[var(--primary-soft)] px-3 text-left text-xs font-semibold text-[var(--primary-strong)]"
+              className="focus-ring pressable inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border border-[var(--v10-emerald)]/40 bg-[var(--v10-emerald-soft)] px-3 text-left text-[12px] font-semibold text-[var(--primary-strong)]"
               key={item.label}
               onClick={item.clear}
               type="button"
@@ -316,7 +311,6 @@ const FilterSelect = ({
   <label className="min-w-0">
     <span className="mb-1 block text-xs font-medium text-[var(--text-muted)]">{label}</span>
     <Select
-      className="min-h-11"
       onChange={(event) => onChange(event.target.value)}
       value={value}
     >

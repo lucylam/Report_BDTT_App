@@ -14,8 +14,8 @@ export const Widget = ({ children, className, variant = "card" }: WidgetProps): 
     <section
       className={cn(
         variant === "flat"
-          ? "min-w-0 border-t border-[var(--line)] py-4 text-[var(--foreground)]"
-          : "glass-card overflow-hidden rounded-[var(--radius-card)] p-4 text-[var(--foreground)]",
+          ? "v10-card min-w-0 p-4 sm:p-5 text-[var(--foreground)]"
+          : "v10-card overflow-hidden p-4 sm:p-5 text-[var(--foreground)]",
         className
       )}
     >
@@ -53,8 +53,7 @@ export const WidgetHeader = ({
   icon,
   tone = "primary",
   className,
-  mobileCompact = true,
-  variant = "card"
+  mobileCompact = true
 }: WidgetHeaderProps): React.ReactElement => {
   return (
     <div
@@ -65,23 +64,23 @@ export const WidgetHeader = ({
       )}
     >
       <div className="flex min-w-0 flex-1 items-start gap-3">
-        {icon && variant === "card" ? (
+        {icon ? (
           <span
             className={cn(
-              "inline-flex shrink-0 items-center justify-center rounded-[var(--radius-field)]",
-              mobileCompact ? "h-9 w-9 lg:h-10 lg:w-10" : "h-10 w-10",
+              "inline-flex shrink-0 items-center justify-center rounded-xl border border-[var(--v10-card-outer-ring)]",
+              mobileCompact ? "h-8 w-8 lg:h-9 lg:w-9" : "h-9 w-9",
               headerToneClass[tone]
             )}
           >
-            <Icon name={icon} />
+            <Icon className="h-4 w-4" name={icon} strokeWidth={1.9} />
           </span>
         ) : null}
         <div className="min-w-0 flex-1">
-          <h2 className={cn("break-words font-semibold text-[var(--foreground)]", variant === "flat" ? "text-lg leading-6" : "text-[15px] leading-5")}>
+          <h2 className="break-words text-[15px] font-semibold leading-5 text-[var(--foreground)]">
             {title}
           </h2>
           {subtitle ? (
-            <p className={cn("mt-0.5 break-words text-[var(--text-muted)] [overflow-wrap:anywhere]", variant === "flat" ? "text-sm leading-5" : "text-[11px] leading-4")}>
+            <p className="mt-0.5 break-words text-[12.5px] font-normal leading-4 text-[var(--text-muted)] [overflow-wrap:anywhere]">
               {subtitle}
             </p>
           ) : null}

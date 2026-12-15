@@ -1,10 +1,11 @@
 "use client";
 
+import { motion } from "motion/react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { AccountMenu } from "@/components/AccountMenu";
-import { CompanyBrand } from "@/components/CompanyBrand";
 import { DeveloperMark } from "@/components/DeveloperMark";
 import { GlobalNotifications } from "@/components/GlobalNotifications";
 import {
@@ -15,6 +16,7 @@ import { ModeSwitch } from "@/components/ModeSwitch";
 import { ModuleSwitcher } from "@/components/ModuleSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Alert, Icon, PageHeader, Select } from "@/components/ui";
+import { V10PageMotion, V10SidebarProfile, V10TopBar } from "@/components/v10/V10Visuals";
 import { useXuongWorkspace } from "@/components/xuong/XuongWorkspace";
 import { campaignStatusLabels } from "@/lib/campaigns";
 import {
@@ -23,7 +25,6 @@ import {
   isReadOnlyBdttAccount,
   isZoneViewerAccount
 } from "@/lib/permissions";
-import { cn } from "@/lib/ui";
 import type { AuthAccount, CampaignSummary } from "@/types/domain";
 
 interface AdminShellProps {
@@ -86,33 +87,41 @@ export const AdminShell = ({
   const sectionLinks = (
     <nav
       aria-label="Điều hướng giám sát"
-      className={hasNavigation ? "flex flex-wrap gap-1" : "mt-4 flex-1 space-y-1"}
+      className={hasNavigation ? "v10-pill-tabs" : "mt-4 flex-1 space-y-1"}
     >
       {!hasNavigation ? (
-        <p className="px-3 text-xs font-medium uppercase tracking-[0.08em] text-[var(--text-soft)]">Chức năng BDTT</p>
+        <p className="v10-nav-group-label px-2.5 pb-1">Chức năng BDTT</p>
       ) : null}
       {visibleLinks.map((link) => {
         const active = activeLink(link.href);
         return (
           <Link
             aria-current={active ? "page" : undefined}
-            className={cn(
-              "focus-ring flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold no-underline",
-              active
-                ? "bg-[var(--primary-soft)] text-[var(--foreground)]"
-                : "text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
-            )}
+            className={
+              hasNavigation
+                ? "v10-pill-tab focus-ring inline-flex items-center gap-1.5 no-underline"
+                : "v10-nav-item focus-ring w-full"
+            }
+            data-active={active ? "true" : undefined}
             href={link.href}
             key={link.href}
           >
-            <Icon className={active ? "text-[var(--primary-strong)]" : ""} name={link.icon} />
+            {active ? (
+              <motion.span
+                className={hasNavigation ? "v10-pill-tab-bg" : "v10-nav-active-glass"}
+                layoutId="bdtt-admin-nav-active"
+                transition={{ type: "spring", stiffness: 420, damping: 32 }}
+              />
+            ) : null}
+            <Icon className="h-4 w-4 shrink-0" name={link.icon} strokeWidth={1.85} />
             <span>{link.label}</span>
           </Link>
         );
       })}
       {!hasNavigation ? (
-        <Link className="focus-ring flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-[var(--text-muted)] no-underline hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]" href="/help">
-          <Icon name="help" /> Trợ giúp
+        <Link className="v10-nav-item focus-ring w-full" data-active={pathname === "/help" ? "true" : undefined} href="/help">
+          <Icon className="h-4 w-4 shrink-0" name="help" strokeWidth={1.85} />
+          <span>Trợ giúp</span>
         </Link>
       ) : null}
     </nav>
@@ -120,22 +129,35 @@ export const AdminShell = ({
 
   return (
     <main className="mobile-native-page admin-mobile-page min-h-dvh w-full max-w-[100vw] overflow-x-hidden px-2 pb-[calc(var(--mobile-bottom-nav-height)+var(--safe-bottom)+0.75rem)] pt-2 sm:px-3 sm:pt-3 lg:p-3 2xl:p-4">
-      <div className="app-shell mobile-native-shell desktop-shell-grid mx-auto min-h-[calc(100dvh-1rem)] w-full max-w-none overflow-hidden rounded-[var(--radius-panel)] lg:grid lg:min-h-[calc(100dvh-1.5rem)] 2xl:min-h-[calc(100dvh-2rem)]">
+      <div className="app-shell v10-shell mobile-native-shell desktop-shell-grid mx-auto min-h-[calc(100dvh-1rem)] w-full max-w-none overflow-hidden rounded-[var(--radius-panel)] lg:grid lg:min-h-[calc(100dvh-1.5rem)] 2xl:min-h-[calc(100dvh-2rem)]">
         {!hasNavigation ? (
-          <aside className="desktop-sidebar-safe hidden border-r border-[var(--line)] bg-[var(--surface)] p-4 lg:flex lg:flex-col">
-            <Link className="focus-ring p-1" href="/"><CompanyBrand variant="sidebar" /></Link>
-            <ModuleSwitcher activeModule="bdtt" bdttHref={supervisionHref} className="mt-4" compact />
+          <aside className="v10-sidebar desktop-sidebar-safe hidden border-r p-4 lg:flex lg:flex-col">
+            <Link className="focus-ring flex items-center gap-2.5 p-1 text-white no-underline" href="/">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/95 p-1 shadow-sm">
+                <Image alt="PVCFC" className="h-full w-full object-contain" height={36} src="/brand/pvcfc-logo.png" width={36} />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-bold leading-tight text-white">Xưởng Điều khiển</span>
+                <span className="block truncate text-[11px] font-medium text-[var(--v10-sidebar-muted)]">Giám sát BDTT {campaignYear}</span>
+              </span>
+            </Link>
+            <ModuleSwitcher activeModule="bdtt" bdttHref={supervisionHref} className="mt-4" compact darkSurface />
             {sectionLinks}
-            <div className="rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface-muted)] p-3">
-              <p className="text-xs font-medium uppercase text-[var(--text-soft)]">Phiên giám sát</p>
-              <p className="mt-2 break-words text-sm font-semibold text-[var(--foreground)]">{account.fullName}</p>
-              <p className="mt-0.5 break-words text-xs font-semibold text-[var(--text-muted)]">{account.orgTitle}</p>
+            <div className="mt-3 space-y-2 border-t border-[var(--v10-sidebar-border)] pt-3">
+              <V10SidebarProfile
+                extraActions={
+                  <ThemeToggle className="!h-8 !w-8 !min-h-8 !min-w-8 !flex-none !rounded-lg !border-white/15 !bg-white/10 !text-white hover:!bg-white/20" />
+                }
+                fullName={account.fullName}
+                onLogout={onLogout}
+                subtitle={account.orgTitle}
+              />
+              <DeveloperMark className="!text-[var(--v10-sidebar-muted)] opacity-80" compact />
             </div>
-            <DeveloperMark className="mt-3" compact />
           </aside>
         ) : null}
 
-        <section className="min-w-0">
+        <section className="min-w-0 bg-transparent">
           <MobileAppHeader
             account={account}
             accountStatusLabel={readOnlyAccount ? "Chỉ xem" : "Phiên giám sát"}
@@ -154,26 +176,30 @@ export const AdminShell = ({
             onLogout={onLogout}
             title={`BDTT ${campaignYear}`}
           />
-          <header className="hidden px-5 py-5 lg:block">
-            <div className="flex min-w-0 flex-wrap items-start gap-3">
-              <PageHeader className="min-w-0 flex-[1_1_22rem]" description={subtitle} eyebrow={`Giám sát · BDTT ${campaignYear}`} title={title} />
-              <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-                {campaignSelect}
-                <Link aria-label="Mở trợ giúp" className="focus-ring pressable icon-button" href="/help"><Icon name="help" /></Link>
-                <GlobalNotifications />
-                <ThemeToggle />
-                <ModeSwitch
-                  activeMode="supervision"
-                  showSupervision
-                  showWorkspace={!readOnlyAccount}
-                  supervisionHref={supervisionHref}
-                  supervisionLabel={readOnlyZoneViewer ? "WorkOrder" : "Giám sát"}
-                />
-                <AccountMenu account={account} onLogout={onLogout} statusLabel={readOnlyAccount ? "Chỉ xem" : "Phiên giám sát"} />
-              </div>
-            </div>
-            {hasNavigation ? <div className="mt-3 border-t border-[var(--line)] pt-2">{sectionLinks}</div> : null}
-          </header>
+          <div className="hidden lg:block">
+            <V10TopBar
+              contextPill={`Giám sát · BDTT ${campaignYear}`}
+              rightSlot={
+                <>
+                  {campaignSelect}
+                  <Link aria-label="Mở trợ giúp" className="focus-ring pressable icon-button !h-9 !w-9 !min-h-9 !min-w-9 !rounded-full" href="/help"><Icon className="h-4 w-4" name="help" /></Link>
+                  <GlobalNotifications />
+                  <ModeSwitch
+                    activeMode="supervision"
+                    showSupervision
+                    showWorkspace={!readOnlyAccount}
+                    supervisionHref={supervisionHref}
+                    supervisionLabel={readOnlyZoneViewer ? "WorkOrder" : "Giám sát"}
+                  />
+                  <AccountMenu account={account} onLogout={onLogout} statusLabel={readOnlyAccount ? "Chỉ xem" : "Phiên giám sát"} />
+                </>
+              }
+            />
+            <header className="px-6 pt-5 pb-3">
+              <PageHeader className="min-w-0" description={subtitle} title={title} />
+              {hasNavigation ? <div className="mt-3">{sectionLinks}</div> : null}
+            </header>
+          </div>
           <div className="min-w-0 px-4 py-4 lg:px-5 lg:pb-6 lg:pt-0">
             <div className="mx-auto flex w-full max-w-none min-w-0 flex-col gap-4 lg:gap-5">
               {campaignSelect ? <div className="lg:hidden [&>label]:w-full">{campaignSelect}</div> : null}
@@ -182,7 +208,7 @@ export const AdminShell = ({
                   {selectedCampaign.code} · {campaignStatusLabels[selectedCampaign.status]}. {selectedCampaign.status === "correction" ? "Chỉ DATA admin được hiệu chỉnh." : "Dữ liệu đang ở chế độ chỉ xem."}
                 </Alert>
               ) : null}
-              {children}
+              <V10PageMotion key={pathname}>{children}</V10PageMotion>
             </div>
           </div>
         </section>

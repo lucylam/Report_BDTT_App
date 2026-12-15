@@ -141,7 +141,7 @@ export const TaskReportTimeline = ({
       aria-busy={isLoading}
       aria-label="Lịch sử báo cáo"
       className={cn(
-        "rounded-[var(--radius-field)] border border-[var(--border)] bg-[var(--surface-muted)] p-3 sm:p-4",
+        "v10-subcard p-3 sm:p-4",
         className
       )}
     >
@@ -166,7 +166,7 @@ export const TaskReportTimeline = ({
       ) : history.length === 0 ? (
         <p className="mt-3 text-sm text-[var(--text-muted)]">Chưa có lần cập nhật nào.</p>
       ) : (
-        <ol className="mt-3 divide-y divide-[var(--line)] rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)]">
+        <ol className="v10-subcard mt-3 divide-y divide-[var(--v10-card-outer-ring)]">
           {history.map((item) => {
             const note = item.note.trim();
             const actor = item.actorUsername?.trim() || item.actorName.trim();

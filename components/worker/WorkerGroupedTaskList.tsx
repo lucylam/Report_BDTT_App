@@ -63,10 +63,10 @@ export const WorkerGroupedTaskList = ({
           <div className="space-y-1.5" key={group.key}>
             <button
               aria-expanded={!isCollapsed}
-              className={`focus-ring pressable flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-[var(--radius-field)] border px-3 py-1.5 text-left shadow-[var(--shadow-soft-sm)] ${
+              className={`focus-ring pressable flex min-h-10 w-full min-w-0 items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left shadow-sm ${
                 isCollapsed
-                  ? "border-[var(--line)] bg-[var(--surface)] text-[var(--primary-strong)]"
-                  : "border-[var(--primary)] bg-[var(--primary-strong)] text-[var(--primary-contrast)]"
+                  ? "border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] text-[var(--primary-strong)] backdrop-blur-md"
+                  : "border-[var(--v10-emerald)] bg-[linear-gradient(135deg,#1b805c_0%,#14684a_100%)] text-white"
               }`}
               onClick={() => toggleGroup(group.key)}
               type="button"

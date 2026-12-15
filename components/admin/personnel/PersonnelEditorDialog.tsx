@@ -158,17 +158,17 @@ export const PersonnelEditorDialog = ({
       title="Quản lý nhân sự"
     >
       <form className="mt-5" onSubmit={(event) => void submit(event)}>
-        <div className="rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface-muted)] p-4">
+        <div className="v10-subcard p-4">
           <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
             <div className="flex min-w-0 items-start gap-3">
-              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-field)] bg-[var(--primary-soft)] text-[var(--primary-strong)]">
-                <Icon name="account" />
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--v10-emerald-soft)] text-[var(--v10-emerald-strong)]">
+                <Icon className="h-5 w-5" name="account" />
               </span>
               <div className="min-w-0">
-                <p className="break-words text-base font-semibold text-[var(--foreground)]">
+                <p className="break-words text-[15px] font-semibold text-[var(--foreground)]">
                   {profile.fullName}
                 </p>
-                <p className="mt-1 break-words text-sm font-medium text-[var(--text-muted)]">
+                <p className="mt-0.5 break-words text-[12.5px] font-medium text-[var(--text-muted)]">
                   {profile.username} · Mã NV {profile.employeeCode || "—"}
                 </p>
               </div>
@@ -262,10 +262,10 @@ export const PersonnelEditorDialog = ({
           </Field>
         </div>
 
-        <div className="mt-4 rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] p-4">
-          <p className="text-xs font-semibold uppercase text-[var(--primary-strong)]">Phạm vi sau thay đổi</p>
-          <p className="mt-2 text-sm font-semibold text-[var(--foreground)]">{getOrgRoleLabel(orgRole)} · {selectedGroup?.name ?? "Chưa chọn nhóm"}</p>
-          <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">{selectedSubgroup?.name || "Không phân nhóm"} · áp dụng riêng cho {campaign.code}</p>
+        <div className="v10-subcard mt-4 p-4">
+          <p className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--primary-strong)]">Phạm vi sau thay đổi</p>
+          <p className="mt-1.5 text-[13.5px] font-semibold text-[var(--foreground)]">{getOrgRoleLabel(orgRole)} · {selectedGroup?.name ?? "Chưa chọn nhóm"}</p>
+          <p className="mt-1 text-[12.5px] leading-5 text-[var(--text-muted)]">{selectedSubgroup?.name || "Không phân nhóm"} · áp dụng riêng cho {campaign.code}</p>
         </div>
 
         <Alert className="mt-4" tone="warning">

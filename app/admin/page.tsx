@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { ProgressCharts } from "@/components/admin/ProgressCharts";
 import { AppLoadingState, Badge, Icon, Widget, WidgetHeader, type IconName } from "@/components/ui";
+import { V10KpiCard, V10PillTabs, V10RoundedBarChart, V10SemiGaugeCard } from "@/components/v10/V10Visuals";
 import { buildExcelDashboard, type FunctionalGroupCompletionRow } from "@/lib/dashboard";
 import { formatViDate, getOperationalReportDate, getPlanReportDate } from "@/lib/date";
 import {
@@ -213,6 +214,34 @@ const ManagementDashboard = ({
         rows={rows}
       />
 
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <V10RoundedBarChart
+          className="xl:col-span-8"
+          points={excelDashboard.byFunctionalGroup.map((g) => ({
+            label: g.shortName,
+            primary: Math.round(g.percent),
+            secondary: PLAN_TARGET_PERCENT
+          }))}
+          primaryLabel="Hoàn thành (%)"
+          secondaryLabel={`Mốc đạt (${PLAN_TARGET_PERCENT}%)`}
+          subtitle="So sánh tỷ lệ hoàn thành lũy kế theo từng nhóm chuyên môn"
+          title="Tiến độ các nhóm chuyên môn"
+        />
+        <V10SemiGaugeCard
+          centerLabel="Hoàn thành chung"
+          className="xl:col-span-4"
+          percent={metrics.overallPercent}
+          rows={[
+            { label: "Hạng mục hoàn thành", value: `${formatNumber(metrics.completed)}/${formatNumber(metrics.totalTasks)}`, highlight: true },
+            { label: "Đang triển khai", value: formatNumber(metrics.inProgress) },
+            { label: "WorkOrder trễ hạn", value: formatNumber(metrics.overdue) }
+          ]}
+          subtitle={`Mốc kế hoạch ${formatPercent(PLAN_TARGET_PERCENT)}`}
+          title="Tỷ lệ hoàn thành BDTT"
+          tone={metrics.overdue > 0 ? "warning" : "positive"}
+        />
+      </div>
+
       <FunctionalGroupProgressTable rows={excelDashboard.byFunctionalGroup} />
 
       <section className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.75fr)]">
@@ -254,7 +283,7 @@ const RecentUpdateList = ({
   const groups = buildRecentUpdateGroups(rows);
 
   return (
-    <details className="glass-card min-w-0 overflow-hidden rounded-[var(--radius-card)] border-dashed shadow-none">
+    <details className="v10-card min-w-0 overflow-hidden shadow-none">
       <summary className="focus-ring flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-3 py-2 [&::-webkit-details-marker]:hidden">
         <span className="flex min-w-0 items-center gap-2">
           <Icon className="h-4 w-4 text-[var(--text-soft)]" name="history" />
@@ -283,7 +312,7 @@ const RecentUpdateList = ({
         <div className="max-h-[24rem] overflow-y-auto border-t border-[var(--line-soft)]">
           {groups.map((group) => (
             <section className="min-w-0" key={group.reportDate}>
-              <h3 className="bg-[var(--surface-muted)] px-3 py-1.5 text-[11px] font-medium text-[var(--text-muted)]">
+              <h3 className="bg-[var(--v10-emerald-soft)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--text-muted)]">
                 BC {group.reportDateLabel} · {group.rows.length} cập nhật
               </h3>
               <ol className="divide-y divide-[var(--line-soft)]">
@@ -341,26 +370,12 @@ const DashboardViewTabs = ({
   ];
 
   return (
-    <div className="grid w-full max-w-xl grid-cols-2 gap-1 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface-muted)] p-1">
-      {tabs.map((tab) => {
-        const active = value === tab.value;
-        return (
-          <button
-            aria-pressed={active}
-            className={`focus-ring min-h-11 rounded-[calc(var(--radius-field)-0.25rem)] px-4 text-sm font-semibold transition ${
-              active
-                ? "bg-[var(--surface)] text-[var(--primary-strong)] shadow-[var(--shadow-soft-sm)]"
-                : "bg-transparent text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--foreground)]"
-            }`}
-            key={tab.value}
-            onClick={() => onChange(tab.value)}
-            type="button"
-          >
-            {tab.label}
-          </button>
-        );
-      })}
-    </div>
+    <V10PillTabs
+      activeKey={value}
+      ariaLabel="Chế độ xem dashboard BDTT"
+      items={tabs.map((tab) => ({ key: tab.value, label: tab.label }))}
+      onChange={onChange}
+    />
   );
 };
 
@@ -424,14 +439,16 @@ const ManagementKpiStrip = ({
   ];
 
   return (
-    <section className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-5">
-      {cards.map((card) => (
-        <DashboardMetricCard
-          helper={card.helper}
+    <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 2xl:grid-cols-5">
+      {cards.map((card, idx) => (
+        <V10KpiCard
+          deltaLabel={card.helper}
+          deltaTone={card.tone === "success" ? "positive" : card.tone === "warning" ? "warning" : card.tone === "danger" ? "danger" : "neutral"}
           icon={card.icon}
+          index={idx}
           key={card.label}
           label={card.label}
-          tone={card.tone}
+          sparkline={card.tone === "danger" ? [4, 3, 2, 2, metrics.overdue] : [35, 42, 48, 56, 65]}
           value={card.value}
         />
       ))}
@@ -454,16 +471,16 @@ const DashboardMetricCard = ({
   readonly tone: Tone;
   readonly value: string;
 }): React.ReactElement => (
-  <article className={`metric-card min-w-0 rounded-[var(--radius-card)] p-4 ${toneText(tone)} ${className ?? ""}`}>
-    <div className="flex min-w-0 items-center gap-2 pr-6">
-      <Icon name={icon} />
-      <p className="min-w-0 text-xs font-semibold uppercase leading-5 text-current opacity-80 [overflow-wrap:anywhere]">
+  <article className={`v10-subcard min-w-0 p-3.5 ${toneText(tone)} ${className ?? ""}`}>
+    <div className="flex min-w-0 items-center gap-2">
+      <Icon className="h-4 w-4 shrink-0" name={icon} strokeWidth={1.85} />
+      <p className="min-w-0 text-[12px] font-semibold leading-4 text-current opacity-85 [overflow-wrap:anywhere]">
         {label}
       </p>
     </div>
-    <p className="mt-2 text-2xl font-semibold leading-none tabular-nums sm:text-3xl">{value}</p>
+    <p className="mt-2 text-[22px] font-bold leading-none tabular-nums tracking-[-0.02em]">{value}</p>
     {helper ? (
-      <p className="mt-2 text-xs font-medium leading-5 text-[var(--text-muted)] [overflow-wrap:anywhere]">
+      <p className="mt-1.5 text-[12px] font-normal leading-4 text-[var(--text-muted)] [overflow-wrap:anywhere]">
         {helper}
       </p>
     ) : null}
@@ -487,23 +504,23 @@ const FunctionalGroupProgressTable = ({
         const tone: Tone = row.percent >= PLAN_TARGET_PERCENT ? "success" : "warning";
         return (
           <article
-            className="metric-card min-w-0 rounded-[var(--radius-card)] p-4"
+            className="v10-subcard min-w-0 p-3.5"
             key={row.key}
           >
             <div className="flex min-w-0 items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--primary-strong)]">
+                <p className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--primary-strong)]">
                   {row.shortName}
                 </p>
-                <p className="mt-1 break-words text-sm font-semibold leading-5 text-[var(--foreground)]">
+                <p className="mt-0.5 break-words text-[13.5px] font-semibold leading-5 text-[var(--foreground)]">
                   {row.name}
                 </p>
               </div>
-              <span className={`shrink-0 text-2xl font-semibold leading-none tabular-nums ${toneText(tone)}`}>
+              <span className={`shrink-0 text-[20px] font-bold leading-none tabular-nums ${toneText(tone)}`}>
                 {formatPercent(row.percent)}
               </span>
             </div>
-            <p className="mt-3 text-sm font-medium tabular-nums text-[var(--text-muted)]">
+            <p className="mt-2.5 text-[12.5px] font-medium tabular-nums text-[var(--text-muted)]">
               {formatNumber(row.done)}/{formatNumber(row.total)} WO quy đổi
             </p>
             <div
@@ -541,7 +558,7 @@ const ProgressOverview = ({ rows }: { readonly rows: readonly OrgUnitRow[] }): R
         {chartRows.map((row) => {
           const tone = row.overdue > 0 ? "danger" : row.percent >= PLAN_TARGET_PERCENT ? "success" : "warning";
           return (
-            <article className="min-w-0 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] p-3 shadow-[var(--shadow-soft-sm)]" key={row.key}>
+            <article className="v10-subcard min-w-0 p-3" key={row.key}>
               <div className="flex min-w-0 items-start gap-3">
                 <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-[var(--radius-field)] bg-[var(--surface-muted)] ring-1 ring-[var(--border)] ${groupIconTone(row)}`}>
                   <Icon className="h-5 w-5" name={groupIconName(row)} />
@@ -633,7 +650,7 @@ const ManagementTable = ({
 
   return (
     <Widget className="min-w-0 p-0">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] px-4 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--v10-card-outer-ring)] px-4 py-3">
         <WidgetHeader
           className="mb-0"
           icon={isSuccess ? "check" : "bell"}
@@ -667,7 +684,7 @@ const ManagementRow = ({
   const tone = row.overdue > 0 ? "danger" : isSuccess ? "success" : "warning";
 
   return (
-    <article className="grid gap-3 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] p-3 shadow-[var(--shadow-soft-sm)] sm:grid-cols-[minmax(0,1fr)_220px] sm:items-center">
+    <article className="v10-subcard grid gap-3 p-3 sm:grid-cols-[minmax(0,1fr)_220px] sm:items-center">
       <div className="min-w-0">
         <div className="flex min-w-0 items-center gap-3">
           <div

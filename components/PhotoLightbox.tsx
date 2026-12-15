@@ -80,12 +80,12 @@ export const PhotoLightbox = ({
     <div
       aria-label={`Xem ${photo.title}`}
       aria-modal="true"
-      className="fixed inset-0 z-[100] flex flex-col bg-black/90 p-2 sm:p-4"
+      className="fixed inset-0 z-[1000] flex flex-col bg-[#06120c]/85 p-2 backdrop-blur-md sm:p-4"
       onClick={onClose}
       role="dialog"
     >
       <div
-        className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 rounded-[var(--radius-field)] bg-[var(--surface)] p-2 shadow-[var(--shadow-floating)]"
+        className="v10-dialog mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 rounded-2xl px-3 py-2"
         onClick={(event) => event.stopPropagation()}
       >
         <p className="min-w-0 flex-1 break-words px-2 text-sm font-semibold text-[var(--foreground)] [overflow-wrap:anywhere]">
@@ -129,11 +129,11 @@ export const PhotoLightbox = ({
           ) : null}
           <button
             aria-label="Đóng trình xem ảnh"
-            className="focus-ring inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--foreground)] text-[var(--surface)]"
+            className="focus-ring inline-flex h-9 w-9 items-center justify-center rounded-full bg-[linear-gradient(135deg,#1b805c_0%,#14684a_100%)] text-white shadow-sm hover:brightness-105"
             onClick={onClose}
             type="button"
           >
-            <Icon className="h-5 w-5" name="close" />
+            <Icon className="h-4 w-4" name="close" />
           </button>
         </div>
       </div>

@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
-import { Button } from "@/components/ui";
+import { V10PillTabs } from "@/components/v10/V10Visuals";
 import { XuongShell } from "@/components/xuong/XuongShell";
 import { LeaveAnnexTab } from "@/components/xuong/leave/LeaveAnnexTab";
 import { LeaveApprovalTab } from "@/components/xuong/leave/LeaveApprovalTab";
@@ -11,7 +11,6 @@ import { LeaveLookupTab } from "@/components/xuong/leave/LeaveLookupTab";
 import { LeavePlanTab } from "@/components/xuong/leave/LeavePlanTab";
 import { useXuongWorkspace } from "@/components/xuong/XuongWorkspace";
 import type { XuongMe } from "@/hooks/useXuongMe";
-import { cn } from "@/lib/ui";
 import { defaultPlanMonth, isMonthKey, monthLabel, shiftMonth, type MonthKey } from "@/lib/xuong/leave/calendar";
 import { getXuongToday } from "@/lib/xuong/permissions";
 
@@ -72,14 +71,30 @@ const XuongLeavePage = (): React.ReactElement => {
 
   const monthPicker =
     tab.key === "tra-cuu" ? null : (
-      <div aria-label="Chọn tháng" className="flex items-center gap-1" role="group">
-        <Button aria-label="Tháng trước" onClick={() => navigate({ thang: shiftMonth(month, -1) })} size="sm" variant="secondary">
+      <div
+        aria-label="Chọn tháng"
+        className="inline-flex items-center gap-0.5 rounded-full border border-[var(--v10-card-border)] bg-[var(--v10-card)] p-0.5 shadow-sm outline outline-1 outline-[var(--v10-card-outer-ring)] backdrop-blur-md"
+        role="group"
+      >
+        <button
+          aria-label="Tháng trước"
+          className="focus-ring inline-flex h-7 w-7 items-center justify-center rounded-full text-[15px] font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--v10-emerald-soft)] hover:text-[var(--foreground)]"
+          onClick={() => navigate({ thang: shiftMonth(month, -1) })}
+          type="button"
+        >
           ‹
-        </Button>
-        <span className="min-w-24 text-center text-base font-bold tabular-nums">Tháng {monthLabel(month)}</span>
-        <Button aria-label="Tháng sau" onClick={() => navigate({ thang: shiftMonth(month, 1) })} size="sm" variant="secondary">
+        </button>
+        <span className="v10-nowrap min-w-20 px-1.5 text-center text-[12.5px] font-semibold text-[var(--foreground)] tabular-nums">
+          Tháng {monthLabel(month)}
+        </span>
+        <button
+          aria-label="Tháng sau"
+          className="focus-ring inline-flex h-7 w-7 items-center justify-center rounded-full text-[15px] font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--v10-emerald-soft)] hover:text-[var(--foreground)]"
+          onClick={() => navigate({ thang: shiftMonth(month, 1) })}
+          type="button"
+        >
           ›
-        </Button>
+        </button>
       </div>
     );
 
@@ -91,24 +106,14 @@ const XuongLeavePage = (): React.ReactElement => {
     >
       {() => (
         <>
-          <nav aria-label="Màn nghỉ phép" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
-            {tabs.map((item) => (
-              <button
-                aria-current={item.key === tab.key ? "page" : undefined}
-                className={cn(
-                  "min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]",
-                  item.key === tab.key
-                    ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-contrast)]"
-                    : "border-[var(--line)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
-                )}
-                key={item.key}
-                onClick={() => navigate({ tab: item.key === "bang" ? null : item.key })}
-                type="button"
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
+          <div className="print:hidden">
+            <V10PillTabs
+              activeKey={tab.key}
+              ariaLabel="Màn nghỉ phép"
+              items={tabs.map((item) => ({ key: item.key, label: item.label }))}
+              onChange={(key) => navigate({ tab: key === "bang" ? null : key })}
+            />
+          </div>
           {tab.key === "bang" ? (
             <LeavePlanTab
               key={`${month}-${unitId ?? ""}`}

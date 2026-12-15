@@ -286,17 +286,17 @@ export const ProgressEditor = ({
         </div>
         <div
           aria-label={`Chọn phần trăm hoàn thành cho ${task.tagname}`}
-          className="control-pill grid gap-1 rounded-[var(--radius-field)] p-1"
+          className="v10-subcard grid gap-1.5 p-1.5"
           role="group"
         >
           <div className={`grid gap-1 ${task.progressMode === "binary" ? "grid-cols-2" : "grid-cols-3 md:grid-cols-5"}`}>
             {availablePercentOptions.map((option) => (
               <button
                 aria-pressed={option === percent}
-                className={`focus-ring pressable min-h-12 rounded-[calc(var(--radius-field)-0.25rem)] border text-sm font-semibold tabular-nums lg:min-h-9 ${
+                className={`focus-ring pressable min-h-10 rounded-xl border text-[13px] font-semibold tabular-nums lg:min-h-9 ${
                   option === percent
-                    ? "border-[var(--primary)] bg-[var(--primary-strong)] text-[var(--primary-contrast)]"
-                    : "border-transparent bg-[var(--surface)] text-[var(--foreground)] hover:border-[var(--primary)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary-strong)]"
+                    ? "border-[var(--v10-emerald)] bg-[linear-gradient(135deg,#1b805c_0%,#14684a_100%)] text-white"
+                    : "border-transparent bg-[var(--v10-card)] text-[var(--foreground)] hover:border-[var(--v10-card-hover-border)] hover:bg-[var(--v10-emerald-soft)] hover:text-[var(--primary-strong)]"
                 }`}
                 key={option}
                 onClick={() => {
@@ -314,10 +314,10 @@ export const ProgressEditor = ({
             ))}
           </div>
           {task.progressMode !== "binary" ? <label
-            className={`mobile-manual-percent flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-2 rounded-[calc(var(--radius-field)-0.25rem)] border bg-[var(--surface)] px-3 py-2 shadow-sm transition focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)] lg:min-h-9 ${
+            className={`mobile-manual-percent flex min-h-10 min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border bg-[var(--v10-card)] px-3 py-1.5 transition focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)] lg:min-h-9 ${
               isManualPercent
-                ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary-strong)]"
-                : "border-transparent text-[var(--foreground)]"
+                ? "border-[var(--v10-emerald)] bg-[var(--v10-emerald-soft)] text-[var(--primary-strong)]"
+                : "border-[var(--v10-card-outer-ring)] text-[var(--foreground)]"
             }`}
           >
             <span className="text-sm font-semibold text-[var(--text-muted)]">Nhập thủ công</span>
@@ -411,11 +411,10 @@ export const ProgressEditor = ({
           </div>
 
           {isIssueFormOpen ? (
-            <div className="glass-card grid gap-3 rounded-[var(--radius-card)] p-4">
-              <label className="grid gap-1 text-sm font-medium text-[var(--foreground)]">
+            <div className="v10-subcard grid gap-3 p-4">
+              <label className="grid gap-1 text-[13px] font-medium text-[var(--foreground)]">
                 Loại dữ liệu cần kiểm tra
-                <select
-                  className="focus-ring min-h-11 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-base"
+                <Select
                   onChange={(event) => setIssueType(event.target.value as typeof issueType)}
                   value={issueType}
                 >
@@ -423,19 +422,18 @@ export const ProgressEditor = ({
                   <option value="wrong_wo">Sai WO</option>
                   <option value="wrong_assignment">Sai phân công</option>
                   <option value="other">Khác</option>
-                </select>
+                </Select>
               </label>
-              <label className="grid gap-1 text-sm font-medium text-[var(--foreground)]">
+              <label className="grid gap-1 text-[13px] font-medium text-[var(--foreground)]">
                 Tag đề xuất
-                <input
-                  className="focus-ring min-h-11 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-base font-normal"
+                <Input
                   maxLength={160}
                   onChange={(event) => setSuggestedTag(event.target.value)}
                   placeholder="Nhập tag đúng nếu đã biết"
                   value={suggestedTag}
                 />
               </label>
-              <label className="grid gap-1 text-sm font-medium text-[var(--foreground)]">
+              <label className="grid gap-1 text-[13px] font-medium text-[var(--foreground)]">
                 Mô tả
                 <Textarea
                   maxLength={1000}
@@ -444,14 +442,13 @@ export const ProgressEditor = ({
                   value={issueNote}
                 />
               </label>
-              <button
-                className="focus-ring pressable min-h-11 justify-self-start rounded-[var(--radius-field)] bg-[var(--primary-strong)] px-4 text-sm font-semibold text-[var(--primary-contrast)] disabled:opacity-60"
+              <Button
+                className="justify-self-start"
                 disabled={issueState === "sending" || issueState === "sent"}
                 onClick={() => void submitDataIssue()}
-                type="button"
               >
                 {issueState === "sending" ? "Đang gửi..." : issueState === "sent" ? "Đã gửi" : "Gửi giám sát"}
-              </button>
+              </Button>
               {issueMessage ? (
                 <Alert tone={issueState === "error" ? "danger" : "success"}>{issueMessage}</Alert>
               ) : null}
@@ -477,7 +474,7 @@ export const ProgressEditor = ({
               void submitAbnormality();
             }}
           >
-            <div className="rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface-muted)] p-3 sm:p-4">
+            <div className="v10-subcard p-3 sm:p-4">
               <p className="text-xs font-semibold uppercase text-[var(--danger-strong)]">Hạng mục đang báo cáo</p>
               <p className="mt-1 break-words text-base font-semibold text-[var(--foreground)]">{task.taskName}</p>
               <p className="mt-1 break-words text-sm font-medium text-[var(--text-muted)]">
@@ -610,7 +607,7 @@ export const ProgressEditor = ({
             <span className="sr-only" id={photoHintId}>{photoHint}</span>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-[calc(100%+0.5rem)] left-0 z-30 invisible w-full translate-y-1 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--foreground)] px-3 py-2 text-xs font-medium leading-5 text-[var(--surface)] opacity-0 shadow-[var(--shadow-floating)] transition duration-150 group-hover/photo-actions:visible group-hover/photo-actions:translate-y-0 group-hover/photo-actions:opacity-100 group-focus-within/photo-actions:visible group-focus-within/photo-actions:translate-y-0 group-focus-within/photo-actions:opacity-100"
+              className="pointer-events-none absolute bottom-[calc(100%+0.5rem)] left-0 z-30 invisible w-full translate-y-1 rounded-xl border border-white/15 bg-[#174032] px-3 py-2 text-[12px] font-medium leading-5 text-[#f2faf6] opacity-0 shadow-[var(--shadow-floating)] transition duration-150 group-hover/photo-actions:visible group-hover/photo-actions:translate-y-0 group-hover/photo-actions:opacity-100 group-focus-within/photo-actions:visible group-focus-within/photo-actions:translate-y-0 group-focus-within/photo-actions:opacity-100"
               role="tooltip"
             >
               {photoHint}

@@ -112,11 +112,10 @@ export const LeaveLookupTab = (): React.ReactElement => {
     <div className="mx-auto flex w-full max-w-xl flex-col gap-3">
       <Widget className="flex flex-col gap-3">
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold">Người nghỉ</span>
+          <span className="text-[13px] font-medium text-[var(--text-muted)]">Người nghỉ</span>
           <Input
             aria-label="Gõ tên hoặc mã nhân viên"
             autoComplete="off"
-            className="h-12 text-base"
             inputMode="search"
             onChange={(event) => setTerm(event.target.value)}
             onKeyDown={(event) => {
@@ -130,17 +129,17 @@ export const LeaveLookupTab = (): React.ReactElement => {
           />
         </label>
         {matches.length ? (
-          <ul aria-label="Kết quả tìm người" className="flex flex-col gap-1">
+          <ul aria-label="Kết quả tìm người" className="flex flex-col gap-1.5">
             {matches.map((item) => (
               <li key={item.id}>
                 <button
-                  className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-[var(--line)] px-3 py-2 text-left hover:bg-[var(--surface-muted)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]"
+                  className="v10-subcard v10-subcard-interactive focus-ring flex min-h-10 w-full items-center justify-between gap-2 px-3 py-2 text-left"
                   onClick={() => choose(item)}
                   type="button"
                 >
                   <span>
-                    <b>{item.fullName}</b>
-                    <span className="block text-xs text-[var(--text-muted)]">
+                    <b className="text-[13.5px] font-semibold">{item.fullName}</b>
+                    <span className="block text-[12px] text-[var(--text-muted)]">
                       {item.id} · {item.title} · {item.unitName}
                     </span>
                   </span>
@@ -149,28 +148,28 @@ export const LeaveLookupTab = (): React.ReactElement => {
             ))}
           </ul>
         ) : term.trim() && people ? (
-          <p className="text-sm text-[var(--text-muted)]">Không thấy ai khớp “{term}”.</p>
+          <p className="text-[13px] text-[var(--text-muted)]">Không thấy ai khớp “{term}”.</p>
         ) : null}
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2.5">
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold">Từ ngày</span>
-            <Input className="h-12 text-base" onChange={(event) => setFrom(event.target.value || today)} type="date" value={from} />
+            <span className="text-[13px] font-medium text-[var(--text-muted)]">Từ ngày</span>
+            <Input onChange={(event) => setFrom(event.target.value || today)} type="date" value={from} />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold">Đến ngày (nếu nhiều)</span>
-            <Input className="h-12 text-base" min={from} onChange={(event) => setTo(event.target.value)} type="date" value={to} />
+            <span className="text-[13px] font-medium text-[var(--text-muted)]">Đến ngày (nếu nhiều)</span>
+            <Input min={from} onChange={(event) => setTo(event.target.value)} type="date" value={to} />
           </label>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button className="min-h-11" onClick={() => { setFrom(today); setTo(""); }} variant="secondary">
+          <Button onClick={() => { setFrom(today); setTo(""); }} size="sm" variant="secondary">
             Hôm nay
           </Button>
-          <Button className="min-h-11" onClick={() => { setFrom(addDaysIso(today, 1)); setTo(""); }} variant="secondary">
+          <Button onClick={() => { setFrom(addDaysIso(today, 1)); setTo(""); }} size="sm" variant="secondary">
             Ngày mai
           </Button>
           {to ? (
-            <Button className="min-h-11" onClick={() => setTo("")} variant="ghost">
+            <Button onClick={() => setTo("")} size="sm" variant="ghost">
               Bỏ “đến ngày”
             </Button>
           ) : null}
@@ -207,14 +206,14 @@ export const LeaveLookupTab = (): React.ReactElement => {
             </ul>
           )}
 
-          <div className="grid grid-cols-2 gap-2 text-center">
-            <div className="rounded-xl border border-[var(--line)] p-2">
-              <small className="block text-xs font-semibold text-[var(--text-muted)]">Phép còn lại (hết tháng)</small>
-              <b className="text-2xl tabular-nums">{fmt(result.phepCon)}</b>
+          <div className="grid grid-cols-2 gap-2.5 text-center">
+            <div className="v10-subcard p-2.5">
+              <small className="block text-[12px] font-medium text-[var(--text-muted)]">Phép còn lại (hết tháng)</small>
+              <b className="text-[22px] font-bold tabular-nums">{fmt(result.phepCon)}</b>
             </div>
-            <div className="rounded-xl border border-[var(--line)] p-2">
-              <small className="block text-xs font-semibold text-[var(--text-muted)]">Giờ nghỉ bù còn lại</small>
-              <b className="text-2xl tabular-nums">{fmt(result.gioNbCon)}</b>
+            <div className="v10-subcard p-2.5">
+              <small className="block text-[12px] font-medium text-[var(--text-muted)]">Giờ nghỉ bù còn lại</small>
+              <b className="text-[22px] font-bold tabular-nums">{fmt(result.gioNbCon)}</b>
             </div>
           </div>
 

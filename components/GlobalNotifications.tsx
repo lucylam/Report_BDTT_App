@@ -71,9 +71,11 @@ const invalidateSharedNotifications = (): void => {
 };
 
 export const GlobalNotifications = ({
-  className
+  className,
+  darkSurface = false
 }: {
   readonly className?: string;
+  readonly darkSurface?: boolean;
 }): React.ReactElement => {
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -199,13 +201,17 @@ export const GlobalNotifications = ({
         ref={triggerRef}
         aria-expanded={isOpen}
         aria-label="Thông báo"
-        className="focus-ring pressable icon-button relative"
+        className={cn(
+          "focus-ring pressable icon-button relative",
+          darkSurface &&
+            "!h-9 !w-9 !min-h-9 !min-w-9 !rounded-full !border-white/20 !bg-white/10 !text-white hover:!bg-white/20"
+        )}
         onClick={toggle}
         type="button"
       >
         <Icon name="bell" />
         {unread.length > 0 ? (
-          <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[var(--danger)] px-1 text-[10px] font-bold text-[var(--on-danger)]">
+          <span className="absolute -right-1 -top-1 inline-flex min-h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--danger)] px-1 text-[10.5px] font-bold leading-none text-[var(--on-danger)]">
             {Math.min(unread.length, 99)}
           </span>
         ) : null}
@@ -215,7 +221,7 @@ export const GlobalNotifications = ({
         ? createPortal(
             <div
               aria-label="Thông báo"
-              className="fixed z-[1000] max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface)] p-3 shadow-[var(--shadow-floating)]"
+              className="v10-dialog fixed z-[1000] max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-2xl p-3.5"
               ref={panelRef}
               role="dialog"
               style={panelPosition}
@@ -230,7 +236,7 @@ export const GlobalNotifications = ({
                 <div className="flex items-center gap-2">
                   {unread.length > 0 ? (
                     <button
-                      className="focus-ring min-h-9 rounded-[var(--radius-field)] px-2 text-xs font-medium text-[var(--primary-strong)] hover:bg-[var(--primary-soft)]"
+                      className="focus-ring min-h-8 rounded-lg px-2.5 text-[12px] font-semibold text-[var(--primary-strong)] hover:bg-[var(--v10-emerald-soft)]"
                       onClick={() => void markAsRead(unread.map((item) => item.id), true)}
                       type="button"
                     >
@@ -250,10 +256,10 @@ export const GlobalNotifications = ({
                 return (
                   <Link
                     className={cn(
-                      "focus-ring pressable block rounded-[var(--radius-field)] border border-[var(--line)] p-3",
+                      "focus-ring pressable block rounded-xl border p-3 transition-colors",
                       notification.readAt
-                        ? "bg-[var(--surface-muted)]"
-                        : "border-[var(--info)] bg-[var(--info-soft)] ring-1 ring-[var(--info)]"
+                        ? "border-[var(--v10-card-outer-ring)] bg-white/45 dark:bg-white/[0.03]"
+                        : "border-[var(--v10-card-hover-border)] bg-[var(--v10-emerald-soft)]"
                     )}
                     href={getNotificationHref(notification.module, notification.entityId, notification.href)}
                     key={notification.id}

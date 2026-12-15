@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Badge, Button } from "@/components/ui";
+import { Alert, Badge, Button, Icon } from "@/components/ui";
 import { fetchJson } from "@/components/xuong/leave/shared";
 import { exportHistoryLedgerXlsx } from "@/lib/xuong/weekly/export";
 import type { WeeklyTaskKind, WeeklyTaskRecord } from "@/lib/xuong/weekly/types";
@@ -66,10 +66,10 @@ export const WeeklyHistoryLedger = ({
       }
       title={`Sổ lịch sử công việc hoàn thành năm ${year}`}
     >
-      <div className="mb-3 flex flex-wrap items-center gap-2">
+      <div className="v10-toolbar mb-3">
         <select
           aria-label="Năm"
-          className="min-h-10 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 text-sm"
+          className="v10-select min-h-9 px-3 text-[13px]"
           onChange={(e) => setYear(Number(e.target.value))}
           value={year}
         >
@@ -81,7 +81,7 @@ export const WeeklyHistoryLedger = ({
         </select>
         <select
           aria-label="Loại công việc"
-          className="min-h-10 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 text-sm"
+          className="v10-select min-h-9 px-3 text-[13px]"
           onChange={(e) => setKind(e.target.value)}
           value={kind}
         >
@@ -92,12 +92,15 @@ export const WeeklyHistoryLedger = ({
           <option value="du_an">Dự án / Cải tiến</option>
           <option value="chuyen_nganh">Hệ thống chuyên ngành</option>
         </select>
-        <input
-          className="min-h-10 min-w-52 flex-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 text-sm"
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Tìm theo tag thiết bị, WO, nội dung, người phụ trách…"
-          value={q}
-        />
+        <label className="v10-input v10-input-group flex min-h-9 min-w-52 flex-1 items-center gap-2 px-3">
+          <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--text-soft)]" name="search" strokeWidth={1.9} />
+          <input
+            className="min-w-0 flex-1 border-0 bg-transparent text-[13px] font-medium placeholder:text-[var(--text-soft)] focus:outline-none"
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Tìm theo tag thiết bị, WO, nội dung, người phụ trách…"
+            value={q}
+          />
+        </label>
       </div>
 
       {state.status === "loading" ? (

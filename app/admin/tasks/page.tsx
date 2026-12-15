@@ -83,9 +83,9 @@ const AdminTasksContent = (): React.ReactElement => {
   if (!data) {
     return (
       <AppLoadingState
-        description="Äang táº£i dá»¯ liá»‡u campaign vÃ  danh sÃ¡ch WorkOrder."
+        description="Đang tải dữ liệu campaign và danh sách WorkOrder."
         icon="workorder"
-        title="Äang má»Ÿ WorkOrder"
+        title="Đang mở WorkOrder"
       />
     );
   }
@@ -121,7 +121,7 @@ const AdminTasksContent = (): React.ReactElement => {
     >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         {readOnlyZoneViewer ? (
-          <p className="rounded-full bg-[var(--primary-soft)] px-3 py-2 text-sm font-semibold text-[var(--primary-strong)] ring-1 ring-[var(--border-strong)]">
+          <p className="rounded-full bg-[var(--v10-emerald-soft)] px-3.5 py-1.5 text-[12.5px] font-semibold text-[var(--v10-emerald-text)] ring-1 ring-[var(--v10-emerald)]/25">
             Chế độ chỉ xem · không thể nhập hoặc sửa dữ liệu
           </p>
         ) : (
@@ -129,7 +129,7 @@ const AdminTasksContent = (): React.ReactElement => {
         )}
         <div className="flex flex-wrap items-center justify-end gap-2">
           <button
-            className="focus-ring pressable inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--foreground)] shadow-[var(--shadow-soft-sm)] hover:bg-[var(--surface-muted)] disabled:cursor-wait disabled:opacity-70"
+            className="focus-ring pressable inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-3.5 text-[13.5px] font-medium text-[var(--foreground)] shadow-sm backdrop-blur-md transition hover:bg-[var(--v10-card-hover)] disabled:cursor-wait disabled:opacity-70"
             disabled={isRefreshing}
             onClick={() => void refreshWorkOrders()}
             type="button"
@@ -138,7 +138,7 @@ const AdminTasksContent = (): React.ReactElement => {
             {isRefreshing ? "Đang làm mới" : "Làm mới dữ liệu"}
           </button>
           <a
-            className="focus-ring pressable inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--foreground)] no-underline shadow-[var(--shadow-soft-sm)] hover:bg-[var(--surface-muted)]"
+            className="focus-ring pressable inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-3.5 text-[13.5px] font-medium text-[var(--foreground)] no-underline shadow-sm backdrop-blur-md transition hover:bg-[var(--v10-card-hover)]"
             href={`/api/exports/tasks${selectedCampaign?.id ? `?campaignId=${encodeURIComponent(selectedCampaign.id)}` : ""}`}
           >
             <Icon name="download" /> Xuất Excel theo phạm vi
@@ -146,7 +146,7 @@ const AdminTasksContent = (): React.ReactElement => {
         </div>
       </div>
       {globalReadOnlyAccount ? (
-        <p className="rounded-[var(--radius-field)] bg-[var(--primary-soft)] px-3 py-2 text-sm font-semibold text-[var(--primary-strong)] ring-1 ring-[var(--border-strong)]">
+        <p className="rounded-xl bg-[var(--v10-emerald-soft)] px-3.5 py-2 text-[13px] font-medium text-[var(--v10-emerald-text)] ring-1 ring-[var(--v10-emerald)]/25">
           Tài khoản guest được xem và xuất Excel toàn bộ dữ liệu trong campaign đang hoạt động; các thao tác chỉnh sửa vẫn bị khóa.
         </p>
       ) : null}

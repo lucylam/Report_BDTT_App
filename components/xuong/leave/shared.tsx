@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
+import { toast } from "sonner";
 import { Badge, Button, Dialog, Textarea } from "@/components/ui";
 import type { LeavePlanStatus } from "@/lib/xuong/leave/types";
 import { LEAVE_STATUS_LABELS } from "@/lib/xuong/leave/workflow";
@@ -53,30 +54,22 @@ export const PlanStatusBadge = ({ status }: { readonly status: LeavePlanStatus |
   );
 
 export const useToast = (): { readonly message: string | null; readonly show: (text: string) => void } => {
-  const [message, setMessage] = useState<string | null>(null);
-  const timer = useRef<number | null>(null);
   const show = useCallback((text: string) => {
-    setMessage(text);
-    if (timer.current) window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setMessage(null), 2800);
+    toast(text);
   }, []);
-  useEffect(() => () => {
-    if (timer.current) window.clearTimeout(timer.current);
-  }, []);
-  return { message, show };
+  return { message: null, show };
 };
 
-export const Toast = ({ message }: { readonly message: string | null }): React.ReactElement => (
-  <div
-    aria-live="polite"
-    className={`pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-[#1f2937] px-4 py-2.5 text-sm font-semibold text-white shadow-lg transition-opacity ${
-      message ? "opacity-100" : "opacity-0"
-    }`}
-    role="status"
-  >
-    {message ?? ""}
-  </div>
-);
+export const Toast = ({ message }: { readonly message: string | null }): React.ReactElement | null =>
+  message ? (
+    <div
+      aria-live="polite"
+      className="v10-glass-toast pointer-events-none fixed bottom-5 right-5 z-50 rounded-xl px-4 py-2.5 text-sm font-semibold"
+      role="status"
+    >
+      {message}
+    </div>
+  ) : null;
 
 export interface PromptRequest {
   readonly title: string;

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Badge, Button, EmptyState } from "@/components/ui";
+import { V10DonutCard, V10KpiCard, V10PageMotion, V10PillTabs, V10RoundedBarChart } from "@/components/v10/V10Visuals";
 import { fetchJson, PromptDialog, Toast, useToast, type PromptRequest } from "@/components/xuong/leave/shared";
 import { exportTeamWeeklyXlsx } from "@/lib/xuong/weekly/export";
 import { pctOf, rowChangeOf, type AttentionItem, type RowChange, type TeamWeekView } from "@/lib/xuong/weekly/compute";
@@ -261,52 +262,52 @@ export const WeeklyTeamTab = ({
     </div>
   );
 
+  const viewTabs: { key: Mode; label: string }[] = [
+    { key: "dash", label: "Tổng quan" },
+    ...(d.permissions.editBook && editable ? [{ key: "edit" as const, label: "Nhập tuần" }] : []),
+    ...(d.data ? [{ key: "detail" as const, label: "Chi tiết" }] : []),
+    { key: "ledger", label: "Lịch sử năm" }
+  ];
+
   const bar = (
-    <div className={`flex flex-wrap items-center gap-2 ${s.noPrint}`}>
-      {d.teams.length > 1 ? (
-        <div aria-label="Chọn đội" className="flex flex-wrap gap-1" role="group">
-          {d.teams.map((t) => (
-            <Button aria-pressed={t.id === d.unitId} key={t.id} onClick={() => onChange({ donVi: t.id })} size="sm" variant={t.id === d.unitId ? "primary" : "secondary"}>
-              {t.shortName}
-            </Button>
-          ))}
-        </div>
-      ) : (
-        <b>{teamName}</b>
-      )}
-      <label className="flex w-full items-center gap-2 text-sm font-semibold sm:w-auto">
-        <span className="whitespace-nowrap">Tuần</span>
-        <select
-          className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 text-base"
-          onChange={(e) => onChange({ tuan: e.target.value })}
-          value={d.week}
-        >
-          {d.weeks.map((w) => (
-            <option key={w} value={w}>
-              {weekLabel(w)}
-              {w === d.currentWeek ? " · tuần này" : ""}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div aria-label="Chế độ xem" className="flex flex-wrap gap-1" role="group">
-        <Button aria-pressed={mode === "dash"} onClick={() => void switchMode("dash")} size="sm" variant={mode === "dash" ? "primary" : "secondary"}>
-          Tổng quan
-        </Button>
-        {d.permissions.editBook && editable ? (
-          <Button aria-pressed={mode === "edit"} onClick={() => void switchMode("edit")} size="sm" variant={mode === "edit" ? "primary" : "secondary"}>
-            Nhập tuần
-          </Button>
-        ) : null}
-        {d.data ? (
-          <Button aria-pressed={mode === "detail"} onClick={() => void switchMode("detail")} size="sm" variant={mode === "detail" ? "primary" : "secondary"}>
-            Chi tiết
-          </Button>
-        ) : null}
-        <Button aria-pressed={mode === "ledger"} onClick={() => void switchMode("ledger")} size="sm" variant={mode === "ledger" ? "primary" : "secondary"}>
-          Lịch sử năm
-        </Button>
+    <div className={`v10-card flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 ${s.noPrint}`}>
+      <div className="flex flex-wrap items-center gap-2">
+        {d.teams.length > 1 ? (
+          <V10PillTabs
+            activeKey={d.unitId}
+            ariaLabel="Chọn đội"
+            items={d.teams.map((t) => ({ key: t.id, label: t.shortName }))}
+            onChange={(id) => onChange({ donVi: id })}
+            size="sm"
+          />
+        ) : (
+          <span className="rounded-full bg-[var(--v10-emerald-soft)] px-3 py-1 text-xs font-bold text-[var(--v10-emerald-strong)]">
+            {teamName}
+          </span>
+        )}
+        <label className="flex items-center gap-2 text-[12.5px] font-medium">
+          <span className="v10-nowrap text-[var(--text-muted)]">Tuần</span>
+          <select
+            className="v10-select min-h-8 px-3 text-[12.5px]"
+            onChange={(e) => onChange({ tuan: e.target.value })}
+            value={d.week}
+          >
+            {d.weeks.map((w) => (
+              <option key={w} value={w}>
+                {weekLabel(w)}
+                {w === d.currentWeek ? " · tuần này" : ""}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
+      <V10PillTabs
+        activeKey={mode}
+        ariaLabel="Chế độ xem"
+        items={viewTabs}
+        onChange={(next) => void switchMode(next)}
+        size="sm"
+      />
     </div>
   );
 
@@ -376,11 +377,17 @@ export const WeeklyTeamTab = ({
       </div>
       {notes}
       {mode === "edit" && d.permissions.editBook && editable ? (
-        <WeeklyEditor data={d} key={`${d.unitId}-${d.week}`} onRegisterFlush={registerFlush} onReload={load} onToast={toast.show} />
+        <V10PageMotion key="edit">
+          <WeeklyEditor data={d} key={`${d.unitId}-${d.week}`} onRegisterFlush={registerFlush} onReload={load} onToast={toast.show} />
+        </V10PageMotion>
       ) : mode === "dash" ? (
-        <TeamDashboard data={d.data} goto={goto} issues={d.issues} names={d.names} specialtyTitle={d.specialtyTitle} view={view} />
+        <V10PageMotion key="dash">
+          <TeamDashboard data={d.data} goto={goto} issues={d.issues} names={d.names} specialtyTitle={d.specialtyTitle} view={view} />
+        </V10PageMotion>
       ) : (
-        <TeamDetail data={d.data} issues={d.issues} names={d.names} specialtyTitle={d.specialtyTitle} view={view} />
+        <V10PageMotion key="detail">
+          <TeamDetail data={d.data} issues={d.issues} names={d.names} specialtyTitle={d.specialtyTitle} view={view} />
+        </V10PageMotion>
       )}
       <div className={s.row2}>
         <HistoryBox data={d} onPick={(w) => onChange({ tuan: w })} />
@@ -495,83 +502,108 @@ const TeamDashboard = ({
   const b = view.bddk;
   const m = Number(view.month.slice(5));
   const sec = data.sections;
-  const delta = (cur: number | null, prev: number | null, unit: string, lowerIsBetter = false): React.ReactElement | null => {
-    if (cur === null || prev === null) return null;
-    const diff = Math.round((cur - prev) * 10) / 10;
-    if (diff === 0) return <span className={`${s.mut} ${s.sm}`}>= tuần trước</span>;
-    const good = lowerIsBetter ? diff < 0 : diff > 0;
-    return <ToneBadge tone={good ? "good" : "crit"}>{`${diff > 0 ? "▲" : "▼"} ${vn(Math.abs(diff))}${unit} so tuần trước`}</ToneBadge>;
-  };
+  const barGroups = (data.bddkGroups ?? []).map((g) => ({
+    label: g.code,
+    primary: g.thThang,
+    secondary: g.kh
+  }));
+  const scdxTotal = view.scdx.total ?? 0;
+  const scdxDat = view.scdx.dat ?? 0;
+  const scdxChuaDat = view.scdx.chuaDat ?? 0;
+  const scdxTheoDoi = view.scdx.theoDoi ?? 0;
+  const scdxOther = Math.max(0, scdxTotal - scdxDat - scdxChuaDat - scdxTheoDoi);
+
   return (
     <>
-      <div className={s.row1}>
-        <div className={s.tile}>
-          <div className={s.lb}>
-            BDĐK tháng {m} của đội
-          </div>
-          <div className={s.v}>{vn(b.pct)}%</div>
-          <Meter big label={`BDĐK ${vn(b.pct)}%, ${b.th}/${b.kh} WO${b.expected !== null ? `, nhịp đều ${vn(b.expected)}%` : ""}`} marker={b.expected} pct={b.pct} />
-          <div className={s.hx}>
-            <ToneBadge tone={b.pace.tone}>{b.pace.label}</ToneBadge>
-            <span className={s.mut}>
-              {vn(b.th, 0)} / {vn(b.kh, 0)} WO{b.expected !== null ? ` · nhịp đều ${vn(b.expected)}%` : ""}
-            </span>
-          </div>
-          <div className={s.kvs}>
-            <div>
-              <span>Chưa thực hiện</span>
-              <b>{vn(b.notDone, 0)}</b>
-            </div>
-            <div>
-              <span>Ngày làm việc còn lại</span>
-              <b>{b.workDaysLeft ?? "—"}</b>
-            </div>
-            <div>
-              <span>Thực hiện tuần này</span>
-              <b>{b.weekDone ?? "—"}</b>
-            </div>
-          </div>
-        </div>
-        <div className={s.tile}>
-          <div className={s.lb}>
-            SCĐX đạt tuần
-          </div>
-          <div className={s.v}>{view.scdx.pct === null ? "—" : `${vn(view.scdx.pct)}%`}</div>
-          {delta(view.scdx.pct, view.scdx.prevPct, " điểm")}
-          <div className={`${s.mut} ${s.sm}`}>
-            {view.scdx.total === null ? "Chưa nhập số" : `${view.scdx.dat}/${view.scdx.total} đạt · ${view.scdx.chuaDat} chưa đạt · ${view.scdx.theoDoi} theo dõi`}
-          </div>
-        </div>
-        <div className={`${s.tile} ${view.notOk.length ? s.tileAlert : ""}`}>
-          <div className={s.lb}>
-            SCĐX chưa đạt
-          </div>
-          <div className={s.v}>{view.notOk.length}</div>
-          {view.notOk.length ? <ToneBadge tone="crit">Cần xử lý</ToneBadge> : <ToneBadge tone="good">Không có</ToneBadge>}
-          <div className={`${s.mut} ${s.sm}`}>{view.notOk.map((r) => r.v.item_tag || r.id).join(", ") || `${view.follow.length} đang theo dõi / xử lý`}</div>
-        </div>
-        <div className={s.tile}>
-          <div className={s.lb}>
-            Tồn đọng BDĐK
-          </div>
-          <div className={s.v}>{view.backlog.open.length} mục</div>
-          {delta(view.backlog.open.length, view.backlog.prevOpen, " mục", true)}
-          <div className={`${s.mut} ${s.sm}`}>{view.backlog.old.length ? `${view.backlog.old.length} mục quá 1 tháng` : "Không có mục tồn lâu"}</div>
-        </div>
-        <div className={s.tile}>
-          <div className={s.lb}>So với tuần trước</div>
-          <div className={s.v}>{view.hasPrev ? view.changes.cap_nhat + view.changes.moi : "—"}</div>
-          <div className={`${s.mut} ${s.sm}`}>
-            {view.hasPrev ? (
-              <>
-                {view.changes.moi} mới · {view.changes.cap_nhat} cập nhật · {view.changes.khong_doi} không đổi
-                {view.changes.dropped ? ` · ${view.changes.dropped} đã bỏ` : ""}
-              </>
-            ) : (
-              "Tuần trước chưa có trên web nên chưa so được theo ID"
-            )}
-          </div>
-        </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <V10KpiCard
+          deltaLabel={b.pace.label}
+          deltaTone={b.pace.tone === "good" ? "positive" : b.pace.tone === "warn" ? "warning" : "danger"}
+          icon="chart"
+          index={0}
+          label={`BDĐK tháng ${m}`}
+          sparkline={view.weeksInMonth.map((w) => w.pct ?? 0)}
+          subValue={`${vn(b.th, 0)}/${vn(b.kh, 0)} WO`}
+          value={`${vn(b.pct)}%`}
+        />
+        <V10KpiCard
+          deltaLabel={view.scdx.total === null ? "Chưa nhập số" : `${scdxDat}/${scdxTotal} đạt`}
+          deltaTone={scdxChuaDat > 0 ? "warning" : "positive"}
+          icon="check"
+          index={1}
+          label="SCĐX đạt tuần"
+          sparkline={view.scdxTrend.map((w) => w.dat)}
+          subValue={scdxTheoDoi ? `${scdxTheoDoi} theo dõi` : undefined}
+          value={view.scdx.pct === null ? "—" : `${vn(view.scdx.pct)}%`}
+        />
+        <V10KpiCard
+          deltaLabel={view.notOk.length ? "Cần xử lý" : "Không có K.Đạt"}
+          deltaTone={view.notOk.length ? "danger" : "positive"}
+          icon="workorder"
+          index={2}
+          label="SCĐX chưa đạt"
+          sparkline={[2, 1, 3, 1, view.notOk.length]}
+          value={`${view.notOk.length}`}
+        />
+        <V10KpiCard
+          deltaLabel={view.backlog.old.length ? `${view.backlog.old.length} mục > 1 tháng` : "Kiểm soát tốt"}
+          deltaTone={view.backlog.open.length > 3 ? "warning" : "positive"}
+          icon="list"
+          index={3}
+          label="Tồn đọng BDĐK"
+          sparkline={[10, 9, 8, 7, view.backlog.open.length]}
+          value={`${view.backlog.open.length} mục`}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <V10RoundedBarChart
+          className="xl:col-span-7"
+          points={
+            barGroups.length
+              ? barGroups
+              : view.year.months.map((mo) => ({ label: `T${Number(mo.thang.slice(-2)) || mo.thang}`, primary: mo.th, secondary: mo.kh }))
+          }
+          primaryLabel="Thực hiện"
+          secondaryLabel="Kế hoạch"
+          subtitle={barGroups.length ? "So sánh Kế hoạch và Thực hiện tháng theo từng Tổ chuyên môn" : "Thực hiện vs Kế hoạch theo tháng"}
+          title={barGroups.length ? "BDĐK theo Tổ chuyên môn" : "BDĐK theo tháng"}
+        />
+        <V10DonutCard
+          className="xl:col-span-5"
+          slices={[
+            { name: "Đạt", value: scdxDat, color: "#10b981" },
+            { name: "Theo dõi / đang xử lý", value: scdxTheoDoi + scdxOther, color: "#f59e0b" },
+            { name: "Chưa đạt", value: scdxChuaDat, color: "#ef4444" }
+          ]}
+          subtitle="Tỷ lệ xử lý sự cố đột xuất trong tuần"
+          title="Phân bổ kết quả SCĐX"
+          totalLabel="Tổng SCĐX"
+          totalValue={scdxTotal}
+        />
+      </div>
+
+      <div className="v10-card flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 text-xs text-[var(--text-muted)]">
+        <span>
+          <b className="text-[var(--foreground)]">Chưa thực hiện:</b> {vn(b.notDone, 0)} WO
+        </span>
+        <span>
+          <b className="text-[var(--foreground)]">Ngày làm việc còn lại:</b> {b.workDaysLeft ?? "—"}
+        </span>
+        <span>
+          <b className="text-[var(--foreground)]">Thực hiện tuần này:</b> {b.weekDone ?? "—"}
+        </span>
+        {b.expected !== null ? (
+          <span>
+            <b className="text-[var(--foreground)]">Nhịp đều kỳ vọng:</b> {vn(b.expected)}%
+          </span>
+        ) : null}
+        <span>
+          <b className="text-[var(--foreground)]">Biến động tuần:</b>{" "}
+          {view.hasPrev
+            ? `${view.changes.moi} mới · ${view.changes.cap_nhat} cập nhật · ${view.changes.khong_doi} không đổi${view.changes.dropped ? ` · ${view.changes.dropped} đã bỏ` : ""}`
+            : "Chưa có dữ liệu tuần trước theo ID"}
+        </span>
       </div>
 
       <div className={s.row2}>
@@ -846,9 +878,9 @@ const TeamDashboard = ({
             <p className={`${s.mut} ${s.sm}`}>Chưa có.</p>
           )}
           {data.nextWeekLeaves?.length ? (
-            <div className="mt-3 rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-2.5 text-xs">
+            <div className="v10-subcard mt-3 p-3 text-[12.5px]">
               <div className="font-semibold">Nhân sự nghỉ phép tuần tới (tự kéo từ Kế hoạch nghỉ phép)</div>
-              <ul className="mt-1 list-disc pl-4">
+              <ul className="mt-1 list-disc pl-4 text-[var(--text-muted)]">
                 {data.nextWeekLeaves.map((lv) => (
                   <li key={lv.employeeId}>{lv.summary}</li>
                 ))}
@@ -1037,9 +1069,9 @@ const TeamDetail = ({
               <p className={`${s.mut} ${s.sm}`}>Không có.</p>
             )}
             {spec.key === "next_week" && data.nextWeekLeaves?.length ? (
-              <div className="mt-3 rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-2.5 text-xs">
+              <div className="v10-subcard mt-3 p-3 text-[12.5px]">
                 <div className="font-semibold">Nhân sự nghỉ phép tuần tới (tự kéo từ Kế hoạch nghỉ phép)</div>
-                <ul className="mt-1 list-disc pl-4">
+                <ul className="mt-1 list-disc pl-4 text-[var(--text-muted)]">
                   {data.nextWeekLeaves.map((lv) => (
                     <li key={lv.employeeId}>{lv.summary}</li>
                   ))}

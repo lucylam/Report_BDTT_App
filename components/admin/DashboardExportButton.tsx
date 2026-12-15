@@ -26,7 +26,7 @@ export const DashboardExportButton = ({
   return (
     <button
       className={cn(
-        "focus-ring pressable min-h-11 min-w-0 max-w-full rounded-[var(--radius-field)] bg-[var(--primary-strong)] px-4 py-2 text-center text-sm font-semibold leading-tight whitespace-normal text-[var(--primary-contrast)] shadow-[var(--shadow-soft-sm)] [overflow-wrap:anywhere] hover:bg-[var(--primary)] lg:min-h-10",
+        "v10-cta-pill focus-ring !min-h-10 !px-4 text-center whitespace-normal [overflow-wrap:anywhere]",
         className
       )}
       data-export-hidden="true"

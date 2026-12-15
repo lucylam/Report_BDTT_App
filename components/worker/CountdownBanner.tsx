@@ -21,7 +21,7 @@ export const CountdownBanner = (): React.ReactElement => {
     const nextReportDate = formatViDate(getOperationalReportDate());
 
     return (
-      <div className="mx-4 mt-2 rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--surface-warm)] px-3 py-2 text-sm font-semibold text-[var(--accent-strong)] shadow-[var(--shadow-soft-sm)]">
+      <div className="mt-2 rounded-2xl border border-amber-500/30 bg-[var(--surface-warm)] px-3.5 py-2.5 text-[13px] font-semibold text-[var(--accent-strong)] backdrop-blur-md">
         Quá hạn báo cáo 14:00. Dữ liệu cập nhật từ lúc này sẽ được tính cho ngày {nextReportDate}.
       </div>
     );
@@ -37,7 +37,7 @@ export const CountdownBanner = (): React.ReactElement => {
         : "bg-[var(--success-soft)] text-[var(--success-strong)]";
 
   return (
-    <div className={`mx-4 mt-2 rounded-[var(--radius-card)] border border-[var(--line)] px-3 py-2 text-sm shadow-[var(--shadow-soft-sm)] ${urgentClass}`}>
+    <div className={`mt-2 rounded-2xl border border-[var(--v10-card-outer-ring)] px-3.5 py-2.5 text-[13px] backdrop-blur-md ${urgentClass}`}>
       Mốc 14:00 · còn <span className="font-semibold">{hours} giờ {minutes} phút</span>.
     </div>
   );

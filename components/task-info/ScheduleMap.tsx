@@ -112,7 +112,7 @@ export const ScheduleMap = ({
 
         {hasMapSelection ? (
           <button
-            className="focus-ring pressable min-h-11 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--foreground)]"
+            className="focus-ring pressable min-h-9 rounded-full border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-3.5 text-[13px] font-medium text-[var(--foreground)] backdrop-blur-md transition hover:bg-[var(--v10-card-hover)]"
             onClick={onClear}
             type="button"
           >
@@ -133,24 +133,24 @@ export const ScheduleMap = ({
       <div className="mt-4 hidden min-w-0 xl:block">
         <div
           aria-label="Bản đồ các mốc theo ngày và khu vực"
-          className="grid min-w-0 overflow-hidden rounded-[var(--radius-field)] border border-[var(--line)]"
+          className="grid min-w-0 overflow-hidden rounded-xl border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] backdrop-blur-md"
           role="grid"
           style={{ gridTemplateColumns: `minmax(9.5rem, 1.7fr) repeat(${dates.length}, minmax(3.4rem, 1fr))` }}
         >
-          <div className="flex min-h-14 items-center border-b border-r border-[var(--line)] bg-[var(--surface-muted)] px-3 text-sm font-semibold text-[var(--text-muted)]" role="columnheader">
+          <div className="flex min-h-12 items-center border-b border-r border-[var(--v10-card-outer-ring)] bg-[var(--v10-card-hover)] px-3 text-[12.5px] font-semibold text-[var(--text-muted)]" role="columnheader">
             Khu vực
           </div>
           {dates.map((date) => (
-            <div className="flex min-h-14 min-w-0 flex-col items-center justify-center border-b border-r border-[var(--line)] bg-[var(--surface-muted)] px-1 text-center text-sm font-semibold leading-5 text-[var(--text-muted)] last:border-r-0" key={date} role="columnheader">
+            <div className="flex min-h-12 min-w-0 flex-col items-center justify-center border-b border-r border-[var(--v10-card-outer-ring)] bg-[var(--v10-card-hover)] px-1 text-center text-[12.5px] font-semibold leading-5 text-[var(--text-muted)] last:border-r-0" key={date} role="columnheader">
               {formatMapDate(date).split(", ").map((part) => <span className="block break-words" key={part}>{part}</span>)}
             </div>
           ))}
 
           {scheduleAreas.map((area, areaIndex) => (
             <div className="contents" key={area} role="row">
-              <div className={cn("flex min-h-16 min-w-0 flex-col justify-center border-r border-[var(--line)] bg-[var(--surface)] px-3 py-2", areaIndex < scheduleAreas.length - 1 && "border-b")} role="rowheader">
-                <strong className="break-words text-sm leading-5 text-[var(--foreground)]">{area}</strong>
-                <span className="break-words text-sm leading-5 text-[var(--text-muted)]">{scheduleAreaDescriptions[area]}</span>
+              <div className={cn("flex min-h-16 min-w-0 flex-col justify-center border-r border-[var(--v10-card-outer-ring)] bg-transparent px-3 py-2", areaIndex < scheduleAreas.length - 1 && "border-b")} role="rowheader">
+                <strong className="break-words text-[13.5px] leading-5 text-[var(--foreground)]">{area}</strong>
+                <span className="break-words text-[12.5px] leading-5 text-[var(--text-muted)]">{scheduleAreaDescriptions[area]}</span>
               </div>
               {dates.map((date, dateIndex) => {
                 const cellEvents = eventsFor(date, area);
@@ -163,11 +163,11 @@ export const ScheduleMap = ({
                     aria-label={`${formatMapDate(date)}, ${area}: ${cellEvents.length} mốc`}
                     aria-selected={selected}
                     className={cn(
-                      "focus-ring pressable flex min-h-16 min-w-0 flex-col items-center justify-center gap-2 border-r border-[var(--line)] bg-[var(--surface)] px-1.5 py-2 text-center",
+                      "focus-ring pressable flex min-h-16 min-w-0 flex-col items-center justify-center gap-2 border-r border-[var(--v10-card-outer-ring)] bg-transparent px-1.5 py-2 text-center transition hover:bg-[var(--v10-card-hover)]",
                       !isLastRow && "border-b",
                       isLastColumn && "border-r-0",
-                      selected && "relative z-10 bg-[var(--primary-soft)] ring-2 ring-inset ring-[var(--primary-strong)]",
-                      cellEvents.length === 0 && "cursor-default bg-[var(--surface-muted)] opacity-55"
+                      selected && "relative z-10 bg-[var(--v10-emerald-soft)] ring-2 ring-inset ring-[var(--v10-emerald)]",
+                      cellEvents.length === 0 && "cursor-default bg-[var(--v10-card-hover)] opacity-50 hover:bg-[var(--v10-card-hover)]"
                     )}
                     disabled={cellEvents.length === 0}
                     key={`${area}-${date}`}
@@ -204,9 +204,9 @@ export const ScheduleMap = ({
                 aria-label={`${formatMapDate(mobileDate)}, ${area}: ${areaEvents.length} mốc`}
                 aria-pressed={selected}
                 className={cn(
-                  "focus-ring pressable min-h-20 min-w-0 rounded-[var(--radius-field)] border border-[var(--line)] bg-[var(--surface)] p-3 text-left shadow-[var(--shadow-soft-sm)]",
-                  selected && "border-[var(--primary-strong)] bg-[var(--primary-soft)] ring-1 ring-[var(--primary-strong)]",
-                  areaEvents.length === 0 && "cursor-default bg-[var(--surface-muted)] opacity-60"
+                  "v10-subcard focus-ring pressable min-h-20 min-w-0 p-3 text-left transition",
+                  selected && "border-[var(--v10-emerald)] bg-[var(--v10-emerald-soft)] ring-1 ring-[var(--v10-emerald)]",
+                  areaEvents.length === 0 && "cursor-default opacity-55"
                 )}
                 disabled={areaEvents.length === 0}
                 key={area}

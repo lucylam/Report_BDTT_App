@@ -98,23 +98,23 @@ const XuongTestPage = (): React.ReactElement => {
                 const selected = active && p.id === personaId;
                 return (
                   <button
-                    className={`flex flex-col items-start gap-1.5 rounded-xl border p-3.5 text-left transition-colors ${
+                    className={`v10-subcard v10-subcard-interactive focus-ring flex flex-col items-start gap-1.5 p-3.5 text-left ${
                       selected
-                        ? "border-[var(--primary)] bg-[var(--primary-soft)]"
-                        : "border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--surface-muted)]"
+                        ? "!border-[var(--v10-emerald)] !bg-[var(--v10-emerald-soft)] ring-1 ring-[var(--v10-emerald)]/30"
+                        : ""
                     }`}
                     key={p.id}
                     onClick={() => switchTestPersona(p.id)}
                     type="button"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span className="text-sm font-bold text-[var(--foreground)]">{p.label}</span>
+                      <span className="text-[13.5px] font-semibold text-[var(--foreground)]">{p.label}</span>
                       {selected ? <Badge tone="primary">Đang chọn</Badge> : null}
                     </div>
-                    <span className="text-xs font-semibold text-[var(--text-muted)]">
+                    <span className="text-[12px] font-semibold text-[var(--text-muted)]">
                       {p.actor.fullName} · {p.actor.employeeId}
                     </span>
-                    <span className="text-xs leading-relaxed text-[var(--text-muted)]">{p.summary}</span>
+                    <span className="text-[12px] leading-relaxed text-[var(--text-muted)]">{p.summary}</span>
                   </button>
                 );
               })}
@@ -143,19 +143,19 @@ const XuongTestPage = (): React.ReactElement => {
             </ol>
             <div className="flex flex-wrap gap-2">
               <Link
-                className="inline-flex min-h-11 items-center rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-contrast)] no-underline hover:opacity-90"
+                className="v10-cta-pill focus-ring !min-h-10 !px-4"
                 href="/xuong/bao-cao-tuan"
               >
                 Mở Báo cáo tuần
               </Link>
               <Link
-                className="inline-flex min-h-11 items-center rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--foreground)] no-underline hover:bg-[var(--surface-muted)]"
+                className="v10-subcard v10-subcard-interactive focus-ring inline-flex min-h-10 items-center px-4 text-[13.5px] font-semibold text-[var(--foreground)] no-underline"
                 href="/xuong/nhan-su"
               >
                 Mở Danh sách nhân sự
               </Link>
               <Link
-                className="inline-flex min-h-11 items-center rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--foreground)] no-underline hover:bg-[var(--surface-muted)]"
+                className="v10-subcard v10-subcard-interactive focus-ring inline-flex min-h-10 items-center px-4 text-[13.5px] font-semibold text-[var(--foreground)] no-underline"
                 href="/xuong/nghi-phep"
               >
                 Mở Kế hoạch nghỉ phép

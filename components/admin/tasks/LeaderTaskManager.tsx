@@ -632,7 +632,7 @@ const ReadonlyTextField = ({ label, value }: {
   readonly value: string;
 }): React.ReactElement => (
   <Field label={label}>
-    <div className="control-pill flex min-h-12 items-center rounded-[var(--radius-field)] px-4 py-2 text-base font-semibold [overflow-wrap:anywhere]">
+    <div className="v10-subcard flex min-h-10 items-center bg-[var(--v10-emerald-soft)]/35 px-3.5 py-2 text-[13.5px] font-semibold text-[var(--foreground)] [overflow-wrap:anywhere]">
       {value}
     </div>
   </Field>

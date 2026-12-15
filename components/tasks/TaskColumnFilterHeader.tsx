@@ -177,7 +177,7 @@ export const TaskColumnFilterHeader = ({
         ref={triggerRef}
         type="button"
       >
-        <span className="min-w-0 break-words">{label}</span>
+        <span className="min-w-0 break-normal leading-tight [overflow-wrap:normal]">{label}</span>
         <span className="relative shrink-0">
           <Icon className="h-3.5 w-3.5" name="filter" strokeWidth={active ? 2.6 : 2} />
           {active ? (
@@ -193,7 +193,7 @@ export const TaskColumnFilterHeader = ({
             <div
               aria-label={`Lọc cột ${label}`}
               aria-modal="false"
-              className="fixed z-[1100] flex max-h-[min(420px,calc(100dvh-16px))] flex-col overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--surface)] text-left normal-case text-[var(--foreground)] shadow-[var(--shadow-float)]"
+              className="v10-dialog fixed z-[1100] flex max-h-[min(420px,calc(100dvh-16px))] flex-col overflow-hidden rounded-2xl text-left normal-case text-[var(--foreground)]"
               id={popupId}
               ref={popupRef}
               role="dialog"
@@ -211,13 +211,13 @@ export const TaskColumnFilterHeader = ({
                 </button>
               </div>
 
-              <div className="border-b border-[var(--line)] p-2.5">
+              <div className="border-b border-[var(--v10-card-outer-ring)] p-2.5">
                 <label className="relative block">
                   <span className="sr-only">Tìm trong cột {label}</span>
                   <Icon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" name="search" />
                   <input
                     autoComplete="off"
-                    className="focus-ring min-h-10 w-full rounded-[var(--radius-field)] border border-[var(--border-strong)] bg-[var(--surface)] py-2 pl-9 pr-3 text-sm text-[var(--foreground)] placeholder:text-[var(--text-soft)]"
+                    className="v10-input min-h-9 w-full py-1.5 pl-9 pr-3 text-[13px]"
                     onChange={(event) => updateSearch(event.target.value)}
                     placeholder="Nhập nội dung lọc..."
                     ref={searchRef}

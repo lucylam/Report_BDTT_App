@@ -21,9 +21,9 @@ export interface WeeklyNumbersDraft {
 }
 
 const numInputCls =
-  "min-h-10 w-20 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-right text-sm font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-[var(--primary)]";
+  "v10-input min-h-9 w-20 px-2 text-right text-[13.5px] font-semibold tabular-nums";
 const textInputCls =
-  "min-h-10 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-sm focus-visible:outline-2 focus-visible:outline-[var(--primary)]";
+  "v10-input min-h-9 w-full px-2.5 text-[13.5px]";
 
 export const WeeklyNumbersCard = ({
   monthNumber,
@@ -67,10 +67,10 @@ export const WeeklyNumbersCard = ({
       <Box
         aside={
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-1.5 text-xs font-semibold">
+            <label className="flex items-center gap-1.5 text-[12.5px] font-medium">
               <span>Ngày chốt</span>
               <input
-                className="min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-xs"
+                className="v10-input min-h-9 px-2.5 text-[12.5px]"
                 onChange={(e) => onChange({ cutoffDate: e.target.value })}
                 type="date"
                 value={draft.cutoffDate}
@@ -155,7 +155,7 @@ export const WeeklyNumbersCard = ({
                   </tr>
                 );
               })}
-              <tr style={{ background: "var(--surface-muted)", fontWeight: 700 }}>
+              <tr className="bg-[var(--v10-emerald-soft)] font-semibold">
                 <td>Tổng đội (tự cộng)</td>
                 <td className={s.r}>{sums.kh}</td>
                 <td className={s.r}>{sums.thTuan}</td>
@@ -171,32 +171,32 @@ export const WeeklyNumbersCard = ({
         </div>
 
         {showYear ? (
-          <div className="mt-3 rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] p-3">
-            <div className="mb-2 text-xs font-bold">Chỉnh / bổ sung số chốt các tháng trước (lũy kế năm)</div>
+          <div className="v10-subcard mt-3 p-3.5">
+            <div className="mb-2 text-[12.5px] font-semibold">Chỉnh / bổ sung số chốt các tháng trước (lũy kế năm)</div>
             <div className="flex flex-wrap items-end gap-2">
-              <label className="text-xs">
+              <label className="text-[12px] font-medium text-[var(--text-muted)]">
                 Tháng (yyyy-mm)
                 <input
-                  className="mt-1 block min-h-9 w-28 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-sm"
+                  className="v10-input mt-1 block min-h-9 w-28 px-2.5 text-[13px]"
                   onChange={(e) => setMMonth(e.target.value)}
                   placeholder="2026-11"
                   value={mMonth}
                 />
               </label>
-              <label className="text-xs">
+              <label className="text-[12px] font-medium text-[var(--text-muted)]">
                 KH tháng
                 <input
-                  className="mt-1 block min-h-9 w-24 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-right text-sm"
+                  className="v10-input mt-1 block min-h-9 w-24 px-2.5 text-right text-[13px]"
                   min={0}
                   onChange={(e) => setMKh(e.target.value)}
                   type="number"
                   value={mKh}
                 />
               </label>
-              <label className="text-xs">
+              <label className="text-[12px] font-medium text-[var(--text-muted)]">
                 TH tháng
                 <input
-                  className="mt-1 block min-h-9 w-24 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-right text-sm"
+                  className="v10-input mt-1 block min-h-9 w-24 px-2.5 text-right text-[13px]"
                   min={0}
                   onChange={(e) => setMTh(e.target.value)}
                   type="number"
@@ -218,10 +218,10 @@ export const WeeklyNumbersCard = ({
               </Button>
             </div>
             {yearMonths.length ? (
-              <div className="mt-2 flex flex-wrap gap-2 text-xs">
+              <div className="mt-2.5 flex flex-wrap gap-1.5 text-[12px]">
                 {yearMonths.map((m) => (
                   <button
-                    className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 py-1 hover:bg-[var(--surface-muted)]"
+                    className="v10-subcard v10-subcard-interactive focus-ring px-2.5 py-1 font-medium tabular-nums"
                     key={m.month}
                     onClick={() => {
                       setMMonth(m.month);
@@ -257,7 +257,7 @@ export const WeeklyNumbersCard = ({
               ["cmMonitoring", "Theo dõi / đang xử lý"]
             ] as const
           ).map(([key, label]) => (
-            <label className="text-xs font-semibold" key={key}>
+            <label className="text-[12.5px] font-medium text-[var(--text-muted)]" key={key}>
               {label}
               <input
                 aria-label={label}

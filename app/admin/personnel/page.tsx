@@ -126,9 +126,9 @@ const AdminPersonnelPage = (): React.ReactElement => {
 
       {message ? <Alert tone="success">{message}</Alert> : null}
 
-      <section className="glass-card rounded-[var(--radius-card)] p-4">
+      <section className="v10-card p-4">
         <label className="block max-w-2xl">
-          <span className="mb-2 block text-sm font-semibold text-[var(--foreground)]">
+          <span className="mb-1.5 block text-[13px] font-semibold text-[var(--foreground)]">
             Tìm nhân sự trên sơ đồ
           </span>
           <Input
@@ -138,7 +138,7 @@ const AdminPersonnelPage = (): React.ReactElement => {
             value={query}
           />
         </label>
-        <p aria-live="polite" className="mt-2 text-sm font-medium text-[var(--text-muted)]">
+        <p aria-live="polite" className="mt-2 text-[12.5px] font-medium text-[var(--text-muted)]">
           Hiển thị {profiles.length}/{allProfiles.length} nhân sự
         </p>
       </section>
@@ -186,12 +186,12 @@ const PersonnelMetric = ({
   } as const;
 
   return (
-    <article className={`metric-card rounded-[var(--radius-card)] p-4 ${toneClass[tone]}`}>
-      <div className="flex min-w-0 items-center gap-2 pr-6">
-        <Icon name={icon} />
-        <p className="break-words text-xs font-semibold uppercase leading-5 opacity-80">{label}</p>
+    <article className={`v10-card v10-card-interactive p-4 ${toneClass[tone]}`}>
+      <div className="flex min-w-0 items-center gap-2">
+        <Icon className="h-4 w-4 shrink-0" name={icon} strokeWidth={1.85} />
+        <p className="v10-kpi-label break-words text-current">{label}</p>
       </div>
-      <p className="mt-2 text-2xl font-semibold tabular-nums">{value}</p>
+      <p className="v10-kpi-value mt-2">{value}</p>
     </article>
   );
 };

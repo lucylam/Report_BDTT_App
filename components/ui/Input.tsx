@@ -12,9 +12,9 @@ export const Input = ({
 }: InputProps): React.ReactElement => {
   if (trailing) {
     return (
-      <div className={cn("control-pill flex rounded-[var(--radius-field)]", className)}>
+      <div className={cn("v10-input v10-input-group flex min-h-10 items-center", className)}>
         <input
-          className="focus-ring min-h-12 min-w-0 flex-1 rounded-l-[var(--radius-field)] border-0 bg-transparent px-4 text-base font-semibold placeholder:text-[var(--text-soft)]"
+          className="min-h-10 min-w-0 flex-1 rounded-l-[var(--radius-field)] border-0 bg-transparent px-3.5 text-[13.5px] font-medium placeholder:text-[var(--text-soft)] focus:outline-none"
           {...props}
         />
         {trailing}
@@ -24,7 +24,7 @@ export const Input = ({
   return (
     <input
       className={cn(
-        "focus-ring control-pill min-h-12 w-full rounded-[var(--radius-field)] px-4 text-base font-semibold placeholder:text-[var(--text-soft)]",
+        "v10-input min-h-10 w-full px-3.5 text-[13.5px] font-medium placeholder:text-[var(--text-soft)]",
         className
       )}
       {...props}
