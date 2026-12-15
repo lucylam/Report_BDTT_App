@@ -16,6 +16,7 @@ import { useXuongMe, type XuongMe } from "@/hooks/useXuongMe";
 import type { AccessiblePortalModule } from "@/lib/portalModules";
 import { cn } from "@/lib/ui";
 import {
+  formatXuongUnitLabel,
   getActiveNavKey,
   getXuongNavigation,
   isXuongRoute,
@@ -202,7 +203,8 @@ const XuongNavigation = ({
               }
               fullName={actor.fullName}
               onLogout={() => void logoutXuong()}
-              subtitle={`${actor.employeeId} · ${actor.unitName ?? actor.title}`}
+              subtitle={`${actor.employeeId} · ${actor.title}`}
+              unitLine={formatXuongUnitLabel(actor.unitId, actor.unitName)}
             />
           </div>
         </div>

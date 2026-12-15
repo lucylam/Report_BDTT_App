@@ -2,19 +2,10 @@
 
 import Link from "next/link";
 import { Badge, Button, Icon } from "@/components/ui";
+import { XuongModuleIcon } from "@/components/xuong/XuongModuleIcon";
 import { XuongShell } from "@/components/xuong/XuongShell";
 import { isTestFeatureEnabled } from "@/components/xuong/XuongTestBar";
-import { getXuongNavigation, type XuongNavItem } from "@/lib/xuong/navigation";
-
-const ICON_TONE: Readonly<Record<string, string>> = {
-  weekly: "bg-emerald-500/16 text-emerald-700 dark:bg-emerald-400/20 dark:text-emerald-300",
-  leave: "bg-sky-500/16 text-sky-700 dark:bg-sky-400/20 dark:text-sky-300",
-  people: "bg-amber-500/16 text-amber-700 dark:bg-amber-400/20 dark:text-amber-300",
-  access: "bg-violet-500/16 text-violet-700 dark:bg-violet-400/20 dark:text-violet-300",
-  audit: "bg-slate-500/16 text-slate-700 dark:bg-slate-400/20 dark:text-slate-300",
-  "module-bdtt": "bg-teal-500/14 text-teal-700 dark:bg-teal-400/20 dark:text-teal-300",
-  "module-am": "bg-cyan-500/14 text-cyan-700 dark:bg-cyan-400/20 dark:text-cyan-300"
-};
+import { formatXuongUnitLabel, getXuongNavigation, type XuongNavItem } from "@/lib/xuong/navigation";
 
 const initialsOf = (fullName: string): string => {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
@@ -28,28 +19,30 @@ const logout = async (): Promise<void> => {
 };
 
 const ToolTile = ({ item }: { readonly item: XuongNavItem }): React.ReactElement => {
-  const tone = ICON_TONE[item.key] ?? "bg-[var(--v10-emerald-soft)] text-[var(--v10-emerald-strong)]";
+  const isDisabled = Boolean(item.disabled || !item.href);
   const body = (
     <>
+      <XuongModuleIcon disabled={isDisabled} moduleKey={item.key} size="md" />
       <span
-        className={`inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--v10-card-border)] shadow-xs backdrop-blur-md ${tone}`}
+        className={`text-[13px] font-semibold leading-snug ${
+          isDisabled ? "text-[var(--text-muted)]" : "text-[var(--foreground)]"
+        }`}
       >
-        <Icon className="h-6 w-6" name={item.icon} strokeWidth={1.9} />
+        {item.shortLabel}
       </span>
-      <span className="text-[14px] font-semibold leading-snug text-[var(--foreground)]">{item.shortLabel}</span>
       {item.disabled ? (
-        <span className="rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-soft)]">
+        <span className="rounded-full border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-soft)]">
           Sắp mở
         </span>
       ) : null}
     </>
   );
 
-  if (item.disabled || !item.href) {
+  if (isDisabled || !item.href) {
     return (
       <div
         aria-disabled="true"
-        className="flex cursor-not-allowed select-none flex-col items-center gap-1.5 py-1.5 text-center opacity-45"
+        className="flex cursor-not-allowed select-none flex-col items-center gap-1.5 py-1 text-center"
         title="Tính năng đang hoàn thiện"
       >
         {body}
@@ -59,7 +52,7 @@ const ToolTile = ({ item }: { readonly item: XuongNavItem }): React.ReactElement
 
   return (
     <Link
-      className="focus-ring pressable flex flex-col items-center gap-1.5 rounded-2xl py-1.5 text-center no-underline transition-colors hover:bg-[var(--v10-card)]/60"
+      className="v10-module-tile focus-ring pressable flex flex-col items-center gap-1.5 rounded-2xl py-1 text-center no-underline transition-colors hover:bg-[var(--v10-card)]/60"
       href={item.href}
     >
       {body}
@@ -84,29 +77,26 @@ const XuongToolsPage = (): React.ReactElement => {
           modules
         );
 
-        const sections = groups
-          .map((group) => ({
-            label: group.label,
-            items: group.items.filter(
-              (item) => item.key !== "home" && item.key !== "mywork" && (Boolean(item.href) || Boolean(item.disabled))
-            )
-          }))
-          .filter((group) => group.items.length > 0);
+        const allTools = groups
+          .flatMap((group) => group.items)
+          .filter((item) => item.key !== "home" && item.key !== "mywork" && (Boolean(item.href) || Boolean(item.disabled)));
+        const orderedTools = [
+          ...allTools.filter((item) => !item.disabled),
+          ...allTools.filter((item) => item.disabled)
+        ];
 
         return (
           <div className="flex flex-col gap-5">
-            {sections.map((section) => (
-              <section key={section.label}>
-                <h2 className="mb-2.5 px-0.5 text-[12.5px] font-bold uppercase tracking-[0.04em] text-[var(--text-soft)]">
-                  {section.label}
-                </h2>
-                <div className="grid grid-cols-3 gap-x-3 gap-y-4 sm:grid-cols-4">
-                  {section.items.map((item) => (
-                    <ToolTile item={item} key={item.key} />
-                  ))}
-                </div>
-              </section>
-            ))}
+            <section>
+              <h2 className="mb-3 px-0.5 text-[12.5px] font-bold uppercase tracking-[0.04em] text-[var(--text-soft)]">
+                Phân hệ &amp; Công cụ
+              </h2>
+              <div className="grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-5">
+                {orderedTools.map((item) => (
+                  <ToolTile item={item} key={item.key} />
+                ))}
+              </div>
+            </section>
 
             <section>
               <h2 className="mb-2.5 px-0.5 text-[12.5px] font-bold uppercase tracking-[0.04em] text-[var(--text-soft)]">
@@ -120,7 +110,10 @@ const XuongToolsPage = (): React.ReactElement => {
                   <div className="min-w-0 flex-1">
                     <p className="text-[15.5px] font-bold text-[var(--foreground)]">{actor.fullName}</p>
                     <p className="text-[13.5px] text-[var(--text-muted)]">
-                      {actor.employeeId} · {actor.unitName ?? actor.title}
+                      {actor.employeeId} · {actor.title}
+                    </p>
+                    <p className="text-[13px] font-medium text-[var(--v10-emerald-strong)]">
+                      {formatXuongUnitLabel(actor.unitId, actor.unitName)}
                     </p>
                   </div>
                 </div>

@@ -835,11 +835,13 @@ export const V10DonutCard = ({
 export const V10SidebarProfile = ({
   fullName,
   subtitle,
+  unitLine,
   onLogout,
   extraActions
 }: {
   readonly fullName: string;
   readonly subtitle: string;
+  readonly unitLine?: string;
   readonly onLogout?: () => void;
   readonly extraActions?: ReactNode;
 }): React.ReactElement => {
@@ -857,7 +859,10 @@ export const V10SidebarProfile = ({
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-semibold leading-snug text-white">{fullName}</p>
-          <p className="mt-0.5 text-[11px] leading-snug text-[var(--v10-sidebar-muted)]">{subtitle}</p>
+          <p className="mt-0.5 text-[11.5px] leading-snug text-[var(--v10-sidebar-muted)]">{subtitle}</p>
+          {unitLine ? (
+            <p className="mt-0.5 text-[11px] font-medium leading-snug text-emerald-200/80">{unitLine}</p>
+          ) : null}
         </div>
       </div>
       {(extraActions || onLogout) ? (

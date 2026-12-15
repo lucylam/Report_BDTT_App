@@ -11,6 +11,7 @@ import {
   V10SemiGaugeCard,
   type V10AreaPoint
 } from "@/components/v10/V10Visuals";
+import { XuongModuleIcon } from "@/components/xuong/XuongModuleIcon";
 import { XuongShell } from "@/components/xuong/XuongShell";
 import type { AccessiblePortalModule } from "@/lib/portalModules";
 import { WeeklyStatusBadge } from "@/components/xuong/weekly/parts";
@@ -393,12 +394,10 @@ const XuongHomeDashboard = ({
                 {item.disabled ? (
                   <div
                     aria-disabled="true"
-                    className="v10-subcard flex cursor-not-allowed select-none items-center gap-3 p-3 opacity-45"
+                    className="v10-subcard flex cursor-not-allowed select-none items-center gap-3 p-3 opacity-65"
                     title="Tính năng đang hoàn thiện"
                   >
-                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--v10-emerald-soft)] text-[var(--v10-emerald-strong)]">
-                      <Icon className="h-4 w-4" name={item.icon} strokeWidth={1.85} />
-                    </span>
+                    <XuongModuleIcon disabled moduleKey={item.key} size="sm" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[13.5px] font-semibold text-[var(--foreground)]">{item.label}</span>
                       <span className="mt-0.5 block text-[12px] text-[var(--text-muted)]">{item.description}</span>
@@ -407,12 +406,10 @@ const XuongHomeDashboard = ({
                   </div>
                 ) : (
                   <Link
-                    className="v10-subcard v10-subcard-interactive focus-ring flex items-center gap-3 p-3 no-underline"
+                    className="v10-module-tile v10-subcard v10-subcard-interactive focus-ring flex items-center gap-3 p-3 no-underline"
                     href={item.href}
                   >
-                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--v10-emerald-soft)] text-[var(--v10-emerald-strong)]">
-                      <Icon className="h-4 w-4" name={item.icon} strokeWidth={1.85} />
-                    </span>
+                    <XuongModuleIcon moduleKey={item.key} size="sm" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[13.5px] font-semibold text-[var(--foreground)]">{item.label}</span>
                       <span className="mt-0.5 block text-[12px] text-[var(--text-muted)]">{item.description}</span>
