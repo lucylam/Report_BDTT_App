@@ -1283,7 +1283,7 @@ const AmPage = (): React.ReactElement => {
 
           <div className="min-w-0 space-y-4 px-4 py-4 lg:px-6 lg:pb-6 lg:pt-2">
             {currentView !== "report" ? (
-              <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <V10KpiCard
                   deltaLabel={`${kpis.assigned} đã giao · ${kpis.inProgress} đang làm`}
                   deltaTone="neutral"

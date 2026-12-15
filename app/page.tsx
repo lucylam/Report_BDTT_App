@@ -129,12 +129,12 @@ const HomePage = (): React.ReactElement => {
           />
 
           {isExecutive ? (
-            <div className="mt-3">
+            <div className="mt-4">
               <ExecutiveCockpit bdtt={bdttMetrics} cockpit={cockpit} reportDate={reportDate} />
             </div>
           ) : null}
 
-          <div className="mt-3 grid min-w-0 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_17rem]">
+          <div className="mt-4 grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]">
             <section className="v10-card min-w-0 overflow-hidden">
               <header className="border-b border-[var(--v10-card-outer-ring)] px-4 py-3">
                 <h2 className="text-[15px] font-semibold text-[var(--foreground)]">
@@ -150,7 +150,7 @@ const HomePage = (): React.ReactElement => {
               {currentAccount && error ? <Alert className="m-3">{error}</Alert> : null}
 
               {currentAccount ? (
-                <div className="grid min-w-0 gap-3 p-3 sm:grid-cols-2">
+                <div className="grid min-w-0 gap-4 p-4 sm:grid-cols-2">
                   {modules.map((module) => (
                     <ModuleCard
                       description={module.description}

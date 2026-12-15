@@ -193,7 +193,7 @@ const ManagementDashboard = ({
     });
 
   return (
-    <section className="grid min-w-0 gap-3">
+    <section className="grid min-w-0 gap-4">
       <DashboardViewTabs onChange={setDashboardView} value={dashboardView} />
 
       {dashboardView === "excel" ? (
@@ -244,12 +244,12 @@ const ManagementDashboard = ({
 
       <FunctionalGroupProgressTable rows={excelDashboard.byFunctionalGroup} />
 
-      <section className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.75fr)]">
+      <section className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.75fr)]">
         <ProgressOverview rows={rows} />
         <ReportCoverage metrics={metrics} rows={rows} />
       </section>
 
-      <section className="grid min-w-0 items-start gap-3 2xl:grid-cols-2">
+      <section className="grid min-w-0 items-start gap-4 2xl:grid-cols-2">
         <ManagementTable
           emptyText="Chưa có đơn vị nào đạt mốc kế hoạch trong phạm vi hiện tại."
           rows={onTrackRows}

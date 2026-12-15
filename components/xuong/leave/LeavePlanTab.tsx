@@ -445,7 +445,7 @@ export const LeavePlanTab = ({
   const units: readonly LeaveUnitRef[] = data.units;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <div className="v10-toolbar justify-between">
         <div className="flex flex-wrap items-center gap-2.5">
           {units.length > 1 ? (

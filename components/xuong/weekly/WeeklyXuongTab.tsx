@@ -131,7 +131,7 @@ export const WeeklyXuongTab = ({
         </Alert>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <V10KpiCard
           deltaLabel={v.bddk.pace.label}
           deltaTone={v.bddk.pace.tone === "good" ? "positive" : v.bddk.pace.tone === "warn" ? "warning" : "danger"}

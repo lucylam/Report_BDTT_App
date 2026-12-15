@@ -109,7 +109,7 @@ export const LeaveLookupTab = (): React.ReactElement => {
   const personAdhoc = result ? result.adhoc.filter((item) => item.employeeId === result.person.id) : [];
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-3">
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
       <Widget className="flex flex-col gap-3">
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] font-medium text-[var(--text-muted)]">Người nghỉ</span>

@@ -377,15 +377,15 @@ export const WeeklyTeamTab = ({
       </div>
       {notes}
       {mode === "edit" && d.permissions.editBook && editable ? (
-        <V10PageMotion key="edit">
+        <V10PageMotion className={s.dash} key="edit">
           <WeeklyEditor data={d} key={`${d.unitId}-${d.week}`} onRegisterFlush={registerFlush} onReload={load} onToast={toast.show} />
         </V10PageMotion>
       ) : mode === "dash" ? (
-        <V10PageMotion key="dash">
+        <V10PageMotion className={s.dash} key="dash">
           <TeamDashboard data={d.data} goto={goto} issues={d.issues} names={d.names} specialtyTitle={d.specialtyTitle} view={view} />
         </V10PageMotion>
       ) : (
-        <V10PageMotion key="detail">
+        <V10PageMotion className={s.dash} key="detail">
           <TeamDetail data={d.data} issues={d.issues} names={d.names} specialtyTitle={d.specialtyTitle} view={view} />
         </V10PageMotion>
       )}
@@ -515,7 +515,7 @@ const TeamDashboard = ({
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <V10KpiCard
           deltaLabel={b.pace.label}
           deltaTone={b.pace.tone === "good" ? "positive" : b.pace.tone === "warn" ? "warning" : "danger"}
