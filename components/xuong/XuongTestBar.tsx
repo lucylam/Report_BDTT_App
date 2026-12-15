@@ -19,11 +19,17 @@ let nativeFetch: typeof window.fetch | null = null;
 export const isTestFeatureEnabled = (): boolean =>
   process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_XUONG_TEST_MODE === "1";
 
-/** Kiểm tra phiên hiện tại được mở bằng tài khoản test/test (lưu cục bộ 100%). */
+/**
+ * Kiểm tra phiên hiện tại được mở bằng tài khoản test/test (lưu cục bộ 100%).
+ * Chỉ có hiệu lực khi Chế độ Test được bật (dev hoặc NEXT_PUBLIC_XUONG_TEST_MODE=1):
+ * trên production không bật cờ, khóa localStorage còn sót cũng không mở được Chế độ Test.
+ */
 export const isTestAccountSession = (): boolean =>
-  typeof window !== "undefined" && window.localStorage.getItem(TEST_ACCOUNT_KEY) === "1";
+  isTestFeatureEnabled() &&
+  typeof window !== "undefined" &&
+  window.localStorage.getItem(TEST_ACCOUNT_KEY) === "1";
 
-/** Runtime cho phép dùng Chế độ Test: bật cờ hệ thống HOẶC đăng nhập bằng tài khoản test/test. */
+/** Runtime cho phép dùng Chế độ Test: bật cờ hệ thống (tài khoản test/test cũng chỉ chạy khi có cờ). */
 export const canUseTestRuntime = (): boolean => isTestFeatureEnabled() || isTestAccountSession();
 
 export const isTestModeActive = (): boolean =>
@@ -68,7 +74,7 @@ export const ensureTestFetchInterceptor = (): void => {
 
 /** Đăng nhập bằng tài khoản test/test -> mặc định vào Cổng Xưởng ở Chế độ Test (localStorage). */
 export const enterTestAccountSession = (defaultPersonaId = "tong_hop"): void => {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !isTestFeatureEnabled()) return;
   window.localStorage.setItem(TEST_ACCOUNT_KEY, "1");
   window.localStorage.setItem(TEST_MODE_KEY, "1");
   if (!window.localStorage.getItem(TEST_ROLE_KEY)) {

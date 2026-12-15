@@ -1,5 +1,7 @@
 # 07 · Báo cáo tuần Xưởng gửi GĐNM
 
+> **Ghi chú 15/12/2026 (anh Vinh chốt):** bảng thật là `pr_reports` (migration `20261214000200`), không phải `wr_workshop_reports`. Trạng thái: `nhap` (Đang tổng hợp) → `cho_qd` (Chờ Quản đốc) → `da_gui` (Đã duyệt chốt). Xem `13-quy-uoc-du-lieu.md` mục 4a.
+
 Báo cáo Xưởng **tự gộp** từ báo cáo đội đã gửi. Người tổng hợp rà, chỉnh câu chữ; QĐ nhận xét, duyệt; hệ thống gửi GĐNM.
 Lợi ích chính của cả phần báo cáo tuần: **người tổng hợp không còn gõ/copy lại số của đội**.
 

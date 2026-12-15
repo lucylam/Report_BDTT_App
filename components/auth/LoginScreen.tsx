@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { PwaInstallButton } from "@/components/PwaInstallButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Alert, Button, Field, Icon, Input } from "@/components/ui";
-import { enterTestAccountSession } from "@/components/xuong/XuongTestBar";
+import { enterTestAccountSession, isTestFeatureEnabled } from "@/components/xuong/XuongTestBar";
 import { loadRememberLoginPreference } from "@/lib/storage";
 import type { AuthAccount } from "@/types/domain";
 
@@ -41,7 +41,9 @@ export const LoginScreen = ({ onLogin }: LoginScreenProps): React.ReactElement =
     event.preventDefault();
     setError("");
     setIsSubmitting(true);
-    if (username.trim().toLowerCase() === "test" && password === "test") {
+    // Tài khoản test/test chỉ dùng khi bật Chế độ Test (dev hoặc NEXT_PUBLIC_XUONG_TEST_MODE=1).
+    // Trên production không bật cờ, "test" đi đường đăng nhập thường và bị từ chối như tài khoản lạ.
+    if (isTestFeatureEnabled() && username.trim().toLowerCase() === "test" && password === "test") {
       enterTestAccountSession();
       return;
     }

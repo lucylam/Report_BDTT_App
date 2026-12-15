@@ -8,7 +8,7 @@ Module mới (Công việc, báo cáo Xưởng, KHMT…) phải theo file này; 
 | Thứ | Quy ước | Ví dụ |
 |---|---|---|
 | Bảng | `<tiền tố module>_<danh từ số nhiều>`, snake_case tiếng Anh | `lv_plans`, `wr_reports` |
-| Tiền tố module | `core_` nền tảng · `lv_` nghỉ phép (leave) · `wr_` báo cáo tuần (weekly report) · `task_` lõi Công việc (thay `cv_` trong bản gói) | `task_items`, `task_updates` |
+| Tiền tố module | `core_` nền tảng · `lv_` nghỉ phép (leave) · `wr_` báo cáo tuần (weekly report) · `cv_` lõi Công việc / sổ công việc sống · `pr_` báo cáo Xưởng (xem mục 4a) | `cv_tasks`, `pr_reports` |
 | Cột | snake_case tiếng Anh, không viết tắt tiếng Việt | `entitled_days` (không phải `phep_duoc_nghi`) |
 | Khóa ngoại | `<thực thể>_id` | `employee_id`, `org_unit_id`, `plan_id` |
 | Giá trị mã hệ thống (trạng thái, vai trò, loại) | snake_case tiếng Anh, kiểm bằng `check (... in (...))` | `status = 'approved'`, `role = 'unit_head'` |
@@ -88,8 +88,19 @@ Module mới (Công việc, báo cáo Xưởng, KHMT…) phải theo file này; 
 | `core_settings 'leave.deadlines'` | `l1`, `qd` | `unitHead`, `manager` |
 | JSON báo cáo tuần (`wr_reports.data`, `snapshot`) | khóa tiếng Việt (`doi`, `bddkKeHoach`, mục `ton_dong`, cột `tien_do`…) | khóa tiếng Anh, xem `lib/xuong/weekly/template.ts` |
 | Mọi bảng | thiếu cột chuẩn | đủ `created_*`, `updated_*` theo mục 2 |
-| (chưa tạo, GĐ3) `cv_tasks`, `cv_task_updates` | `kind` `bddk_ton`, `scdx`…; `state` `mo`, `xong`, `huy` | `task_items`, `task_updates`; `kind` = khóa mục báo cáo tuần (`pm_backlog`, `corrective`…); `state` `open`, `done`, `cancelled` (`05-…`) |
-| (chưa tạo, GĐ3) `pr_reports` | `nhap`, `cho_qd`, `da_gui` | `wr_workshop_reports`; `draft`, `pending`, `approved` (`07-…`) |
+
+## 4a. Ngoại lệ đã chốt: `cv_*`, `pr_*` giữ tên đang chạy (15/12/2026, anh Vinh)
+
+Bảng GĐ2 đã tạo trên production ngày 14/12/2026 (migration `20261214000200`, production ghi version `20261214081914`) với tên và giá trị cũ. **Giữ nguyên**, không đổi tên theo bản đề xuất trước (`task_items`, `wr_workshop_reports`), vì đổi tên bảng có dữ liệu là rủi ro và trái quy tắc mục 5.
+
+| Bảng | Giá trị đang dùng (giữ) |
+|---|---|
+| `cv_tasks` | `kind` `bddk_ton`, `scdx`, `phat_sinh`, `khac`, `khmt`, `du_an`, `chuyen_nganh`, `tuan_toi`; `state` `mo`, `xong`, `huy`; `source` `web`, `gsheet`, `wo_import` |
+| `cv_task_updates` | lịch sử cập nhật của `cv_tasks` |
+| `pr_reports` | `status` `nhap` (Đang tổng hợp), `cho_qd` (Chờ Quản đốc), `da_gui` (Đã duyệt chốt); policy đọc theo vai trò tiếng Anh `manager`, `deputy_manager`, `coordinator`, `unit_head` |
+
+- Bảng **mới** từ nay vẫn theo mục 1–3 (tiếng Anh). Nếu sau này muốn đổi `cv_*`/`pr_*` sang tiếng Anh: thêm migration mới đổi giá trị theo từng bước, có backup đã thử khôi phục và anh Vinh đồng ý.
+- Production còn các phần tương thích không có trong quy ước: bảng cũ `wr_month_numbers` (thay bằng `wr_pm_monthly`), cột cũ `wr_reports.bddk_kh`… `return_reason`, `wr_gsheet_sources.enabled`, `wr_reports.status` nhận cả `nhap/da_gui/da_nhan/tra_lai` (migration `20261214082624`, `20261214082653`). Code chỉ dùng giá trị tiếng Anh. Dọn các phần này là việc riêng, cần anh Vinh đồng ý.
 
 ## 5. Thay đổi schema sau này
 

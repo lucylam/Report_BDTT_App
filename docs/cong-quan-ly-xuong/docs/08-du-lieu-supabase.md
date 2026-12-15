@@ -1,5 +1,7 @@
 # 08 · Dữ liệu (Supabase / Postgres)
 
+> **Ghi chú 15/12/2026 (anh Vinh chốt):** lõi Công việc và báo cáo Xưởng đã tạo với tên `cv_tasks`, `cv_task_updates`, `pr_reports` (không đổi sang `task_items`, `task_updates`, `wr_workshop_reports`). Production còn bảng cũ `wr_month_numbers` và vài cột tương thích. Xem `13-quy-uoc-du-lieu.md` mục 4a.
+
 **Quy ước tên, cột chuẩn, duyệt chung: `13-quy-uoc-du-lieu.md` (bắt buộc).** Schema thật là các file `supabase/migrations/2026120900*_xuong_*.sql` của repo (tên tiếng Anh, chốt 09/12/2026); SQL trong thư mục `supabase/` của gói là bản thiết kế gốc, còn tên cũ, chỉ để tham khảo. Đã chạy thử trên Postgres 16 (kèm `test/_stub_supabase.sql` giả lập `auth`): migration, seed, dữ liệu tháng 12/2026 và `test/checks.sql` đều đạt.
 
 | Thư mục | Nội dung |
