@@ -66,17 +66,15 @@ export const LoginScreen = ({ onLogin }: LoginScreenProps): React.ReactElement =
 
       <section className="mx-auto flex w-full max-w-[980px] flex-1 flex-col items-center justify-center gap-8 py-8 lg:flex-row lg:items-center lg:justify-between lg:gap-14">
         <div className="w-full max-w-[460px] text-center lg:text-left">
-          <div className="inline-flex items-center gap-3 lg:flex">
-            <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/95 p-1.5 shadow-sm ring-1 ring-black/5">
-              <Image
-                alt="PETROVIETNAM PVCFC"
-                className="h-full w-full object-contain"
-                height={48}
-                priority
-                src="/brand/pvcfc-logo.png"
-                width={48}
-              />
-            </span>
+          <div className="inline-flex items-center gap-3.5 lg:flex">
+            <Image
+              alt="PETROVIETNAM PVCFC"
+              className="h-16 w-16 shrink-0 object-contain drop-shadow-[0_4px_12px_rgba(11,107,75,0.12)] dark:drop-shadow-[0_1px_10px_rgba(236,253,245,0.42)] sm:h-[74px] sm:w-[74px]"
+              height={74}
+              priority
+              src="/brand/pvcfc-logo.png"
+              width={74}
+            />
             <p className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-[var(--v10-emerald-text)]">
               Nhà máy Đạm Cà Mau · PVCFC
             </p>
@@ -86,8 +84,8 @@ export const LoginScreen = ({ onLogin }: LoginScreenProps): React.ReactElement =
             Xưởng Điều khiển
           </h1>
 
-          <p className="mt-3 text-[16px] font-normal leading-relaxed text-[var(--foreground)]/80 sm:text-[18px]">
-            Cổng vận hành nội bộ — Báo cáo tuần, Kế hoạch nghỉ phép, Bảo dưỡng tổng thể (BDTT) và Công tác AM trên một nền tảng duy nhất.
+          <p className="mt-2.5 text-[16px] font-normal leading-relaxed text-[var(--foreground)]/80 sm:text-[18px]">
+            Cổng vận hành nội bộ
           </p>
         </div>
 

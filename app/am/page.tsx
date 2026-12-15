@@ -1176,10 +1176,10 @@ const AmPage = (): React.ReactElement => {
   }
 
   return (
-    <main className="mobile-native-page am-mobile-page min-h-dvh w-full max-w-[100vw] overflow-x-hidden px-2 pb-[calc(var(--mobile-bottom-nav-height)+var(--safe-bottom)+0.75rem)] pt-2 sm:px-3 sm:pt-3 lg:p-3 2xl:p-4">
-      <div className="app-shell v10-shell mobile-native-shell desktop-shell-grid mx-auto grid min-h-[calc(100dvh-1rem)] w-full max-w-none overflow-hidden rounded-[var(--radius-panel)] lg:min-h-[calc(100dvh-1.5rem)] 2xl:min-h-[calc(100dvh-2rem)]">
+    <main className="mobile-native-page am-mobile-page min-h-dvh w-full max-w-[100vw] overflow-x-clip px-2 pb-[calc(var(--mobile-bottom-nav-height)+var(--safe-bottom)+0.75rem)] pt-2 sm:px-3 sm:pt-3 lg:p-3 2xl:p-4">
+      <div className="app-shell v10-shell mobile-native-shell desktop-shell-grid mx-auto grid min-h-[calc(100dvh-1rem)] w-full max-w-none overflow-clip rounded-[var(--radius-panel)] lg:min-h-[calc(100dvh-1.5rem)] 2xl:min-h-[calc(100dvh-2rem)]">
         {!hasNavigation ? (
-          <aside className="v10-sidebar desktop-sidebar-safe hidden border-r p-4 lg:flex lg:flex-col">
+          <aside className="v10-sidebar desktop-sidebar-safe hidden border-r p-4 lg:sticky lg:top-3 lg:flex lg:h-[calc(100dvh-1.5rem)] lg:flex-col lg:self-start 2xl:top-4 2xl:h-[calc(100dvh-2rem)]">
             <Link className="focus-ring flex items-center gap-2.5 rounded-[var(--radius-card)] p-1 text-white no-underline" href="/">
               <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/95 p-1 shadow-sm">
                 <Image alt="PVCFC" className="h-full w-full object-contain" height={36} src="/brand/pvcfc-logo.png" width={36} />

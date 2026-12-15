@@ -315,7 +315,7 @@ body:has(> .xuong-workspace) {
     margin: var(--xuong-workspace-inset);
     border: 1px solid var(--v10-card-border);
     border-radius: var(--radius-panel);
-    overflow: hidden;
+    overflow: clip;
     box-shadow: var(--shadow-soft-md);
   }
 
@@ -331,6 +331,7 @@ body:has(> .xuong-workspace) {
     top: var(--xuong-workspace-inset);
     display: flex;
     flex-direction: column;
+    height: calc(100dvh - 2 * var(--xuong-workspace-inset));
     min-height: calc(100dvh - 2 * var(--xuong-workspace-inset));
     max-height: calc(100dvh - 2 * var(--xuong-workspace-inset));
     padding: 1rem;

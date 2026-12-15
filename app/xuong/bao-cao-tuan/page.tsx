@@ -21,8 +21,8 @@ interface TabDef {
 }
 
 const TABS: readonly TabDef[] = [
-  { key: "doi", label: "Báo cáo đội", description: "Sổ công việc sống của đội: Đội trưởng / Tổ trưởng cập nhật trực tiếp → Đội trưởng chốt gửi Quản đốc → việc chưa xong tự chuyển qua tuần sau." },
-  { key: "xuong", label: "Tổng quan Xưởng", description: "Tự cộng từ báo cáo các đội đã gửi trong tuần. Tổng hợp rà câu chữ → Quản đốc nhận xét, duyệt chốt & xuất Excel." },
+  { key: "doi", label: "Báo cáo đội", description: "Sổ công việc sống hàng tuần của đội chuyên môn." },
+  { key: "xuong", label: "Tổng quan Xưởng", description: "Tổng hợp tự động từ báo cáo các đội đã gửi trong tuần." },
   { key: "nguon", label: "Nguồn Sheet (dự phòng)", description: "Cấu hình Google Sheet dự phòng cho đội (nếu dùng)." }
 ];
 

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Badge, Button } from "@/components/ui";
-import { V10DonutCard, V10KpiCard, V10RoundedBarChart } from "@/components/v10/V10Visuals";
+import { V10DonutCard, V10KpiCard, V10RoundedBarChart, V10WorkflowStepper, type V10WorkflowStep } from "@/components/v10/V10Visuals";
 import { fetchJson, Toast, useToast } from "@/components/xuong/leave/shared";
 import type { Tone } from "@/lib/xuong/weekly/compute";
 import { exportXuongWeeklyXlsx } from "@/lib/xuong/weekly/export";
@@ -91,6 +91,28 @@ export const WeeklyXuongTab = ({
     if (r.ok) await load();
   };
 
+  const counted = v.counted.length;
+  const totalTeams = d.teams.length;
+  const allTeamsSent = totalTeams > 0 && counted === totalTeams;
+  const xuongWorkflowSteps: readonly V10WorkflowStep[] = [
+    {
+      key: "teams",
+      label: "Các đội gửi",
+      meta: `${counted}/${totalTeams} đội`,
+      state: allTeamsSent || prStatus !== "nhap" ? "done" : "current"
+    },
+    {
+      key: "review",
+      label: "Tổng hợp rà soát",
+      state: prStatus === "cho_qd" || prStatus === "da_gui" || Boolean(pr?.frozen) ? "done" : allTeamsSent ? "current" : "upcoming"
+    },
+    {
+      key: "approve",
+      label: "Quản đốc duyệt & khóa",
+      state: prStatus === "da_gui" || Boolean(pr?.frozen) ? "done" : prStatus === "cho_qd" ? "current" : "upcoming"
+    }
+  ];
+
   return (
     <div className={s.dash}>
       <div className={`v10-toolbar justify-between ${s.noPrint}`}>
@@ -117,6 +139,7 @@ export const WeeklyXuongTab = ({
           </Button>
         </div>
       </div>
+      <V10WorkflowStepper steps={xuongWorkflowSteps} />
       <div className={s.band}>
         <div>
           <div className={s.eyebrow}>Báo cáo công việc Xưởng · {weekLabel(d.week)}</div>

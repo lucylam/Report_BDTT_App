@@ -535,9 +535,160 @@
 @media print {
   .v10-subcard,
   .v10-toolbar,
-  .v10-table-wrap {
+  .v10-table-wrap,
+  .v10-stepper {
     background: #ffffff !important;
     backdrop-filter: none !important;
     box-shadow: none !important;
   }
+}
+
+/* Thanh trạng thái quy trình thực tế (stepper) */
+.v10-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.35rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: 1rem;
+  border: 1px solid var(--v10-card-border);
+  outline: 1px solid var(--v10-card-outer-ring);
+  background: var(--v10-card);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  box-shadow: var(--v10-card-shadow);
+}
+
+.v10-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 9999px;
+  font-size: 12.5px;
+  line-height: 1.3;
+  border: 1px solid var(--v10-card-outer-ring);
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.v10-step-done {
+  background: color-mix(in srgb, var(--v10-emerald) 12%, transparent);
+  border-color: color-mix(in srgb, var(--v10-emerald) 30%, transparent);
+  color: var(--v10-emerald-strong);
+  font-weight: 600;
+}
+
+.dark .v10-step-done {
+  background: rgba(52, 211, 153, 0.14);
+  border-color: rgba(52, 211, 153, 0.34);
+  color: #a7f3d0;
+}
+
+.v10-step-current {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: var(--v10-emerald);
+  color: var(--foreground);
+  font-weight: 600;
+  box-shadow: 0 0 0 2px var(--v10-emerald-soft);
+}
+
+.dark .v10-step-current {
+  background: rgba(18, 30, 24, 0.88);
+  border-color: #34d399;
+  color: #f0f7f4;
+}
+
+.v10-step-danger {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.32);
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.dark .v10-step-danger {
+  background: rgba(248, 113, 113, 0.16);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fecaca;
+}
+
+.v10-step-upcoming {
+  background: rgba(255, 255, 255, 0.42);
+  border-color: var(--v10-card-outer-ring);
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.dark .v10-step-upcoming {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(110, 231, 183, 0.12);
+}
+
+.v10-step-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.v10-step-done .v10-step-dot {
+  background: var(--v10-emerald);
+  color: #ffffff;
+}
+
+.v10-step-current .v10-step-dot {
+  background: var(--v10-emerald-soft);
+  color: var(--v10-emerald-strong);
+}
+
+.dark .v10-step-current .v10-step-dot {
+  color: #6ee7b7;
+}
+
+.v10-step-danger .v10-step-dot {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.v10-step-upcoming .v10-step-dot {
+  background: rgba(100, 116, 139, 0.14);
+  color: var(--text-muted);
+}
+
+.v10-step-meta {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0.06rem 0.42rem;
+  border-radius: 9999px;
+  background: rgba(15, 45, 33, 0.07);
+  font-variant-numeric: tabular-nums;
+}
+
+.dark .v10-step-meta {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.v10-step-line {
+  width: 18px;
+  height: 2px;
+  border-radius: 9999px;
+  background: var(--v10-card-outer-ring);
+  flex-shrink: 0;
+}
+
+.v10-step-line-done {
+  background: var(--v10-emerald);
+}
+
+/* Giới hạn đúng 2 dòng cho danh sách thông báo gọn kiểu Facebook (tránh rule overflow:visible của globals.css) */
+.v10-notif-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

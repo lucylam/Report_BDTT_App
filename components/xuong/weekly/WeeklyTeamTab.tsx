@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Badge, Button, EmptyState } from "@/components/ui";
-import { V10DonutCard, V10KpiCard, V10PageMotion, V10PillTabs, V10RoundedBarChart } from "@/components/v10/V10Visuals";
+import { V10DonutCard, V10KpiCard, V10PageMotion, V10PillTabs, V10RoundedBarChart, V10WorkflowStepper, type V10WorkflowStep } from "@/components/v10/V10Visuals";
 import { fetchJson, PromptDialog, Toast, useToast, type PromptRequest } from "@/components/xuong/leave/shared";
 import { exportTeamWeeklyXlsx } from "@/lib/xuong/weekly/export";
 import { pctOf, rowChangeOf, type AttentionItem, type RowChange, type TeamWeekView } from "@/lib/xuong/weekly/compute";
@@ -311,6 +311,43 @@ export const WeeklyTeamTab = ({
     </div>
   );
 
+  const hasData = Boolean(report || d.data);
+  const teamWorkflowSteps: readonly V10WorkflowStep[] = [
+    {
+      key: "edit",
+      label: "Cập nhật sổ việc",
+      meta: report?.status === "returned" ? "Cần sửa lại" : blocking > 0 ? `${blocking} lỗi` : undefined,
+      state:
+        report?.status === "pending" || report?.status === "approved" || (hasData && blocking === 0 && report?.status !== "returned")
+          ? "done"
+          : report?.status === "returned"
+            ? "danger"
+            : "current"
+    },
+    {
+      key: "submit",
+      label: "Đội trưởng gửi QĐ",
+      state:
+        report?.status === "pending" || report?.status === "approved"
+          ? "done"
+          : (!report || report.status === "draft") && hasData && blocking === 0
+            ? "current"
+            : "upcoming"
+    },
+    {
+      key: "receive",
+      label: "Quản đốc tiếp nhận",
+      state: report?.status === "approved" ? "done" : report?.status === "pending" ? "current" : "upcoming"
+    },
+    {
+      key: "rollover",
+      label: "Chốt tuần & chuyển việc tồn",
+      state: report?.status === "approved" ? "done" : "upcoming"
+    }
+  ];
+
+  const stepper = <V10WorkflowStepper steps={teamWorkflowSteps} />;
+
   const notes = (
     <>
       {report?.status === "returned" && report.returnReason ? <Alert tone="danger">Quản đốc trả lại: {report.returnReason}</Alert> : null}
@@ -336,6 +373,7 @@ export const WeeklyTeamTab = ({
     return (
       <div className={s.dash}>
         {bar}
+        {stepper}
         <div className={s.band}>
           <div>
             <div className={s.eyebrow}>
@@ -358,6 +396,7 @@ export const WeeklyTeamTab = ({
   return (
     <div className={s.dash}>
       {bar}
+      {stepper}
       <div className={s.band}>
         <div>
           <div className={s.eyebrow}>

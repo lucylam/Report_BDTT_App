@@ -5,13 +5,13 @@
   position: relative;
   overflow: auto;
   max-height: 70vh;
-  border: 1px solid var(--v10-card-outer-ring);
-  border-radius: 14px;
+  border: 1px solid var(--v10-card-border);
+  outline: 1px solid var(--v10-card-outer-ring);
+  border-radius: 18px;
   background: var(--v10-card);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   box-shadow: var(--v10-card-shadow);
-  outline: none;
   user-select: none;
   -webkit-user-select: none;
   touch-action: manipulation;
@@ -39,8 +39,8 @@
 }
 .grid th,
 .grid td {
-  border-right: 1px solid var(--line-soft);
-  border-bottom: 1px solid var(--line-soft);
+  border-right: 1px solid var(--v10-card-outer-ring);
+  border-bottom: 1px solid var(--v10-card-outer-ring);
   padding: 0;
   text-align: center;
   white-space: nowrap;
@@ -49,16 +49,16 @@
   position: sticky;
   top: 0;
   z-index: 3;
-  background: var(--surface-muted);
+  background: color-mix(in srgb, var(--v10-emerald-soft) 55%, var(--v10-card-solid));
   font-weight: 600;
   font-size: 12px;
   color: var(--foreground);
-  height: 26px;
+  height: 28px;
 }
 .grid thead tr:nth-child(2) th {
-  top: 26px;
+  top: 28px;
   font-weight: 600;
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--text-muted);
 }
 .grid th.name,
@@ -66,16 +66,16 @@
   position: sticky;
   left: 0;
   z-index: 2;
-  min-width: 168px;
-  max-width: 188px;
+  min-width: 176px;
+  max-width: 196px;
   text-align: left;
-  padding: 4px 8px;
-  background: var(--surface);
-  border-right: 2px solid var(--line);
+  padding: 5px 10px;
+  background: var(--v10-card-solid);
+  border-right: 2px solid var(--v10-card-outer-ring);
 }
 .grid thead th.name {
   z-index: 4;
-  background: var(--surface-muted);
+  background: color-mix(in srgb, var(--v10-emerald-soft) 55%, var(--v10-card-solid));
 }
 .name b {
   display: flex;
@@ -108,16 +108,28 @@
   cursor: cell;
 }
 .wk {
-  background: color-mix(in srgb, #dce6f2 60%, var(--surface));
+  background: color-mix(in srgb, var(--v10-emerald) 6.5%, var(--v10-card-solid));
+}
+.grid thead th.wk {
+  background: color-mix(in srgb, var(--v10-emerald) 11%, var(--v10-card-solid));
 }
 .hol {
-  background: color-mix(in srgb, #fbe0e6 70%, var(--surface));
+  background: color-mix(in srgb, #f59e0b 12%, var(--v10-card-solid));
+}
+.grid thead th.hol {
+  background: color-mix(in srgb, #f59e0b 18%, var(--v10-card-solid));
 }
 :global(.dark) .wk {
-  background: color-mix(in srgb, #3b5b86 30%, var(--surface));
+  background: color-mix(in srgb, var(--v10-emerald) 11%, var(--v10-card-solid));
+}
+:global(.dark) .grid thead th.wk {
+  background: color-mix(in srgb, var(--v10-emerald) 18%, var(--v10-card-solid));
 }
 :global(.dark) .hol {
-  background: color-mix(in srgb, #8a3047 30%, var(--surface));
+  background: color-mix(in srgb, #f59e0b 16%, var(--v10-card-solid));
+}
+:global(.dark) .grid thead th.hol {
+  background: color-mix(in srgb, #f59e0b 24%, var(--v10-card-solid));
 }
 .lock {
   cursor: default;
@@ -152,20 +164,23 @@
   box-shadow: inset 0 -3px 0 #b7791f;
 }
 
-/* Dòng của tôi: nền xanh lá nhạt, viền trên dưới, vạch đậm đầu dòng, tên màu xanh. */
+/* Dòng của tôi: nền xanh emerald V10, viền gọn, vạch nhấn đầu dòng. */
 .me td {
-  border-top: 2px solid var(--primary);
-  border-bottom: 2px solid var(--primary);
+  border-top: 1.5px solid var(--v10-emerald);
+  border-bottom: 1.5px solid var(--v10-emerald);
 }
 .me td.name {
-  background: color-mix(in srgb, var(--primary) 16%, var(--surface));
-  box-shadow: inset 5px 0 0 var(--primary-strong);
+  background: color-mix(in srgb, var(--v10-emerald) 12%, var(--v10-card-solid));
+  box-shadow: inset 4px 0 0 var(--v10-emerald);
 }
 .me td.name b {
-  color: var(--primary-strong);
+  color: var(--v10-emerald-strong);
+}
+:global(.dark) .me td.name b {
+  color: #6ee7b7;
 }
 .me .day:not(.wk):not(.hol):not([data-sel]) {
-  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  background: color-mix(in srgb, var(--v10-emerald) 6%, var(--v10-card-solid));
 }
 
 .sum {
@@ -287,70 +302,136 @@
   background: var(--v10-emerald-soft);
 }
 
-/* Mã ô: màu cố định chữ tối (đủ tương phản trên cả 2 nền). */
+/* Mã ô: pill V10 mềm hài hòa cả Light & Dark mode. */
 .chip {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 26px;
-  padding: 1px 3px;
-  border-radius: 6px;
+  padding: 1px 5px;
+  border-radius: 7px;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.35;
-  color: #111;
+  border: 1px solid transparent;
 }
 .chipCompound {
-  font-size: 11px;
+  font-size: 10.5px;
   letter-spacing: -0.2px;
 }
 @container (width < 1100px) {
   .chip {
     min-width: 0;
-    max-width: calc(var(--leave-day-w) - 1px);
+    max-width: calc(var(--leave-day-w) - 2px);
     overflow: hidden;
-    padding-inline: 1px;
-    font-size: 11px;
+    padding-inline: 2px;
+    font-size: 10.5px;
     text-overflow: ellipsis;
     vertical-align: middle;
   }
 }
 .c-k {
+  background: color-mix(in srgb, var(--v10-emerald) 7%, transparent);
   color: var(--foreground);
+  border-color: color-mix(in srgb, var(--v10-emerald) 14%, transparent);
 }
 .c-b {
-  background: #c9d8f2;
-  color: #8a0000;
+  background: rgba(59, 130, 246, 0.13);
+  color: #1d4ed8;
+  border-color: rgba(59, 130, 246, 0.25);
 }
 .c-vp {
-  background: #b9c9ea;
-  color: #8a0000;
+  background: rgba(139, 92, 246, 0.13);
+  color: #6d28d9;
+  border-color: rgba(139, 92, 246, 0.24);
 }
 .c-dt {
-  background: #dedede;
-  color: #8a0000;
+  background: rgba(244, 63, 94, 0.11);
+  color: #be123c;
+  border-color: rgba(244, 63, 94, 0.22);
 }
 .c-ct {
-  background: #f8e3a6;
-  color: #8a0000;
+  background: rgba(245, 158, 11, 0.15);
+  color: #b45309;
+  border-color: rgba(245, 158, 11, 0.26);
 }
 .c-o {
-  background: #f7c9a3;
+  background: rgba(249, 115, 22, 0.14);
+  color: #c2410c;
+  border-color: rgba(249, 115, 22, 0.26);
 }
 .c-n {
-  background: #fdf2c4;
+  background: rgba(234, 179, 8, 0.16);
+  color: #a16207;
+  border-color: rgba(234, 179, 8, 0.28);
 }
 .c-d {
-  background: #e6e3f7;
+  background: rgba(99, 102, 241, 0.13);
+  color: #4338ca;
+  border-color: rgba(99, 102, 241, 0.24);
 }
 .c-r {
-  color: #c00000;
+  background: rgba(239, 68, 68, 0.13);
+  color: #b91c1c;
+  border-color: rgba(239, 68, 68, 0.25);
+}
+:global(.dark) .c-k {
+  background: rgba(52, 211, 153, 0.1);
+  border-color: rgba(52, 211, 153, 0.18);
+}
+:global(.dark) .c-b {
+  background: rgba(59, 130, 246, 0.2);
+  color: #93c5fd;
+  border-color: rgba(96, 165, 250, 0.3);
+}
+:global(.dark) .c-vp {
+  background: rgba(139, 92, 246, 0.2);
+  color: #c4b5fd;
+  border-color: rgba(167, 139, 250, 0.3);
+}
+:global(.dark) .c-dt {
+  background: rgba(244, 63, 94, 0.18);
+  color: #fda4af;
+  border-color: rgba(251, 113, 133, 0.3);
+}
+:global(.dark) .c-ct {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+  border-color: rgba(251, 191, 36, 0.3);
+}
+:global(.dark) .c-o {
+  background: rgba(249, 115, 22, 0.2);
+  color: #fdba74;
+  border-color: rgba(251, 146, 60, 0.3);
+}
+:global(.dark) .c-n {
+  background: rgba(234, 179, 8, 0.2);
+  color: #fde047;
+  border-color: rgba(250, 204, 21, 0.3);
+}
+:global(.dark) .c-d {
+  background: rgba(99, 102, 241, 0.2);
+  color: #a5b4fc;
+  border-color: rgba(129, 140, 248, 0.3);
 }
 :global(.dark) .c-r {
+  background: rgba(239, 68, 68, 0.2);
   color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.3);
 }
 
 .palette {
   display: grid;
-  gap: 6px;
+  gap: 10px;
+}
+.paletteHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--v10-card-outer-ring);
 }
 /* Mỗi nhóm một hàng: cột trái là nhãn nhóm cố định, cột phải chứa các nút mã thẳng lề trái khi xuống dòng. */
 .paletteGroup {
@@ -360,10 +441,12 @@
   align-items: start;
 }
 .paletteLabel {
-  padding-top: 10px;
-  font-size: 0.8125rem;
+  padding-top: 8px;
+  font-size: 12px;
   font-weight: 700;
-  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-soft);
 }
 .paletteItems {
   display: flex;
@@ -375,7 +458,7 @@
   display: inline-flex;
   gap: 6px;
   align-items: center;
-  min-height: 36px;
+  min-height: 34px;
   padding: 4px 10px;
   border: 1px solid var(--v10-card-outer-ring);
   border-radius: 10px;
@@ -384,14 +467,22 @@
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+.palette button.palClear {
+  border-style: dashed;
+  background: transparent;
+  color: var(--text-muted);
 }
 :global(.dark) .palette button {
   background: rgba(255, 255, 255, 0.05);
   border-color: rgba(110, 231, 183, 0.14);
 }
+:global(.dark) .palette button.palClear {
+  background: transparent;
+}
 .palette button:hover {
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.94);
   border-color: var(--v10-card-hover-border);
 }
 :global(.dark) .palette button:hover {
@@ -443,38 +534,42 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 4px;
+  gap: 6px;
   max-height: 260px;
   overflow: auto;
 }
 .issues button {
   width: 100%;
   text-align: left;
-  border: 0;
-  border-radius: 8px;
-  padding: 6px 8px;
-  font-size: 0.875rem;
+  border: 1px solid var(--v10-card-outer-ring);
+  border-radius: 12px;
+  padding: 8px 11px;
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
   color: var(--foreground);
-  background: var(--surface-muted);
+  background: rgba(255, 255, 255, 0.62);
+  transition: border-color 140ms ease, background-color 140ms ease;
 }
 .issueError {
-  background: #fee2e2 !important;
-  color: #7f1d1d !important;
+  background: rgba(239, 68, 68, 0.09) !important;
+  border-color: rgba(239, 68, 68, 0.26) !important;
+  color: #991b1b !important;
 }
 .issueWarn {
-  background: #fef3c7 !important;
-  color: #713f12 !important;
+  background: rgba(245, 158, 11, 0.1) !important;
+  border-color: rgba(245, 158, 11, 0.28) !important;
+  color: #92400e !important;
 }
 :global(.dark) .issueError {
-  background: rgba(248, 113, 113, 0.18) !important;
+  background: rgba(248, 113, 113, 0.14) !important;
   color: #fecaca !important;
-  border: 1px solid rgba(248, 113, 113, 0.3) !important;
+  border-color: rgba(248, 113, 113, 0.3) !important;
 }
 :global(.dark) .issueWarn {
-  background: rgba(250, 204, 21, 0.16) !important;
+  background: rgba(250, 204, 21, 0.13) !important;
   color: #fde68a !important;
-  border: 1px solid rgba(250, 204, 21, 0.28) !important;
+  border-color: rgba(250, 204, 21, 0.28) !important;
 }
 
 .timer {
@@ -506,21 +601,25 @@
 .bigResult {
   border-radius: 14px;
   padding: 14px 16px;
-  font-size: 1.0625rem;
+  font-size: 1rem;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.4;
+  border: 1px solid transparent;
 }
 .resultOk {
-  background: #dcfce7;
-  color: #14532d;
+  background: rgba(20, 158, 111, 0.11);
+  border-color: rgba(20, 158, 111, 0.26);
+  color: var(--v10-emerald-strong);
 }
 .resultAdjusted {
-  background: #fef3c7;
-  color: #713f12;
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.28);
+  color: #92400e;
 }
 .resultNo {
-  background: #fee2e2;
-  color: #7f1d1d;
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.26);
+  color: #991b1b;
 }
 :global(.dark) .resultOk {
   background: rgba(52, 211, 153, 0.16);
