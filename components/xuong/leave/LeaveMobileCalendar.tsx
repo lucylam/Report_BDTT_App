@@ -49,8 +49,8 @@ export const LeaveMobileCalendar = ({
     <div className="v10-card flex flex-col gap-3 p-3 sm:p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--v10-card-outer-ring)] pb-2.5">
         <div className="min-w-0">
-          <p className="text-[13.5px] font-bold text-[var(--foreground)]">{row.person.fullName}</p>
-          <p className="text-[11.5px] text-[var(--text-muted)]">
+          <p className="text-[15px] font-bold text-[var(--foreground)]">{row.person.fullName}</p>
+          <p className="text-[13px] text-[var(--text-muted)]">
             {row.person.id} · {row.person.title}
           </p>
         </div>
@@ -59,7 +59,7 @@ export const LeaveMobileCalendar = ({
         </Badge>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
+      <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
         <span className="v10-subcard px-2 py-1 font-medium text-[var(--text-muted)]">
           HC: <b className="tabular-nums text-[var(--foreground)]">{formatNum(sums.HC)}</b>
         </span>
@@ -119,7 +119,7 @@ export const LeaveMobileCalendar = ({
         </div>
       ) : null}
 
-      <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-[0.03em] text-[var(--text-soft)]">
+      <div className="grid grid-cols-7 gap-1 text-center text-[12px] font-semibold uppercase tracking-[0.03em] text-[var(--text-soft)]">
         {CALENDAR_HEADERS.map((label, idx) => (
           <div className={cn("py-1", idx >= 5 && "text-[var(--v10-emerald-strong)]")} key={label}>
             {label}
@@ -162,7 +162,7 @@ export const LeaveMobileCalendar = ({
                 title={holidayName}
                 type="button"
               >
-                <span className="flex w-full items-center justify-between text-[11px] font-semibold leading-none text-[var(--text-muted)] tabular-nums">
+                <span className="leave-cal-meta flex w-full items-center justify-between text-[12px] font-semibold leading-none text-[var(--text-muted)] tabular-nums">
                   <span>{day + 1}</span>
                   {isPending ? <span aria-label="Chưa lưu" className="h-1.5 w-1.5 rounded-full bg-[var(--v10-emerald)]" /> : null}
                 </span>

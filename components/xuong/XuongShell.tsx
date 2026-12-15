@@ -65,15 +65,20 @@ export const XuongShell = ({
   const { me } = state;
   const currentWeek = weekNumber(isoWeekOf(getXuongToday()));
 
+  const hasMobileTopControls = Boolean(actions || primaryAction);
+
   return (
     <div className="flex min-w-0 flex-col">
       <V10TopBar
+        className={hasMobileTopControls ? undefined : "hidden lg:block"}
         contextPill={`Tuần ${currentWeek}${me.scopeLabel ? ` · ${me.scopeLabel}` : ""}`}
         primaryAction={primaryAction}
         rightSlot={
           <>
             {actions}
-            <GlobalNotifications />
+            <span className="hidden lg:inline-flex">
+              <GlobalNotifications />
+            </span>
           </>
         }
       />

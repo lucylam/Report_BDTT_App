@@ -7,6 +7,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { createContext, Suspense, useContext, useMemo, useState, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { GlobalNotifications } from "@/components/GlobalNotifications";
 import { Icon } from "@/components/ui";
 import { V10SidebarProfile } from "@/components/v10/V10Visuals";
 import { ensureTestFetchInterceptor, isTestFeatureEnabled, XuongTestBar } from "@/components/xuong/XuongTestBar";
@@ -113,8 +114,9 @@ const XuongNavigation = ({
               </div>
             ) : null}
 
-            <div className="flex items-center gap-1.5 lg:hidden">
-              <ThemeToggle className="!h-9 !w-9 !min-h-9 !min-w-9 !rounded-full !border-[var(--v10-card-border)] !bg-[var(--v10-card)] !text-[var(--foreground)] shadow-xs" />
+            <div className="xuong-mobile-header-actions flex items-center gap-2 lg:hidden">
+              {isXuongRoute(pathname) ? <GlobalNotifications /> : null}
+              <ThemeToggle className="!rounded-full" />
             </div>
           </div>
 

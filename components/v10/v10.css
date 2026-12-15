@@ -189,12 +189,13 @@
   border-bottom: 1px solid var(--v10-topbar-border);
 }
 
-.v10-topbar .icon-button {
-  height: 2.25rem;
-  width: 2.25rem;
-  min-height: 2.25rem;
-  min-width: 2.25rem;
-  flex: 0 0 2.25rem;
+.v10-topbar .icon-button,
+.xuong-mobile-header-actions .icon-button {
+  height: 2.35rem;
+  width: 2.35rem;
+  min-height: 2.35rem;
+  min-width: 2.35rem;
+  flex: 0 0 2.35rem;
   border-radius: 999px;
   border: 1px solid var(--v10-card-border);
   outline: 1px solid var(--v10-card-outer-ring);
@@ -204,7 +205,8 @@
   -webkit-backdrop-filter: blur(12px);
 }
 
-.v10-topbar .icon-button:hover {
+.v10-topbar .icon-button:hover,
+.xuong-mobile-header-actions .icon-button:hover {
   border-color: var(--v10-card-hover-border);
   background: var(--v10-card-solid);
 }
@@ -765,6 +767,51 @@
 
   [data-sonner-toaster][data-y-position="bottom"] {
     bottom: calc(5.5rem + var(--safe-bottom)) !important;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Nâng cỡ chữ trên mobile cho Cổng Xưởng dễ đọc hơn với mắt yếu / lớn tuổi */
+  .xuong-workspace .v10-kpi-label {
+    font-size: 14.5px;
+    line-height: 1.35;
+  }
+
+  .xuong-workspace .v10-kpi-delta,
+  .xuong-workspace .v10-kpi-sub {
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  .xuong-workspace .v10-pill-tab {
+    font-size: 14px;
+    min-height: 2.35rem;
+    padding: 0.35rem 0.95rem;
+  }
+
+  .xuong-workspace .v10-input,
+  .xuong-workspace .v10-select,
+  .xuong-workspace .v10-textarea {
+    font-size: 15px;
+  }
+
+  .xuong-workspace .v10-stepper-mobile summary,
+  .xuong-workspace .v10-stepper-mobile li {
+    font-size: 14px;
+  }
+
+  .xuong-mobile-pill-item {
+    font-size: 12.5px;
+  }
+
+  .xuong-workspace-content :where(.text-xs, .text-\[12px\], .text-\[12\.5px\], .text-\[13px\]):not(.leave-cal-meta) {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .xuong-workspace-content :where(.text-sm, .text-\[13\.5px\]):not(.leave-cal-meta) {
+    font-size: 15px;
+    line-height: 1.5;
   }
 }
 
