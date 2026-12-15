@@ -174,7 +174,7 @@ export const ProgressCharts = ({
     : `Dữ liệu lũy kế đến 14:00 ngày ${formatReportCutoffDate(reportCutoff)}`;
   return (
     <section
-      className="mx-auto grid w-full max-w-[1680px] min-w-0 gap-3"
+      className="mx-auto grid w-full max-w-[1680px] min-w-0 gap-4"
       data-dashboard-export-root
     >
       <header className="v10-card overflow-hidden p-0">
@@ -216,7 +216,7 @@ export const ProgressCharts = ({
         <ExecutiveBoard dashboard={dashboard} />
       </header>
 
-      <section className="grid min-w-0 items-stretch gap-3 xl:grid-cols-[minmax(520px,1.15fr)_minmax(0,0.85fr)]">
+      <section className="grid min-w-0 items-stretch gap-4 xl:grid-cols-[minmax(520px,1.15fr)_minmax(0,0.85fr)]">
         <OverallPie
           executive={dashboard.executive}
           reportYear={reportYear}
@@ -225,7 +225,7 @@ export const ProgressCharts = ({
         <OwnerUnitProgressChart data={dashboard.byOwnerUnit} />
       </section>
 
-      <section className="grid min-w-0 items-stretch gap-3 xl:grid-cols-[minmax(360px,0.9fr)_minmax(0,1.1fr)]">
+      <section className="grid min-w-0 items-stretch gap-4 xl:grid-cols-[minmax(360px,0.9fr)_minmax(0,1.1fr)]">
         <LeadStatusColumns data={dashboard.leadStatus} />
         <UnitSectionLeadChart
           leadNames={dashboard.leadNames}
@@ -241,7 +241,7 @@ export const ProgressCharts = ({
           subtitle="Hạng mục quy đổi theo % hoàn thành."
           title="Tiến độ theo Nhóm và Phân nhóm chuyên môn"
         />
-        <div className="mt-4 grid min-w-0 gap-3 xl:grid-cols-2">
+        <div className="mt-4 grid min-w-0 gap-4 xl:grid-cols-2">
           {dashboard.operationalGroups.map((group) => (
             <div className="h-full min-w-0" key={group.key}>
               <OperationalGroupChart group={group} />

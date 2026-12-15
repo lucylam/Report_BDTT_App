@@ -64,7 +64,7 @@ const TaskInfoPage = (): React.ReactElement => {
 
         <div className="hidden lg:block">
           <V10TopBar
-            contextPill={`Thông tin · ${campaign.code}`}
+            contextPill={hasNavigation ? `Xưởng Điều khiển · Lịch ${campaign.code}` : `Thông tin · ${campaign.code}`}
             rightSlot={
               <>
                 <GlobalNotifications />

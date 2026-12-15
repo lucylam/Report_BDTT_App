@@ -18,11 +18,12 @@ describe("getActiveNavKey", () => {
     { key: "bdtt", label: "Bảo dưỡng tổng thể", shortLabel: "BDTT", icon: "workorder", href: "/admin" }
   ]);
 
-  it("mở 4 mục: Tổng quan, Báo cáo tuần, Danh sách nhân sự, Kế hoạch nghỉ phép", () => {
+  it("mở các mục Xưởng kèm nhiệm vụ BDTT trực thuộc Xưởng", () => {
     const active = groups.flatMap((g) => g.items).filter((i) => i.href !== null);
     expect(active.map((i) => [i.key, i.href])).toEqual([
       ["home", "/xuong"],
       ["weekly", "/xuong/bao-cao-tuan"],
+      ["module-bdtt", "/admin"],
       ["people", "/xuong/nhan-su"],
       ["leave", "/xuong/nghi-phep"]
     ]);
@@ -44,25 +45,34 @@ describe("getActiveNavKey", () => {
     expect(getActiveNavKey(groups, "/xuong/nghi-phep", "")).toBe("leave");
   });
 
+  it("BDTT trên /admin, /worker, /xuong/bdtt → module-bdtt", () => {
+    expect(getActiveNavKey(groups, "/admin", "")).toBe("module-bdtt");
+    expect(getActiveNavKey(groups, "/worker", "")).toBe("module-bdtt");
+    expect(getActiveNavKey(groups, "/xuong/bdtt", "")).toBe("module-bdtt");
+  });
+
   it("trang ngoài /xuong → không mục nào", () => {
     expect(getActiveNavKey(groups, "/", "")).toBeNull();
   });
 });
 
-describe("Tạm khóa BDTT, AM trên menu Cổng Xưởng", () => {
+describe("Đưa BDTT và AM vào menu Cổng Xưởng", () => {
   const modules: XuongPortalLink[] = [
     { key: "bdtt", label: "Bảo dưỡng tổng thể", shortLabel: "BDTT", icon: "workorder", href: "/worker" },
     { key: "am", label: "Công tác AM", shortLabel: "AM", icon: "calendar", href: "/am" },
     { key: "xuong", label: "Cổng quản lý Xưởng", shortLabel: "Xưởng", icon: "dashboard", href: "/xuong" }
   ];
 
-  it("menu Nhiệm vụ lớn tạm khóa BDTT, AM và KHMT (href: null)", () => {
-    const group = getXuongNavigation(qd, modules).find((item) => item.label === "Nhiệm vụ lớn");
+  it("menu Nhiệm vụ Xưởng mở BDTT và AM (KHMT giai đoạn 4 còn khóa)", () => {
+    const groupsWithAm = getXuongNavigation(qd, modules);
+    const group = groupsWithAm.find((item) => item.label === "Nhiệm vụ Xưởng");
     expect(group?.items.map((item) => [item.key, item.href])).toEqual([
-      ["module-bdtt", null],
-      ["module-am", null],
+      ["module-bdtt", "/worker"],
+      ["module-am", "/am"],
       ["khmt", null]
     ]);
+    expect(getActiveNavKey(groupsWithAm, "/am", "")).toBe("module-am");
+    expect(getActiveNavKey(groupsWithAm, "/xuong/am", "")).toBe("module-am");
   });
 
   it("trang chủ chuyển sang /xuong khi được cấp công tác Xưởng", () => {

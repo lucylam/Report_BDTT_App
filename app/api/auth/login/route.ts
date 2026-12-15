@@ -45,13 +45,13 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   const password = typeof body.password === "string" ? body.password : "";
 
   if (!username || !password) {
-    return toErrorResponse("Thieu ten dang nhap hoac mat khau.", 400);
+    return toErrorResponse("Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.", 400);
   }
 
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
     return toErrorResponse(
-      "Chua cau hinh Supabase server env nen khong the xac thuc mat khau.",
+      "Hệ thống chưa cấu hình máy chủ xác thực nên không thể đăng nhập.",
       503
     );
   }
@@ -65,7 +65,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   if (error) {
     if (isMissingPasswordHashColumn(error)) {
       return toErrorResponse(
-        "Chua apply migration profiles.password_hash tren Supabase.",
+        "Chưa cập nhật bảng xác thực mật khẩu trên hệ thống.",
         503
       );
     }
@@ -74,10 +74,10 @@ export const POST = async (request: Request): Promise<NextResponse> => {
 
   const profile = data as DbAuthProfile | null;
   if (!profile?.id || !profile.username) {
-    return toErrorResponse("Sai tai khoan hoac mat khau.", 401);
+    return toErrorResponse("Sai tên đăng nhập hoặc mật khẩu.", 401);
   }
   if (profile.is_active === false) {
-    return toErrorResponse("Tai khoan chua duoc kich hoat.", 403);
+    return toErrorResponse("Tài khoản chưa được kích hoạt.", 403);
   }
 
   const hasPasswordHash = Boolean(profile.password_hash);
@@ -86,7 +86,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     : password === DEFAULT_INITIAL_PASSWORD;
 
   if (!isPasswordValid) {
-    return toErrorResponse("Sai tai khoan hoac mat khau.", 401);
+    return toErrorResponse("Sai tên đăng nhập hoặc mật khẩu.", 401);
   }
 
   const token = await createAuthSessionToken({

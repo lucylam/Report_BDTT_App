@@ -92,7 +92,7 @@ export const getAuthenticatedProfile = async (
     return {
       ok: false,
       status: 401,
-      error: "Phien dang nhap khong hop le. Vui long dang nhap lai."
+      error: "Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại."
     };
   }
 
@@ -124,13 +124,13 @@ export const getAuthenticatedProfile = async (
   }
 
   if (!profile?.id || !profile.username) {
-    return { ok: false, status: 401, error: "Khong tim thay profile dang nhap." };
+    return { ok: false, status: 401, error: "Không tìm thấy hồ sơ đăng nhập." };
   }
   if (profile.is_active === false) {
-    return { ok: false, status: 403, error: "Tai khoan chua duoc kich hoat." };
+    return { ok: false, status: 403, error: "Tài khoản chưa được kích hoạt." };
   }
   if (getLoginUsername(profile.username) !== getLoginUsername(session.username)) {
-    return { ok: false, status: 401, error: "Phien dang nhap khong khop tai khoan." };
+    return { ok: false, status: 401, error: "Phiên đăng nhập không khớp tài khoản." };
   }
 
   return {
@@ -202,14 +202,14 @@ export const getAuthenticatedAccount = async (
     return {
       ok: false,
       status: 403,
-      error: "Tai khoan chua co trong danh sach noi bo."
+      error: "Tài khoản chưa có trong danh sách nội bộ."
     };
   }
   if (!account.canLogin) {
     return {
       ok: false,
       status: 403,
-      error: "Tai khoan tam chua duoc kich hoat."
+      error: "Tài khoản tạm chưa được kích hoạt."
     };
   }
 
@@ -231,7 +231,7 @@ export const getAuthenticatedDataAdmin = async (
     return {
       ok: false,
       status: 403,
-      error: "Chi tai khoan DATA admin moi duoc thuc hien thao tac nay."
+      error: "Chỉ tài khoản DATA admin mới được thực hiện thao tác này."
     };
   }
 
@@ -249,7 +249,7 @@ export const getAuthenticatedAdmin = async (
     return {
       ok: false,
       status: 403,
-      error: "Chi tai khoan admin moi duoc thuc hien thao tac nay."
+      error: "Chỉ tài khoản admin mới được thực hiện thao tác này."
     };
   }
 

@@ -208,9 +208,9 @@ const fetchRemoteAppData = async (
 const readAuthError = async (response: Response): Promise<string> => {
   try {
     const payload = (await response.json()) as AuthApiResponse;
-    return payload.error || "Khong xac thuc duoc tai khoan.";
+    return payload.error || "Không xác thực được tài khoản.";
   } catch {
-    return "Khong xac thuc duoc tai khoan.";
+    return "Không xác thực được tài khoản.";
   }
 };
 
@@ -354,7 +354,7 @@ export const useAppData = ({ sessionOnly = false }: UseAppDataOptions = {}): Use
     });
     const authAccount = payload.account;
     if (!authAccount) {
-      throw new Error("Khong doc duoc thong tin tai khoan sau khi dang nhap.");
+      throw new Error("Không đọc được thông tin tài khoản sau khi đăng nhập.");
     }
 
     const normalizedUsername = getLoginUsername(authAccount.username);
@@ -362,10 +362,10 @@ export const useAppData = ({ sessionOnly = false }: UseAppDataOptions = {}): Use
       (account) => getLoginUsername(account.username) === normalizedUsername
     );
     if (!localAccount) {
-      throw new Error(`Tai khoan ${authAccount.username} chua co trong danh sach noi bo.`);
+      throw new Error(`Tài khoản ${authAccount.username} chưa có trong danh sách nội bộ.`);
     }
     if (!localAccount.canLogin || !authAccount.canLogin) {
-      throw new Error("Tai khoan tam chua duoc kich hoat.");
+      throw new Error("Tài khoản tạm chưa được kích hoạt.");
     }
 
     const nextData = setAuthenticatedAccount(

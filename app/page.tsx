@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { AccountMenu } from "@/components/AccountMenu";
+import { LoginScreen } from "@/components/auth/LoginScreen";
 import { CompanyBrand } from "@/components/CompanyBrand";
 import { GlobalNotifications } from "@/components/GlobalNotifications";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Alert, Badge, Icon, type IconName } from "@/components/ui";
+import { Alert, AppLoadingState, Badge, Icon, type IconName } from "@/components/ui";
 import { getVietnameseGreeting, V10GreetingHeader, V10TopBar } from "@/components/v10/V10Visuals";
 import { isSessionOnlyAppData, useAppData } from "@/hooks/useAppData";
 import { usePortalModules } from "@/hooks/usePortalModules";
@@ -32,10 +33,11 @@ interface CockpitResponse {
 const HomePage = (): React.ReactElement => {
   const router = useRouter();
   // Trang chủ chỉ cần biết ai đang đăng nhập; riêng admin cần đủ dữ liệu để tính chỉ số BDTT.
-  const { currentAccount, data, logout, refreshRemoteData } = useAppData({ sessionOnly: true });
+  const { currentAccount, data, login, logout, refreshRemoteData } = useAppData({ sessionOnly: true });
   // Gọi danh sách công tác ngay khi mở trang, song song với kiểm tra phiên (không chờ nhau).
-  const { modules, loading, error } = usePortalModules(!data || Boolean(currentAccount));
+  const { modules, loading, error } = usePortalModules(Boolean(currentAccount));
   const [cockpit, setCockpit] = useState<CockpitResponse | null>(null);
+  const [isCongChung, setIsCongChung] = useState<boolean>(false);
   const reportDate = getOperationalReportDate();
   const readOnlyZoneViewer = isZoneViewerAccount(currentAccount);
   const readOnlyAccount = isReadOnlyBdttAccount(currentAccount);
@@ -63,15 +65,30 @@ const HomePage = (): React.ReactElement => {
     if (currentAccount?.mustChangePassword) router.replace("/change-password");
   }, [currentAccount, router]);
 
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      setIsCongChung(new URLSearchParams(window.location.search).get("cong") === "chung");
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, []);
+
   // Người Xưởng (được cấp công tác "xuong") mặc định vào Cổng Xưởng; "/?cong=chung" giữ trang này.
+  // Tài khoản ngoài Xưởng chỉ có 1 công tác được chuyển thẳng vào công tác đó.
   useEffect(() => {
     if (!currentAccount || currentAccount.mustChangePassword || loading) return;
     const target = getXuongPortalRedirect(modules, window.location.search);
-    if (target) router.replace(target);
-  }, [currentAccount, loading, modules, router]);
+    if (target) {
+      router.replace(target);
+      return;
+    }
+    if (!isCongChung && modules.length === 1 && modules[0]?.href) {
+      router.replace(modules[0].href);
+    }
+  }, [currentAccount, isCongChung, loading, modules, router]);
 
   useEffect(() => {
-    // Gọi cockpit ngay khi mở trang, song song với phiên và danh sách công tác.
+    if (!currentAccount) return;
+    // Gọi cockpit ngay khi đã đăng nhập, song song với danh sách công tác.
     // Máy chủ tự kiểm quyền (403 nếu không phải lãnh đạo); chỉ hiển thị khi isExecutive.
     let cancelled = false;
     void fetch("/api/cockpit", { cache: "no-store" })
@@ -83,7 +100,35 @@ const HomePage = (): React.ReactElement => {
         if (!cancelled) setCockpit({ ok: false, error: "Không kết nối được dữ liệu điều hành." });
       });
     return () => { cancelled = true; };
-  }, []);
+  }, [currentAccount]);
+
+  if (!data) {
+    return (
+      <AppLoadingState
+        description="Đang kiểm tra phiên đăng nhập..."
+        icon="dashboard"
+        title="Xưởng Điều khiển"
+      />
+    );
+  }
+
+  if (!currentAccount) {
+    return <LoginScreen onLogin={login} />;
+  }
+
+  const willAutoRedirect =
+    currentAccount.mustChangePassword ||
+    (!isCongChung && (loading || modules.some((m) => m.key === "xuong" && m.href.startsWith("/xuong")) || modules.length === 1));
+
+  if (willAutoRedirect) {
+    return (
+      <AppLoadingState
+        description="Đang mở không gian làm việc..."
+        icon="dashboard"
+        title="Xưởng Điều khiển"
+      />
+    );
+  }
 
   return (
     <main className="mobile-native-page min-h-dvh w-full max-w-[100vw] overflow-x-hidden px-2 py-2 sm:px-3 sm:py-3 lg:p-4">
@@ -129,12 +174,12 @@ const HomePage = (): React.ReactElement => {
           />
 
           {isExecutive ? (
-            <div className="mt-3">
+            <div className="mt-4">
               <ExecutiveCockpit bdtt={bdttMetrics} cockpit={cockpit} reportDate={reportDate} />
             </div>
           ) : null}
 
-          <div className="mt-3 grid min-w-0 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_17rem]">
+          <div className="mt-4 grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]">
             <section className="v10-card min-w-0 overflow-hidden">
               <header className="border-b border-[var(--v10-card-outer-ring)] px-4 py-3">
                 <h2 className="text-[15px] font-semibold text-[var(--foreground)]">
@@ -150,7 +195,7 @@ const HomePage = (): React.ReactElement => {
               {currentAccount && error ? <Alert className="m-3">{error}</Alert> : null}
 
               {currentAccount ? (
-                <div className="grid min-w-0 gap-3 p-3 sm:grid-cols-2">
+                <div className="grid min-w-0 gap-4 p-4 sm:grid-cols-2">
                   {modules.map((module) => (
                     <ModuleCard
                       description={module.description}

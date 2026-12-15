@@ -340,7 +340,7 @@ export const WorkerDesktopView = ({
 
         <section className="min-w-0 bg-transparent">
           <V10TopBar
-            contextPill={`Công việc · BDTT ${reportDate.slice(0, 4)}`}
+            contextPill={hasNavigation ? `Xưởng Điều khiển · BDTT ${reportDate.slice(0, 4)}` : `Công việc · BDTT ${reportDate.slice(0, 4)}`}
             rightSlot={
               <>
                 <p

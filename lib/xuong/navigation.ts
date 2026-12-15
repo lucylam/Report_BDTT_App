@@ -44,7 +44,7 @@ export const getXuongNavigation = (
   actor: XuongActor | null,
   portalModules: readonly XuongPortalLink[] = []
 ): readonly XuongNavGroup[] => {
-  // Các mục ngoài 3 chức năng đang triển khai (Báo cáo tuần, Danh sách nhân sự, Kế hoạch nghỉ phép) tạm khóa (href: null).
+  // Mở các công tác thuộc Xưởng (BDTT, AM...) ngay dưới nhóm Nhiệm vụ Xưởng trên sidebar.
   const moduleItems: XuongNavItem[] = portalModules
     .filter((module) => module.key !== "xuong" && module.href && !module.href.startsWith("/xuong"))
     .map((module) => ({
@@ -52,8 +52,7 @@ export const getXuongNavigation = (
       label: PORTAL_LABELS[module.key] ?? module.label,
       shortLabel: module.shortLabel,
       icon: module.icon,
-      href: null,
-      phase: "Tạm khóa"
+      href: module.href
     }));
   const groups: XuongNavGroup[] = [
     {
@@ -71,7 +70,7 @@ export const getXuongNavigation = (
       ]
     },
     {
-      label: "Nhiệm vụ lớn",
+      label: "Nhiệm vụ Xưởng",
       items: [
         ...moduleItems,
         { key: "khmt", label: "Kế hoạch mục tiêu (KHMT)", shortLabel: "KHMT", icon: "data", href: null, phase: "Giai đoạn 4" }
@@ -109,13 +108,19 @@ const isRouteUnder = (pathname: string, root: string): boolean =>
 export const isXuongRoute = (pathname: string): boolean => isRouteUnder(pathname, "/xuong");
 
 const isBdttRoute = (pathname: string): boolean =>
-  isRouteUnder(pathname, "/admin") || isRouteUnder(pathname, "/worker") || pathname === "/task-info";
+  isRouteUnder(pathname, "/admin") ||
+  isRouteUnder(pathname, "/worker") ||
+  pathname === "/task-info" ||
+  isRouteUnder(pathname, "/xuong/bdtt");
+
+const isAmRoute = (pathname: string): boolean =>
+  isRouteUnder(pathname, "/am") || isRouteUnder(pathname, "/xuong/am");
 
 export const isXuongWorkspaceRoute = (pathname: string): boolean =>
-  isXuongRoute(pathname) || isBdttRoute(pathname) || isRouteUnder(pathname, "/am");
+  isXuongRoute(pathname) || isBdttRoute(pathname) || isAmRoute(pathname);
 
 /**
- * Mục BDTT đại diện cả Giám sát và Công việc.
+ * Mục BDTT đại diện cả Giám sát và Công việc; mục AM đại diện Công tác AM.
  * Mục có ?query khớp được ưu tiên hơn mục cùng đường dẫn không có query.
  */
 export const getActiveNavKey = (
@@ -128,6 +133,7 @@ export const getActiveNavKey = (
   for (const item of groups.flatMap((group) => group.items)) {
     if (!item.href) continue;
     if (item.key === "module-bdtt" && isBdttRoute(pathname)) return item.key;
+    if (item.key === "module-am" && isAmRoute(pathname)) return item.key;
     const [path, query = ""] = item.href.split("?");
     const pathMatch = path === "/xuong" ? pathname === "/xuong" : isRouteUnder(pathname, path);
     if (!pathMatch) continue;

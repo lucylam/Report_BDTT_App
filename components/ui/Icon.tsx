@@ -1,4 +1,5 @@
 import {
+  AlertCircle,
   BarChart3,
   Bell,
   BriefcaseBusiness,
@@ -15,6 +16,7 @@ import {
   FlaskConical,
   Gauge,
   History,
+  Info,
   LayoutDashboard,
   ListChecks,
   LoaderCircle,
@@ -36,6 +38,7 @@ import { cn } from "@/lib/ui";
 
 export type IconName =
   | "account"
+  | "alert"
   | "bell"
   | "camera"
   | "calendar"
@@ -51,6 +54,7 @@ export type IconName =
   | "demo"
   | "help"
   | "history"
+  | "info"
   | "list"
   | "loading"
   | "logout"
@@ -75,6 +79,7 @@ interface IconProps {
 
 const iconMap: Record<IconName, LucideIcon> = {
   account: UserCircle,
+  alert: AlertCircle,
   bell: Bell,
   camera: Camera,
   calendar: CalendarDays,
@@ -90,6 +95,7 @@ const iconMap: Record<IconName, LucideIcon> = {
   demo: FlaskConical,
   help: CircleHelp,
   history: History,
+  info: Info,
   list: ListChecks,
   loading: LoaderCircle,
   logout: LogOut,

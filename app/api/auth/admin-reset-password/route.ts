@@ -31,7 +31,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
 
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
-    return errorResponse("Chua cau hinh Supabase server.", 503);
+    return errorResponse("Hệ thống chưa cấu hình máy chủ xác thực.", 503);
   }
 
   const auth = await getAuthenticatedAdmin(request, supabase);
@@ -40,7 +40,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   const body = (await request.json().catch(() => null)) as ResetPasswordBody | null;
   const username = getLoginUsername(body?.username ?? "");
   if (!username) {
-    return errorResponse("Thieu tai khoan can dat lai mat khau.", 400);
+    return errorResponse("Thiếu tài khoản cần đặt lại mật khẩu.", 400);
   }
 
   const { data, error } = await supabase
@@ -53,10 +53,10 @@ export const POST = async (request: Request): Promise<NextResponse> => {
 
   const profile = data as ResetTargetProfile | null;
   if (!profile?.id || !profile.username) {
-    return errorResponse("Khong tim thay tai khoan.", 404);
+    return errorResponse("Không tìm thấy tài khoản.", 404);
   }
   if (profile.is_active === false) {
-    return errorResponse("Tai khoan chua duoc kich hoat.", 400);
+    return errorResponse("Tài khoản chưa được kích hoạt.", 400);
   }
 
   const { error: authUpdateError } = await supabase.auth.admin.updateUserById(
@@ -64,7 +64,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     { password: DEFAULT_INITIAL_PASSWORD }
   );
   if (authUpdateError) {
-    return errorResponse(`Khong dat lai duoc tai khoan Auth: ${authUpdateError.message}`, 500);
+    return errorResponse(`Không đặt lại được tài khoản xác thực: ${authUpdateError.message}`, 500);
   }
 
   const { error: profileUpdateError } = await supabase
@@ -78,7 +78,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   if (profileUpdateError) {
     return errorResponse(
       isMissingPasswordColumn(profileUpdateError.message)
-        ? "Chua apply migration profiles.password_hash tren Supabase."
+        ? "Chưa cập nhật bảng xác thực mật khẩu trên hệ thống."
         : profileUpdateError.message,
       isMissingPasswordColumn(profileUpdateError.message) ? 503 : 500
     );

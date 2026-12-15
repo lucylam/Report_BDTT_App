@@ -178,7 +178,7 @@ export const AdminShell = ({
           />
           <div className="hidden lg:block">
             <V10TopBar
-              contextPill={`Giám sát · BDTT ${campaignYear}`}
+              contextPill={hasNavigation ? `Xưởng Điều khiển · BDTT ${campaignYear}` : `Giám sát · BDTT ${campaignYear}`}
               rightSlot={
                 <>
                   {campaignSelect}
@@ -208,7 +208,7 @@ export const AdminShell = ({
                   {selectedCampaign.code} · {campaignStatusLabels[selectedCampaign.status]}. {selectedCampaign.status === "correction" ? "Chỉ DATA admin được hiệu chỉnh." : "Dữ liệu đang ở chế độ chỉ xem."}
                 </Alert>
               ) : null}
-              <V10PageMotion key={pathname}>{children}</V10PageMotion>
+              <V10PageMotion className="flex min-w-0 flex-col gap-4 lg:gap-5" key={pathname}>{children}</V10PageMotion>
             </div>
           </div>
         </section>

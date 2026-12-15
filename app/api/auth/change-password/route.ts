@@ -37,22 +37,22 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     getRequestCookie(request, AUTH_SESSION_COOKIE)
   );
   if (!session) {
-    return toErrorResponse("Phien dang nhap khong hop le. Vui long dang nhap lai.", 401);
+    return toErrorResponse("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.", 401);
   }
 
   const body = (await request.json()) as ChangePasswordBody;
   const nextPassword = typeof body.nextPassword === "string" ? body.nextPassword : "";
   if (nextPassword.length < 6) {
-    return toErrorResponse("Mat khau moi phai co it nhat 6 ky tu.", 400);
+    return toErrorResponse("Mật khẩu mới phải có ít nhất 6 ký tự.", 400);
   }
   if (nextPassword === DEFAULT_INITIAL_PASSWORD) {
-    return toErrorResponse("Khong duoc dung lai mat khau mac dinh.", 400);
+    return toErrorResponse("Không được dùng lại mật khẩu mặc định.", 400);
   }
 
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
     return toErrorResponse(
-      "Chua cau hinh Supabase server env nen khong the doi mat khau.",
+      "Hệ thống chưa cấu hình máy chủ xác thực nên không thể đổi mật khẩu.",
       503
     );
   }
@@ -66,7 +66,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   if (error) {
     if (isMissingPasswordHashColumn(error)) {
       return toErrorResponse(
-        "Chua apply migration profiles.password_hash tren Supabase.",
+        "Chưa cập nhật bảng xác thực mật khẩu trên hệ thống.",
         503
       );
     }
@@ -75,17 +75,17 @@ export const POST = async (request: Request): Promise<NextResponse> => {
 
   const profile = data as DbPasswordProfile | null;
   if (!profile?.id || profile.username !== session.username) {
-    return toErrorResponse("Phien dang nhap khong khop tai khoan.", 401);
+    return toErrorResponse("Phiên đăng nhập không khớp tài khoản.", 401);
   }
   if (profile.is_active === false) {
-    return toErrorResponse("Tai khoan chua duoc kich hoat.", 403);
+    return toErrorResponse("Tài khoản chưa được kích hoạt.", 403);
   }
 
   const isSamePassword = profile.password_hash
     ? verifyPassword(nextPassword, profile.password_hash)
     : nextPassword === DEFAULT_INITIAL_PASSWORD;
   if (isSamePassword) {
-    return toErrorResponse("Mat khau moi phai khac mat khau hien tai.", 400);
+    return toErrorResponse("Mật khẩu mới phải khác mật khẩu hiện tại.", 400);
   }
 
   const { error: updateError } = await supabase
@@ -99,7 +99,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   if (updateError) {
     if (isMissingPasswordHashColumn(updateError)) {
       return toErrorResponse(
-        "Chua apply migration profiles.password_hash tren Supabase.",
+        "Chưa cập nhật bảng xác thực mật khẩu trên hệ thống.",
         503
       );
     }
