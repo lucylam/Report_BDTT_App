@@ -10,7 +10,7 @@ import {
   buildAnnexTsv,
   formatAnnexNumber
 } from "@/lib/xuong/leave/annex";
-import { defaultLeaveRow, daysInMonth, shiftCodeFor } from "@/lib/xuong/leave/calendar";
+import { buildMonthCalendarWeeks, defaultLeaveRow, daysInMonth, shiftCodeFor } from "@/lib/xuong/leave/calendar";
 import { leaveRowIssues } from "@/lib/xuong/leave/checks";
 import {
   DEFAULT_LEAVE_CODES,
@@ -371,5 +371,26 @@ describe("phụ lục tờ trình (docs/04)", () => {
     expect(lines[0].split("\t")).toHaveLength(5 + 31 + 14 + 1);
     expect(lines[1]).toContain("- Lý do: Bận việc gia đình; - Nơi nghỉ phép");
     expect(lines[1].split("\t").slice(-15, -1).join(",")).toBe("20,0,0,0,0,0,3,0,0,0,0,0,0,23");
+  });
+
+  it("buildMonthCalendarWeeks dựng ma trận 7 cột T2->CN khớp mọi tháng", () => {
+    // 12/2026: ngày 1 là Thứ 3 (index 1 trong tuần T2..CN), 31 ngày -> tuần cuối kết thúc T5 (index 3)
+    const dec2026 = buildMonthCalendarWeeks("2026-12");
+    expect(dec2026.every((w) => w.length === 7)).toBe(true);
+    expect(dec2026[0]).toEqual([null, 0, 1, 2, 3, 4, 5]);
+    const flatDec = dec2026.flat().filter((d): d is number => d !== null);
+    expect(flatDec).toHaveLength(31);
+    expect(flatDec[0]).toBe(0);
+    expect(flatDec[30]).toBe(30);
+
+    // 02/2028 (năm nhuận): ngày 1 là Thứ 3, 29 ngày
+    const feb2028 = buildMonthCalendarWeeks("2028-02");
+    expect(feb2028.every((w) => w.length === 7)).toBe(true);
+    expect(feb2028.flat().filter((d) => d !== null)).toHaveLength(29);
+
+    // 11/2026: ngày 1 là Chủ nhật -> 6 ô trống T2..T7 ở đầu
+    const nov2026 = buildMonthCalendarWeeks("2026-11");
+    expect(nov2026[0]).toEqual([null, null, null, null, null, null, 0]);
+    expect(nov2026.flat().filter((d) => d !== null)).toHaveLength(30);
   });
 });

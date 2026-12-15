@@ -1,0 +1,213 @@
+# PROJECT STATUS · WebApp_BDTT & Cổng quản lý Xưởng Điều khiển
+
+> **Tài liệu sống (Living Document):** Tổng hợp toàn bộ lịch sử, mục tiêu, công nghệ, cấu trúc mã nguồn, lược đồ dữ liệu, hiện trạng và hướng dẫn nhập môn cho bất kỳ thành viên hoặc AI agent mới nào tiếp nhận dự án.  
+> **Cập nhật lần cuối:** 15/12/2026 (nhánh `feature/mobile-ux-v10`, sau PR #12 trên `main`)  
+> **Quy tắc bắt buộc:** Mọi agent trước khi bắt đầu việc phải đọc file này, và sau khi hoàn tất bất kỳ thay đổi nào (tính năng, sửa lỗi lớn, migration, đổi cấu trúc/UI) **bắt buộc cập nhật lại file này** trước khi tạo PR.
+
+---
+
+## 1. Thông tin định danh & Mục tiêu từ ban đầu
+
+- **Đơn vị sử dụng:** Xưởng Điều khiển — Nhà máy Đạm Cà Mau (PVCFC), quy mô **55 CBCNV** thuộc **5 đơn vị** (`nvx`: Nhân viên Xưởng/Ban lãnh đạo, `tbch`: Đội TB Chấp hành, `tbhtdk`: Đội TB Hệ thống điều khiển, `tbdl`: Đội TB Đo lường, `tructa`: Tổ Trực ca điều khiển).
+- **Chủ dự án / Admin kỹ thuật:** Lâm Phùng Phước Vinh (`001496`, tài khoản `vinhlpp`).
+- **Kiến trúc tổng thể "Một repo — Hai lớp":**
+  1. **Lớp 1 — Nền WebApp_BDTT (đang chạy Production):** Phục vụ **Bảo dưỡng tổng thể (BDTT)** đa kỳ chiến dịch (quản lý Work Order, nhập tiến độ công nhân, duyệt/nhập liệu nhóm trưởng, ghi nhận bất thường + ảnh, đồng bộ Google Sheets, xuất Excel) và **Công tác AM** (`/am`).
+  2. **Lớp 2 — Cổng quản lý Xưởng Điều khiển (`/xuong/*`, đang xây chồng lên nền sẵn có):** Hợp nhất các công tác quản trị & tác nghiệp của Xưởng trên **cùng hạ tầng Auth, Supabase và Vercel**, theo triết lý cốt lõi:
+     > *"Mỗi việc chỉ nhập một lần, tại người làm; mọi báo cáo là góc nhìn của cùng một dữ liệu."* (`docs/cong-quan-ly-xuong/docs/00-tong-quan.md`)
+- **Ràng buộc bất biến:**
+  - **Không làm hỏng BDTT/AM:** Không tự ý đổi hành vi, route, hay bảng của BDTT khi triển khai Cổng Xưởng.
+  - **Tách quyền kỹ thuật và quyền nghiệp vụ:** Vai trò `admin` quản trị tài khoản/mật khẩu/vai trò/cấu hình; quyền duyệt nghiệp vụ thuộc về Quản đốc (`manager`), Phó Quản đốc (`deputy_manager`), Đội trưởng/Trưởng đơn vị (`unit_head`), Tổng hợp (`coordinator`).
+  - **An toàn Production:** Tuyệt đối không chạy migration hoặc seed lên DB production khi chưa có backup đã kiểm chứng khôi phục và chưa có xác nhận của anh Vinh.
+
+---
+
+## 2. Công nghệ & Hạ tầng (Tech Stack)
+
+Lấy đúng theo `package.json`:
+
+| Thành phần | Công nghệ / Phiên bản | Vai trò |
+|---|---|---|
+| **Framework** | Next.js `16.2.7` (App Router · Turbopack) | SSR/CSR, API Route Handlers |
+| **UI Library** | React `19.2.7` · TypeScript `6.0.3` | Strict typing (`tsc --noEmit`) |
+| **Styling & Motion** | Tailwind CSS `4.3.0` (`@tailwindcss/postcss`) · Framer Motion (`motion` `15.0.2`) | Ngôn ngữ giao diện V10 Glassmorphism (Light & Dark) |
+| **Biểu đồ & Icon** | ECharts `6.1.0` · Lucide React `1.18.0` · Sonner `2.0.8` | KPI Sparklines, biểu đồ cột/tròn, toast kính mờ |
+| **Database & Storage** | Supabase (`@supabase/supabase-js` `2.107.0` — Postgres + Storage) | Lưu trữ dữ liệu & ảnh hiện trường (`BDTT_WebApp`) |
+| **Google Sheets & Excel** | Google Sheets Service Account API · SheetJS (`xlsx` `0.18.5`) | Đọc/đồng bộ Google Sheets, xuất Excel báo cáo & phụ lục |
+| **Hosting & Monitoring** | Vercel · `@vercel/speed-insights` `2.0.0` | Triển khai & theo dõi tốc độ |
+| **Kiểm thử** | Vitest `4.1.8` · Playwright `1.65.2` · ESLint `9.39.4` | Unit/API tests (`npm test`), E2E, lint |
+
+### Kiến trúc Auth, Bảo mật & Chế độ Test
+- **Xác thực tùy biến (không dùng Supabase Auth):** Mật khẩu hash `scrypt` lưu trong `public.profiles`; phiên đăng nhập qua HTTP-only cookie `bdtt-auth-session` ký HMAC.
+- **Truy cập DB:** Toàn bộ đọc/ghi Supabase đi qua Next.js server API dùng Service Role Key (`createSupabaseAdminClient`), không để lộ service key xuống browser.
+- **Chống CSRF:** Các route ghi dùng `isAllowedRequestOrigin` kiểm tra origin hợp lệ.
+- **Chế độ Test (`/xuong/test` & `XuongTestBar`):** Bật trong dev (`NODE_ENV !== "production"`) hoặc khi đặt `NEXT_PUBLIC_XUONG_TEST_MODE=1`. Chặn `fetch` sang `/api/xuong/*` ở trình duyệt để lưu dữ liệu thử nghiệm vào `localStorage`, giúp đóng vai **8 nhân sự mẫu** (`Quản đốc`, `Tổng hợp`, `ĐT TBĐL`, `TT TBĐL`, `ĐT TBCH`, `ĐT TBHTĐK`, `TT Trực ca`, `KTV TBĐL`) **mà tuyệt đối không chạm DB Supabase**.
+
+---
+
+## 3. Cấu trúc thư mục & Tuyến trang (Project Structure)
+
+```text
+BDTT_Webapp/
+├── project_status.md                  # Tài liệu sống mô tả toàn dự án (đọc đầu tiên)
+├── CLAUDE.md                          # Quy tắc repo cho mọi agent (track Git)
+├── docs/cong-quan-ly-xuong/           # Bộ đặc tả v2 đầy đủ (00..13), mẫu phụ lục, dữ liệu test
+│   ├── CLAUDE.md                      # Hướng dẫn kỹ thuật chi tiết cho Cổng Xưởng
+│   ├── docs/00-tong-quan.md .. 13-quy-uoc-du-lieu.md
+│   └── reference/                     # Mẫu Excel báo cáo tuần, tờ trình 12/2026
+├── supabase/migrations/               # 36 file migration (BDTT + AM + Cổng Xưởng)
+├── app/                               # App Router pages & 63 API route handlers
+│   ├── page.tsx                       # Trang chủ gộp đăng nhập (style Facebook V10) / điều hướng vào Xưởng
+│   ├── login/, change-password/, help/
+│   ├── admin/                         # BDTT Admin: /admin, /admin/personnel, /admin/tasks, /admin/upload
+│   ├── worker/, task-info/            # BDTT công nhân thực hiện & chi tiết đầu việc
+│   ├── am/                            # Công tác AM
+│   ├── xuong/                         # Cổng quản lý Xưởng Điều khiển (V10 Workspace)
+│   │   ├── page.tsx                   # /xuong — Tổng quan Xưởng & Nhiệm vụ (BDTT, AM)
+│   │   ├── bao-cao-tuan/page.tsx      # /xuong/bao-cao-tuan — Báo cáo đội · Tổng quan Xưởng · Nguồn Sheet
+│   │   ├── nghi-phep/page.tsx         # /xuong/nghi-phep — Bảng tháng · Duyệt · Tra cứu · Phụ lục · Danh mục
+│   │   ├── nhan-su/page.tsx           # /xuong/nhan-su — Danh sách 55 nhân sự & trạng thái tài khoản
+│   │   ├── quan-tri/vai-tro/page.tsx  # /xuong/quan-tri/vai-tro — Phân quyền vai trò & khóa/reset MK
+│   │   ├── quan-tri/nhat-ky/page.tsx  # /xuong/quan-tri/nhat-ky — Audit log (đối chiếu giá trị cũ/mới)
+│   │   ├── bdtt/, am/                 # Lối nhúng/chuyển tiếp BDTT & AM trong khung Xưởng
+│   │   └── test/page.tsx              # /xuong/test — Bảng bật/tắt & chọn vai kiểm thử cục bộ
+│   └── api/                           # 63 route.ts (39 route BDTT/AM/Auth/Notif + 24 route /api/xuong/*)
+│       └── xuong/
+│           ├── me/                    # Hồ sơ nhân sự, quyền, phạm vi & vai trò hiện hành
+│           ├── nhan-su/               # Danh sách nhân sự theo phạm vi quyền
+│           ├── nghi-phep/             # bang, bang/hanh-dong, duyet, de-nghi-doi, dot-xuat, tra-cuu, quy-phep, ngay-le, danh-muc
+│           ├── bao-cao-tuan/          # index, so-lieu, cong-viec, hanh-dong, xuong, dong-bo, nguon, tai-file
+│           └── quan-tri/              # vai-tro, tai-khoan, nhat-ky
+├── components/
+│   ├── ui/                            # Hệ component chuẩn: Alert, Badge, Button, Dialog, Icon, Widget...
+│   ├── v10/                           # Hệ thống giao diện V10 Glassmorphism (V10Visuals.tsx, v10.css)
+│   ├── auth/, admin/, worker/, tasks/, task-info/, GlobalNotifications.tsx
+│   └── xuong/
+│       ├── XuongWorkspace.tsx         # Khung Xưởng: Sidebar sticky (Desktop) + Bottom Nav & Drawer (Mobile)
+│       ├── XuongShell.tsx             # V10TopBar + PageHeader + nội dung chính
+│       ├── XuongTestBar.tsx           # Thanh chuyển vai test (1 dòng select trên mobile, pill trên desktop)
+│       ├── leave/                     # LeavePlanTab, LeaveGrid, LeaveMobileCalendar, LeaveApprovalTab, LeaveLookupTab, LeaveAnnexTab, LeaveConfigTab
+│       └── weekly/                    # WeeklyTeamTab, WeeklyXuongTab, WeeklySourcesTab, WeeklyNumbersCard, WeeklyTaskSection, WeeklyEditor, WeeklyHistoryLedger
+├── hooks/                             # useAppData.ts, useAmData.ts, usePortalModules.ts, useXuongMe.ts
+├── lib/
+│   ├── api/, supabase/, google/, excel/
+│   └── xuong/
+│       ├── actor.ts, permissions.ts, navigation.ts, approvals.ts, audit.ts, personnel.ts, types.ts
+│       ├── testPersonas.ts, testStore.ts, testLeaveStore.ts, testAdminStore.ts, testWeeklySeed.json
+│       ├── leave/                     # annex.ts, balancePaste.ts, calendar.ts, checks.ts, codes.ts, http.ts, server.ts, sums.ts, vnHolidays.ts, workflow.ts
+│       └── weekly/                    # access.ts, bookServer.ts, compute.ts, export.ts, leaves.ts, parse.ts, prServer.ts, server.ts, tasks.ts, template.ts, view.ts, week.ts, xlsx.ts
+└── tests/                             # 55 file unit/API test (Vitest)
+```
+
+---
+
+## 4. Lược đồ dữ liệu (Data Schema — 36 migrations, 55 bảng)
+
+Toàn bộ schema nằm trong `supabase/migrations/` (36 file, chuẩn hóa quy ước trạng thái/vai trò tiếng Anh).
+
+### 4.1. Nền tảng chung & Cổng (4 bảng)
+- `profiles`: Tài khoản đăng nhập, `password_hash` (`scrypt`), trạng thái hoạt động, cờ đổi mật khẩu, vai trò tổng.
+- `app_modules`, `app_module_memberships`: Khai báo các công tác trong cổng chung (`bdtt`, `am`, `xuong`) và thành viên được truy cập.
+- `app_notifications`: Thông báo dùng chung toàn app (đã lọc ẩn nhóm nhắc trễ BDTT `bdtt_reporter_reminder`, `bdtt_admin_missing_report_summary`, `bdtt_group_missing_report_summary` ở API hiển thị).
+
+### 4.2. Module BDTT (23 bảng — giữ nguyên, không phá vỡ)
+- **Chiến dịch & Tổ chức BDTT:** `bdtt_campaigns`, `bdtt_campaign_groups`, `bdtt_campaign_subgroups`, `bdtt_campaign_members`, `bdtt_campaign_member_scopes`, `bdtt_campaign_plan_points`, `bdtt_campaign_schedule_events`, `bdtt_campaign_events`, `bdtt_campaign_archive_revisions`, `bdtt_team_roles`, `bdtt_personnel_org_audit`.
+- **Công việc & Tiến độ:** `import_batches`, `tasks`, `progress`, `daily_snapshots`, `bdtt_task_events`, `data_issue_reports`, `google_sheet_sync_runs`.
+- **Bất thường hiện trường & Dùng thử:** `bdtt_abnormalities`, `bdtt_abnormality_photos`, `bdtt_abnormality_events`, `bdtt_trial_runs`, `bdtt_trial_task_backups`.
+
+### 4.3. Module AM (5 bảng)
+- `am_module_roles`, `am_tasks`, `am_task_assignees`, `am_task_photos`, `am_task_events`.
+
+### 4.4. Core Cổng Xưởng (`core_*` — 8 bảng)
+- `core_org_units`: 5 đơn vị thuộc Xưởng (`nvx`, `tbch`, `tbhtdk`, `tbdl`, `tructa`).
+- `core_employees`: Hồ sơ chuẩn 55 CBCNV (liên kết tài khoản `profiles` qua migration `20261209000300`).
+- `core_employee_assignments`: Lịch sử điều động / kíp / chế độ làm việc (`office` / `shift`, `crew` 1–4).
+- `core_role_assignments`: Gán vai trò có hiệu lực & ủy quyền có thời hạn (`valid_from`, `valid_to`, `scope_unit_id`, `delegated_by`). Các vai trò chuẩn:
+  - `manager` (Quản đốc), `deputy_manager` (Phó Quản đốc), `unit_head` (Trưởng đơn vị/Đội trưởng), `coordinator` (Người tổng hợp), `admin` (Admin kỹ thuật).
+- `core_settings`: Cấu hình động (vd: lịch mở bảng phép, nhóm BDĐK, đơn vị kích hoạt báo cáo tuần).
+- `core_approvals`, `core_audit_log`, `core_files`, `core_notifications`: Lịch sử duyệt dùng chung, nhật ký kiểm toán không sửa/xóa, đính kèm, thông báo nội bộ Xưởng.
+
+### 4.5. Module Kế hoạch nghỉ phép (`lv_*` — 9 bảng)
+- `lv_codes`: 17 mã chấm công chuẩn (`NM`, `N`, `Đ`, `HT`, `CT`, `VP`, `P`, `NB`, `H`, `O`, `O/H`, ...) + hỗ trợ mã ghép trực thay.
+- `lv_holidays`: Ngày nghỉ lễ chính thức VN (đã seed 2026–2028 từ Luật Lao động 2019: Dương lịch + Tết Âm lịch + Giỗ Tổ + nghỉ bù).
+- `lv_shift_patterns`: Chu kỳ ca kíp trực ca 4 kíp (`TCDK`) để tự điền mặc định tháng.
+- `lv_plans`, `lv_plan_rows`: Bảng tháng theo đơn vị (`status`: `draft` | `pending` | `approved` | `returned`) và dòng từng nhân sự (`cells[31]`, `note`, `confirmed_at`).
+- `lv_balances`, `lv_balance_adjustments`: Tồn phép năm, giờ nghỉ bù và điều chỉnh quỹ phép.
+- `lv_change_requests`, `lv_adhoc_logs`: Đề nghị đổi phép sau khi bảng đã duyệt & nhật ký nghỉ đột xuất.
+
+### 4.6. Báo cáo tuần & Sổ công việc sống (`wr_*`, `cv_*`, `pr_*` — 6 bảng)
+- `wr_reports`: Báo cáo tuần theo đội + tuần ISO (`wr_reports.bddk_groups`, `next_week_leaves`, trạng thái duyệt).
+- `wr_pm_monthly`: Số liệu BDĐK kế hoạch / thực hiện tháng theo từng đội & tổ chuyên môn.
+- `wr_gsheet_sources`: Cấu hình nguồn Google Sheet dự phòng cho đội.
+- `cv_tasks`, `cv_task_updates`: Sổ công việc sống (8 loại việc Mục 3–9: SCĐX, tồn đọng BDĐK, mua sắm, dự án, cải tiến...), cập nhật tiến độ `%`, lịch sử hoàn thành năm.
+- `pr_reports`: Báo cáo tuần cấp Xưởng tổng hợp từ các đội (`nhap` / `cho_duyet` / `da_duyet` / `tra_lai` — chờ đồng bộ dần sang quy ước tiếng Anh ở các đợt refactor tới).
+
+---
+
+## 5. Tình trạng hiện tại (cập nhật 15/12/2026)
+
+| Phân hệ / Giai đoạn | Trạng thái | Chi tiết thực tế đã triển khai | Phần chưa làm / Tiếp theo |
+|---|---|---|---|
+| **BDTT & AM** | Đang chạy Production | Đa kỳ chiến dịch, báo cáo công nhân/nhóm trưởng, bất thường, Google Sheets sync, xuất Excel | Giữ ổn định, không thay đổi hành vi |
+| **GĐ 0: Nền tảng & Phân quyền** | Hoàn thiện lõi + UI Quản trị | 55 CBCNV, 5 đơn vị, `core_role_assignments`, tách `admin` kỹ thuật khỏi quyền duyệt; đã có 2 trang `/xuong/quan-tri/vai-tro` & `/xuong/quan-tri/nhat-ky`; khóa reset MK chỉ cho `admin` | Checklist backup & nghiệm thu go-live Production chính thức cho phần Xưởng |
+| **GĐ 1: Nghỉ phép** | Xong đầy đủ code, sẵn sàng thí điểm | Bảng tháng giống Excel (17 mã, mã ghép, kiểm tra lỗi, lịch sử), duyệt 2 cấp (`NVX` 4 bước, Đội 5 bước), phụ lục A4 PDF chuẩn tờ trình, tra cứu khi duyệt, tự điền lễ VN 2026–2028, chế độ **Lịch của tôi** 7 cột trên Mobile | Thí điểm chạy thật tháng tiếp theo cùng các đội |
+| **GĐ 1T & GĐ 2: Báo cáo tuần + Sổ sống** | Đã merge lõi lên `main` | Sổ công việc sống `cv_tasks`, bảng BDĐK theo Tổ chuyên môn, đồng bộ 3 tab Tổng quan/Nhập tuần/Chi tiết, tự kéo người nghỉ phép tuần tới từ `lv_*`, lịch sử năm + xuất Excel | Tự động nhắc hạn T5 17:00 (cron/email/PNG), mở biểu mẫu riêng Tổ Trực ca (`tructa`), chuẩn hóa quyền Tổ trưởng qua `core_role_assignments` |
+| **GĐ 3: Báo cáo Xưởng tự gộp** | Đã làm phần lõi (`pr_reports`) | Tự gộp báo cáo từ các đội đã gửi, Tổng hợp rà soát & trình QĐ, QĐ nhận xét & duyệt chốt, xuất Excel | Kết nối email gửi GĐNM & chốt mẫu Excel chính thức của Xưởng |
+| **GĐ 4: KHMT** | Chưa làm | Đã khóa mục trên điều hướng | Thiết kế bảng & giao diện mục tiêu năm |
+| **GĐ 5: Module khác & nối BDTT** | Chưa làm | Đã gom BDTT & AM vào nhóm `Nhiệm vụ Xưởng` trên điều hướng | Nối dữ liệu xuyên suốt BDĐK/phiếu bất thường/dự án |
+| **Giao diện V10 & Mobile UX** | V10 + Mobile xong trên `feature/mobile-ux-v10` | Thiết kế Glassmorphism Light/Dark, gộp trang chủ & login kiểu Facebook, logo PVCFC tách nền, `V10WorkflowStepper` động, thông báo gọn kiểu Facebook; Mobile-first với Header 1 dòng + Bottom Nav + Drawer `Thêm`, thẻ Quản trị `Vai trò`/`Nhật ký`, và `Lịch của tôi` + Sticky Bottom Code Picker | Merge PR `feature/mobile-ux-v10` vào `main` |
+
+---
+
+## 6. Lịch sử các cột mốc & PR gần đây
+
+| Thời điểm | Commit / PR | Nội dung chính |
+|---|---|---|
+| 14/12/2026 | PR `#7`, `#8`, `#9` | Tinh gọn Cổng Xưởng (mở 3 chức năng), cố định thanh điều hướng giữa các công tác, mẫu báo cáo tuần bản 2 & hạn gửi đội T5 17:00 |
+| 14–15/12/2026 | `15ff949` | Đưa GĐ2 Sổ công việc sống (`cv_tasks`, `pr_reports`), kiểm CSRF cho API Xưởng và khóa Test Mode lên `main` |
+| 15/12/2026 | PR `#10`, `#11` | Tái thiết kế toàn diện giao diện **V10 Glassmorphism** (Light/Dark, SVG sparklines, animation mượt, khoảng cách block thoáng) |
+| 15/12/2026 | PR `#12` (`795c371`) | Gộp trang chủ/đăng nhập kiểu Facebook + logo tách nền; đồng bộ Nghỉ phép V10; `V10WorkflowStepper` động; thông báo kiểu Facebook & tắt nhắc trễ BDTT; chuẩn hóa phân quyền `admin` + 2 trang `/xuong/quan-tri/*`; sửa tự xóa `?donVi` cũ khi đổi vai |
+| 15/12/2026 | `c4891e1` (`feature/mobile-ux-v10`, đang chờ merge) | Tối ưu toàn diện Mobile UX: Header 1 dòng + Bottom Nav + Drawer `Thêm`, Mobile Card List cho `Vai trò` & `Nhật ký`, `V10WorkflowStepper` 1 dòng, `.v10-pill-tabs` cuộn ngang, **`Lịch của tôi` 7 cột T2–CN** + **Sticky Bottom Code Picker** (Portal), và **tạo `project_status.md`** |
+
+---
+
+## 7. Các điểm mở & Việc cần làm tiếp theo
+
+Tham chiếu chi tiết thêm ở [11-cac-diem-can-chot.md](docs/cong-quan-ly-xuong/docs/11-cac-diem-can-chot.md):
+1. **Merge & kiểm thử thực tế Mobile:** Merge PR `feature/mobile-ux-v10` vào `main`, test thực tế trên điện thoại iOS/Android của CBCNV.
+2. **Các điểm nghiệp vụ cần chốt (#1, #14, #16, #17):** Chốt người tổng hợp chính + form Excel Xưởng, danh sách email CC khi gửi báo cáo, biểu mẫu báo cáo tuần cho **Tổ Trực ca (`tructa`)**, và luồng đồng bộ Work Order.
+3. **Nợ kỹ thuật nhỏ cần dọn dần:**
+   - Chuyển kiểm tra quyền `Tổ trưởng` từ so khớp chuỗi `title === "Tổ trưởng"` sang bản ghi trong `core_role_assignments`.
+   - Đồng bộ tên bảng/giá trị GĐ2 (`cv_*`/`pr_*`) theo quy ước tiếng Anh trong `13-quy-uoc-du-lieu.md` nếu mở rộng GĐ4–GĐ5.
+   - Bổ sung cron/email tự động nhắc hạn báo cáo tuần & xuất ảnh snapshot.
+4. **Lộ trình tiếp theo:** Thí điểm Nghỉ phép & Báo cáo tuần GĐ2 trên Production → Triển khai GĐ4 (KHMT) → GĐ5 (nối BDTT & bất thường).
+
+---
+
+## 8. Hướng dẫn nhập môn nhanh cho Agent mới (Onboarding & Lưu ý kỹ thuật)
+
+1. **Đọc trước khi code:** Đọc [project_status.md](project_status.md) → [CLAUDE.md](CLAUDE.md) → [docs/cong-quan-ly-xuong/CLAUDE.md](docs/cong-quan-ly-xuong/CLAUDE.md) → [12-khao-sat-webapp-bdtt.md](docs/cong-quan-ly-xuong/docs/12-khao-sat-webapp-bdtt.md).
+2. **Quy trình Git bắt buộc (Feature Branch → PR → Merge):**
+   - Luôn `fetch origin main` rồi tách nhánh mới (`feature/<ten>` hoặc `xuong/<giai-doan>-<ten>`). **Không sửa/commit/push thẳng lên `main`.**
+   - Không stage các file bí mật/local chưa track nếu có trong workspace: `.env.local`, `.env.development.local.bak`, `bdtt-sheet-api-*.json`, `AGENTS.md`, `GEMINI.md`, `.agents/`, `app/mockup-glass/`, `cong-quan-ly-xuong_v2*`, `*.bundle`, `mockup_glass.html`.
+   - Nếu `next dev` / `next build` làm thay đổi `next-env.d.ts`, chạy `git checkout -- next-env.d.ts` trước khi commit.
+3. **Bộ lệnh kiểm định chuẩn (phải pass 100% trước khi push PR):**
+   - `npm run typecheck` (kỳ vọng 0 lỗi)
+   - `npm run lint` (kỳ vọng 0 lỗi / 0 cảnh báo)
+   - `npm test` / `npx vitest run` (hiện **55 file / 440 tests pass**)
+   - `npm run build` (hiện **46/46 route**; trên Windows phải dừng `npm run dev` trước khi chạy `npm run build` để tránh khóa `.next`; cần mạng để Next.js tải Google Font `Plus Jakarta Sans`)
+4. **Cạm bẫy CSS/UI V10 cần tránh:**
+   - **`overflow: hidden` làm hỏng `position: sticky`:** `.xuong-workspace` và `.app-shell` phải dùng `overflow: clip`.
+   - **Rule bảo vệ tràn chữ trong `app/globals.css`:** `:where(.truncate, .line-clamp-2, .line-clamp-3)` và `:where(.whitespace-nowrap)` bị ép `overflow: visible; white-space: normal;` để bảo vệ chữ trên mobile zoom. Nếu thực sự cần 1 dòng không xuống hàng (vd nút, chip mã), dùng `.v10-nowrap`; nếu cần cắt 2 dòng (vd thông báo), dùng `.v10-notif-clamp` (`components/v10/v10.css`).
+   - **Tailwind `hidden` vs CSS unlayered:** Các class CSS có `display: flex/grid` trong `v10.css` hay `*.module.css` (như `.v10-stepper`, `.palette`) có thể ghi đè `hidden` của Tailwind v4 — hãy bọc ngoài bằng `<div className="hidden md:block">`.
+   - **`position: fixed` trong Framer Motion:** Không gắn CSS `filter`/`transform` dai dẳng lên wrapper (như `V10PageMotion`) nếu bên trong có phần tử `position: fixed`, hoặc dùng `createPortal(..., document.body)` như Sticky Bottom Code Picker ở `LeavePlanTab.tsx`.
+   - **Tailwind gradient + `disabled`:** `Button` dùng gradient background cần kèm `disabled:bg-none` thì màu nền disabled mới hiển thị đúng.
+   - **Windows Git SSL:** Nếu môi trường thiếu `ca-bundle.crt`, dùng `git -c http.sslBackend=schannel fetch/push`.
+
+---
+
+## 9. Quy ước cập nhật `project_status.md`
+
+Sau mỗi lần hoàn thành tính năng, sửa lỗi lớn, thêm migration, hoặc thay đổi cấu trúc/UI, agent **bắt buộc** cập nhật file này ngay trong cùng nhánh trước khi mở PR:
+1. Cập nhật dòng **"Cập nhật lần cuối"** ở đầu file.
+2. Cập nhật **Mục 3 (Cấu trúc)** hoặc **Mục 4 (Data Schema)** nếu thêm trang, API route, module mới hoặc bảng migration mới.
+3. Cập nhật bảng **Mục 5 (Tình trạng hiện tại)**, thêm một dòng tóm tắt vào **Mục 6 (Lịch sử cột mốc & PR)**, và điều chỉnh **Mục 7 (Việc cần làm tiếp theo)** & **Mục 8 (số lượng test/route nếu thay đổi)**.

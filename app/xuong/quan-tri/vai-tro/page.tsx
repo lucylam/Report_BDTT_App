@@ -264,7 +264,7 @@ const XuongAdminRolesPage = (): React.ReactElement => {
 
           {data ? (
             <>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
                 <V10KpiCard
                   deltaLabel="Nhân sự Xưởng"
                   deltaTone="neutral"
@@ -342,130 +342,244 @@ const XuongAdminRolesPage = (): React.ReactElement => {
                     <EmptyState description="Thử đổi từ khóa hoặc bộ lọc khác." title="Không có nhân sự phù hợp" />
                   </div>
                 ) : (
-                  <div className="v10-table-wrap mt-3">
-                    <table className="v10-table">
-                      <thead>
-                        <tr>
-                          <th>Nhân sự</th>
-                          <th>Đơn vị</th>
-                          <th>Tài khoản</th>
-                          <th>Vai trò hiện hành</th>
-                          {(data.permissions.canResetPassword || data.permissions.canManageAccountStatus) ? (
-                            <th className="text-right">Thao tác tài khoản</th>
-                          ) : null}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filtered.map((emp) => {
-                          const isSelf = emp.id === data.actorEmployeeId;
-                          return (
-                            <tr key={emp.id}>
-                              <td>
-                                <p className="font-semibold text-[var(--foreground)]">{emp.fullName}</p>
-                                <p className="text-[12px] text-[var(--text-muted)]">
+                  <>
+                    <ul className="mt-3 space-y-2.5 md:hidden">
+                      {filtered.map((emp) => {
+                        const isSelf = emp.id === data.actorEmployeeId;
+                        const canActOnAccount =
+                          Boolean(emp.username) &&
+                          (data.permissions.canResetPassword || data.permissions.canManageAccountStatus);
+                        return (
+                          <li className="v10-subcard p-3.5" key={emp.id}>
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0 flex-1">
+                                <p className="text-[14.5px] font-semibold text-[var(--foreground)]">{emp.fullName}</p>
+                                <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">
                                   <span className="tabular-nums">{emp.id}</span> · {emp.title}
                                 </p>
-                              </td>
-                              <td className="text-[13px] text-[var(--text-muted)]">{emp.unitName ?? "—"}</td>
-                              <td>
-                                {emp.username ? (
-                                  <div className="flex flex-wrap items-center gap-1.5">
-                                    <span className="font-mono text-[12.5px] font-semibold text-[var(--foreground)]">
-                                      {emp.username}
-                                    </span>
-                                    <Badge tone={emp.accountActive === false ? "danger" : "success"}>
-                                      {emp.accountActive === false ? "Đã khóa" : "Hoạt động"}
-                                    </Badge>
-                                    {emp.mustChangePassword ? <Badge tone="warning">Cần đổi MK</Badge> : null}
-                                  </div>
-                                ) : (
-                                  <span className="text-[12.5px] text-[var(--text-soft)]">Chưa nối tài khoản</span>
-                                )}
-                              </td>
-                              <td>
-                                {emp.roles.length > 0 ? (
-                                  <div className="flex flex-wrap gap-1.5">
-                                    {emp.roles.map((r) => {
-                                      const canRevoke =
-                                        data.permissions.canManageRoles &&
-                                        (r.role !== "admin" || data.permissions.canManageAdminRole);
-                                      const scopeLabel = r.scopeUnitId ? ` · ${unitShortMap.get(r.scopeUnitId) ?? r.scopeUnitId}` : "";
-                                      const expiry = r.validTo ? ` (đến ${r.validTo})` : "";
-                                      return (
-                                        <span
-                                          className="inline-flex items-center gap-1 rounded-full border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-2 py-0.5 text-[12px]"
-                                          key={r.id}
-                                          title={r.note || undefined}
-                                        >
-                                          <Badge tone={ROLE_TONE[r.role]}>
-                                            {XUONG_ROLE_LABELS[r.role]}
-                                            {scopeLabel}
-                                          </Badge>
-                                          {expiry ? <span className="text-[11px] text-[var(--text-muted)]">{expiry}</span> : null}
-                                          {canRevoke ? (
-                                            <button
-                                              aria-label={`Thu hồi ${XUONG_ROLE_LABELS[r.role]} của ${emp.fullName}`}
-                                              className="focus-ring ml-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-rose-500/15 hover:text-rose-600"
-                                              onClick={() => {
-                                                setReason("");
-                                                setModal({ kind: "revoke", employee: emp, roleItem: r });
-                                              }}
-                                              type="button"
-                                            >
-                                              ×
-                                            </button>
-                                          ) : null}
-                                        </span>
-                                      );
-                                    })}
-                                  </div>
-                                ) : (
-                                  <span className="text-[12.5px] text-[var(--text-soft)]">CBCNV</span>
-                                )}
-                              </td>
-                              {(data.permissions.canResetPassword || data.permissions.canManageAccountStatus) ? (
-                                <td>
-                                  <div className="flex flex-wrap justify-end gap-1.5">
-                                    {data.permissions.canResetPassword && emp.username ? (
-                                      <Button
-                                        disabled={emp.accountActive === false}
-                                        onClick={() => {
-                                          setReason("");
-                                          setModal({ kind: "reset", employee: emp });
-                                        }}
-                                        size="sm"
-                                        variant="secondary"
-                                      >
-                                        Đặt lại MK
-                                      </Button>
-                                    ) : null}
-                                    {data.permissions.canManageAccountStatus && emp.username ? (
-                                      <Button
-                                        disabled={isSelf && emp.accountActive !== false}
-                                        onClick={() => {
-                                          setReason("");
-                                          setModal({
-                                            kind: "status",
-                                            employee: emp,
-                                            nextActive: emp.accountActive === false
-                                          });
-                                        }}
-                                        size="sm"
-                                        title={isSelf ? "Không thể tự khóa tài khoản đang đăng nhập" : undefined}
-                                        variant={emp.accountActive === false ? "primary" : "danger"}
-                                      >
-                                        {emp.accountActive === false ? "Mở khóa" : "Khóa"}
-                                      </Button>
-                                    ) : null}
-                                  </div>
-                                </td>
+                              </div>
+                              {emp.username ? (
+                                <Badge tone={emp.accountActive === false ? "danger" : "success"}>
+                                  {emp.accountActive === false ? "Đã khóa" : "Hoạt động"}
+                                </Badge>
+                              ) : (
+                                <Badge tone="neutral">Chưa nối</Badge>
+                              )}
+                            </div>
+
+                            <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-[var(--text-muted)]">
+                              <span>{emp.unitName ?? "—"}</span>
+                              {emp.username ? (
+                                <span className="font-mono font-semibold text-[var(--foreground)]">@{emp.username}</span>
                               ) : null}
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                              {emp.mustChangePassword ? <Badge tone="warning">Cần đổi MK</Badge> : null}
+                            </div>
+
+                            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                              {emp.roles.length > 0 ? (
+                                emp.roles.map((r) => {
+                                  const canRevoke =
+                                    data.permissions.canManageRoles &&
+                                    (r.role !== "admin" || data.permissions.canManageAdminRole);
+                                  const scopeLabel = r.scopeUnitId ? ` · ${unitShortMap.get(r.scopeUnitId) ?? r.scopeUnitId}` : "";
+                                  const expiry = r.validTo ? ` (đến ${r.validTo})` : "";
+                                  return (
+                                    <span
+                                      className="inline-flex items-center gap-1 rounded-full border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-2 py-0.5 text-[12px]"
+                                      key={r.id}
+                                      title={r.note || undefined}
+                                    >
+                                      <Badge tone={ROLE_TONE[r.role]}>
+                                        {XUONG_ROLE_LABELS[r.role]}
+                                        {scopeLabel}
+                                      </Badge>
+                                      {expiry ? <span className="text-[11px] text-[var(--text-muted)]">{expiry}</span> : null}
+                                      {canRevoke ? (
+                                        <button
+                                          aria-label={`Thu hồi ${XUONG_ROLE_LABELS[r.role]} của ${emp.fullName}`}
+                                          className="focus-ring ml-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-rose-500/15 hover:text-rose-600"
+                                          onClick={() => {
+                                            setReason("");
+                                            setModal({ kind: "revoke", employee: emp, roleItem: r });
+                                          }}
+                                          type="button"
+                                        >
+                                          ×
+                                        </button>
+                                      ) : null}
+                                    </span>
+                                  );
+                                })
+                              ) : (
+                                <span className="text-[12px] text-[var(--text-soft)]">Vai trò: CBCNV</span>
+                              )}
+                            </div>
+
+                            {canActOnAccount ? (
+                              <div className="mt-2.5 flex flex-wrap justify-end gap-2 border-t border-[var(--v10-card-outer-ring)] pt-2.5">
+                                {data.permissions.canResetPassword && emp.username ? (
+                                  <Button
+                                    disabled={emp.accountActive === false}
+                                    onClick={() => {
+                                      setReason("");
+                                      setModal({ kind: "reset", employee: emp });
+                                    }}
+                                    size="sm"
+                                    variant="secondary"
+                                  >
+                                    Đặt lại MK
+                                  </Button>
+                                ) : null}
+                                {data.permissions.canManageAccountStatus && emp.username ? (
+                                  <Button
+                                    disabled={isSelf && emp.accountActive !== false}
+                                    onClick={() => {
+                                      setReason("");
+                                      setModal({
+                                        kind: "status",
+                                        employee: emp,
+                                        nextActive: emp.accountActive === false
+                                      });
+                                    }}
+                                    size="sm"
+                                    title={isSelf ? "Không thể tự khóa tài khoản đang đăng nhập" : undefined}
+                                    variant={emp.accountActive === false ? "primary" : "danger"}
+                                  >
+                                    {emp.accountActive === false ? "Mở khóa" : "Khóa"}
+                                  </Button>
+                                ) : null}
+                              </div>
+                            ) : null}
+                          </li>
+                        );
+                      })}
+                    </ul>
+
+                    <div className="v10-table-wrap mt-3 hidden md:block">
+                      <table className="v10-table">
+                        <thead>
+                          <tr>
+                            <th>Nhân sự</th>
+                            <th>Đơn vị</th>
+                            <th>Tài khoản</th>
+                            <th>Vai trò hiện hành</th>
+                            {(data.permissions.canResetPassword || data.permissions.canManageAccountStatus) ? (
+                              <th className="text-right">Thao tác tài khoản</th>
+                            ) : null}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filtered.map((emp) => {
+                            const isSelf = emp.id === data.actorEmployeeId;
+                            return (
+                              <tr key={emp.id}>
+                                <td>
+                                  <p className="font-semibold text-[var(--foreground)]">{emp.fullName}</p>
+                                  <p className="text-[12px] text-[var(--text-muted)]">
+                                    <span className="tabular-nums">{emp.id}</span> · {emp.title}
+                                  </p>
+                                </td>
+                                <td className="text-[13px] text-[var(--text-muted)]">{emp.unitName ?? "—"}</td>
+                                <td>
+                                  {emp.username ? (
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <span className="font-mono text-[12.5px] font-semibold text-[var(--foreground)]">
+                                        {emp.username}
+                                      </span>
+                                      <Badge tone={emp.accountActive === false ? "danger" : "success"}>
+                                        {emp.accountActive === false ? "Đã khóa" : "Hoạt động"}
+                                      </Badge>
+                                      {emp.mustChangePassword ? <Badge tone="warning">Cần đổi MK</Badge> : null}
+                                    </div>
+                                  ) : (
+                                    <span className="text-[12.5px] text-[var(--text-soft)]">Chưa nối tài khoản</span>
+                                  )}
+                                </td>
+                                <td>
+                                  {emp.roles.length > 0 ? (
+                                    <div className="flex flex-wrap gap-1.5">
+                                      {emp.roles.map((r) => {
+                                        const canRevoke =
+                                          data.permissions.canManageRoles &&
+                                          (r.role !== "admin" || data.permissions.canManageAdminRole);
+                                        const scopeLabel = r.scopeUnitId ? ` · ${unitShortMap.get(r.scopeUnitId) ?? r.scopeUnitId}` : "";
+                                        const expiry = r.validTo ? ` (đến ${r.validTo})` : "";
+                                        return (
+                                          <span
+                                            className="inline-flex items-center gap-1 rounded-full border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-2 py-0.5 text-[12px]"
+                                            key={r.id}
+                                            title={r.note || undefined}
+                                          >
+                                            <Badge tone={ROLE_TONE[r.role]}>
+                                              {XUONG_ROLE_LABELS[r.role]}
+                                              {scopeLabel}
+                                            </Badge>
+                                            {expiry ? <span className="text-[11px] text-[var(--text-muted)]">{expiry}</span> : null}
+                                            {canRevoke ? (
+                                              <button
+                                                aria-label={`Thu hồi ${XUONG_ROLE_LABELS[r.role]} của ${emp.fullName}`}
+                                                className="focus-ring ml-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-rose-500/15 hover:text-rose-600"
+                                                onClick={() => {
+                                                  setReason("");
+                                                  setModal({ kind: "revoke", employee: emp, roleItem: r });
+                                                }}
+                                                type="button"
+                                              >
+                                                ×
+                                              </button>
+                                            ) : null}
+                                          </span>
+                                        );
+                                      })}
+                                    </div>
+                                  ) : (
+                                    <span className="text-[12.5px] text-[var(--text-soft)]">CBCNV</span>
+                                  )}
+                                </td>
+                                {(data.permissions.canResetPassword || data.permissions.canManageAccountStatus) ? (
+                                  <td>
+                                    <div className="flex flex-wrap justify-end gap-1.5">
+                                      {data.permissions.canResetPassword && emp.username ? (
+                                        <Button
+                                          disabled={emp.accountActive === false}
+                                          onClick={() => {
+                                            setReason("");
+                                            setModal({ kind: "reset", employee: emp });
+                                          }}
+                                          size="sm"
+                                          variant="secondary"
+                                        >
+                                          Đặt lại MK
+                                        </Button>
+                                      ) : null}
+                                      {data.permissions.canManageAccountStatus && emp.username ? (
+                                        <Button
+                                          disabled={isSelf && emp.accountActive !== false}
+                                          onClick={() => {
+                                            setReason("");
+                                            setModal({
+                                              kind: "status",
+                                              employee: emp,
+                                              nextActive: emp.accountActive === false
+                                            });
+                                          }}
+                                          size="sm"
+                                          title={isSelf ? "Không thể tự khóa tài khoản đang đăng nhập" : undefined}
+                                          variant={emp.accountActive === false ? "primary" : "danger"}
+                                        >
+                                          {emp.accountActive === false ? "Mở khóa" : "Khóa"}
+                                        </Button>
+                                      ) : null}
+                                    </div>
+                                  </td>
+                                ) : null}
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
                 )}
               </Widget>
             </>

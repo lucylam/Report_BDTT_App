@@ -60,6 +60,7 @@ export interface Selection {
 export interface LeaveGridHandle {
   readonly getSelection: () => Selection | null;
   readonly applyCode: (code: string) => void;
+  readonly clearSelection: () => void;
   readonly focusCell: (employeeId: string, day: number) => void;
   readonly focus: () => void;
 }
@@ -76,6 +77,7 @@ interface LeaveGridProps {
   readonly onUndo: () => void;
   readonly onRedo: () => void;
   readonly onToast: (message: string) => void;
+  readonly onSelectionChange?: (selection: Selection | null) => void;
 }
 
 interface Anchor {
@@ -222,12 +224,13 @@ const GridRow = memo(function GridRow({
 }, sameRowProps);
 
 export const LeaveGrid = forwardRef<LeaveGridHandle, LeaveGridProps>(function LeaveGrid(
-  { month, rows, codes, holidays, meId, sumColumns, onChange, onNote, onUndo, onRedo, onToast },
+  { month, rows, codes, holidays, meId, sumColumns, onChange, onNote, onUndo, onRedo, onToast, onSelectionChange },
   ref
 ) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const fillRef = useRef<HTMLDivElement>(null);
   const selRef = useRef<Anchor | null>(null);
+  const lastNotifiedSelRef = useRef<string>("");
   const painted = useRef<Element[]>([]);
   const dragRef = useRef<"select" | "fill" | null>(null);
   const fillTarget = useRef<Selection | null>(null);
@@ -240,6 +243,10 @@ export const LeaveGrid = forwardRef<LeaveGridHandle, LeaveGridProps>(function Le
   useLayoutEffect(() => {
     rowsRef.current = rows;
   }, [rows]);
+  const onSelectionChangeRef = useRef(onSelectionChange);
+  useLayoutEffect(() => {
+    onSelectionChangeRef.current = onSelectionChange;
+  }, [onSelectionChange]);
 
   const range = useCallback((): Selection | null => {
     const sel = selRef.current;
@@ -275,6 +282,11 @@ export const LeaveGrid = forwardRef<LeaveGridHandle, LeaveGridProps>(function Le
     }
     painted.current = [];
     const R = range();
+    const selKey = R ? `${R.r0}:${R.r1}:${R.c0}:${R.c1}:${R.fr}:${R.fc}` : "";
+    if (selKey !== lastNotifiedSelRef.current) {
+      lastNotifiedSelRef.current = selKey;
+      onSelectionChangeRef.current?.(R);
+    }
     const handle = fillRef.current;
     if (!R) {
       if (handle) handle.style.display = "none";
@@ -463,6 +475,11 @@ export const LeaveGrid = forwardRef<LeaveGridHandle, LeaveGridProps>(function Le
       applyCode: (code: string) => {
         commit(code, "none");
         wrapRef.current?.focus({ preventScroll: true });
+      },
+      clearSelection: () => {
+        selRef.current = null;
+        fillTarget.current = null;
+        paint();
       },
       focusCell: (employeeId: string, day: number) => {
         const r = rowsRef.current.findIndex((row) => row.person.id === employeeId);
