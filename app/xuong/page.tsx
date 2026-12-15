@@ -219,7 +219,7 @@ const XuongHomeDashboard = ({
 
       {metrics ? (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
             <V10KpiCard
               deltaLabel={metrics.pmDelta}
               deltaTone={metrics.pmTone}
@@ -284,7 +284,7 @@ const XuongHomeDashboard = ({
           </div>
         </>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-3">
           <V10KpiCard
             deltaLabel="Đang hoạt động"
             deltaTone="positive"
@@ -372,12 +372,12 @@ const XuongHomeDashboard = ({
           </section>
         )}
 
-        <section className="v10-card p-5 xl:col-span-5">
+        <section className="v10-card hidden p-5 lg:block xl:col-span-5">
           <h2 className="text-[15px] font-semibold text-[var(--foreground)]">Truy cập nhanh</h2>
           <p className="mt-0.5 text-[12.5px] text-[var(--text-muted)]">Các phân hệ và nhiệm vụ của Xưởng Điều khiển</p>
           <ul className="mt-3 space-y-2.5">
             {[
-              ...ACTIVE_XUONG_LINKS,
+              ...ACTIVE_XUONG_LINKS.map((item) => ({ ...item, disabled: false })),
               ...modules
                 .filter((m) => m.key !== "xuong" && m.href && !m.href.startsWith("/xuong"))
                 .map((m) => ({
@@ -385,23 +385,41 @@ const XuongHomeDashboard = ({
                   label: m.key === "bdtt" ? "Bảo dưỡng tổng thể (BDTT)" : m.label,
                   description: m.description,
                   href: m.href,
-                  icon: m.icon
+                  icon: m.icon,
+                  disabled: m.key === "bdtt" || m.key === "am"
                 }))
             ].map((item) => (
               <li key={item.key}>
-                <Link
-                  className="v10-subcard v10-subcard-interactive focus-ring flex items-center gap-3 p-3 no-underline"
-                  href={item.href}
-                >
-                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--v10-emerald-soft)] text-[var(--v10-emerald-strong)]">
-                    <Icon className="h-4 w-4" name={item.icon} strokeWidth={1.85} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[13.5px] font-semibold text-[var(--foreground)]">{item.label}</span>
-                    <span className="mt-0.5 block text-[12px] text-[var(--text-muted)]">{item.description}</span>
-                  </span>
-                  <Icon className="h-4 w-4 -rotate-90 text-[var(--text-soft)]" name="chevronDown" />
-                </Link>
+                {item.disabled ? (
+                  <div
+                    aria-disabled="true"
+                    className="v10-subcard flex cursor-not-allowed select-none items-center gap-3 p-3 opacity-45"
+                    title="Tính năng đang hoàn thiện"
+                  >
+                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--v10-emerald-soft)] text-[var(--v10-emerald-strong)]">
+                      <Icon className="h-4 w-4" name={item.icon} strokeWidth={1.85} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13.5px] font-semibold text-[var(--foreground)]">{item.label}</span>
+                      <span className="mt-0.5 block text-[12px] text-[var(--text-muted)]">{item.description}</span>
+                    </span>
+                    <Badge tone="neutral">Sắp mở</Badge>
+                  </div>
+                ) : (
+                  <Link
+                    className="v10-subcard v10-subcard-interactive focus-ring flex items-center gap-3 p-3 no-underline"
+                    href={item.href}
+                  >
+                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--v10-emerald-soft)] text-[var(--v10-emerald-strong)]">
+                      <Icon className="h-4 w-4" name={item.icon} strokeWidth={1.85} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13.5px] font-semibold text-[var(--foreground)]">{item.label}</span>
+                      <span className="mt-0.5 block text-[12px] text-[var(--text-muted)]">{item.description}</span>
+                    </span>
+                    <Icon className="h-4 w-4 -rotate-90 text-[var(--text-soft)]" name="chevronDown" />
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
