@@ -51,9 +51,9 @@
 | Ma trận KHMT 2026 | Khớp 48 ô của 4 tổ trên cả SQL và hàm dựng ma trận của ứng dụng |
 | Dọn dữ liệu tạm | Đã chạy `06_cleanup.sql` sau đối chiếu và xác nhận schema `fi_stage` đã được gỡ |
 
-**Phần B trên nhánh FI.** Khi triển khai bản đã nghiệm thu, áp dụng lần lượt các migration `20261215143000`, `20261215150000`, `20261215230000` trước khi mở module. Bản sao lưu và hai script nạp staging chứa dữ liệu nội bộ nằm ngoài lịch sử Git.
+**Phần B.** Ngày 16/12/2026 đã áp dụng lên production 3 migration `20261216010504_fi_periods`, `20261216010606_fi_write`, `20261216010630_fi_monthly_allocation` (theo lựa chọn của anh Vinh) và bật `app_modules.is_active` cho FI để thử trên preview. Bản sao lưu và hai script nạp staging chứa dữ liệu nội bộ nằm ngoài lịch sử Git.
 
-Tác vụ `GET /api/cron/fi-completion` nhận Bearer `CRON_SECRET`, kiểm tra ngày tại Xưởng và thu hồi ảnh chờ dọn. Việc hẹn lịch chạy hằng ngày và bật `app_modules.is_active` cho FI thuộc đợt phát hành phần B.
+Tác vụ `GET /api/cron/fi-completion` nhận Bearer `CRON_SECRET`, kiểm tra ngày tại Xưởng và thu hồi ảnh chờ dọn. Việc hẹn lịch chạy hằng ngày còn chờ.
 
 Kiểm thử cục bộ dùng nhân sự và sáng kiến giả. PostgreSQL đã chạy luồng tạo nháp, gửi, duyệt, nhập đánh giá, chốt phân bổ và từ chối sửa kỳ đã khóa. 12 lượt đăng ký song song nhận 12 mã riêng. Playwright đã chạy luồng đăng ký kèm ảnh, duyệt và gán tháng trên desktop và màn hình 390 px với API giả lập. Nghiệm thu của người dùng cần thực hiện trên môi trường FI đã bật đủ API và Storage.
 
