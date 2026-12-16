@@ -163,12 +163,12 @@
 .no {
   display: inline-flex;
   flex-shrink: 0;
-  min-width: 26px;
-  height: 26px;
-  padding: 0 6px;
+  min-width: 1.95em;
+  height: 1.95em;
+  padding: 0 0.45em;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: 0.6em;
   background: var(--v10-emerald-soft);
   color: var(--v10-emerald-strong);
   font-size: 0.8438rem;
