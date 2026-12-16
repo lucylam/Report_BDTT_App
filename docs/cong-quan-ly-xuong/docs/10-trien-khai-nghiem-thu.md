@@ -53,7 +53,7 @@
 
 **Phần B.** Ngày 16/12/2026 đã áp dụng lên production 3 migration `20261216010504_fi_periods`, `20261216010606_fi_write`, `20261216010630_fi_monthly_allocation` (theo lựa chọn của anh Vinh) và bật `app_modules.is_active` cho FI để thử trên preview. Bản sao lưu và hai script nạp staging chứa dữ liệu nội bộ nằm ngoài lịch sử Git.
 
-Tác vụ `GET /api/cron/fi-completion` nhận Bearer `CRON_SECRET`, kiểm tra ngày tại Xưởng và thu hồi ảnh chờ dọn. Việc hẹn lịch chạy hằng ngày còn chờ.
+Tác vụ `GET /api/cron/fi-completion` nhận Bearer `CRON_SECRET`, kiểm tra ngày tại Xưởng và thu hồi ảnh chờ dọn. Lịch chạy khai báo trong `vercel.json` (Vercel Schedules, tên `fi-completion`, 00:15 giờ Việt Nam hằng ngày). Route chỉ chạy khi biến `CRON_SECRET` (chuỗi ngẫu nhiên ≥ 16 ký tự) đã đặt trên Vercel Production; thiếu biến thì trả 403 và không làm gì.
 
 Kiểm thử cục bộ dùng nhân sự và sáng kiến giả. PostgreSQL đã chạy luồng tạo nháp, gửi, duyệt, nhập đánh giá, chốt phân bổ và từ chối sửa kỳ đã khóa. 12 lượt đăng ký song song nhận 12 mã riêng. Playwright đã chạy luồng đăng ký kèm ảnh, duyệt và gán tháng trên desktop và màn hình 390 px với API giả lập. Nghiệm thu của người dùng cần thực hiện trên môi trường FI đã bật đủ API và Storage.
 

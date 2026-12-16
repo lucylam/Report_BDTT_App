@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "fi-completion": {
+      "schedule": "15 0 * * *",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "path": "/api/cron/fi-completion",
+      "requestMethod": "GET"
+    }
+  }
+}
