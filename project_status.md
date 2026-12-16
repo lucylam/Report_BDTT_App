@@ -1,7 +1,7 @@
 # PROJECT STATUS · WebApp_BDTT & Cổng quản lý Xưởng Điều khiển
 
 > **Tài liệu sống (Living Document):** Tổng hợp toàn bộ lịch sử, mục tiêu, công nghệ, cấu trúc mã nguồn, lược đồ dữ liệu, hiện trạng và hướng dẫn nhập môn cho bất kỳ thành viên hoặc AI agent mới nào tiếp nhận dự án.  
-> **Cập nhật lần cuối:** 15/12/2026 (nhánh `xuong/chung-dong-bo-prod-tai-lieu`, sau PR #16 trên `main`)  
+> **Cập nhật lần cuối:** 16/12/2026 (nhánh `xuong/fi-migration`, từ PR #17)
 > **Quy tắc bắt buộc:** Mọi agent trước khi bắt đầu việc phải đọc file này, và sau khi hoàn tất bất kỳ thay đổi nào (tính năng, sửa lỗi lớn, migration, đổi cấu trúc/UI) **bắt buộc cập nhật lại file này** trước khi tạo PR.
 
 ---
@@ -54,7 +54,7 @@ BDTT_Webapp/
 │   ├── CLAUDE.md                      # Hướng dẫn kỹ thuật chi tiết cho Cổng Xưởng
 │   ├── docs/00-tong-quan.md .. 13-quy-uoc-du-lieu.md
 │   └── reference/                     # Mẫu Excel báo cáo tuần, tờ trình 12/2026
-├── supabase/migrations/               # 39 file migration (BDTT + AM + Cổng Xưởng)
+├── supabase/migrations/               # 43 file migration (BDTT + AM + Cổng Xưởng)
 ├── app/                               # App Router pages & 63 API route handlers
 │   ├── page.tsx                       # Trang chủ gộp đăng nhập (style Facebook V10) / điều hướng vào Xưởng
 │   ├── login/, change-password/, help/
@@ -102,9 +102,9 @@ BDTT_Webapp/
 
 ---
 
-## 4. Lược đồ dữ liệu (Data Schema — 39 migrations, 55 bảng + 1 bảng cũ trên production)
+## 4. Lược đồ dữ liệu (Data Schema — 43 migration trong repo, 63 bảng public trên production)
 
-Toàn bộ schema nằm trong `supabase/migrations/` (39 file, chuẩn hóa quy ước trạng thái/vai trò tiếng Anh; ngoại lệ `cv_*`/`pr_*` xem 4.6).
+Toàn bộ schema nằm trong `supabase/migrations/` (43 file, chuẩn hóa quy ước trạng thái/vai trò tiếng Anh; ngoại lệ `cv_*`/`pr_*` xem 4.6).
 
 > **Production (`BDTT_WebApp`) so với repo (rà 15/12/2026):** production đã có đủ bảng Xưởng `core_*`, `lv_*`, `wr_*`, `cv_*`, `pr_*`. 3 migration chạy trên production 14/12 trước đây không có file trong repo, nay đã thêm đúng version: `20261214082624_xuong_weekly_compat_columns`, `20261214082653_xuong_weekly_status_check_compat`, `20261214084312_fix_pr_reports_rls_english_roles`. Các file `20261209*`, `20261214000100..000300` trong repo mang version khác với lịch sử migration của production (production ghi theo giờ chạy). Production còn bảng cũ `wr_month_numbers` (đã thay bằng `wr_pm_monthly`).
 
@@ -146,9 +146,15 @@ Toàn bộ schema nằm trong `supabase/migrations/` (39 file, chuẩn hóa quy 
 - `pr_reports`: Báo cáo tuần cấp Xưởng tổng hợp từ các đội (`nhap` Đang tổng hợp → `cho_qd` Chờ Quản đốc → `da_gui` Đã duyệt chốt).
 - **Ngoại lệ đặt tên (anh Vinh chốt 15/12/2026):** `cv_*`, `pr_*` giữ tên và giá trị đang chạy, không đổi sang `task_items`/`wr_workshop_reports`. Chi tiết ở `docs/cong-quan-ly-xuong/docs/13-quy-uoc-du-lieu.md` mục 4a; docs 05–08 đã ghi chú tên thật.
 
+### 4.7. Sáng kiến cải tiến FI
+
+Production đã tiếp nhận `fi_sk`, `fi_sk_images`, `fi_sk_code_sequences`, `fi_team_month_assessments`, `fi_monthly_allocations` và `fi_legacy_audit`. Ảnh minh chứng lưu trong bucket riêng tư `fi-images`. Xem kết quả đối chiếu ở mục FI của [tài liệu triển khai](docs/cong-quan-ly-xuong/docs/10-trien-khai-nghiem-thu.md).
+
+Nhánh FI bổ sung trang `/xuong/fi`, API `/api/xuong/fi`, khóa kỳ, hàng đợi dọn ảnh và các hàm SQL ghi sáng kiến, cấp mã và phân bổ tháng. Các migration phần B được thử trên PostgreSQL cục bộ. Module trên production đang tắt.
+
 ---
 
-## 5. Tình trạng hiện tại (cập nhật 15/12/2026)
+## 5. Tình trạng hiện tại (cập nhật 16/12/2026)
 
 | Phân hệ / Giai đoạn | Trạng thái | Chi tiết thực tế đã triển khai | Phần chưa làm / Tiếp theo |
 |---|---|---|---|
@@ -157,6 +163,7 @@ Toàn bộ schema nằm trong `supabase/migrations/` (39 file, chuẩn hóa quy 
 | **GĐ 1: Nghỉ phép** | Xong đầy đủ code, sẵn sàng thí điểm | Bảng tháng giống Excel (17 mã, mã ghép, kiểm tra lỗi, lịch sử), duyệt 2 cấp (`NVX` 4 bước, Đội 5 bước), phụ lục A4 PDF chuẩn tờ trình, tra cứu khi duyệt, tự điền lễ VN 2026–2028, chế độ **Lịch của tôi** 7 cột trên Mobile | Thí điểm chạy thật tháng tiếp theo cùng các đội |
 | **GĐ 1T & GĐ 2: Báo cáo tuần + Sổ sống** | Đã merge lõi lên `main` | Sổ công việc sống `cv_tasks`, bảng BDĐK theo Tổ chuyên môn, đồng bộ 3 tab Tổng quan/Nhập tuần/Chi tiết, tự kéo người nghỉ phép tuần tới từ `lv_*`, lịch sử năm + xuất Excel | Tự động nhắc hạn T5 17:00 (cron/email/PNG), mở biểu mẫu riêng Tổ Trực ca (`tructa`), chuẩn hóa quyền Tổ trưởng qua `core_role_assignments` |
 | **GĐ 3: Báo cáo Xưởng tự gộp** | Đã làm phần lõi (`pr_reports`) | Tự gộp báo cáo từ các đội đã gửi, Tổng hợp rà soát & trình QĐ, QĐ nhận xét & duyệt chốt, xuất Excel | Kết nối email gửi GĐNM & chốt mẫu Excel chính thức của Xưởng |
+| **Sáng kiến FI** | Đã chuyển dữ liệu production, phần B trên nhánh FI | 192 sáng kiến, 95 ảnh, 55 quyền. Giao diện có đăng ký, xét duyệt, lịch sử, theo dõi tiến độ và ma trận KHMT | Nghiệm thu giao diện trước khi triển khai 3 migration phần B, bật module và hẹn lịch tự hoàn thành |
 | **GĐ 4: KHMT** | Chưa làm | Đã khóa mục trên điều hướng | Thiết kế bảng & giao diện mục tiêu năm |
 | **GĐ 5: Module khác & nối BDTT** | Chưa làm | Đã gom BDTT & AM vào nhóm `Nhiệm vụ Xưởng` trên điều hướng | Nối dữ liệu xuyên suốt BDĐK/phiếu bất thường/dự án |
 | **Giao diện V10 & Mobile UX** | Đã lên `main` (PR #10–#16) | Glassmorphism Light/Dark, gộp Login kiểu Facebook (+ tài khoản `test`/`test`), logo PVCFC tách nền, `V10WorkflowStepper` timeline, thông báo gọn kiểu Facebook; Mobile Floating Pill 3 mục (`Tổng quan`, `Việc của tôi` làm mờ, `Công cụ` -> lưới icon 4 cột `/xuong/cong-cu`), **Bộ icon phân hệ V10** (`XuongModuleIcon.tsx`: Bộ A Trắng sứ 3D sáng & Bộ B Kính xanh ngọc tối), Mobile App Icon bo tròn 3D + bóng đổ (`sw.js` v5), ẩn nút `Mở Báo cáo tuần` trên mobile, dropdown 55 CBCNV ở Chế độ Test | Mở khóa `Việc của tôi`, `BDTT`, `AM` khi sẵn sàng |
@@ -175,6 +182,7 @@ Toàn bộ schema nằm trong `supabase/migrations/` (39 file, chuẩn hóa quy 
 | 15/12/2026 | PR `#14` (`5a9a16a`) | Thiết kế lại Mobile 3 tab Floating Pill (`Tổng quan`, `Việc của tôi` làm mờ, `Công cụ`), trang App Launcher `/xuong/cong-cu` dạng lưới khối icon, Header mobile 1 dòng thoáng kiểu *Revixo*, KPI 2×2 trên `/xuong`, làm mờ chưa cho bấm `Việc của tôi`, `BDTT`, `AM` trên cả Mobile & Desktop sidebar |
 | 15/12/2026 | PR `#15`, `#16` (`e5950d6`) | Bộ icon phân hệ 2 theme (`XuongModuleIcon.tsx`: Bộ A Trắng sứ 3D cho theme sáng, Bộ B Kính xanh ngọc phát sáng cho theme tối), làm lại Mobile App Icon bo tròn 3D + bóng đổ (`app-icon-192/512.png`, `app-icon-maskable-512.png`, `apple-touch-icon.png`, `sw.js` v5), thu gọn `/xuong/cong-cu` thành 4 icon 1 hàng, thẻ tài khoản 3 dòng (`nvx` ghi `Xưởng Điều khiển`), ẩn nút `Mở Báo cáo tuần` trên mobile, hỗ trợ đăng nhập tài khoản `test`/`test` mặc định Chế độ Test lưu `localStorage`, và đổi bộ chọn vai trò test sang dropdown 55 CBCNV chia 5 đơn vị |
 | 15/12/2026 | `xuong/chung-dong-bo-prod-tai-lieu` | Đưa 3 migration chỉ có trên production vào repo (đúng version), chốt giữ tên `cv_*`/`pr_*` (sửa docs 05–08, 13 mục 4a), khóa tài khoản `test`/`test` chỉ chạy khi bật `NEXT_PUBLIC_XUONG_TEST_MODE=1` |
+| 16/12/2026 | `xuong/fi-migration` | Hoàn tất đối chiếu FI trên production, bổ sung module Next.js trên nhánh cục bộ |
 
 ---
 

@@ -26,6 +26,7 @@ import {
   getActiveNavKey,
   getXuongNavigation,
   isXuongRoute,
+  isXuongToolModule,
   isXuongWorkspaceRoute
 } from "@/lib/xuong/navigation";
 
@@ -265,7 +266,7 @@ const WorkspaceContent = ({
   const canOpenXuong = isXuongRoute(pathname) || portalModules.some((module) => module.key === "xuong");
   const state = useXuongMe(canOpenXuong);
   const me = canOpenXuong && state.status === "ready" ? state.me : null;
-  const modules = portalModules.filter((module) => module.key !== "xuong" && !isXuongRoute(module.href));
+  const modules = portalModules.filter(isXuongToolModule);
   return (
     <XuongWorkspaceContext.Provider value={{ hasNavigation: Boolean(me), modules, state }}>
       <XuongTestBar />

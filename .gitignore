@@ -24,6 +24,11 @@ Thumbs.db
 # Local server credentials
 bdtt-sheet-api-*.json
 
+# Bản sao lưu và dữ liệu chuyển từ web FI cũ
+/cong-quan-ly-xuong_v2/Backup_FI_VPS/
+/cong-quan-ly-xuong_v2/fi_migration/
+/cong-quan-ly-xuong_v2.zip
+
 # Playwright
 e2e/.results/
 playwright-report/
