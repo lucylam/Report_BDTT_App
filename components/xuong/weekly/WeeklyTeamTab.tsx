@@ -289,10 +289,10 @@ export const WeeklyTeamTab = ({
             {teamName}
           </span>
         )}
-        <label className="flex items-center gap-2 text-[12.5px] font-medium">
+        <label className="flex items-center gap-2 text-[0.7812rem] font-medium">
           <span className="v10-nowrap text-[var(--text-muted)]">Tuần</span>
           <select
-            className="v10-select min-h-8 px-3 text-[12.5px]"
+            className="v10-select min-h-8 px-3 text-[0.7812rem]"
             onChange={(e) => onChange({ tuan: e.target.value })}
             value={d.week}
           >
@@ -921,7 +921,7 @@ const TeamDashboard = ({
             <p className={`${s.mut} ${s.sm}`}>Chưa có.</p>
           )}
           {data.nextWeekLeaves?.length ? (
-            <div className="v10-subcard mt-3 p-3 text-[12.5px]">
+            <div className="v10-subcard mt-3 p-3 text-[0.7812rem]">
               <div className="font-semibold">Nhân sự nghỉ phép tuần tới (tự kéo từ Kế hoạch nghỉ phép)</div>
               <ul className="mt-1 list-disc pl-4 text-[var(--text-muted)]">
                 {data.nextWeekLeaves.map((lv) => (
@@ -1112,7 +1112,7 @@ const TeamDetail = ({
               <p className={`${s.mut} ${s.sm}`}>Không có.</p>
             )}
             {spec.key === "next_week" && data.nextWeekLeaves?.length ? (
-              <div className="v10-subcard mt-3 p-3 text-[12.5px]">
+              <div className="v10-subcard mt-3 p-3 text-[0.7812rem]">
                 <div className="font-semibold">Nhân sự nghỉ phép tuần tới (tự kéo từ Kế hoạch nghỉ phép)</div>
                 <ul className="mt-1 list-disc pl-4 text-[var(--text-muted)]">
                   {data.nextWeekLeaves.map((lv) => (

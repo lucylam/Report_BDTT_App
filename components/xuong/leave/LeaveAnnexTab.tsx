@@ -126,14 +126,14 @@ export const LeaveAnnexTab = ({
               size="sm"
             />
           ) : (
-            <b className="text-[13.5px] font-semibold">{data.unit.shortName}</b>
+            <b className="text-[0.8438rem] font-semibold">{data.unit.shortName}</b>
           )}
           <PlanStatusBadge status={data.plan?.status ?? null} />
         </div>
         {data.plan ? (
           <div className="mt-3 flex flex-wrap items-end gap-2.5">
             <label className="flex flex-col gap-1">
-              <span className="text-[12.5px] font-medium text-[var(--text-muted)]">Số tờ trình (eOffice)</span>
+              <span className="text-[0.7812rem] font-medium text-[var(--text-muted)]">Số tờ trình (eOffice)</span>
               <Input
                 className="w-56"
                 onBlur={() => void saveToTrinh()}

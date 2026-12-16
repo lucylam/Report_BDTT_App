@@ -25,14 +25,14 @@ const ToolTile = ({ item }: { readonly item: XuongNavItem }): React.ReactElement
     <>
       <XuongModuleIcon disabled={isDisabled} moduleKey={item.key} size="md" />
       <span
-        className={`text-[13px] font-semibold leading-snug ${
+        className={`text-[0.8125rem] font-semibold leading-snug ${
           isDisabled ? "text-[var(--text-muted)]" : "text-[var(--foreground)]"
         }`}
       >
         {item.shortLabel}
       </span>
       {item.disabled ? (
-        <span className="rounded-full border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-soft)]">
+        <span className="rounded-full border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-2 py-0.5 text-[0.6875rem] font-semibold text-[var(--text-soft)]">
           Sắp mở
         </span>
       ) : null}
@@ -89,7 +89,7 @@ const XuongToolsPage = (): React.ReactElement => {
         return (
           <div className="flex flex-col gap-5">
             <section>
-              <h2 className="mb-3 px-0.5 text-[12.5px] font-bold uppercase tracking-[0.04em] text-[var(--text-soft)]">
+              <h2 className="mb-3 px-0.5 text-[0.7812rem] font-bold uppercase tracking-[0.04em] text-[var(--text-soft)]">
                 Phân hệ &amp; Công cụ
               </h2>
               <div className="grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-5">
@@ -100,7 +100,7 @@ const XuongToolsPage = (): React.ReactElement => {
             </section>
 
             <section>
-              <h2 className="mb-2.5 px-0.5 text-[12.5px] font-bold uppercase tracking-[0.04em] text-[var(--text-soft)]">
+              <h2 className="mb-2.5 px-0.5 text-[0.7812rem] font-bold uppercase tracking-[0.04em] text-[var(--text-soft)]">
                 Tài khoản &amp; Tiện ích
               </h2>
               <div className="v10-card flex flex-col gap-3.5 p-4">
@@ -109,11 +109,11 @@ const XuongToolsPage = (): React.ReactElement => {
                     {initialsOf(actor.fullName)}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[15.5px] font-bold text-[var(--foreground)]">{actor.fullName}</p>
-                    <p className="text-[13.5px] text-[var(--text-muted)]">
+                    <p className="text-[0.9688rem] font-bold text-[var(--foreground)]">{actor.fullName}</p>
+                    <p className="text-[0.8438rem] text-[var(--text-muted)]">
                       {actor.employeeId} · {actor.title}
                     </p>
-                    <p className="text-[13px] font-medium text-[var(--v10-emerald-strong)]">
+                    <p className="text-[0.8125rem] font-medium text-[var(--v10-emerald-strong)]">
                       {formatXuongUnitLabel(actor.unitId, actor.unitName)}
                     </p>
                   </div>
@@ -132,7 +132,7 @@ const XuongToolsPage = (): React.ReactElement => {
                 <div className="flex flex-wrap gap-2 border-t border-[var(--v10-card-outer-ring)] pt-3">
                   {testModeAvailable ? (
                     <Link
-                      className="v10-subcard focus-ring inline-flex min-h-10 items-center gap-2 border-dashed px-3 text-[14px] font-semibold text-amber-700 no-underline dark:text-amber-300"
+                      className="v10-subcard focus-ring inline-flex min-h-10 items-center gap-2 border-dashed px-3 text-[0.875rem] font-semibold text-amber-700 no-underline dark:text-amber-300"
                       href="/xuong/test"
                     >
                       <Icon className="h-4 w-4 shrink-0" name="demo" strokeWidth={1.85} />
@@ -140,7 +140,14 @@ const XuongToolsPage = (): React.ReactElement => {
                     </Link>
                   ) : null}
                   <Link
-                    className="v10-subcard focus-ring inline-flex min-h-10 items-center gap-2 px-3 text-[14px] font-semibold text-[var(--foreground)] no-underline"
+                    className="v10-subcard focus-ring inline-flex min-h-10 items-center gap-2 px-3 text-[0.875rem] font-semibold text-[var(--foreground)] no-underline"
+                    href="/xuong/cai-dat"
+                  >
+                    <Icon className="h-4 w-4 shrink-0 text-[var(--v10-emerald)]" name="settings" strokeWidth={1.85} />
+                    <span>Cài đặt giao diện</span>
+                  </Link>
+                  <Link
+                    className="v10-subcard focus-ring inline-flex min-h-10 items-center gap-2 px-3 text-[0.875rem] font-semibold text-[var(--foreground)] no-underline"
                     href="/change-password"
                   >
                     <Icon className="h-4 w-4 shrink-0 text-[var(--v10-emerald)]" name="shield" strokeWidth={1.85} />

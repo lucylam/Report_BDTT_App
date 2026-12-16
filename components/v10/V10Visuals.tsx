@@ -101,7 +101,7 @@ export const V10PillTabs = <T extends string>({
             aria-pressed={active}
             className={cn(
               "v10-pill-tab focus-ring inline-flex items-center gap-1.5",
-              size === "sm" ? "!min-h-7 !px-2.5 !py-1 !text-[12px]" : ""
+              size === "sm" ? "!min-h-7 !px-2.5 !py-1 !text-[0.75rem]" : ""
             )}
             data-active={active ? "true" : undefined}
             key={item.key}
@@ -154,7 +154,7 @@ export const V10TopBar = ({
             <span>{displayDate}</span>
           </span>
           {contextPill ? (
-            <span className="inline-flex items-center rounded-full bg-[var(--v10-emerald-soft)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--v10-emerald-strong)] sm:py-1 sm:text-xs">
+            <span className="inline-flex items-center rounded-full bg-[var(--v10-emerald-soft)] px-2.5 py-0.5 text-[0.7188rem] font-semibold text-[var(--v10-emerald-strong)] sm:py-1 sm:text-xs">
               {contextPill}
             </span>
           ) : null}
@@ -466,7 +466,7 @@ export const V10AreaTargetChart = ({
     >
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-[15px] font-semibold text-[var(--foreground)]">{title}</h2>
+          <h2 className="text-[0.9375rem] font-semibold text-[var(--foreground)]">{title}</h2>
           {subtitle ? <p className="mt-0.5 text-xs text-[var(--text-muted)]">{subtitle}</p> : null}
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -533,7 +533,7 @@ export const V10SemiGaugeCard = ({
       transition={{ duration: 0.36, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
     >
       <div>
-        <h2 className="text-[15px] font-semibold text-[var(--foreground)]">{title}</h2>
+        <h2 className="text-[0.9375rem] font-semibold text-[var(--foreground)]">{title}</h2>
         {subtitle ? <p className="mt-0.5 text-xs text-[var(--text-muted)]">{subtitle}</p> : null}
       </div>
 
@@ -701,7 +701,7 @@ export const V10RoundedBarChart = ({
     >
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-[15px] font-semibold text-[var(--foreground)]">{title}</h2>
+          <h2 className="text-[0.9375rem] font-semibold text-[var(--foreground)]">{title}</h2>
           {subtitle ? <p className="mt-0.5 text-xs text-[var(--text-muted)]">{subtitle}</p> : null}
         </div>
         <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-[var(--text-muted)]">
@@ -800,7 +800,7 @@ export const V10DonutCard = ({
       transition={{ duration: 0.34, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
     >
       <div className="mb-3">
-        <h2 className="text-[15px] font-semibold text-[var(--foreground)]">{title}</h2>
+        <h2 className="text-[0.9375rem] font-semibold text-[var(--foreground)]">{title}</h2>
         {subtitle ? <p className="mt-0.5 text-xs text-[var(--text-muted)]">{subtitle}</p> : null}
       </div>
       <div className="grid items-center gap-4 sm:grid-cols-[170px_minmax(0,1fr)]">
@@ -812,7 +812,7 @@ export const V10DonutCard = ({
           )}
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
             <span className="tabular-nums text-2xl font-bold text-[var(--foreground)]">{totalValue}</span>
-            <span className="text-[11px] font-medium text-[var(--text-muted)]">{totalLabel}</span>
+            <span className="text-[0.6875rem] font-medium text-[var(--text-muted)]">{totalLabel}</span>
           </div>
         </div>
         <ul className="space-y-2">
@@ -858,10 +858,10 @@ export const V10SidebarProfile = ({
           {initials || "NV"}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-semibold leading-snug text-white">{fullName}</p>
-          <p className="mt-0.5 text-[11.5px] leading-snug text-[var(--v10-sidebar-muted)]">{subtitle}</p>
+          <p className="text-[0.8125rem] font-semibold leading-snug text-white">{fullName}</p>
+          <p className="mt-0.5 text-[0.7188rem] leading-snug text-[var(--v10-sidebar-muted)]">{subtitle}</p>
           {unitLine ? (
-            <p className="mt-0.5 text-[11px] font-medium leading-snug text-emerald-200/80">{unitLine}</p>
+            <p className="mt-0.5 text-[0.6875rem] font-medium leading-snug text-emerald-200/80">{unitLine}</p>
           ) : null}
         </div>
       </div>
@@ -935,7 +935,7 @@ export const V10WorkflowStepper = ({
                   focusIdx + 1
                 )}
               </span>
-              <span className="text-[12.5px] font-semibold text-[var(--foreground)]">
+              <span className="text-[0.7812rem] font-semibold text-[var(--foreground)]">
                 Bước {focusIdx + 1}/{steps.length}: {focusStep?.label ?? ""}
               </span>
               {focusStep?.meta ? <span className="v10-step-meta">{focusStep.meta}</span> : null}
@@ -954,7 +954,7 @@ export const V10WorkflowStepper = ({
           {steps.map((step, index) => (
             <li
               aria-current={step.state === "current" ? "step" : undefined}
-              className="relative flex items-center justify-between gap-2 text-[12.5px]"
+              className="relative flex items-center justify-between gap-2 text-[0.7812rem]"
               key={step.key}
             >
               <span

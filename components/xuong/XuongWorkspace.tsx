@@ -4,7 +4,7 @@ import { motion, MotionConfig } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { createContext, Suspense, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, Suspense, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { GlobalNotifications } from "@/components/GlobalNotifications";
@@ -18,9 +18,11 @@ import {
   XuongTestBar
 } from "@/components/xuong/XuongTestBar";
 import { usePortalModules } from "@/hooks/usePortalModules";
+import { useUiPrefs } from "@/hooks/useUiPrefs";
 import { useXuongMe, type XuongMe } from "@/hooks/useXuongMe";
 import type { AccessiblePortalModule } from "@/lib/portalModules";
 import { cn } from "@/lib/ui";
+import { applyUiPrefsToDocument, isUiPrefsRoute } from "@/lib/uiPrefs";
 import {
   formatXuongUnitLabel,
   getActiveNavKey,
@@ -78,6 +80,8 @@ const XuongNavigation = ({
   const activeKey = getActiveNavKey(groups, pathname, search);
   const q = navQuery.trim().toLowerCase();
   const testModeAvailable = useTestRuntimeAvailable();
+  const [uiPrefs, updateUiPrefs] = useUiPrefs();
+  const sidebarCollapsed = uiPrefs.sidebar === "collapsed";
   const isRootTab = pathname === "/xuong" || pathname === "/xuong/cong-cu";
   const currentItem = groups.flatMap((g) => g.items).find((i) => i.key === activeKey);
   const mobileTitle =
@@ -85,6 +89,8 @@ const XuongNavigation = ({
       ? "Công cụ Xưởng"
       : pathname === "/xuong/test"
         ? "Chế độ Test"
+        : pathname === "/xuong/cai-dat"
+          ? "Cài đặt giao diện"
         : currentItem?.shortLabel ?? "Xưởng Điều khiển";
 
   return (
@@ -102,13 +108,24 @@ const XuongNavigation = ({
               <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/95 p-1 shadow-xs lg:h-9 lg:w-9">
                 <Image alt="PVCFC" className="h-full w-full object-contain" height={36} src="/brand/pvcfc-logo.png" width={36} />
               </span>
-              <span className="min-w-0">
-                <span className="block text-[14px] font-bold leading-tight text-[var(--foreground)] lg:text-[13px] lg:text-white">
+              <span className="xuong-nav-label min-w-0">
+                <span className="block text-[0.875rem] font-bold leading-tight text-[var(--foreground)] lg:text-[0.8125rem] lg:text-white">
                   Xưởng Điều khiển
                 </span>
-                <span className="hidden text-[11px] font-medium text-[var(--v10-sidebar-muted)] lg:block">Cổng vận hành V10</span>
+                <span className="hidden text-[0.6875rem] font-medium text-[var(--v10-sidebar-muted)] lg:block">Cổng vận hành V10</span>
               </span>
             </Link>
+
+            <button
+              aria-label={sidebarCollapsed ? "Mở rộng menu" : "Thu gọn menu"}
+              aria-pressed={sidebarCollapsed}
+              className="xuong-sidebar-toggle focus-ring hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--v10-sidebar-muted)] transition-colors hover:bg-white/10 hover:text-white lg:inline-flex"
+              onClick={() => updateUiPrefs({ sidebar: sidebarCollapsed ? "expanded" : "collapsed" })}
+              title={sidebarCollapsed ? "Mở rộng menu" : "Thu gọn menu"}
+              type="button"
+            >
+              <Icon className="h-4 w-4" name="panel" strokeWidth={2} />
+            </button>
 
             {!isRootTab ? (
               <div className="flex min-w-0 items-center gap-2 lg:hidden">
@@ -119,7 +136,7 @@ const XuongNavigation = ({
                 >
                   <Icon className="h-4.5 w-4.5" name="chevronLeft" strokeWidth={2.1} />
                 </Link>
-                <span className="truncate text-[14.5px] font-bold text-[var(--foreground)]">{mobileTitle}</span>
+                <span className="truncate text-[0.9062rem] font-bold text-[var(--foreground)]">{mobileTitle}</span>
               </div>
             ) : null}
 
@@ -129,7 +146,7 @@ const XuongNavigation = ({
             </div>
           </div>
 
-          <div className="relative mt-3 hidden lg:block">
+          <div className="xuong-nav-label relative mt-3 hidden lg:block">
             <Icon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--v10-sidebar-muted)]" name="search" strokeWidth={1.8} />
             <input
               aria-label="Tìm chức năng trong Cổng Xưởng"
@@ -152,11 +169,11 @@ const XuongNavigation = ({
                       aria-disabled="true"
                       className="v10-nav-item cursor-not-allowed select-none opacity-45 hover:bg-transparent hover:text-[var(--v10-sidebar-text)]"
                       key={item.key}
-                      title="Tính năng đang hoàn thiện"
+                      title={`${item.label}: tính năng đang hoàn thiện`}
                     >
                       <Icon className="h-4 w-4 shrink-0" name={item.icon} strokeWidth={1.85} />
-                      <span className="min-w-0 flex-1">{item.label}</span>
-                      <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--v10-sidebar-muted)]">
+                      <span className="xuong-nav-label min-w-0 flex-1">{item.label}</span>
+                      <span className="xuong-nav-label rounded-full bg-white/10 px-1.5 py-0.5 text-[0.625rem] font-semibold text-[var(--v10-sidebar-muted)]">
                         Sắp mở
                       </span>
                     </span>
@@ -171,6 +188,7 @@ const XuongNavigation = ({
                     data-active={active ? "true" : undefined}
                     href={item.href}
                     key={item.key}
+                    title={sidebarCollapsed ? item.label : undefined}
                   >
                     {active ? (
                       <motion.span
@@ -180,14 +198,14 @@ const XuongNavigation = ({
                       />
                     ) : null}
                     <Icon className="h-4 w-4 shrink-0" name={item.icon} strokeWidth={1.85} />
-                    <span className="min-w-0 flex-1">{item.label}</span>
+                    <span className="xuong-nav-label min-w-0 flex-1">{item.label}</span>
                   </Link>
                 );
               });
               if (links.length === 0) return null;
               return (
                 <div key={group.label}>
-                  <p className="v10-nav-group-label px-2.5 pb-1">{group.label}</p>
+                  <p className="v10-nav-group-label xuong-nav-label px-2.5 pb-1">{group.label}</p>
                   <div className="space-y-1">{links}</div>
                 </div>
               );
@@ -199,12 +217,38 @@ const XuongNavigation = ({
               <Link
                 className="v10-nav-item focus-ring border border-dashed border-white/15 text-xs"
                 href="/xuong/test"
+                title="Chế độ Test (đóng vai)"
               >
                 <Icon className="h-3.5 w-3.5 shrink-0 text-amber-300" name="demo" strokeWidth={1.8} />
-                <span>Chế độ Test (đóng vai)</span>
+                <span className="xuong-nav-label">Chế độ Test (đóng vai)</span>
               </Link>
             ) : null}
 
+            <Link
+              aria-current={pathname === "/xuong/cai-dat" ? "page" : undefined}
+              className="v10-nav-item focus-ring text-xs"
+              data-active={pathname === "/xuong/cai-dat" ? "true" : undefined}
+              href="/xuong/cai-dat"
+              title="Cài đặt giao diện"
+            >
+              <Icon className="h-3.5 w-3.5 shrink-0" name="settings" strokeWidth={1.8} />
+              <span className="xuong-nav-label">Cài đặt giao diện</span>
+            </Link>
+
+            <div className="xuong-sidebar-compact-actions hidden flex-col items-center gap-1.5">
+              <ThemeToggle className="!h-8 !w-8 !min-h-8 !min-w-8 !flex-none !rounded-lg !border-white/15 !bg-white/10 !text-white hover:!bg-white/20" />
+              <button
+                aria-label="Đăng xuất"
+                className="focus-ring inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white/12 text-white transition-colors hover:bg-white/22"
+                onClick={() => void logoutXuong()}
+                title="Đăng xuất"
+                type="button"
+              >
+                <Icon className="h-4 w-4" name="logout" strokeWidth={1.85} />
+              </button>
+            </div>
+
+            <div className="xuong-nav-label">
             <V10SidebarProfile
               extraActions={
                 <ThemeToggle className="!h-8 !w-8 !min-h-8 !min-w-8 !flex-none !rounded-lg !border-white/15 !bg-white/10 !text-white hover:!bg-white/20" />
@@ -214,6 +258,7 @@ const XuongNavigation = ({
               subtitle={`${actor.employeeId} · ${actor.title}`}
               unitLine={formatXuongUnitLabel(actor.unitId, actor.unitName)}
             />
+            </div>
           </div>
         </div>
       </aside>
@@ -282,8 +327,14 @@ const WorkspaceContent = ({
 
 export const XuongWorkspace = ({ children }: { readonly children: ReactNode }): React.ReactElement => {
   const pathname = usePathname();
+  const [uiPrefs] = useUiPrefs();
+  // Cài đặt giao diện (cỡ chữ, chuyển động, menu thu gọn) chỉ áp cho trang Xưởng; BDTT giữ nguyên.
+  useEffect(() => {
+    applyUiPrefsToDocument(uiPrefs, pathname ?? "/");
+  }, [pathname, uiPrefs]);
+  const reduceMotion = uiPrefs.motion === "reduce" && Boolean(pathname && isUiPrefsRoute(pathname));
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={reduceMotion ? "always" : "user"}>
       <Toaster position="bottom-right" toastOptions={{ className: "v10-glass-toast" }} />
       {pathname && isXuongWorkspaceRoute(pathname)
         ? <WorkspaceContent pathname={pathname}>{children}</WorkspaceContent>

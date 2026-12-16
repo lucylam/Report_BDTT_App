@@ -148,7 +148,7 @@ export const XuongTestBar = (): React.ReactElement | null => {
           <Badge className="v10-nowrap shrink-0" tone="warning">TEST</Badge>
           <select
             aria-label="Chọn nhân sự đóng vai kiểm thử"
-            className="focus-ring min-h-8 min-w-0 flex-1 rounded-lg border border-amber-600/30 bg-white/85 px-2 text-[12px] font-semibold text-amber-950 dark:border-amber-400/25 dark:bg-amber-900/50 dark:text-amber-100"
+            className="focus-ring min-h-8 min-w-0 flex-1 rounded-lg border border-amber-600/30 bg-white/85 px-2 text-[0.75rem] font-semibold text-amber-950 dark:border-amber-400/25 dark:bg-amber-900/50 dark:text-amber-100"
             onChange={(e) => switchTestPersona(e.target.value)}
             value={persona.id}
           >
@@ -157,7 +157,7 @@ export const XuongTestBar = (): React.ReactElement | null => {
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <button
-            className="focus-ring v10-nowrap min-h-8 rounded-lg border border-amber-600/30 bg-white/85 px-2 text-[11.5px] font-semibold text-amber-950 dark:border-amber-400/25 dark:bg-amber-900/40 dark:text-amber-100"
+            className="focus-ring v10-nowrap min-h-8 rounded-lg border border-amber-600/30 bg-white/85 px-2 text-[0.7188rem] font-semibold text-amber-950 dark:border-amber-400/25 dark:bg-amber-900/40 dark:text-amber-100"
             onClick={() => {
               resetTestDb();
               window.location.reload();
@@ -167,7 +167,7 @@ export const XuongTestBar = (): React.ReactElement | null => {
             Đặt lại
           </button>
           <button
-            className="focus-ring v10-nowrap min-h-8 rounded-lg bg-rose-600 px-2 text-[11.5px] font-semibold text-white"
+            className="focus-ring v10-nowrap min-h-8 rounded-lg bg-rose-600 px-2 text-[0.7188rem] font-semibold text-white"
             onClick={exitTestMode}
             type="button"
           >
@@ -181,12 +181,12 @@ export const XuongTestBar = (): React.ReactElement | null => {
           <Badge className="v10-nowrap shrink-0" tone="warning">
             {testAccount ? "Tài khoản TEST · Lưu cục bộ" : "TEST · Lưu cục bộ"}
           </Badge>
-          <label className="text-[12.5px] font-semibold" htmlFor="xuong-test-persona-select">
+          <label className="text-[0.7812rem] font-semibold" htmlFor="xuong-test-persona-select">
             Đóng vai (55 CBCNV):
           </label>
           <select
             aria-label="Chọn bất kỳ CBCNV nào để đóng vai kiểm thử"
-            className="focus-ring min-h-8 min-w-[260px] max-w-[380px] flex-1 rounded-xl border border-amber-600/30 bg-white/85 px-2.5 text-[12.5px] font-semibold text-amber-950 dark:border-amber-400/25 dark:bg-amber-900/50 dark:text-amber-100"
+            className="focus-ring min-h-8 min-w-[260px] max-w-[380px] flex-1 rounded-xl border border-amber-600/30 bg-white/85 px-2.5 text-[0.7812rem] font-semibold text-amber-950 dark:border-amber-400/25 dark:bg-amber-900/50 dark:text-amber-100"
             id="xuong-test-persona-select"
             onChange={(e) => switchTestPersona(e.target.value)}
             value={persona.id}
@@ -196,7 +196,7 @@ export const XuongTestBar = (): React.ReactElement | null => {
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-1.5">
           <Link
-            className="focus-ring inline-flex min-h-8 items-center rounded-xl border border-amber-600/30 bg-white/75 px-3 text-[12.5px] font-semibold text-amber-950 no-underline hover:bg-amber-100 dark:border-amber-400/25 dark:bg-amber-900/40 dark:text-amber-100"
+            className="focus-ring inline-flex min-h-8 items-center rounded-xl border border-amber-600/30 bg-white/75 px-3 text-[0.7812rem] font-semibold text-amber-950 no-underline hover:bg-amber-100 dark:border-amber-400/25 dark:bg-amber-900/40 dark:text-amber-100"
             href="/xuong/test"
           >
             Bảng Test

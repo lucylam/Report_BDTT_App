@@ -78,18 +78,18 @@ const XuongLeavePage = (): React.ReactElement => {
       >
         <button
           aria-label="Tháng trước"
-          className="focus-ring inline-flex h-7 w-7 items-center justify-center rounded-full text-[15px] font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--v10-emerald-soft)] hover:text-[var(--foreground)]"
+          className="focus-ring inline-flex h-7 w-7 items-center justify-center rounded-full text-[0.9375rem] font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--v10-emerald-soft)] hover:text-[var(--foreground)]"
           onClick={() => navigate({ thang: shiftMonth(month, -1) })}
           type="button"
         >
           ‹
         </button>
-        <span className="v10-nowrap min-w-20 px-1.5 text-center text-[12.5px] font-semibold text-[var(--foreground)] tabular-nums">
+        <span className="v10-nowrap min-w-20 px-1.5 text-center text-[0.7812rem] font-semibold text-[var(--foreground)] tabular-nums">
           Tháng {monthLabel(month)}
         </span>
         <button
           aria-label="Tháng sau"
-          className="focus-ring inline-flex h-7 w-7 items-center justify-center rounded-full text-[15px] font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--v10-emerald-soft)] hover:text-[var(--foreground)]"
+          className="focus-ring inline-flex h-7 w-7 items-center justify-center rounded-full text-[0.9375rem] font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--v10-emerald-soft)] hover:text-[var(--foreground)]"
           onClick={() => navigate({ thang: shiftMonth(month, 1) })}
           type="button"
         >

@@ -20,7 +20,7 @@
   border-radius: 999px;
   border: 1px solid var(--v10-card-outer-ring);
   background: var(--v10-card);
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   font-weight: 600;
   color: var(--text-muted);
   transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
@@ -39,7 +39,7 @@
   padding: 0 0.35rem;
   border-radius: 999px;
   background: rgba(100, 116, 139, 0.12);
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -59,14 +59,14 @@
 }
 .fi-result {
   margin-left: auto;
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 
 /* Bảng sáng kiến */
 .fi-code {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
   white-space: nowrap;
@@ -83,7 +83,7 @@
 .fi-sub {
   display: block;
   margin-top: 0.15rem;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 .fi-mlabel {
@@ -91,7 +91,7 @@
 }
 .fi-empty {
   padding: 0.5rem 0;
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   color: var(--text-muted);
 }
 @media (max-width: 639px) {
@@ -139,12 +139,12 @@
   }
   .fi-rows td[data-col="reg"] {
     grid-area: reg;
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--text-muted);
   }
   .fi-rows td[data-col="khmt"] {
     grid-area: khmt;
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--text-muted);
     text-align: right;
   }
@@ -187,7 +187,7 @@
 .fi-matrix tfoot th,
 .fi-matrix tfoot td {
   border-top: 1px solid var(--v10-card-outer-ring);
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   color: var(--text-muted);
 }
 .fi-total {
@@ -199,7 +199,7 @@
   min-width: 2.25rem;
   min-height: 2.25rem;
   border-radius: 0.6rem;
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   border: 1px solid transparent;
@@ -258,7 +258,7 @@
   flex-wrap: wrap;
   gap: 0.35rem 1rem;
   margin-top: 0.75rem;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 .fi-legend li {
@@ -285,12 +285,12 @@
   border: 1px solid var(--v10-card-outer-ring);
 }
 .fi-stats dt {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 .fi-stats dd {
   margin-top: 0.15rem;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -309,7 +309,7 @@
   padding: 0.75rem;
   border-radius: 0.75rem;
   border: 1px dashed var(--v10-emerald);
-  font-size: 13.5px;
+  font-size: 0.8438rem;
 }
 @media (max-width: 639px) {
   .fi-stats {
@@ -374,14 +374,14 @@
   gap: 0.4rem;
 }
 .fi-block-title {
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-soft);
 }
 .fi-prose {
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -390,7 +390,7 @@
 .fi-facts {
   display: grid;
   gap: 0.5rem;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .fi-facts > div {
   display: flex;
@@ -439,7 +439,7 @@
   height: 100%;
   place-items: center;
   padding: 0.5rem;
-  font-size: 12px;
+  font-size: 0.75rem;
   text-align: center;
   color: var(--text-muted);
 }
@@ -480,7 +480,7 @@
 .fi-file {
   flex: 1 1 14rem;
   max-width: 22rem;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--text-muted);
   border-radius: 0.6rem;
 }
@@ -496,7 +496,7 @@
 }
 .fi-history summary {
   cursor: pointer;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -504,7 +504,7 @@
   display: grid;
   gap: 0.6rem;
   margin-top: 0.6rem;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .fi-history li {
   display: grid;
@@ -513,7 +513,7 @@
   border-left: 2px solid var(--v10-card-outer-ring);
 }
 .fi-history span {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 @media (max-width: 639px) {
@@ -532,7 +532,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.3rem;
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   font-weight: 600;
   color: var(--text-muted);
   cursor: pointer;
@@ -565,7 +565,7 @@
   border-radius: 0.4rem;
   background: var(--v10-emerald-soft);
   color: var(--v10-emerald-strong);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   text-align: center;
 }
@@ -573,7 +573,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   font-weight: 600;
   color: var(--foreground);
 }
@@ -601,7 +601,7 @@ a.fi-doc-name:hover {
   padding: 0.6rem 0.75rem;
   border-radius: 0.75rem;
   border: 1px dashed var(--v10-card-outer-ring);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--text-muted);
   cursor: pointer;
@@ -628,7 +628,7 @@ a.fi-doc-name:hover {
   min-height: 2.5rem;
   align-items: center;
   gap: 0.5rem;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
 }
 .fi-segment {
@@ -642,7 +642,7 @@ a.fi-doc-name:hover {
 .fi-segment button {
   min-height: 2.25rem;
   border-radius: 0.6rem;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--text-muted);
 }

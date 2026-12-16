@@ -21,9 +21,9 @@ export interface WeeklyNumbersDraft {
 }
 
 const numInputCls =
-  "v10-input min-h-9 w-20 px-2 text-right text-[13.5px] font-semibold tabular-nums";
+  "v10-input min-h-9 w-20 px-2 text-right text-[0.8438rem] font-semibold tabular-nums";
 const textInputCls =
-  "v10-input min-h-9 w-full px-2.5 text-[13.5px]";
+  "v10-input min-h-9 w-full px-2.5 text-[0.8438rem]";
 
 export const WeeklyNumbersCard = ({
   monthNumber,
@@ -67,10 +67,10 @@ export const WeeklyNumbersCard = ({
       <Box
         aside={
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-1.5 text-[12.5px] font-medium">
+            <label className="flex items-center gap-1.5 text-[0.7812rem] font-medium">
               <span>Ngày chốt</span>
               <input
-                className="v10-input min-h-9 px-2.5 text-[12.5px]"
+                className="v10-input min-h-9 px-2.5 text-[0.7812rem]"
                 onChange={(e) => onChange({ cutoffDate: e.target.value })}
                 type="date"
                 value={draft.cutoffDate}
@@ -172,31 +172,31 @@ export const WeeklyNumbersCard = ({
 
         {showYear ? (
           <div className="v10-subcard mt-3 p-3.5">
-            <div className="mb-2 text-[12.5px] font-semibold">Chỉnh / bổ sung số chốt các tháng trước (lũy kế năm)</div>
+            <div className="mb-2 text-[0.7812rem] font-semibold">Chỉnh / bổ sung số chốt các tháng trước (lũy kế năm)</div>
             <div className="flex flex-wrap items-end gap-2">
-              <label className="text-[12px] font-medium text-[var(--text-muted)]">
+              <label className="text-[0.75rem] font-medium text-[var(--text-muted)]">
                 Tháng (yyyy-mm)
                 <input
-                  className="v10-input mt-1 block min-h-9 w-28 px-2.5 text-[13px]"
+                  className="v10-input mt-1 block min-h-9 w-28 px-2.5 text-[0.8125rem]"
                   onChange={(e) => setMMonth(e.target.value)}
                   placeholder="2026-11"
                   value={mMonth}
                 />
               </label>
-              <label className="text-[12px] font-medium text-[var(--text-muted)]">
+              <label className="text-[0.75rem] font-medium text-[var(--text-muted)]">
                 KH tháng
                 <input
-                  className="v10-input mt-1 block min-h-9 w-24 px-2.5 text-right text-[13px]"
+                  className="v10-input mt-1 block min-h-9 w-24 px-2.5 text-right text-[0.8125rem]"
                   min={0}
                   onChange={(e) => setMKh(e.target.value)}
                   type="number"
                   value={mKh}
                 />
               </label>
-              <label className="text-[12px] font-medium text-[var(--text-muted)]">
+              <label className="text-[0.75rem] font-medium text-[var(--text-muted)]">
                 TH tháng
                 <input
-                  className="v10-input mt-1 block min-h-9 w-24 px-2.5 text-right text-[13px]"
+                  className="v10-input mt-1 block min-h-9 w-24 px-2.5 text-right text-[0.8125rem]"
                   min={0}
                   onChange={(e) => setMTh(e.target.value)}
                   type="number"
@@ -218,7 +218,7 @@ export const WeeklyNumbersCard = ({
               </Button>
             </div>
             {yearMonths.length ? (
-              <div className="mt-2.5 flex flex-wrap gap-1.5 text-[12px]">
+              <div className="mt-2.5 flex flex-wrap gap-1.5 text-[0.75rem]">
                 {yearMonths.map((m) => (
                   <button
                     className="v10-subcard v10-subcard-interactive focus-ring px-2.5 py-1 font-medium tabular-nums"
@@ -257,7 +257,7 @@ export const WeeklyNumbersCard = ({
               ["cmMonitoring", "Theo dõi / đang xử lý"]
             ] as const
           ).map(([key, label]) => (
-            <label className="text-[12.5px] font-medium text-[var(--text-muted)]" key={key}>
+            <label className="text-[0.7812rem] font-medium text-[var(--text-muted)]" key={key}>
               {label}
               <input
                 aria-label={label}

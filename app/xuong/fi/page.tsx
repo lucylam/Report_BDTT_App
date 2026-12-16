@@ -79,18 +79,18 @@ export default function FiPage() {
     >
       <button
         aria-label="Năm trước"
-        className="focus-ring inline-flex h-7 w-7 items-center justify-center rounded-full text-[15px] font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--v10-emerald-soft)] hover:text-[var(--foreground)]"
+        className="focus-ring inline-flex h-7 w-7 items-center justify-center rounded-full text-[0.9375rem] font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--v10-emerald-soft)] hover:text-[var(--foreground)]"
         onClick={() => setParams({ nam: String(year - 1) })}
         type="button"
       >
         ‹
       </button>
-      <span className="v10-nowrap min-w-16 px-1.5 text-center text-[12.5px] font-semibold text-[var(--foreground)] tabular-nums">
+      <span className="v10-nowrap min-w-16 px-1.5 text-center text-[0.7812rem] font-semibold text-[var(--foreground)] tabular-nums">
         Năm {year}
       </span>
       <button
         aria-label="Năm sau"
-        className="focus-ring inline-flex h-7 w-7 items-center justify-center rounded-full text-[15px] font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--v10-emerald-soft)] hover:text-[var(--foreground)]"
+        className="focus-ring inline-flex h-7 w-7 items-center justify-center rounded-full text-[0.9375rem] font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--v10-emerald-soft)] hover:text-[var(--foreground)]"
         onClick={() => setParams({ nam: String(year + 1) })}
         type="button"
       >
@@ -104,7 +104,7 @@ export default function FiPage() {
       {(tab === "tat-ca" || tab === "dashboard") && yearPicker}
       {data && canRegister(data.role) && (
         <Button size="sm" onClick={() => setRegistering(true)}>
-          <span aria-hidden="true" className="text-[15px] leading-none">+</span>
+          <span aria-hidden="true" className="text-[0.9375rem] leading-none">+</span>
           Đăng ký SK-CTKT
         </Button>
       )}

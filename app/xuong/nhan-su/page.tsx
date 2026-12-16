@@ -101,7 +101,7 @@ const XuongPersonnelPage = (): React.ReactElement => {
                   <button
                     aria-pressed={rolesOnly}
                     className={cn(
-                      "focus-ring pressable inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[12.5px] font-semibold transition-colors",
+                      "focus-ring pressable inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[0.7812rem] font-semibold transition-colors",
                       rolesOnly
                         ? "border-[var(--v10-emerald)] bg-[var(--v10-emerald-soft)] text-[var(--primary-strong)]"
                         : "border-[var(--v10-card-outer-ring)] bg-white/60 text-[var(--text-muted)] hover:border-[var(--v10-card-hover-border)] hover:text-[var(--foreground)] dark:bg-white/[0.04]"
@@ -118,7 +118,7 @@ const XuongPersonnelPage = (): React.ReactElement => {
                 <span className="sr-only">Tìm theo tên, mã NV, chức danh</span>
                 <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--text-soft)]" name="search" strokeWidth={1.9} />
                 <input
-                  className="min-w-0 flex-1 border-0 bg-transparent text-[13px] font-medium placeholder:text-[var(--text-soft)] focus:outline-none"
+                  className="min-w-0 flex-1 border-0 bg-transparent text-[0.8125rem] font-medium placeholder:text-[var(--text-soft)] focus:outline-none"
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Tìm theo tên, mã NV, chức danh"
                   type="search"
@@ -152,11 +152,11 @@ const XuongPersonnelPage = (): React.ReactElement => {
                     <tbody>
                       {filtered.map((employee) => (
                         <tr key={employee.id}>
-                          <td className="v10-nowrap font-mono text-[12.5px] tabular-nums text-[var(--text-muted)]">{employee.id}</td>
+                          <td className="v10-nowrap font-mono text-[0.7812rem] tabular-nums text-[var(--text-muted)]">{employee.id}</td>
                           <td className="font-semibold text-[var(--foreground)]">{employee.fullName}</td>
                           <td className="text-[var(--text-muted)]">{employee.title}</td>
                           <td>{unitNames.get(employee.unitId ?? "") ?? "—"}</td>
-                          <td className="v10-nowrap text-[13px] text-[var(--text-muted)]">
+                          <td className="v10-nowrap text-[0.8125rem] text-[var(--text-muted)]">
                             {employee.workMode === "shift" ? `Ca${employee.crew ? ` · kíp ${employee.crew}` : ""}` : "Hành chính"}
                           </td>
                           <td>
@@ -185,8 +185,8 @@ const XuongPersonnelPage = (): React.ReactElement => {
                 <ul className="grid gap-2.5 md:hidden">
                   {filtered.map((employee) => (
                     <li className="v10-subcard p-3.5" key={employee.id}>
-                      <p className="text-[14px] font-semibold text-[var(--foreground)]">{employee.fullName}</p>
-                      <p className="mt-0.5 text-[12.5px] text-[var(--text-muted)]">
+                      <p className="text-[0.875rem] font-semibold text-[var(--foreground)]">{employee.fullName}</p>
+                      <p className="mt-0.5 text-[0.7812rem] text-[var(--text-muted)]">
                         {employee.id} · {employee.title} · {unitNames.get(employee.unitId ?? "") ?? "—"}
                       </p>
                       {employee.roles.length > 0 || view.showRoles ? (

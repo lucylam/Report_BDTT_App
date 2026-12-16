@@ -51,14 +51,14 @@
   z-index: 3;
   background: color-mix(in srgb, var(--v10-emerald-soft) 55%, var(--v10-card-solid));
   font-weight: 600;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--foreground);
   height: 28px;
 }
 .grid thead tr:nth-child(2) th {
   top: 28px;
   font-weight: 600;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--text-muted);
 }
 .grid th.name,
@@ -311,14 +311,14 @@
   padding: 1px 5px;
   border-radius: 7px;
   font-weight: 700;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.35;
   white-space: nowrap;
   overflow-wrap: normal;
   border: 1px solid transparent;
 }
 .chipCompound {
-  font-size: 10.5px;
+  font-size: 0.6562rem;
   letter-spacing: -0.2px;
 }
 @container (width < 1100px) {
@@ -327,7 +327,7 @@
     max-width: calc(var(--leave-day-w) - 2px);
     overflow: hidden;
     padding-inline: 2px;
-    font-size: 10.5px;
+    font-size: 0.6562rem;
     text-overflow: ellipsis;
     vertical-align: middle;
   }
@@ -444,7 +444,7 @@
 }
 .paletteLabel {
   padding-top: 8px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -466,7 +466,7 @@
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.65);
   color: var(--foreground);
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   font-weight: 500;
   cursor: pointer;
   transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
@@ -546,7 +546,7 @@
   border: 1px solid var(--v10-card-outer-ring);
   border-radius: 12px;
   padding: 8px 11px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
   color: var(--foreground);
@@ -577,7 +577,7 @@
 .timer {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--v10-emerald-soft);
@@ -643,7 +643,7 @@
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 5px;
   text-align: center;
-  font-size: 12.5px;
+  font-size: 0.7812rem;
 }
 .strip > div {
   display: flex;
@@ -662,11 +662,11 @@
   border-color: rgba(110, 231, 183, 0.14);
 }
 .strip small {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--text-muted);
 }
 .strip b {
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   overflow-wrap: anywhere;
 }
 .stripCurrent {

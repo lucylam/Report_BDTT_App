@@ -49,8 +49,8 @@ export const LeaveMobileCalendar = ({
     <div className="v10-card flex flex-col gap-3 p-3 sm:p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--v10-card-outer-ring)] pb-2.5">
         <div className="min-w-0">
-          <p className="text-[15px] font-bold text-[var(--foreground)]">{row.person.fullName}</p>
-          <p className="text-[13px] text-[var(--text-muted)]">
+          <p className="text-[0.9375rem] font-bold text-[var(--foreground)]">{row.person.fullName}</p>
+          <p className="text-[0.8125rem] text-[var(--text-muted)]">
             {row.person.id} · {row.person.title}
           </p>
         </div>
@@ -59,7 +59,7 @@ export const LeaveMobileCalendar = ({
         </Badge>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
+      <div className="flex flex-wrap items-center gap-1.5 text-[0.8125rem]">
         <span className="v10-subcard px-2 py-1 font-medium text-[var(--text-muted)]">
           HC: <b className="tabular-nums text-[var(--foreground)]">{formatNum(sums.HC)}</b>
         </span>
@@ -87,7 +87,7 @@ export const LeaveMobileCalendar = ({
 
       {row.canEdit ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[12px] text-[var(--text-muted)]">
+          <span className="text-[0.75rem] text-[var(--text-muted)]">
             {selectedDays.size > 0
               ? `Đang chọn ${selectedDays.size} ngày · bấm mã bên dưới để điền`
               : "Chạm ô ngày trên lịch để điền mã"}
@@ -95,7 +95,7 @@ export const LeaveMobileCalendar = ({
           <div className="flex items-center gap-1.5">
             {selectedDays.size > 0 ? (
               <button
-                className="focus-ring rounded-full border border-[var(--v10-card-outer-ring)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--text-muted)] hover:text-[var(--foreground)]"
+                className="focus-ring rounded-full border border-[var(--v10-card-outer-ring)] px-2.5 py-1 text-[0.7188rem] font-semibold text-[var(--text-muted)] hover:text-[var(--foreground)]"
                 onClick={onClearSelection}
                 type="button"
               >
@@ -105,7 +105,7 @@ export const LeaveMobileCalendar = ({
             <button
               aria-pressed={multiSelect}
               className={cn(
-                "focus-ring rounded-full border px-2.5 py-1 text-[11.5px] font-semibold transition-colors",
+                "focus-ring rounded-full border px-2.5 py-1 text-[0.7188rem] font-semibold transition-colors",
                 multiSelect
                   ? "border-[var(--v10-emerald)] bg-[var(--v10-emerald-soft)] text-[var(--v10-emerald-strong)]"
                   : "border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] text-[var(--text-muted)]"
@@ -119,7 +119,7 @@ export const LeaveMobileCalendar = ({
         </div>
       ) : null}
 
-      <div className="grid grid-cols-7 gap-1 text-center text-[12px] font-semibold uppercase tracking-[0.03em] text-[var(--text-soft)]">
+      <div className="grid grid-cols-7 gap-1 text-center text-[0.75rem] font-semibold uppercase tracking-[0.03em] text-[var(--text-soft)]">
         {CALENDAR_HEADERS.map((label, idx) => (
           <div className={cn("py-1", idx >= 5 && "text-[var(--v10-emerald-strong)]")} key={label}>
             {label}
@@ -162,7 +162,7 @@ export const LeaveMobileCalendar = ({
                 title={holidayName}
                 type="button"
               >
-                <span className="leave-cal-meta flex w-full items-center justify-between text-[12px] font-semibold leading-none text-[var(--text-muted)] tabular-nums">
+                <span className="leave-cal-meta flex w-full items-center justify-between text-[0.75rem] font-semibold leading-none text-[var(--text-muted)] tabular-nums">
                   <span>{day + 1}</span>
                   {isPending ? <span aria-label="Chưa lưu" className="h-1.5 w-1.5 rounded-full bg-[var(--v10-emerald)]" /> : null}
                 </span>
@@ -170,7 +170,7 @@ export const LeaveMobileCalendar = ({
                   {value ? (
                     <CodeChip code={value} codes={codeMap} />
                   ) : (
-                    <span className="text-[11px] text-[var(--text-soft)]">—</span>
+                    <span className="text-[0.6875rem] text-[var(--text-soft)]">—</span>
                   )}
                 </span>
               </button>

@@ -73,7 +73,7 @@ export const LeaveApprovalTab = ({
                   <td>
                     <PlanStatusBadge status={item.status} />
                     {item.returnReason && item.status === "returned" ? (
-                      <div className="mt-1 text-[12px] text-[var(--danger-strong)]">Lý do: {item.returnReason}</div>
+                      <div className="mt-1 text-[0.75rem] text-[var(--danger-strong)]">Lý do: {item.returnReason}</div>
                     ) : null}
                   </td>
                   <td className="text-right tabular-nums">
@@ -90,7 +90,7 @@ export const LeaveApprovalTab = ({
                       "—"
                     )}
                   </td>
-                  <td className="text-[12px] text-[var(--text-muted)]">
+                  <td className="text-[0.75rem] text-[var(--text-muted)]">
                     {item.l1At ? <div>Trưởng ĐV: {item.l1ByName ?? ""} · {formatVnDateTime(item.l1At)}</div> : null}
                     {item.qdAt ? <div>QĐ: {item.qdByName ?? ""} · {formatVnDateTime(item.qdAt)}</div> : null}
                   </td>

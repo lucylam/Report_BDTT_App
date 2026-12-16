@@ -173,7 +173,7 @@ export const LeaveConfigTab = ({ month }: { readonly month: MonthKey }): React.R
               {balances.map((row) => (
                 <tr key={row.employeeId}>
                   <td>
-                    <b className="font-semibold">{row.fullName}</b> <span className="font-mono text-[12px] text-[var(--text-muted)]">{row.employeeId}</span>
+                    <b className="font-semibold">{row.fullName}</b> <span className="font-mono text-[0.75rem] text-[var(--text-muted)]">{row.employeeId}</span>
                   </td>
                   <td className="text-[var(--text-muted)]">{row.unitName}</td>
                   <td className="text-right tabular-nums">{fmt(row.phepDuocNghi)}</td>
@@ -248,7 +248,7 @@ export const LeaveConfigTab = ({ month }: { readonly month: MonthKey }): React.R
             </Button>
           </form>
         ) : null}
-        <ul className="mt-3 flex flex-col gap-1.5 text-[13.5px]">
+        <ul className="mt-3 flex flex-col gap-1.5 text-[0.8438rem]">
           {data.adjustments.length ? (
             data.adjustments.map((item) => (
               <li className="border-b border-[var(--v10-card-outer-ring)] py-1.5 last:border-b-0" key={item.id}>
@@ -258,7 +258,7 @@ export const LeaveConfigTab = ({ month }: { readonly month: MonthKey }): React.R
                   {fmt(item.delta)} {item.kind === "leave_days" ? "ngày phép" : "giờ NB"}
                 </b>{" "}
                 · {item.reason}
-                <span className="text-[12px] text-[var(--text-muted)]">
+                <span className="text-[0.75rem] text-[var(--text-muted)]">
                   {" "}
                   · {item.createdByName ?? ""} {formatVnDateTime(item.createdAt)}
                 </span>
@@ -284,8 +284,8 @@ export const LeaveConfigTab = ({ month }: { readonly month: MonthKey }): React.R
                         <CodeChip code={code.code} codes={codesMap} />
                       </td>
                       <td>{code.name}</td>
-                      <td className="text-[12px] text-[var(--text-muted)]">
-                        gõ <kbd className="rounded border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--foreground)]">{code.typingKey}</kbd>
+                      <td className="text-[0.75rem] text-[var(--text-muted)]">
+                        gõ <kbd className="rounded border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold text-[var(--foreground)]">{code.typingKey}</kbd>
                         {code.sumCol ? ` · cột ${LEAVE_SUM_FULL[code.sumCol]}` : ""}
                         {code.quota === "day" ? " · trừ phép" : code.quota === "hour" ? ` · trừ ${code.quotaAmount} giờ NB` : ""}
                       </td>
@@ -299,7 +299,7 @@ export const LeaveConfigTab = ({ month }: { readonly month: MonthKey }): React.R
         <div className="flex flex-col gap-4">
           <Widget>
             <WidgetHeader subtitle={`Năm ${data.year} · ô lễ điền sẵn H`} title="Ngày lễ" tone="neutral" />
-            <ul className="mt-3 flex flex-col gap-1 text-[13.5px]">
+            <ul className="mt-3 flex flex-col gap-1 text-[0.8438rem]">
               {data.holidays.map((item) => (
                 <li className="flex items-center justify-between gap-2 border-b border-[var(--v10-card-outer-ring)] py-1.5 last:border-b-0" key={item.day}>
                   <span>

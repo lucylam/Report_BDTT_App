@@ -626,7 +626,7 @@ export const LeavePlanTab = ({
               <div className="flex min-w-0 flex-1 items-center gap-2 md:hidden">
                 <Select
                   aria-label="Chọn đơn vị"
-                  className="!min-h-9 flex-1 text-[13px] font-semibold"
+                  className="!min-h-9 flex-1 text-[0.8125rem] font-semibold"
                   onChange={(e) => onUnitChange(e.target.value)}
                   value={data.unit.id}
                 >
@@ -639,17 +639,17 @@ export const LeavePlanTab = ({
               </div>
             </>
           ) : (
-            <b className="text-[13.5px] font-semibold">{unitName}</b>
+            <b className="text-[0.8438rem] font-semibold">{unitName}</b>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <PlanStatusBadge status={status} />
           {plan ? (
-            <span className="text-[12.5px] text-[var(--text-muted)]">
+            <span className="text-[0.7812rem] text-[var(--text-muted)]">
               Đã xác nhận <b className="tabular-nums text-[var(--foreground)]">{confirmedCount}/{gridRows.length}</b>
             </span>
           ) : null}
-          <span aria-live="polite" className="text-[12.5px] font-semibold text-[var(--text-muted)]">
+          <span aria-live="polite" className="text-[0.7812rem] font-semibold text-[var(--text-muted)]">
             {saveState === "saving" ? "Đang lưu…" : saveState === "saved" ? "✓ Đã lưu" : saveState === "error" ? "⚠ Chưa lưu" : ""}
           </span>
           {timer ? <FillTimer end={timer.end} start={timer.start} /> : null}
@@ -816,7 +816,7 @@ export const LeavePlanTab = ({
           {gridRows.some((row) => row.canEdit) ? (
             <>
               <details className="v10-card p-3.5 md:hidden">
-                <summary className="cursor-pointer text-[13px] font-semibold text-[var(--foreground)]">
+                <summary className="cursor-pointer text-[0.8125rem] font-semibold text-[var(--foreground)]">
                   Chú giải đầy đủ các ký hiệu chấm công
                 </summary>
                 <div className={`mt-3 ${styles.palette}`}>
@@ -846,8 +846,8 @@ export const LeavePlanTab = ({
                 <div aria-label="Bấm mã để điền vào các ô đang chọn" className={`v10-card p-4 ${styles.palette}`} role="group">
                   <div className={styles.paletteHeader}>
                     <div>
-                      <h3 className="text-[13.5px] font-semibold text-[var(--foreground)]">Chú giải &amp; điền nhanh</h3>
-                      <p className="text-[12px] text-[var(--text-muted)]">Chọn một hoặc nhiều ô trên bảng rồi bấm mã bên dưới</p>
+                      <h3 className="text-[0.8438rem] font-semibold text-[var(--foreground)]">Chú giải &amp; điền nhanh</h3>
+                      <p className="text-[0.75rem] text-[var(--text-muted)]">Chọn một hoặc nhiều ô trên bảng rồi bấm mã bên dưới</p>
                     </div>
                     <button
                       className={styles.palClear}
@@ -890,10 +890,10 @@ export const LeavePlanTab = ({
                   role="region"
                 >
                   <div className="flex items-center justify-between gap-2 pb-2">
-                    <span className="truncate text-[12px] font-semibold text-[var(--foreground)]">{mobilePickerTitle}</span>
+                    <span className="truncate text-[0.75rem] font-semibold text-[var(--foreground)]">{mobilePickerTitle}</span>
                     <div className="flex shrink-0 items-center gap-1.5">
                       <button
-                        className="focus-ring v10-nowrap rounded-lg border border-dashed border-[var(--v10-card-outer-ring)] px-2 py-1 text-[11.5px] font-semibold text-[var(--text-muted)] hover:text-[var(--foreground)]"
+                        className="focus-ring v10-nowrap rounded-lg border border-dashed border-[var(--v10-card-outer-ring)] px-2 py-1 text-[0.7188rem] font-semibold text-[var(--text-muted)] hover:text-[var(--foreground)]"
                         onClick={() => applyMobilePickedCode("")}
                         onMouseDown={(event) => event.preventDefault()}
                         type="button"
@@ -901,7 +901,7 @@ export const LeavePlanTab = ({
                         Xóa ô
                       </button>
                       <button
-                        className="focus-ring v10-nowrap rounded-lg border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-2 py-1 text-[11.5px] font-semibold text-[var(--v10-emerald-strong)]"
+                        className="focus-ring v10-nowrap rounded-lg border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-2 py-1 text-[0.7188rem] font-semibold text-[var(--v10-emerald-strong)]"
                         onClick={() => setShowAllCodesSheet(true)}
                         type="button"
                       >
@@ -920,7 +920,7 @@ export const LeavePlanTab = ({
                   <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5">
                     {quickPickCodes.map((code) => (
                       <button
-                        className="focus-ring v10-nowrap inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card-solid)] px-2.5 py-1.5 text-[12px] font-semibold text-[var(--foreground)] shadow-2xs active:scale-95"
+                        className="focus-ring v10-nowrap inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card-solid)] px-2.5 py-1.5 text-[0.75rem] font-semibold text-[var(--foreground)] shadow-2xs active:scale-95"
                         key={code.code}
                         onClick={() => applyMobilePickedCode(code.code)}
                         onMouseDown={(event) => event.preventDefault()}
@@ -946,11 +946,11 @@ export const LeavePlanTab = ({
               <div className="flex max-h-[65dvh] flex-col gap-3 overflow-y-auto pr-0.5">
                 {groupLeaveCodes(codes).map((group) => (
                   <div className="space-y-1.5" key={group.key}>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.04em] text-[var(--text-soft)]">{group.label}</p>
+                    <p className="text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[var(--text-soft)]">{group.label}</p>
                     <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                       {group.codes.map((code) => (
                         <button
-                          className="v10-subcard focus-ring flex min-h-10 items-center gap-2 px-2.5 py-1.5 text-left text-[12.5px] font-medium text-[var(--foreground)] hover:border-[var(--v10-emerald)]"
+                          className="v10-subcard focus-ring flex min-h-10 items-center gap-2 px-2.5 py-1.5 text-left text-[0.7812rem] font-medium text-[var(--foreground)] hover:border-[var(--v10-emerald)]"
                           key={code.code}
                           onClick={() => applyMobilePickedCode(code.code)}
                           type="button"
@@ -1102,7 +1102,7 @@ export const ChangeRequestList = ({
               <tr className="align-top" key={request.id}>
                 <td>
                   <b className="font-semibold">{request.employeeName}</b>
-                  <div className="text-[12px] text-[var(--text-muted)]">
+                  <div className="text-[0.75rem] text-[var(--text-muted)]">
                     {request.unitName} · {monthLabel(request.month)}
                   </div>
                 </td>
@@ -1114,7 +1114,7 @@ export const ChangeRequestList = ({
                 <td>
                   {statusBadge[request.status]}
                   {request.decidedByName ? (
-                    <div className="mt-1 text-[12px] text-[var(--text-muted)]">
+                    <div className="mt-1 text-[0.75rem] text-[var(--text-muted)]">
                       {request.decidedByName}
                       {request.decideNote ? `: ${request.decideNote}` : ""}
                     </div>
@@ -1200,7 +1200,7 @@ const ChangeRequestDialog = ({
         Ngày <b className="tabular-nums">{days.join(", ")}</b> · hiện tại:{" "}
         {days.map((day) => currentCells[day - 1] || "trống").join(", ")}
       </p>
-      <label className="flex flex-col gap-1.5 text-[13px] font-medium text-[var(--text-muted)]">
+      <label className="flex flex-col gap-1.5 text-[0.8125rem] font-medium text-[var(--text-muted)]">
         Mã mới
         <Select onChange={(event) => setCode(event.target.value)} value={code}>
           {activeCodes(codes).map((item) => (
@@ -1211,7 +1211,7 @@ const ChangeRequestDialog = ({
           <option value="">Để trống</option>
         </Select>
       </label>
-      <label className="flex flex-col gap-1.5 text-[13px] font-medium text-[var(--text-muted)]">
+      <label className="flex flex-col gap-1.5 text-[0.8125rem] font-medium text-[var(--text-muted)]">
         Hoặc gõ mã ghép (vd P N.472)
         <Input
           onChange={(event) => setCustom(event.target.value)}
