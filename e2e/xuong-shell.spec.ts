@@ -76,7 +76,6 @@ const mockModuleData = async (page: Page): Promise<void> => {
     dailySnapshots: [],
     offlineQueue: []
   };
-  await page.addInitScript(() => localStorage.setItem("bdtt-onboarding-2026-complete", "1"));
   await page.route(/\/api\/app-data(?:\?|$)/, (route) => route.fulfill({ json: { ok: true, data } }));
   await page.route("**/api/am", (route) => route.fulfill({
     json: { ok: true, activities: [], people: [], permissions: { canAccess: true, canAssign: true } }

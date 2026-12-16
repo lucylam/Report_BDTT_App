@@ -152,12 +152,28 @@
 }
 .ch h3 {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   align-items: center;
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   letter-spacing: -0.01em;
+}
+/* Số mục (1. 2. 3.) dạng nhãn tô màu để người xem nắm nhanh mục chính. */
+.no {
+  display: inline-flex;
+  flex-shrink: 0;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--v10-emerald-soft);
+  color: var(--v10-emerald-strong);
+  font-size: 13.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Thanh % có vạch nhịp đều */
