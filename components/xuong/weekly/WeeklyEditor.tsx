@@ -201,7 +201,7 @@ export const WeeklyEditor = ({
 
   return (
     <div className={s.stack}>
-      <div className="v10-toolbar justify-between text-[12.5px]">
+      <div className="v10-toolbar justify-between text-[0.7812rem]">
         <span>
           <b>Sổ công việc sống của đội:</b> việc chưa 100% tự chuyển qua tuần sau; việc đạt 100% sau khi chốt tuần tự vào Sổ lịch sử năm.
         </span>
@@ -269,7 +269,7 @@ export const WeeklyEditor = ({
 
       <Box no={10} title="Nhận xét & Đề xuất của Đội trưởng">
         <div className="grid gap-3 md:grid-cols-2">
-          <label className="text-[13px] font-medium text-[var(--text-muted)]">
+          <label className="text-[0.8125rem] font-medium text-[var(--text-muted)]">
             Nhận xét chung trong tuần
             <Textarea
               className="mt-1.5 min-h-24"
@@ -279,7 +279,7 @@ export const WeeklyEditor = ({
             />
           </label>
           <div className="flex flex-col gap-2">
-            <label className="text-[13px] font-medium text-[var(--text-muted)]">
+            <label className="text-[0.8125rem] font-medium text-[var(--text-muted)]">
               Kiến nghị / Đề xuất
               <Textarea
                 className="mt-1.5 min-h-20"
@@ -288,7 +288,7 @@ export const WeeklyEditor = ({
                 value={draft.proposal}
               />
             </label>
-            <label className="flex items-center gap-2 text-[13.5px] font-medium text-[var(--foreground)]">
+            <label className="flex items-center gap-2 text-[0.8438rem] font-medium text-[var(--foreground)]">
               <input
                 checked={draft.proposalToWorkshop}
                 className="h-4 w-4 accent-[var(--v10-emerald)]"

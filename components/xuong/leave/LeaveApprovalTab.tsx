@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, EmptyState, SectionSkeleton, Widget, WidgetHeader } from "@/components/ui";
 import { formatVnDateTime, monthLabel, type MonthKey } from "@/lib/xuong/leave/calendar";
 import type { LeaveApprovalResponse } from "@/lib/xuong/leave/view";
+import { unitHeadTitle } from "@/lib/xuong/permissions";
 import { ChangeRequestList } from "./LeavePlanTab";
 import { fetchJson, PlanStatusBadge, Toast, useToast } from "./shared";
 
@@ -72,8 +73,11 @@ export const LeaveApprovalTab = ({
                   <td className="font-semibold">{item.unit.name}</td>
                   <td>
                     <PlanStatusBadge status={item.status} />
+                    {item.qdNote && item.status === "approved" ? (
+                      <div className="mt-1 text-[0.75rem] text-[var(--text-muted)]">Nhận xét QĐ: {item.qdNote}</div>
+                    ) : null}
                     {item.returnReason && item.status === "returned" ? (
-                      <div className="mt-1 text-[12px] text-[var(--danger-strong)]">Lý do: {item.returnReason}</div>
+                      <div className="mt-1 text-[0.75rem] text-[var(--danger-strong)]">Lý do: {item.returnReason}</div>
                     ) : null}
                   </td>
                   <td className="text-right tabular-nums">
@@ -90,8 +94,8 @@ export const LeaveApprovalTab = ({
                       "—"
                     )}
                   </td>
-                  <td className="text-[12px] text-[var(--text-muted)]">
-                    {item.l1At ? <div>Trưởng ĐV: {item.l1ByName ?? ""} · {formatVnDateTime(item.l1At)}</div> : null}
+                  <td className="text-[0.75rem] text-[var(--text-muted)]">
+                    {item.l1At ? <div>{unitHeadTitle(item.unit.id)}: {item.l1ByName ?? ""} · {formatVnDateTime(item.l1At)}</div> : null}
                     {item.qdAt ? <div>QĐ: {item.qdByName ?? ""} · {formatVnDateTime(item.qdAt)}</div> : null}
                   </td>
                   <td>

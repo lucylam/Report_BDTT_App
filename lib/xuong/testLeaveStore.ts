@@ -6,9 +6,18 @@
 import { defaultLeaveRow } from "@/lib/xuong/leave/calendar";
 import { DEFAULT_LEAVE_CODES, isValidLeaveCell, parseLeaveInput } from "@/lib/xuong/leave/codes";
 import type { LeavePerson, ShiftPattern } from "@/lib/xuong/leave/types";
-import type { LeaveApprovalResponse, LeaveApprovalUnitView, LeavePlanResponse, LeaveRowSaved, LeaveRowView } from "@/lib/xuong/leave/view";
-import { applyCellChanges, canEditLeaveRow, canRequestLeaveChange, checkPlanAction, NVX_UNIT, type LeavePlanAction } from "@/lib/xuong/leave/workflow";
-import { canXuong, getViewableUnitIds, getXuongToday, isXuongManager } from "@/lib/xuong/permissions";
+import type {
+  LeaveApprovalResponse,
+  LeaveApprovalUnitView,
+  LeaveBalanceRowView,
+  LeaveConfigResponse,
+  LeavePlanResponse,
+  LeaveRowSaved,
+  LeaveRowView
+} from "@/lib/xuong/leave/view";
+import { officialVnHolidaysForYear } from "@/lib/xuong/leave/vnHolidays";
+import { applyCellChanges, canEditLeaveRow, needsLeaveConfirm, canRequestLeaveChange, checkPlanAction, NVX_UNIT, type LeavePlanAction } from "@/lib/xuong/leave/workflow";
+import { canXuong, getViewableUnitIds, getXuongToday, isXuongManager, isXuongViewer } from "@/lib/xuong/permissions";
 import { SEED_PERSONNEL_ROWS } from "@/lib/xuong/testPersonas";
 import type { XuongActor } from "@/lib/xuong/types";
 
@@ -200,6 +209,59 @@ const loadOrBuildCachedPlan = async (
   return cached;
 };
 
+/** Quỹ phép mẫu cho Chế độ Test: mỗi người 12 ngày phép năm, chưa dùng (chỉ xem, không ghi DB). */
+const TEST_ENTITLED_DAYS = 12;
+
+const buildTestLeaveConfig = (month: string, actor: XuongActor, today: string): LeaveConfigResponse => {
+  const year = Number(month.slice(0, 4));
+  const seeAll = canXuong(actor, "balance.edit", { today }) || isXuongViewer(actor, today);
+  const empById = new Map(SEED_PERSONNEL_ROWS.employees.map((e) => [e.id, e]));
+  const balances: LeaveBalanceRowView[] = SEED_PERSONNEL_ROWS.units.flatMap((unit) =>
+    SEED_PERSONNEL_ROWS.assignments
+      .filter((a) => a.org_unit_id === unit.id)
+      .filter(
+        (a) =>
+          seeAll ||
+          a.employee_id === actor.employeeId ||
+          canXuong(actor, "balance.viewUnit", { unitId: unit.id, today })
+      )
+      .flatMap<LeaveBalanceRowView>((a) => {
+        const emp = empById.get(a.employee_id);
+        if (!emp) return [];
+        return [
+          {
+            employeeId: emp.id,
+            fullName: emp.full_name,
+            unitId: unit.id,
+            unitName: unit.name,
+            year,
+            phepDuocNghi: TEST_ENTITLED_DAYS,
+            startMonth: `${year}-01`,
+            tonPhepDau: TEST_ENTITLED_DAYS,
+            tonGioNbDau: 0,
+            note: null,
+            phepConTruoc: TEST_ENTITLED_DAYS,
+            gioNbConTruoc: 0
+          }
+        ];
+      })
+  );
+  return {
+    ok: true,
+    year,
+    month,
+    codes: DEFAULT_LEAVE_CODES,
+    holidays: officialVnHolidaysForYear(year),
+    shiftPattern: TEST_SHIFT_PATTERN,
+    deadlines: null,
+    balances,
+    adjustments: [],
+    // Chế độ Test chỉ xem: ghi quỹ phép/ngày lễ bị chặn để bảo vệ dữ liệu thật.
+    canEditBalances: false,
+    canEditHolidays: false
+  };
+};
+
 export const handleTestLeaveRequest = async (
   url: URL,
   method: string,
@@ -210,12 +272,19 @@ export const handleTestLeaveRequest = async (
   const path = url.pathname;
   const today = getXuongToday();
 
+  // GET /api/xuong/nghi-phep/danh-muc (Quỹ phép): tài khoản test không có phiên thật nên trả dữ liệu mẫu.
+  if (path === "/api/xuong/nghi-phep/danh-muc" && method === "GET" && !nativeFetch) {
+    const month = url.searchParams.get("thang") ?? today.slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(month)) return jsonRes({ ok: false, error: "Tháng không hợp lệ (yyyy-mm)." }, 400);
+    return jsonRes(buildTestLeaveConfig(month, actor, today));
+  }
+
   // 0. GET /api/xuong/nghi-phep/duyet (màn Duyệt cho Trưởng đơn vị & Quản đốc)
   if (path === "/api/xuong/nghi-phep/duyet" && method === "GET") {
     const month = url.searchParams.get("thang") ?? today.slice(0, 7);
     const manager = isXuongManager(actor, today);
     const units = ALL_SEED_UNITS.filter((u) => manager || canXuong(actor, "plan.decideChange", { unitId: u.id, today }));
-    if (!units.length) return jsonRes({ ok: false, error: "Chỉ trưởng đơn vị và Quản đốc dùng màn Duyệt." }, 403);
+    if (!units.length) return jsonRes({ ok: false, error: "Chỉ Đội trưởng, Tổ trưởng TC và Quản đốc dùng màn Duyệt." }, 403);
 
     const cache = loadLeaveCache();
     const result: LeaveApprovalUnitView[] = [];
@@ -225,15 +294,16 @@ export const handleTestLeaveRequest = async (
         unit: cached.unit,
         planId: cached.plan?.id ?? null,
         status: cached.plan?.status ?? null,
-        confirmed: cached.rows.filter((r) => Boolean(r.confirmedAt)).length,
-        total: cached.rows.length,
+        confirmed: cached.rows.filter((r) => Boolean(r.confirmedAt) && needsLeaveConfirm(r.person)).length,
+        total: cached.rows.filter((r) => needsLeaveConfirm(r.person)).length,
         errors: 0,
         warnings: 0,
         l1ByName: cached.plan?.l1ByName ?? null,
         l1At: cached.plan?.l1At ?? null,
         qdByName: cached.plan?.qdByName ?? null,
         qdAt: cached.plan?.qdAt ?? null,
-        returnReason: cached.plan?.returnReason ?? null
+        returnReason: cached.plan?.returnReason ?? null,
+        qdNote: cached.plan?.qdNote ?? null
       });
     }
     const body: LeaveApprovalResponse = { ok: true, month, units: result, changeRequests: [], isManager: manager };
@@ -352,7 +422,7 @@ export const handleTestLeaveRequest = async (
         ...nextPlan,
         status: check.nextStatus,
         ...(body.action === "approveL1" ? { l1At: now, l1ByName: actor.fullName } : {}),
-        ...(body.action === "approveL2" ? { qdAt: now, qdByName: actor.fullName } : {}),
+        ...(body.action === "approveL2" ? { qdAt: now, qdByName: actor.fullName, qdNote: (body.reason ?? "").trim() || null } : {}),
         ...(body.action === "return" ? { returnReason: (body.reason ?? "").trim() } : {})
       };
     }

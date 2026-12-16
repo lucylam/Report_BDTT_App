@@ -202,7 +202,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     return jsonError(403, "Chỉ Quản trị hệ thống (admin) mới được gán vai trò admin.");
   }
   if (role === "unit_head" && !scopeUnitId) {
-    return jsonError(400, "Vai trò Trưởng đơn vị phải chọn đơn vị phụ trách.");
+    return jsonError(400, "Vai trò Đội/Tổ trưởng phải chọn đơn vị phụ trách.");
   }
   if (!ISO_DATE_RE.test(validFrom) || (validTo && !ISO_DATE_RE.test(validTo))) {
     return jsonError(400, "Định dạng ngày hiệu lực phải là YYYY-MM-DD.");

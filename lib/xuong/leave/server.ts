@@ -468,6 +468,7 @@ export const toPlanHeader = (
     qdBy: state.qd?.createdBy ?? null,
     qdByName: name(state.qd?.createdBy),
     qdAt: state.qd?.createdAt ?? null,
+    qdNote: state.qd?.reason ?? null,
     returnedByName: name(state.returned?.createdBy),
     returnedAt: state.returned?.createdAt ?? null,
     returnReason: plan.status === "returned" ? state.returned?.reason ?? null : null,
@@ -632,7 +633,7 @@ export const loadPlanAudit = async (
       text =
         {
           create: "Tạo bảng tháng, điền sẵn",
-          approve_l1: "Trưởng đơn vị duyệt, gửi Quản đốc",
+          approve_l1: "Đội/Tổ trưởng duyệt, gửi Quản đốc",
           approve_l2: "Quản đốc duyệt, khóa bảng",
           return: "Quản đốc trả lại",
           reopen: "Quản đốc mở lại bảng đã duyệt",

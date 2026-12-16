@@ -76,6 +76,8 @@ export interface PromptRequest {
   readonly description: string;
   readonly confirmLabel: string;
   readonly needText: boolean;
+  /** Hiện ô nhập nhưng không bắt buộc (vd nhận xét khi duyệt). */
+  readonly optionalText?: boolean;
   readonly placeholder?: string;
   readonly danger?: boolean;
   readonly onConfirm: (text: string) => void;
@@ -104,7 +106,7 @@ export const PromptDialog = ({
           onClose();
         }}
       >
-        {request.needText ? (
+        {request.needText || request.optionalText ? (
           <Textarea
             aria-label={request.placeholder ?? "Lý do"}
             className="min-h-24"

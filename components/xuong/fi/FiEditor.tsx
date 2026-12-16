@@ -162,7 +162,7 @@ export function FiEditor({
             </datalist>
           </Field>
           <div className="grid content-start gap-1.5">
-            <span className="text-[13px] font-medium text-[var(--text-muted)]">Đội/tổ tác giả</span>
+            <span className="text-[0.8125rem] font-medium text-[var(--text-muted)]">Đội/tổ tác giả</span>
             <span className="fi-team" aria-live="polite">
               {author ? (units[author.org_unit_id] ?? author.org_unit_id) : "—"}
               {proxy && <Badge tone="warning">Đăng ký hộ</Badge>}
@@ -186,7 +186,7 @@ export function FiEditor({
       </div>
       <div className="grid gap-1.5">
         <div className="flex items-center justify-between gap-2">
-          <label htmlFor={contentId} className="text-[13px] font-medium text-[var(--text-muted)]">
+          <label htmlFor={contentId} className="text-[0.8125rem] font-medium text-[var(--text-muted)]">
             Nội dung đăng ký
           </label>
           <button type="button" className="fi-chip focus-ring" onClick={insertTemplate}>
@@ -204,7 +204,7 @@ export function FiEditor({
       </div>
       <div className="fi-form-box grid gap-3 sm:grid-cols-[1fr_12rem] sm:items-end">
         <div className="grid gap-1.5">
-          <span className="text-[13px] font-medium text-[var(--text-muted)]">Tiến độ thực hiện</span>
+          <span className="text-[0.8125rem] font-medium text-[var(--text-muted)]">Tiến độ thực hiện</span>
           <div className="fi-segment" role="group" aria-label="Tiến độ thực hiện">
             <button type="button" aria-pressed={!finished} onClick={() => setFinished(false)}>
               Đang thực hiện
@@ -230,7 +230,7 @@ export function FiEditor({
       )}
       {!item && (
         <div className="grid gap-1.5">
-          <span className="text-[13px] font-medium text-[var(--text-muted)]">Ảnh minh chứng</span>
+          <span className="text-[0.8125rem] font-medium text-[var(--text-muted)]">Ảnh minh chứng</span>
           <ul className="fi-gallery">
             {images.map((img, i) => (
               <li key={img.url}>
@@ -273,14 +273,14 @@ export function FiEditor({
               </li>
             )}
           </ul>
-          <p className="text-[12px] text-[var(--text-soft)]">
+          <p className="text-[0.75rem] text-[var(--text-soft)]">
             Tối đa {MAX_NEW_IMAGES} ảnh. Ảnh tự thu nhỏ về cạnh dài 1600 px trước khi tải lên.
           </p>
         </div>
       )}
       {!item && (
         <div className="grid gap-1.5">
-          <span className="text-[13px] font-medium text-[var(--text-muted)]">Tài liệu đính kèm</span>
+          <span className="text-[0.8125rem] font-medium text-[var(--text-muted)]">Tài liệu đính kèm</span>
           {docs.length > 0 && (
             <ul className="fi-docs">
               {docs.map((doc, i) => (
@@ -324,7 +324,7 @@ export function FiEditor({
         </div>
       )}
       {progress && (
-        <p role="status" className="text-[13px] text-[var(--text-muted)]">
+        <p role="status" className="text-[0.8125rem] text-[var(--text-muted)]">
           {progress}
         </p>
       )}

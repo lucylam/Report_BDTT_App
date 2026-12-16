@@ -1,7 +1,7 @@
 # PROJECT STATUS · WebApp_BDTT & Cổng quản lý Xưởng Điều khiển
 
 > **Tài liệu sống (Living Document):** Tổng hợp toàn bộ lịch sử, mục tiêu, công nghệ, cấu trúc mã nguồn, lược đồ dữ liệu, hiện trạng và hướng dẫn nhập môn cho bất kỳ thành viên hoặc AI agent mới nào tiếp nhận dự án.  
-> **Cập nhật lần cuối:** 16/12/2026 (nhánh `xuong/fi-migration`, từ PR #17)
+> **Cập nhật lần cuối:** 16/12/2026 (nhánh `claude/project-thread-nsliia`, PR #20: thêm Cài đặt giao diện)
 > **Quy tắc bắt buộc:** Mọi agent trước khi bắt đầu việc phải đọc file này, và sau khi hoàn tất bất kỳ thay đổi nào (tính năng, sửa lỗi lớn, migration, đổi cấu trúc/UI) **bắt buộc cập nhật lại file này** trước khi tạo PR.
 
 ---
@@ -64,8 +64,9 @@ BDTT_Webapp/
 │   ├── xuong/                         # Cổng quản lý Xưởng Điều khiển (V10 Workspace)
 │   │   ├── page.tsx                   # /xuong — Tổng quan Xưởng (KPI 2x2 trên mobile)
 │   │   ├── cong-cu/page.tsx           # /xuong/cong-cu — App Launcher lưới khối icon toàn bộ module + Tài khoản
+│   │   ├── cai-dat/page.tsx           # /xuong/cai-dat — Cài đặt giao diện (sáng/tối/theo máy, cỡ chữ, chuyển động, menu, trang mở đầu)
 │   │   ├── bao-cao-tuan/page.tsx      # /xuong/bao-cao-tuan — Báo cáo đội · Tổng quan Xưởng · Nguồn Sheet
-│   │   ├── nghi-phep/page.tsx         # /xuong/nghi-phep — Bảng tháng · Duyệt · Tra cứu · Phụ lục · Danh mục
+│   │   ├── nghi-phep/page.tsx         # /xuong/nghi-phep — Kế hoạch làm việc: Bảng tháng · Duyệt · Phụ lục · Quỹ phép
 │   │   ├── nhan-su/page.tsx           # /xuong/nhan-su — Danh sách 55 nhân sự & trạng thái tài khoản
 │   │   ├── quan-tri/vai-tro/page.tsx  # /xuong/quan-tri/vai-tro — Phân quyền vai trò & khóa/reset MK
 │   │   ├── quan-tri/nhat-ky/page.tsx  # /xuong/quan-tri/nhat-ky — Audit log (đối chiếu giá trị cũ/mới)
@@ -89,9 +90,10 @@ BDTT_Webapp/
 │       ├── XuongTestBar.tsx           # Thanh chuyển vai test dạng dropdown 55 CBCNV theo 5 đơn vị (Desktop & Mobile)
 │       ├── leave/                     # LeavePlanTab, LeaveGrid, LeaveMobileCalendar, LeaveApprovalTab, LeaveLookupTab, LeaveAnnexTab, LeaveConfigTab
 │       └── weekly/                    # WeeklyTeamTab, WeeklyXuongTab, WeeklySourcesTab, WeeklyNumbersCard, WeeklyTaskSection, WeeklyEditor, WeeklyHistoryLedger
-├── hooks/                             # useAppData.ts, useAmData.ts, usePortalModules.ts, useXuongMe.ts
+├── hooks/                             # useAppData.ts, useAmData.ts, usePortalModules.ts, useXuongMe.ts, useUiPrefs.ts
 ├── lib/
 │   ├── api/, supabase/, google/, excel/
+│   ├── theme.ts, uiPrefs.ts            # Sáng/tối/theo máy; cài đặt giao diện lưu localStorage `xuong-ui-prefs`
 │   └── xuong/
 │       ├── actor.ts, permissions.ts, navigation.ts, approvals.ts, audit.ts, personnel.ts, types.ts
 │       ├── testPersonas.ts, testStore.ts, testLeaveStore.ts, testAdminStore.ts, testWeeklySeed.json
@@ -166,6 +168,7 @@ Giao diện FI đã chuẩn hoá theo v10 (16/12): tab Sáng kiến của tôi �
 | **GĐ 1T & GĐ 2: Báo cáo tuần + Sổ sống** | Đã merge lõi lên `main` | Sổ công việc sống `cv_tasks`, bảng BDĐK theo Tổ chuyên môn, đồng bộ 3 tab Tổng quan/Nhập tuần/Chi tiết, tự kéo người nghỉ phép tuần tới từ `lv_*`, lịch sử năm + xuất Excel | Tự động nhắc hạn T5 17:00 (cron/email/PNG), mở biểu mẫu riêng Tổ Trực ca (`tructa`), chuẩn hóa quyền Tổ trưởng qua `core_role_assignments` |
 | **GĐ 3: Báo cáo Xưởng tự gộp** | Đã làm phần lõi (`pr_reports`) | Tự gộp báo cáo từ các đội đã gửi, Tổng hợp rà soát & trình QĐ, QĐ nhận xét & duyệt chốt, xuất Excel | Kết nối email gửi GĐNM & chốt mẫu Excel chính thức của Xưởng |
 | **Sáng kiến FI** | Đã chuyển dữ liệu production, phần B trên nhánh FI | 192 sáng kiến, 95 ảnh, 55 quyền. Giao diện có đăng ký, xét duyệt, lịch sử, theo dõi tiến độ và ma trận KHMT | 3 migration phần B đã lên production, module đã bật (16/12). Lịch tự hoàn thành đã khai báo trong `vercel.json`, cần đặt `CRON_SECRET` trên Vercel. Còn: nghiệm thu, merge PR #18 |
+| **Cài đặt giao diện** | Đợt 1 trên PR #20 | `/xuong/cai-dat`: Sáng · Tối · Theo máy (áp cả BDTT như nút cũ); Cỡ chữ Vừa/Lớn/Rất lớn (112,5%/125%), Giảm chuyển động, Thu gọn menu bên (máy tính), Trang mở đầu — chỉ áp trang `/xuong/*`, BDTT giữ nguyên. Lưu trên từng máy (localStorage), đọc trước khi vẽ trang | Đợt 2: Tăng tương phản, Mật độ hiển thị; lưu theo tài khoản (bảng `core_user_settings`) khi anh Vinh cần |
 | **GĐ 4: KHMT** | Chưa làm | Đã khóa mục trên điều hướng | Thiết kế bảng & giao diện mục tiêu năm |
 | **GĐ 5: Module khác & nối BDTT** | Chưa làm | Đã gom BDTT & AM vào nhóm `Nhiệm vụ Xưởng` trên điều hướng | Nối dữ liệu xuyên suốt BDĐK/phiếu bất thường/dự án |
 | **Giao diện V10 & Mobile UX** | Đã lên `main` (PR #10–#16) | Glassmorphism Light/Dark, gộp Login kiểu Facebook (+ tài khoản `test`/`test`), logo PVCFC tách nền, `V10WorkflowStepper` timeline, thông báo gọn kiểu Facebook; Mobile Floating Pill 3 mục (`Tổng quan`, `Việc của tôi` làm mờ, `Công cụ` -> lưới icon 4 cột `/xuong/cong-cu`), **Bộ icon phân hệ V10** (`XuongModuleIcon.tsx`: Bộ A Trắng sứ 3D sáng & Bộ B Kính xanh ngọc tối), Mobile App Icon bo tròn 3D + bóng đổ (`sw.js` v5), ẩn nút `Mở Báo cáo tuần` trên mobile, dropdown 55 CBCNV ở Chế độ Test | Mở khóa `Việc của tôi`, `BDTT`, `AM` khi sẵn sàng |
@@ -185,8 +188,13 @@ Giao diện FI đã chuẩn hoá theo v10 (16/12): tab Sáng kiến của tôi �
 | 15/12/2026 | PR `#15`, `#16` (`e5950d6`) | Bộ icon phân hệ 2 theme (`XuongModuleIcon.tsx`: Bộ A Trắng sứ 3D cho theme sáng, Bộ B Kính xanh ngọc phát sáng cho theme tối), làm lại Mobile App Icon bo tròn 3D + bóng đổ (`app-icon-192/512.png`, `app-icon-maskable-512.png`, `apple-touch-icon.png`, `sw.js` v5), thu gọn `/xuong/cong-cu` thành 4 icon 1 hàng, thẻ tài khoản 3 dòng (`nvx` ghi `Xưởng Điều khiển`), ẩn nút `Mở Báo cáo tuần` trên mobile, hỗ trợ đăng nhập tài khoản `test`/`test` mặc định Chế độ Test lưu `localStorage`, và đổi bộ chọn vai trò test sang dropdown 55 CBCNV chia 5 đơn vị |
 | 15/12/2026 | `xuong/chung-dong-bo-prod-tai-lieu` | Đưa 3 migration chỉ có trên production vào repo (đúng version), chốt giữ tên `cv_*`/`pr_*` (sửa docs 05–08, 13 mục 4a), khóa tài khoản `test`/`test` chỉ chạy khi bật `NEXT_PUBLIC_XUONG_TEST_MODE=1` |
 | 16/12/2026 | `claude/project-thread-nsliia` | Chế độ Test giả lập module FI (dữ liệu mẫu cục bộ); bật `NEXT_PUBLIC_XUONG_TEST_MODE=1` trên Vercel Production + Preview theo yêu cầu anh Vinh |
+| 16/12/2026 | `claude/project-thread-nsliia` | Gỡ pop-up "Hướng dẫn nhanh · Bắt đầu làm việc với BDTT" (`components/FirstRunOnboarding.tsx`) theo yêu cầu anh Vinh; trang `/help` giữ nguyên |
+| 16/12/2026 | `claude/project-thread-nsliia` | Báo cáo tuần: số mục (1–10) trong khung `Box` thành nhãn tô màu, tên mục 16px đậm; áp cho trang xem, tab Nhập tuần và Tổng quan Xưởng |
 | 16/12/2026 | `claude/project-thread-nsliia` | Chuẩn hoá giao diện FI theo v10 (tab mới, pop-up đăng ký, bộ lọc chip, KPI, ma trận màu, chi tiết 2 cột) |
 | 16/12/2026 | `xuong/fi-migration` | Hoàn tất đối chiếu FI trên production, bổ sung module Next.js trên nhánh cục bộ |
+| 16/12/2026 | `claude/project-thread-nsliia` (PR #20) | Cài đặt giao diện đợt 1 (`/xuong/cai-dat`, `lib/uiPrefs.ts`); đổi cỡ chữ px → rem trong trang Xưởng (giữ nguyên ở mức Vừa) |
+| 16/12/2026 | `claude/project-thread-nsliia` (PR #20) | Sửa lỗi tài khoản `test` mở tab Quỹ phép báo hết phiên (giả lập `/api/xuong/nghi-phep/danh-muc`); bỏ tab Tra cứu khi duyệt (API giữ); đổi tên: "Danh mục & quỹ phép" → Quỹ phép, "Kế hoạch nghỉ phép" → **Kế hoạch làm việc**, nhãn ngắn "Báo cáo" → Báo cáo tuần; menu Vai trò & Nhật ký chỉ hiện cho Quản trị viên (vai trò `admin`) |
+| 16/12/2026 | `claude/project-thread-nsliia` (PR #20) | Kế hoạch làm việc: chức danh Đội trưởng / Tổ trưởng TC (`unitHeadTitle`); QĐ không cần xác nhận đã điền; QĐ duyệt kèm nhận xét / trả lại kèm lý do, gửi thông báo chuông cho Đội/Tổ trưởng (`lib/xuong/leave/notify.ts`, `/api/notifications` hiện thêm module `xuong`) |
 
 ---
 
@@ -215,7 +223,7 @@ Tham chiếu chi tiết thêm ở [11-cac-diem-can-chot.md](docs/cong-quan-ly-xu
 3. **Bộ lệnh kiểm định chuẩn (phải pass 100% trước khi push PR):**
    - `npm run typecheck` (kỳ vọng 0 lỗi)
    - `npm run lint` (kỳ vọng 0 lỗi / 0 cảnh báo)
-   - `npm test` / `npx vitest run` (hiện **58 file / 450 tests pass**)
+   - `npm test` / `npx vitest run` (hiện **61 file / 472 tests pass**)
    - `npm run build` (hiện **47/47 route**; trên Windows phải dừng `npm run dev` trước khi chạy `npm run build` để tránh khóa `.next`; cần mạng để Next.js tải Google Font `Plus Jakarta Sans`)
 4. **Cạm bẫy CSS/UI V10 cần tránh:**
    - **`overflow: hidden` làm hỏng `position: sticky`:** `.xuong-workspace` và `.app-shell` phải dùng `overflow: clip`.
@@ -223,6 +231,7 @@ Tham chiếu chi tiết thêm ở [11-cac-diem-can-chot.md](docs/cong-quan-ly-xu
    - **Tailwind `hidden` vs CSS unlayered:** Các class CSS có `display: flex/grid` trong `v10.css` hay `*.module.css` (như `.v10-stepper`, `.palette`) có thể ghi đè `hidden` của Tailwind v4 — hãy bọc ngoài bằng `<div className="hidden md:block">`.
    - **`position: fixed` trong Framer Motion:** Không gắn CSS `filter`/`transform` dai dẳng lên wrapper (như `V10PageMotion`) nếu bên trong có phần tử `position: fixed`, hoặc dùng `createPortal(..., document.body)` như Sticky Bottom Code Picker ở `LeavePlanTab.tsx`.
    - **Tailwind gradient + `disabled`:** `Button` dùng gradient background cần kèm `disabled:bg-none` thì màu nền disabled mới hiển thị đúng.
+   - **Cỡ chữ trang Xưởng dùng rem, không dùng px:** cài đặt Cỡ chữ đổi `font-size` của `<html>` (`data-font-scale`), nên chữ mới trong `components/xuong`, `app/xuong`, `components/v10` phải viết `text-[0.8125rem]` thay vì `text-[13px]`.
    - **Windows Git SSL:** Nếu môi trường thiếu `ca-bundle.crt`, dùng `git -c http.sslBackend=schannel fetch/push`.
 
 ---

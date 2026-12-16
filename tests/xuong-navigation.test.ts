@@ -25,9 +25,7 @@ describe("getActiveNavKey", () => {
       ["weekly", "/xuong/bao-cao-tuan"],
       ["module-bdtt", "/admin"],
       ["people", "/xuong/nhan-su"],
-      ["leave", "/xuong/nghi-phep"],
-      ["access", "/xuong/quan-tri/vai-tro"],
-      ["audit", "/xuong/quan-tri/nhat-ky"]
+      ["leave", "/xuong/nghi-phep"]
     ]);
   });
 
@@ -46,7 +44,7 @@ describe("getActiveNavKey", () => {
     expect(ktvGroups.find((g) => g.label === "Quản trị")).toBeUndefined();
   });
 
-  it("trưởng đơn vị thấy Nhật ký thay đổi nhưng không thấy Vai trò & tài khoản", () => {
+  it("Vai trò, Nhật ký chỉ hiện cho Quản trị viên (admin); QĐ, trưởng đơn vị không thấy", () => {
     const dtTbch: XuongActor = {
       employeeId: "000126",
       profileId: "p3",
@@ -57,8 +55,18 @@ describe("getActiveNavKey", () => {
       unitName: "Đội TB Chấp hành",
       roles: [{ role: "unit_head", scopeUnitId: "tbch", validFrom: "2026-01-01", validTo: null }]
     };
-    const adminItems = getXuongNavigation(dtTbch, []).find((g) => g.label === "Quản trị")?.items ?? [];
-    expect(adminItems.map((i) => [i.key, i.href])).toEqual([["audit", "/xuong/quan-tri/nhat-ky"]]);
+    expect(getXuongNavigation(dtTbch, []).find((g) => g.label === "Quản trị")).toBeUndefined();
+    expect(getXuongNavigation(qd, []).find((g) => g.label === "Quản trị")).toBeUndefined();
+    const admin: XuongActor = {
+      ...dtTbch,
+      employeeId: "001496",
+      roles: [{ role: "admin", scopeUnitId: null, validFrom: "2026-01-01", validTo: null }]
+    };
+    const adminItems = getXuongNavigation(admin, []).find((g) => g.label === "Quản trị")?.items ?? [];
+    expect(adminItems.map((i) => [i.key, i.href])).toEqual([
+      ["access", "/xuong/quan-tri/vai-tro"],
+      ["audit", "/xuong/quan-tri/nhat-ky"]
+    ]);
   });
 
   it("tổng quan → home", () => {
@@ -73,7 +81,7 @@ describe("getActiveNavKey", () => {
     expect(getActiveNavKey(groups, "/xuong/nhan-su", "")).toBe("people");
   });
 
-  it("nghỉ phép → Kế hoạch nghỉ phép", () => {
+  it("nghỉ phép → Kế hoạch làm việc", () => {
     expect(getActiveNavKey(groups, "/xuong/nghi-phep", "")).toBe("leave");
   });
 

@@ -98,12 +98,12 @@ const XuongTestPage = (): React.ReactElement => {
               variant="flat"
             />
             <div className="mb-4 flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
-              <label className="text-[13px] font-semibold text-[var(--foreground)]" htmlFor="test-page-all-select">
+              <label className="text-[0.8125rem] font-semibold text-[var(--foreground)]" htmlFor="test-page-all-select">
                 Đóng vai toàn bộ CBCNV (55 người):
               </label>
               <select
                 aria-label="Chọn bất kỳ CBCNV nào trong 55 người để đóng vai"
-                className="focus-ring min-h-10 flex-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 text-[13.5px] font-medium text-[var(--foreground)] sm:max-w-md"
+                className="focus-ring min-h-10 flex-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 text-[0.8438rem] font-medium text-[var(--foreground)] sm:max-w-md"
                 id="test-page-all-select"
                 onChange={(e) => switchTestPersona(e.target.value)}
                 value={personaId}
@@ -134,13 +134,13 @@ const XuongTestPage = (): React.ReactElement => {
                     type="button"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span className="text-[13.5px] font-semibold text-[var(--foreground)]">{p.label}</span>
+                      <span className="text-[0.8438rem] font-semibold text-[var(--foreground)]">{p.label}</span>
                       {selected ? <Badge tone="primary">Đang chọn</Badge> : null}
                     </div>
-                    <span className="text-[12px] font-semibold text-[var(--text-muted)]">
+                    <span className="text-[0.75rem] font-semibold text-[var(--text-muted)]">
                       {p.actor.fullName} · {p.actor.employeeId}
                     </span>
-                    <span className="text-[12px] leading-relaxed text-[var(--text-muted)]">{p.summary}</span>
+                    <span className="text-[0.75rem] leading-relaxed text-[var(--text-muted)]">{p.summary}</span>
                   </button>
                 );
               })}
@@ -175,16 +175,16 @@ const XuongTestPage = (): React.ReactElement => {
                 Mở Báo cáo tuần
               </Link>
               <Link
-                className="v10-subcard v10-subcard-interactive focus-ring inline-flex min-h-10 items-center px-4 text-[13.5px] font-semibold text-[var(--foreground)] no-underline"
+                className="v10-subcard v10-subcard-interactive focus-ring inline-flex min-h-10 items-center px-4 text-[0.8438rem] font-semibold text-[var(--foreground)] no-underline"
                 href="/xuong/nhan-su"
               >
                 Mở Danh sách nhân sự
               </Link>
               <Link
-                className="v10-subcard v10-subcard-interactive focus-ring inline-flex min-h-10 items-center px-4 text-[13.5px] font-semibold text-[var(--foreground)] no-underline"
+                className="v10-subcard v10-subcard-interactive focus-ring inline-flex min-h-10 items-center px-4 text-[0.8438rem] font-semibold text-[var(--foreground)] no-underline"
                 href="/xuong/nghi-phep"
               >
-                Mở Kế hoạch nghỉ phép
+                Mở Kế hoạch làm việc
               </Link>
             </div>
           </Widget>

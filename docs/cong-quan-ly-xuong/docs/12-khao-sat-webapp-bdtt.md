@@ -87,7 +87,7 @@ Rủi ro ghi nhận (không sửa, theo quyết định anh Vinh): mật khẩu 
 |---|---|
 | Tài khoản `baomt` | Thêm 1 dòng `auth.users` + `profiles` bằng SQL (`20261209000250`), `password_hash` để trống → đăng nhập bằng mật khẩu khởi tạo mặc định của BDTT, bắt đổi lần đầu (đúng cơ chế sẵn có của `app/api/auth/login`). `resource_name`, `nhom` để trống nên không vào danh sách giao việc BDTT. Không sửa `lib/org2026.ts` |
 | Nối tài khoản | `20261209000300`: ghép `profiles.employee_code` (bỏ ký tự không phải số, đệm 6 số) với `core_employees.id`; chỉ nối khi đúng 1 tài khoản còn hoạt động; mỗi lần nối ghi `core_audit_log`. Người chưa nối được liệt kê trong `chua-noi-tai-khoan.csv` |
-| Hướng dẫn nhanh BDTT | `components/FirstRunOnboarding.tsx` thêm `/xuong` vào danh sách đường dẫn không hiện (như `/login`). Trang BDTT không đổi |
+| Hướng dẫn nhanh BDTT | Đã gỡ hẳn pop-up "Bắt đầu làm việc với BDTT" (`FirstRunOnboarding`) theo yêu cầu anh Vinh 16/12/2026; trang `/help` giữ nguyên |
 | Kiểm tra BDTT khi chạy migration | Script so số dòng mọi bảng BDTT trước/sau; riêng `profiles` cho phép +1 (tài khoản `baomt`) |
 | BDTT, AM trong Cổng Xưởng | Không sửa trang/route BDTT, AM. Menu Xưởng lấy danh sách công tác từ `/api/modules` (đúng quyền như trang chủ cũ). Từ BDTT/AM, nút "Tất cả công tác" về `/` → tự sang `/xuong` |
 | Trang mặc định | `app/page.tsx` thêm 1 đoạn chuyển trang khi danh sách công tác có `xuong` (bật/tắt bằng dữ liệu `app_modules`, migration `20261209000500`). Production: chỉ thêm dòng `xuong` sau khi deploy `/xuong` |

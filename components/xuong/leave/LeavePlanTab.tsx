@@ -10,7 +10,8 @@ import { activeCodes, groupLeaveCodes, LEAVE_SUM_COLUMNS, parseLeaveInput } from
 import { leaveBalanceFromBase, leaveRowSums } from "@/lib/xuong/leave/sums";
 import type { LeaveIssue, LeaveSumColumn } from "@/lib/xuong/leave/types";
 import type { LeaveChangeRequestView, LeavePlanResponse, LeaveRowSaved, LeaveUnitRef } from "@/lib/xuong/leave/view";
-import { NVX_UNIT } from "@/lib/xuong/leave/workflow";
+import { unitHeadTitle } from "@/lib/xuong/permissions";
+import { needsLeaveConfirm, NVX_UNIT } from "@/lib/xuong/leave/workflow";
 import { CodeChip } from "./CodeChip";
 import { LeaveGrid, type CellChange, type GridRowData, type LeaveGridHandle, type Selection } from "./LeaveGrid";
 import { LeaveMobileCalendar } from "./LeaveMobileCalendar";
@@ -418,12 +419,17 @@ export const LeavePlanTab = ({
   const status = plan?.status ?? null;
   const open = status === "draft" || status === "returned";
   const errors = rowState.issues.filter((issue) => issue.level === "error");
-  const confirmedCount = gridRows.filter((row) => row.confirmed).length;
+  // Dòng Quản đốc không cần xác nhận đã điền: không tính vào số đã xác nhận.
+  const confirmRows = gridRows.filter((row) => needsLeaveConfirm(row.person));
+  const confirmedCount = confirmRows.filter((row) => row.confirmed).length;
+  const confirmTotal = confirmRows.length;
+  const myNeedsConfirm = myRow ? needsLeaveConfirm(myRow.person) : false;
   const myIssues = rowState.issues.filter((issue) => issue.employeeId === me.employeeId);
   const unitName = data.unit.name;
+  const headTitle = unitHeadTitle(data.unit.id);
   const qdCanApprove = permissions.approveL2 && (status === "pending" || (data.unit.id === NVX_UNIT && open));
   const myConfirmed = Boolean(myLocal?.confirmedAt);
-  const allConfirmed = gridRows.length > 0 && confirmedCount === gridRows.length;
+  const allConfirmed = confirmTotal > 0 && confirmedCount === confirmTotal;
   const workflowSteps: readonly V10WorkflowStep[] = plan
     ? [
         {
@@ -434,14 +440,14 @@ export const LeavePlanTab = ({
         {
           key: "confirm",
           label: "Xác nhận",
-          meta: myConfirmed && !allConfirmed && status === "draft" ? `Bạn ✓ · ${confirmedCount}/${gridRows.length}` : `${confirmedCount}/${gridRows.length}`,
+          meta: myConfirmed && !allConfirmed && status === "draft" ? `Bạn ✓ · ${confirmedCount}/${confirmTotal}` : `${confirmedCount}/${confirmTotal}`,
           state: status === "pending" || status === "approved" || allConfirmed || myConfirmed ? "done" : status === "returned" ? "upcoming" : timer !== null || saveState === "saved" ? "current" : "upcoming"
         },
         ...(data.unit.id !== NVX_UNIT
           ? [
               {
                 key: "approveL1",
-                label: "Trưởng đơn vị duyệt",
+                label: `${headTitle} duyệt`,
                 meta: status === "returned" ? "Trả lại" : undefined,
                 state: (status === "pending" || status === "approved"
                   ? "done"
@@ -484,7 +490,7 @@ export const LeavePlanTab = ({
       toast.show("Nhập lý do, nơi nghỉ trước khi xác nhận");
       return;
     }
-    void runAction("confirm", {}, "Đã xác nhận. Trưởng đơn vị sẽ thấy bạn đã điền xong.");
+    void runAction("confirm", {}, `Đã xác nhận. ${headTitle} sẽ thấy bạn đã điền xong.`);
   };
 
   const approveL1 = (): void => {
@@ -492,7 +498,7 @@ export const LeavePlanTab = ({
       toast.show(`Còn ${errors.length} lỗi: ${errors[0].message}`);
       return;
     }
-    const left = gridRows.length - confirmedCount;
+    const left = confirmTotal - confirmedCount;
     setPrompt({
       title: "Duyệt và gửi Quản đốc?",
       description: `${left ? `Còn ${left} người chưa xác nhận. ` : ""}Sau khi QĐ duyệt, bảng sẽ khóa.`,
@@ -512,18 +518,20 @@ export const LeavePlanTab = ({
       description: `${unitName} · tháng ${monthLabel(data.month)}. Bảng sẽ khóa; muốn đổi phải qua đề nghị đổi hoặc mở lại.`,
       confirmLabel: "Duyệt",
       needText: false,
-      onConfirm: () => void runAction("approveL2", {}, "Đã duyệt. Phụ lục sẵn sàng xuất.")
+      optionalText: true,
+      placeholder: data.unit.id === NVX_UNIT ? "Nhận xét (không bắt buộc)" : `Nhận xét gửi ${headTitle} (không bắt buộc)`,
+      onConfirm: (note) => void runAction("approveL2", note ? { reason: note } : {}, "Đã duyệt. Phụ lục sẵn sàng xuất.")
     });
   };
 
   const returnPlan = (): void =>
     setPrompt({
       title: "Trả lại kế hoạch",
-      description: "Trưởng đơn vị sẽ nhận lý do và sửa lại.",
+      description: `${headTitle} sẽ nhận thông báo kèm nhận xét này và sửa lại.`,
       confirmLabel: "Trả lại",
       needText: true,
       danger: true,
-      placeholder: "Lý do trả lại",
+      placeholder: "Nhận xét, lý do trả lại",
       onConfirm: (reason) => void runAction("return", { reason }, "Đã trả lại")
     });
 
@@ -626,7 +634,7 @@ export const LeavePlanTab = ({
               <div className="flex min-w-0 flex-1 items-center gap-2 md:hidden">
                 <Select
                   aria-label="Chọn đơn vị"
-                  className="!min-h-9 flex-1 text-[13px] font-semibold"
+                  className="!min-h-9 flex-1 text-[0.8125rem] font-semibold"
                   onChange={(e) => onUnitChange(e.target.value)}
                   value={data.unit.id}
                 >
@@ -639,17 +647,17 @@ export const LeavePlanTab = ({
               </div>
             </>
           ) : (
-            <b className="text-[13.5px] font-semibold">{unitName}</b>
+            <b className="text-[0.8438rem] font-semibold">{unitName}</b>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <PlanStatusBadge status={status} />
           {plan ? (
-            <span className="text-[12.5px] text-[var(--text-muted)]">
-              Đã xác nhận <b className="tabular-nums text-[var(--foreground)]">{confirmedCount}/{gridRows.length}</b>
+            <span className="text-[0.7812rem] text-[var(--text-muted)]">
+              Đã xác nhận <b className="tabular-nums text-[var(--foreground)]">{confirmedCount}/{confirmTotal}</b>
             </span>
           ) : null}
-          <span aria-live="polite" className="text-[12.5px] font-semibold text-[var(--text-muted)]">
+          <span aria-live="polite" className="text-[0.7812rem] font-semibold text-[var(--text-muted)]">
             {saveState === "saving" ? "Đang lưu…" : saveState === "saved" ? "✓ Đã lưu" : saveState === "error" ? "⚠ Chưa lưu" : ""}
           </span>
           {timer ? <FillTimer end={timer.end} start={timer.start} /> : null}
@@ -671,6 +679,11 @@ export const LeavePlanTab = ({
           {status === "returned" && plan.returnReason ? (
             <Alert tone="danger">
               Quản đốc trả lại{plan.returnedAt ? ` lúc ${formatVnDateTime(plan.returnedAt)}` : ""}: {plan.returnReason}
+            </Alert>
+          ) : null}
+          {status === "approved" && plan.qdNote ? (
+            <Alert tone="info">
+              Nhận xét của Quản đốc{plan.qdByName ? ` (${plan.qdByName})` : ""} khi duyệt: {plan.qdNote}
             </Alert>
           ) : null}
           {status === "draft" && plan.reopenReason ? (
@@ -713,7 +726,7 @@ export const LeavePlanTab = ({
                   ) : null}
                   {hasActionButtons ? (
                     <div className="flex flex-wrap items-center gap-2">
-                      {myRow && open && myRow.canEdit ? (
+                      {myRow && open && myRow.canEdit && myNeedsConfirm ? (
                         myLocal?.confirmedAt ? (
                           <Button onClick={() => void runAction("unconfirm")} variant="secondary">
                             ✓ Đã xác nhận · sửa lại
@@ -816,7 +829,7 @@ export const LeavePlanTab = ({
           {gridRows.some((row) => row.canEdit) ? (
             <>
               <details className="v10-card p-3.5 md:hidden">
-                <summary className="cursor-pointer text-[13px] font-semibold text-[var(--foreground)]">
+                <summary className="cursor-pointer text-[0.8125rem] font-semibold text-[var(--foreground)]">
                   Chú giải đầy đủ các ký hiệu chấm công
                 </summary>
                 <div className={`mt-3 ${styles.palette}`}>
@@ -846,8 +859,8 @@ export const LeavePlanTab = ({
                 <div aria-label="Bấm mã để điền vào các ô đang chọn" className={`v10-card p-4 ${styles.palette}`} role="group">
                   <div className={styles.paletteHeader}>
                     <div>
-                      <h3 className="text-[13.5px] font-semibold text-[var(--foreground)]">Chú giải &amp; điền nhanh</h3>
-                      <p className="text-[12px] text-[var(--text-muted)]">Chọn một hoặc nhiều ô trên bảng rồi bấm mã bên dưới</p>
+                      <h3 className="text-[0.8438rem] font-semibold text-[var(--foreground)]">Chú giải &amp; điền nhanh</h3>
+                      <p className="text-[0.75rem] text-[var(--text-muted)]">Chọn một hoặc nhiều ô trên bảng rồi bấm mã bên dưới</p>
                     </div>
                     <button
                       className={styles.palClear}
@@ -890,10 +903,10 @@ export const LeavePlanTab = ({
                   role="region"
                 >
                   <div className="flex items-center justify-between gap-2 pb-2">
-                    <span className="truncate text-[12px] font-semibold text-[var(--foreground)]">{mobilePickerTitle}</span>
+                    <span className="truncate text-[0.75rem] font-semibold text-[var(--foreground)]">{mobilePickerTitle}</span>
                     <div className="flex shrink-0 items-center gap-1.5">
                       <button
-                        className="focus-ring v10-nowrap rounded-lg border border-dashed border-[var(--v10-card-outer-ring)] px-2 py-1 text-[11.5px] font-semibold text-[var(--text-muted)] hover:text-[var(--foreground)]"
+                        className="focus-ring v10-nowrap rounded-lg border border-dashed border-[var(--v10-card-outer-ring)] px-2 py-1 text-[0.7188rem] font-semibold text-[var(--text-muted)] hover:text-[var(--foreground)]"
                         onClick={() => applyMobilePickedCode("")}
                         onMouseDown={(event) => event.preventDefault()}
                         type="button"
@@ -901,7 +914,7 @@ export const LeavePlanTab = ({
                         Xóa ô
                       </button>
                       <button
-                        className="focus-ring v10-nowrap rounded-lg border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-2 py-1 text-[11.5px] font-semibold text-[var(--v10-emerald-strong)]"
+                        className="focus-ring v10-nowrap rounded-lg border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-2 py-1 text-[0.7188rem] font-semibold text-[var(--v10-emerald-strong)]"
                         onClick={() => setShowAllCodesSheet(true)}
                         type="button"
                       >
@@ -920,7 +933,7 @@ export const LeavePlanTab = ({
                   <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5">
                     {quickPickCodes.map((code) => (
                       <button
-                        className="focus-ring v10-nowrap inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card-solid)] px-2.5 py-1.5 text-[12px] font-semibold text-[var(--foreground)] shadow-2xs active:scale-95"
+                        className="focus-ring v10-nowrap inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card-solid)] px-2.5 py-1.5 text-[0.75rem] font-semibold text-[var(--foreground)] shadow-2xs active:scale-95"
                         key={code.code}
                         onClick={() => applyMobilePickedCode(code.code)}
                         onMouseDown={(event) => event.preventDefault()}
@@ -946,11 +959,11 @@ export const LeavePlanTab = ({
               <div className="flex max-h-[65dvh] flex-col gap-3 overflow-y-auto pr-0.5">
                 {groupLeaveCodes(codes).map((group) => (
                   <div className="space-y-1.5" key={group.key}>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.04em] text-[var(--text-soft)]">{group.label}</p>
+                    <p className="text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[var(--text-soft)]">{group.label}</p>
                     <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                       {group.codes.map((code) => (
                         <button
-                          className="v10-subcard focus-ring flex min-h-10 items-center gap-2 px-2.5 py-1.5 text-left text-[12.5px] font-medium text-[var(--foreground)] hover:border-[var(--v10-emerald)]"
+                          className="v10-subcard focus-ring flex min-h-10 items-center gap-2 px-2.5 py-1.5 text-left text-[0.7812rem] font-medium text-[var(--foreground)] hover:border-[var(--v10-emerald)]"
                           key={code.code}
                           onClick={() => applyMobilePickedCode(code.code)}
                           type="button"
@@ -1021,8 +1034,8 @@ export const LeavePlanTab = ({
                 </ol>
               ) : (
                 <p className="mt-3 text-sm text-[var(--text-muted)]">
-                  {plan.l1ByName ? `Trưởng đơn vị duyệt: ${plan.l1ByName} · ${formatVnDateTime(plan.l1At)}. ` : ""}
-                  {plan.qdByName ? `Quản đốc duyệt: ${plan.qdByName} · ${formatVnDateTime(plan.qdAt)}.` : ""}
+                  {plan.l1ByName ? `${headTitle} duyệt: ${plan.l1ByName} · ${formatVnDateTime(plan.l1At)}. ` : ""}
+                  {plan.qdByName ? `Quản đốc duyệt: ${plan.qdByName} · ${formatVnDateTime(plan.qdAt)}${plan.qdNote ? ` · Nhận xét: ${plan.qdNote}` : ""}.` : ""}
                   {!plan.l1ByName && !plan.qdByName ? "Chưa duyệt." : ""}
                 </p>
               )}
@@ -1102,7 +1115,7 @@ export const ChangeRequestList = ({
               <tr className="align-top" key={request.id}>
                 <td>
                   <b className="font-semibold">{request.employeeName}</b>
-                  <div className="text-[12px] text-[var(--text-muted)]">
+                  <div className="text-[0.75rem] text-[var(--text-muted)]">
                     {request.unitName} · {monthLabel(request.month)}
                   </div>
                 </td>
@@ -1114,7 +1127,7 @@ export const ChangeRequestList = ({
                 <td>
                   {statusBadge[request.status]}
                   {request.decidedByName ? (
-                    <div className="mt-1 text-[12px] text-[var(--text-muted)]">
+                    <div className="mt-1 text-[0.75rem] text-[var(--text-muted)]">
                       {request.decidedByName}
                       {request.decideNote ? `: ${request.decideNote}` : ""}
                     </div>
@@ -1200,7 +1213,7 @@ const ChangeRequestDialog = ({
         Ngày <b className="tabular-nums">{days.join(", ")}</b> · hiện tại:{" "}
         {days.map((day) => currentCells[day - 1] || "trống").join(", ")}
       </p>
-      <label className="flex flex-col gap-1.5 text-[13px] font-medium text-[var(--text-muted)]">
+      <label className="flex flex-col gap-1.5 text-[0.8125rem] font-medium text-[var(--text-muted)]">
         Mã mới
         <Select onChange={(event) => setCode(event.target.value)} value={code}>
           {activeCodes(codes).map((item) => (
@@ -1211,7 +1224,7 @@ const ChangeRequestDialog = ({
           <option value="">Để trống</option>
         </Select>
       </label>
-      <label className="flex flex-col gap-1.5 text-[13px] font-medium text-[var(--text-muted)]">
+      <label className="flex flex-col gap-1.5 text-[0.8125rem] font-medium text-[var(--text-muted)]">
         Hoặc gõ mã ghép (vd P N.472)
         <Input
           onChange={(event) => setCustom(event.target.value)}

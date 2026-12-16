@@ -18,6 +18,7 @@ import { calculateMetrics } from "@/lib/progress";
 import { isReadOnlyBdttAccount, isZoneViewerAccount } from "@/lib/permissions";
 import { cn } from "@/lib/ui";
 import { getXuongPortalRedirect } from "@/lib/xuong/navigation";
+import { readUiPrefs, resolveStartPage } from "@/lib/uiPrefs";
 
 interface CockpitResponse {
   readonly ok?: boolean;
@@ -83,7 +84,8 @@ const HomePage = (): React.ReactElement => {
     if (!currentAccount || currentAccount.mustChangePassword || loading) return;
     const target = getXuongPortalRedirect(modules, window.location.search);
     if (target) {
-      router.replace(target);
+      // Trang mở đầu chọn trong Cài đặt giao diện (lưu trên máy); không đủ quyền thì về Tổng quan.
+      router.replace(resolveStartPage(target, readUiPrefs(), modules.map((module) => module.key)));
       return;
     }
     if (!isCongChung && modules.length === 1 && modules[0]?.href) {

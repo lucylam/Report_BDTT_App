@@ -13,9 +13,9 @@ import s from "./weekly.module.css";
 const QUICK_PCTS = [0, 25, 50, 75, 100] as const;
 
 const fieldCls =
-  "v10-input mt-1 min-h-9 w-full px-3 py-1.5 text-[13.5px] font-medium";
+  "v10-input mt-1 min-h-9 w-full px-3 py-1.5 text-[0.8438rem] font-medium";
 const areaCls =
-  "v10-textarea mt-1 min-h-24 w-full px-3 py-2 text-[13.5px] font-normal leading-relaxed";
+  "v10-textarea mt-1 min-h-24 w-full px-3 py-2 text-[0.8438rem] font-normal leading-relaxed";
 
 export interface TaskPatchBody {
   readonly detail?: Record<string, string>;
@@ -170,7 +170,7 @@ export const WeeklyTaskSection = ({
       </datalist>
 
       {section === "next_week" ? (
-        <div className="v10-subcard p-3 text-[13px]">
+        <div className="v10-subcard p-3 text-[0.8125rem]">
           <div className="font-semibold">Nhân sự nghỉ phép tuần tới (tự kéo từ Kế hoạch nghỉ phép)</div>
           {nextWeekLeaves.length ? (
             <ul className="mt-1 list-disc pl-5 text-[var(--text-muted)]">
@@ -219,7 +219,7 @@ export const WeeklyTaskSection = ({
             <b>{parseQuickPasteRows(section, pasteText).length} dòng</b>.
           </p>
           <textarea
-            className="v10-textarea min-h-24 w-full p-2.5 text-[13.5px]"
+            className="v10-textarea min-h-24 w-full p-2.5 text-[0.8438rem]"
             onChange={(e) => setPasteText(e.target.value)}
             placeholder={`Dán các dòng cho mục ${title}…`}
             value={pasteText}
@@ -291,12 +291,12 @@ export const WeeklyTaskSection = ({
                         {pText}
                       </div>
                       {sText && sText !== pText ? (
-                        <div className="mt-0.5 whitespace-pre-wrap text-[12.5px] leading-relaxed text-[var(--text-muted)]">
+                        <div className="mt-0.5 whitespace-pre-wrap text-[0.7812rem] leading-relaxed text-[var(--text-muted)]">
                           {sText}
                         </div>
                       ) : null}
                       {task.statusText && section !== "next_week" ? (
-                        <div className="v10-subcard mt-1.5 whitespace-pre-wrap px-2.5 py-1.5 text-[12.5px] leading-relaxed text-[var(--foreground)]">
+                        <div className="v10-subcard mt-1.5 whitespace-pre-wrap px-2.5 py-1.5 text-[0.7812rem] leading-relaxed text-[var(--foreground)]">
                           {task.statusText}
                         </div>
                       ) : null}
@@ -304,7 +304,7 @@ export const WeeklyTaskSection = ({
                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                           {metaBits.map((bit) => (
                             <span
-                              className="rounded-md border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-1.5 py-0.5 text-[11.5px] font-medium text-[var(--text-muted)]"
+                              className="rounded-md border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-1.5 py-0.5 text-[0.7188rem] font-medium text-[var(--text-muted)]"
                               key={bit}
                             >
                               {bit}
@@ -338,7 +338,7 @@ export const WeeklyTaskSection = ({
 
                     {showPct ? (
                       <td className="align-top">
-                        <div className="mb-1.5 flex items-center justify-between text-[12px] font-semibold tabular-nums">
+                        <div className="mb-1.5 flex items-center justify-between text-[0.75rem] font-semibold tabular-nums">
                           <span>{task.progress}%</span>
                           <div className="h-1.5 w-24 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
                             <div
@@ -350,7 +350,7 @@ export const WeeklyTaskSection = ({
                         <div className="flex flex-wrap gap-1">
                           {QUICK_PCTS.map((p) => (
                             <button
-                              className={`focus-ring min-h-7 rounded-lg border px-2 text-[11.5px] font-semibold transition-colors ${
+                              className={`focus-ring min-h-7 rounded-lg border px-2 text-[0.7188rem] font-semibold transition-colors ${
                                 task.progress === p
                                   ? "border-[var(--v10-emerald)] bg-[var(--v10-emerald)] text-white"
                                   : "border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] text-[var(--text-muted)] hover:border-[var(--v10-card-hover-border)] hover:text-[var(--foreground)]"
@@ -367,7 +367,7 @@ export const WeeklyTaskSection = ({
                       </td>
                     ) : null}
 
-                    <td className="align-top text-[12.5px] font-medium text-[var(--foreground)]">
+                    <td className="align-top text-[0.7812rem] font-medium text-[var(--foreground)]">
                       {task.assigneeText || task.assigneeId || <span className={s.mut}>—</span>}
                     </td>
 
@@ -375,7 +375,7 @@ export const WeeklyTaskSection = ({
                       <div className="flex flex-wrap justify-end gap-1">
                         {section === "pm_backlog" ? (
                           <button
-                            className={`focus-ring min-h-8 rounded-lg border px-2.5 text-[12px] font-semibold transition-colors ${
+                            className={`focus-ring min-h-8 rounded-lg border px-2.5 text-[0.75rem] font-semibold transition-colors ${
                               task.closed || task.state === "xong"
                                 ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                                 : "border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] text-[var(--text-muted)] hover:border-[var(--v10-card-hover-border)] hover:text-[var(--foreground)]"
@@ -389,7 +389,7 @@ export const WeeklyTaskSection = ({
                         ) : null}
                         {section !== "next_week" ? (
                           <button
-                            className={`focus-ring min-h-8 rounded-lg border px-2.5 text-[12px] font-semibold transition-colors ${
+                            className={`focus-ring min-h-8 rounded-lg border px-2.5 text-[0.75rem] font-semibold transition-colors ${
                               confirmed
                                 ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                                 : "border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] text-[var(--text-muted)] hover:border-[var(--v10-card-hover-border)] hover:text-[var(--foreground)]"
@@ -407,7 +407,7 @@ export const WeeklyTaskSection = ({
                         </Button>
                         <button
                           aria-label="Xóa dòng"
-                          className="focus-ring min-h-8 rounded-lg border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-2.5 text-[12px] font-semibold text-rose-600 transition-colors hover:border-rose-400/50 hover:bg-rose-500/10 dark:text-rose-400"
+                          className="focus-ring min-h-8 rounded-lg border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-2.5 text-[0.75rem] font-semibold text-rose-600 transition-colors hover:border-rose-400/50 hover:bg-rose-500/10 dark:text-rose-400"
                           disabled={busy}
                           onClick={() => onDelete(task.id)}
                           type="button"
@@ -588,7 +588,7 @@ const TaskEditModal = ({
               <div className="mt-1 flex flex-wrap gap-1">
                 {QUICK_PCTS.map((p) => (
                   <button
-                    className={`focus-ring min-h-9 flex-1 rounded-xl border text-[12px] font-semibold transition-colors ${
+                    className={`focus-ring min-h-9 flex-1 rounded-xl border text-[0.75rem] font-semibold transition-colors ${
                       progress === p
                         ? "border-[var(--v10-emerald)] bg-[var(--v10-emerald)] text-white"
                         : "border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] hover:border-[var(--v10-card-hover-border)]"

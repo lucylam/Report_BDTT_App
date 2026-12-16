@@ -7,14 +7,14 @@ import { XuongShell } from "@/components/xuong/XuongShell";
 import { LeaveAnnexTab } from "@/components/xuong/leave/LeaveAnnexTab";
 import { LeaveApprovalTab } from "@/components/xuong/leave/LeaveApprovalTab";
 import { LeaveConfigTab } from "@/components/xuong/leave/LeaveConfigTab";
-import { LeaveLookupTab } from "@/components/xuong/leave/LeaveLookupTab";
 import { LeavePlanTab } from "@/components/xuong/leave/LeavePlanTab";
 import { useXuongWorkspace } from "@/components/xuong/XuongWorkspace";
 import type { XuongMe } from "@/hooks/useXuongMe";
 import { defaultPlanMonth, isMonthKey, monthLabel, shiftMonth, type MonthKey } from "@/lib/xuong/leave/calendar";
 import { getXuongToday } from "@/lib/xuong/permissions";
 
-type TabKey = "bang" | "duyet" | "tra-cuu" | "phu-luc" | "danh-muc";
+// Tab "Tra cứu khi duyệt" bỏ theo yêu cầu anh Vinh 16/12/2026 (API /api/xuong/nghi-phep/tra-cuu và LeaveLookupTab vẫn giữ).
+type TabKey = "bang" | "duyet" | "phu-luc" | "danh-muc";
 
 interface TabDef {
   readonly key: TabKey;
@@ -25,9 +25,8 @@ interface TabDef {
 const TABS: readonly TabDef[] = [
   { key: "bang", label: "Bảng tháng", description: "Kế hoạch chấm công & nghỉ phép tháng của đơn vị." },
   { key: "duyet", label: "Duyệt", description: "Tình trạng 5 đơn vị trong tháng, lỗi cần sửa và đề nghị đổi chờ xử lý." },
-  { key: "tra-cuu", label: "Tra cứu khi duyệt", description: "Duyệt đơn trên app công ty: gõ tên, chọn ngày, thấy ngay có trong kế hoạch hay không." },
   { key: "phu-luc", label: "Phụ lục tờ trình", description: "Xem trước đúng như in, điền số tờ trình, Xuất PDF đính kèm tờ trình eOffice." },
-  { key: "danh-muc", label: "Danh mục & quỹ phép", description: "Ký hiệu chấm công, ngày lễ, quỹ phép năm và điều chỉnh (code tự tính số còn lại)." }
+  { key: "danh-muc", label: "Quỹ phép", description: "Quỹ phép năm và điều chỉnh (code tự tính số còn lại), kèm ký hiệu chấm công và ngày lễ." }
 ];
 
 const visibleTabs = (me: XuongMe, today: string): readonly TabDef[] => {
@@ -35,7 +34,7 @@ const visibleTabs = (me: XuongMe, today: string): readonly TabDef[] => {
   const leadOrManager = active.some((role) => role === "manager" || role === "deputy_manager" || role === "unit_head");
   const annex = leadOrManager || active.includes("coordinator");
   return TABS.filter((tab) => {
-    if (tab.key === "duyet" || tab.key === "tra-cuu") return leadOrManager;
+    if (tab.key === "duyet") return leadOrManager;
     if (tab.key === "phu-luc") return annex;
     return true;
   });
@@ -69,8 +68,7 @@ const XuongLeavePage = (): React.ReactElement => {
   const tabs = readyMe ? visibleTabs(readyMe, today) : TABS.slice(0, 1);
   const tab = tabs.find((item) => item.key === tabParam) ?? tabs[0];
 
-  const monthPicker =
-    tab.key === "tra-cuu" ? null : (
+  const monthPicker = (
       <div
         aria-label="Chọn tháng"
         className="inline-flex items-center gap-0.5 rounded-full border border-[var(--v10-card-border)] bg-[var(--v10-card)] p-0.5 shadow-sm outline outline-1 outline-[var(--v10-card-outer-ring)] backdrop-blur-md"
@@ -78,18 +76,18 @@ const XuongLeavePage = (): React.ReactElement => {
       >
         <button
           aria-label="Tháng trước"
-          className="focus-ring inline-flex h-7 w-7 items-center justify-center rounded-full text-[15px] font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--v10-emerald-soft)] hover:text-[var(--foreground)]"
+          className="focus-ring inline-flex h-7 w-7 items-center justify-center rounded-full text-[0.9375rem] font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--v10-emerald-soft)] hover:text-[var(--foreground)]"
           onClick={() => navigate({ thang: shiftMonth(month, -1) })}
           type="button"
         >
           ‹
         </button>
-        <span className="v10-nowrap min-w-20 px-1.5 text-center text-[12.5px] font-semibold text-[var(--foreground)] tabular-nums">
+        <span className="v10-nowrap min-w-20 px-1.5 text-center text-[0.7812rem] font-semibold text-[var(--foreground)] tabular-nums">
           Tháng {monthLabel(month)}
         </span>
         <button
           aria-label="Tháng sau"
-          className="focus-ring inline-flex h-7 w-7 items-center justify-center rounded-full text-[15px] font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--v10-emerald-soft)] hover:text-[var(--foreground)]"
+          className="focus-ring inline-flex h-7 w-7 items-center justify-center rounded-full text-[0.9375rem] font-semibold text-[var(--text-muted)] transition-colors hover:bg-[var(--v10-emerald-soft)] hover:text-[var(--foreground)]"
           onClick={() => navigate({ thang: shiftMonth(month, 1) })}
           type="button"
         >
@@ -128,8 +126,6 @@ const XuongLeavePage = (): React.ReactElement => {
               onOpenAnnex={(id) => navigate({ tab: "phu-luc", donVi: id })}
               onOpenUnit={(id) => navigate({ tab: null, donVi: id })}
             />
-          ) : tab.key === "tra-cuu" ? (
-            <LeaveLookupTab />
           ) : tab.key === "phu-luc" ? (
             <LeaveAnnexTab key={`${month}-${unitId ?? ""}`} month={month} onUnitChange={(id) => navigate({ donVi: id })} unitId={unitId} />
           ) : (

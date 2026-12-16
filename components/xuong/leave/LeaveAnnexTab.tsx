@@ -71,7 +71,7 @@ export const LeaveAnnexTab = ({
   if (error) return <Alert tone="warning">{error}</Alert>;
   if (!data) return <SectionSkeleton label="Đang tải phụ lục…" rows={5} variant="table" />;
   if (!data.permissions.exportAnnex) {
-    return <Alert tone="info">Phụ lục do trưởng đơn vị và Quản đốc xuất.</Alert>;
+    return <Alert tone="info">Phụ lục do Đội trưởng, Tổ trưởng TC và Quản đốc xuất.</Alert>;
   }
 
   const saveToTrinh = async (): Promise<void> => {
@@ -126,14 +126,14 @@ export const LeaveAnnexTab = ({
               size="sm"
             />
           ) : (
-            <b className="text-[13.5px] font-semibold">{data.unit.shortName}</b>
+            <b className="text-[0.8438rem] font-semibold">{data.unit.shortName}</b>
           )}
           <PlanStatusBadge status={data.plan?.status ?? null} />
         </div>
         {data.plan ? (
           <div className="mt-3 flex flex-wrap items-end gap-2.5">
             <label className="flex flex-col gap-1">
-              <span className="text-[12.5px] font-medium text-[var(--text-muted)]">Số tờ trình (eOffice)</span>
+              <span className="text-[0.7812rem] font-medium text-[var(--text-muted)]">Số tờ trình (eOffice)</span>
               <Input
                 className="w-56"
                 onBlur={() => void saveToTrinh()}

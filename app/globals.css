@@ -93,7 +93,7 @@
 
   --mobile-topbar-height: 4.35rem;
   --mobile-bottom-nav-height: 5.5rem;
-  --desktop-sidebar-width: clamp(256px, 19vw, 272px);
+  --desktop-sidebar-width: clamp(16rem, 19vw, 17rem);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -934,4 +934,54 @@ button:disabled {
 .deferred-task-card {
   content-visibility: auto;
   contain-intrinsic-size: auto none auto 58px;
+}
+
+/* ===== Cài đặt giao diện (lib/uiPrefs.ts) — chỉ áp cho trang /xuong/*, BDTT giữ nguyên ===== */
+html[data-font-scale="lg"] {
+  font-size: 112.5%;
+}
+
+html[data-font-scale="xl"] {
+  font-size: 125%;
+}
+
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (min-width: 1024px) {
+  html[data-sidebar="collapsed"] .xuong-workspace {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+  }
+
+  html[data-sidebar="collapsed"] .xuong-workspace-sidebar-inner {
+    padding: 0.85rem 0.6rem;
+  }
+
+  html[data-sidebar="collapsed"] .xuong-workspace-sidebar .xuong-nav-label {
+    display: none !important;
+  }
+
+  html[data-sidebar="collapsed"] .xuong-workspace-sidebar-inner > div:first-child {
+    flex-direction: column;
+  }
+
+  html[data-sidebar="collapsed"] .xuong-workspace-sidebar nav[aria-label="Điều hướng Cổng Xưởng"] > div + div {
+    border-top: 1px solid var(--v10-sidebar-border);
+    padding-top: 0.75rem;
+  }
+
+  html[data-sidebar="collapsed"] .xuong-workspace-sidebar .v10-nav-item {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  html[data-sidebar="collapsed"] .xuong-sidebar-compact-actions {
+    display: flex;
+  }
 }

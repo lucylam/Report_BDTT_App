@@ -117,9 +117,9 @@ export const WeeklyXuongTab = ({
     <div className={s.dash}>
       <div className={`v10-toolbar justify-between ${s.noPrint}`}>
         <div className="flex flex-wrap items-center gap-2.5">
-          <label className="flex items-center gap-2 text-[12.5px] font-medium">
+          <label className="flex items-center gap-2 text-[0.7812rem] font-medium">
             <span className="v10-nowrap text-[var(--text-muted)]">Tuần</span>
-            <select className="v10-select min-h-8 px-3 text-[12.5px]" onChange={(e) => onWeek(e.target.value)} value={d.week}>
+            <select className="v10-select min-h-8 px-3 text-[0.7812rem]" onChange={(e) => onWeek(e.target.value)} value={d.week}>
               {d.weeks.map((w) => (
                 <option key={w} value={w}>
                   {weekLabel(w)}
@@ -448,29 +448,29 @@ export const WeeklyXuongTab = ({
         title="Tổng hợp & Duyệt Báo cáo tuần Xưởng"
       >
         <div className="grid gap-3 md:grid-cols-3">
-          <label className="text-[12.5px] font-medium text-[var(--text-muted)]">
+          <label className="text-[0.7812rem] font-medium text-[var(--text-muted)]">
             Câu tóm tắt tồn đọng BDĐK (tự sinh, có thể chỉnh)
             <textarea
-              className="v10-textarea mt-1.5 min-h-24 w-full p-2.5 text-[13.5px] font-normal"
+              className="v10-textarea mt-1.5 min-h-24 w-full p-2.5 text-[0.8438rem] font-normal"
               disabled={!d.permissions.composeXuong || prStatus === "da_gui"}
               onChange={(e) => setBacklogText(e.target.value)}
               value={backlogText}
             />
           </label>
-          <label className="text-[12.5px] font-medium text-[var(--text-muted)]">
+          <label className="text-[0.7812rem] font-medium text-[var(--text-muted)]">
             Điểm nổi bật / công tác trọng tâm tuần
             <textarea
-              className="v10-textarea mt-1.5 min-h-24 w-full p-2.5 text-[13.5px] font-normal"
+              className="v10-textarea mt-1.5 min-h-24 w-full p-2.5 text-[0.8438rem] font-normal"
               disabled={!d.permissions.composeXuong || prStatus === "da_gui"}
               onChange={(e) => setHighlights(e.target.value)}
               placeholder="Ghi ngắn các sự cố lớn, hạng mục nổi bật…"
               value={highlights}
             />
           </label>
-          <label className="text-[12.5px] font-medium text-[var(--text-muted)]">
+          <label className="text-[0.7812rem] font-medium text-[var(--text-muted)]">
             Nhận xét &amp; chỉ đạo của Quản đốc
             <textarea
-              className="v10-textarea mt-1.5 min-h-24 w-full p-2.5 text-[13.5px] font-normal"
+              className="v10-textarea mt-1.5 min-h-24 w-full p-2.5 text-[0.8438rem] font-normal"
               disabled={!d.permissions.approveXuong || prStatus === "da_gui"}
               onChange={(e) => setQdComment(e.target.value)}
               placeholder="Nhận xét, chỉ đạo chung của Quản đốc…"

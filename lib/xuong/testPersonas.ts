@@ -4,7 +4,7 @@
  */
 import { formatXuongUnitLabel } from "@/lib/xuong/navigation";
 import type { DbPersonnelRows } from "@/lib/xuong/personnel";
-import { XUONG_ROLE_LABELS } from "@/lib/xuong/permissions";
+import { unitHeadTitle, XUONG_ROLE_LABELS, xuongRoleLabel } from "@/lib/xuong/permissions";
 import type { XuongActor, XuongRole } from "@/lib/xuong/types";
 
 export interface TestPersona {
@@ -160,7 +160,7 @@ export const toTestXuongMe = (persona: TestPersona) => {
   const { actor } = persona;
   const roles = actor.roles.map((r) => ({
     role: r.role,
-    label: XUONG_ROLE_LABELS[r.role],
+    label: xuongRoleLabel(r.role, r.scopeUnitId),
     scopeUnitId: r.scopeUnitId,
     validTo: r.validTo
   }));
@@ -315,8 +315,9 @@ const buildSummaryForEmployee = (
   if (unitId === "tructa") {
     return `Tổ Trực ca điều khiển${crew ? ` (Kíp ${crew})` : ""} · Xem nhân sự và kế hoạch nghỉ phép ca kíp.`;
   }
-  if (roles.some((r) => r.role === "unit_head")) {
-    return `Trưởng đơn vị ${unitName} · Nhập Sổ sống, Gửi Quản đốc & duyệt nghỉ phép cấp 1.`;
+  const headRole = roles.find((r) => r.role === "unit_head");
+  if (headRole) {
+    return `${unitHeadTitle(headRole.scopeUnitId)} ${unitName} · Nhập Sổ sống, Gửi Quản đốc & duyệt kế hoạch làm việc cấp 1.`;
   }
   if (title === "Tổ trưởng") {
     return `Tổ trưởng ${unitName} · Nhập Sổ sống & số liệu tuần, xác nhận nghỉ phép.`;
@@ -360,7 +361,7 @@ const SHORT_ROLE_LABELS: Readonly<Record<XuongRole, string>> = {
   manager: "Quản đốc",
   deputy_manager: "Phó QĐ",
   coordinator: "Tổng hợp",
-  unit_head: "Trưởng ĐV",
+  unit_head: "Đội/Tổ trưởng",
   admin: "Quản trị"
 };
 

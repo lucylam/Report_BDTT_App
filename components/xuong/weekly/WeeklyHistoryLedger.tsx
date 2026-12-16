@@ -69,7 +69,7 @@ export const WeeklyHistoryLedger = ({
       <div className="v10-toolbar mb-3">
         <select
           aria-label="Năm"
-          className="v10-select min-h-9 px-3 text-[13px]"
+          className="v10-select min-h-9 px-3 text-[0.8125rem]"
           onChange={(e) => setYear(Number(e.target.value))}
           value={year}
         >
@@ -81,7 +81,7 @@ export const WeeklyHistoryLedger = ({
         </select>
         <select
           aria-label="Loại công việc"
-          className="v10-select min-h-9 px-3 text-[13px]"
+          className="v10-select min-h-9 px-3 text-[0.8125rem]"
           onChange={(e) => setKind(e.target.value)}
           value={kind}
         >
@@ -95,7 +95,7 @@ export const WeeklyHistoryLedger = ({
         <label className="v10-input v10-input-group flex min-h-9 min-w-52 flex-1 items-center gap-2 px-3">
           <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--text-soft)]" name="search" strokeWidth={1.9} />
           <input
-            className="min-w-0 flex-1 border-0 bg-transparent text-[13px] font-medium placeholder:text-[var(--text-soft)] focus:outline-none"
+            className="min-w-0 flex-1 border-0 bg-transparent text-[0.8125rem] font-medium placeholder:text-[var(--text-soft)] focus:outline-none"
             onChange={(e) => setQ(e.target.value)}
             placeholder="Tìm theo tag thiết bị, WO, nội dung, người phụ trách…"
             value={q}

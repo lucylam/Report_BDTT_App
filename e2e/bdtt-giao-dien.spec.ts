@@ -10,7 +10,6 @@ test("BDTT: mở báo cáo và WorkOrder, quản trị vẫn bật được Demo
 
   let accountId = admin.id;
   let canManage = true;
-  await page.addInitScript(() => localStorage.setItem("bdtt-onboarding-2026-complete", "1"));
   await page.route(/\/api\/app-data(?:\?|$)/, (route) => route.fulfill({
     json: {
       ok: true,

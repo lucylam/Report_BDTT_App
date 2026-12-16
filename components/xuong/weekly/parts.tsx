@@ -173,7 +173,11 @@ export const Box = ({
   <section className={s.card} id={id}>
     <div className={s.ch}>
       <h3>
-        {no !== undefined ? <span className={s.mut}>{no}.</span> : null}
+        {no !== undefined ? (
+          <span className={s.no}>
+            {no}
+          </span>
+        ) : null}
         {title}
       </h3>
       {aside ? <span className={`${s.mut} ${s.sm}`}>{aside}</span> : null}

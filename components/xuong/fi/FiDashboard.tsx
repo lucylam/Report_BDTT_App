@@ -205,7 +205,7 @@ export function FiDashboard({
                 onChange={setMode}
               />
               <a
-                className="v10-pill-tab focus-ring !min-h-7 !px-2.5 !py-1 !text-[12px]"
+                className="v10-pill-tab focus-ring !min-h-7 !px-2.5 !py-1 !text-[0.75rem]"
                 href={`/api/xuong/fi/export?year=${year}`}
               >
                 Tải Excel

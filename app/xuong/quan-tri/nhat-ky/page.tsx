@@ -141,7 +141,7 @@ const XuongAuditLogPage = (): React.ReactElement => {
                     { key: "all", label: "Tất cả" },
                     { key: "auth_account", label: "Tài khoản" },
                     { key: "core_role_assignments", label: "Vai trò" },
-                    { key: "leave", label: "Nghỉ phép" },
+                    { key: "leave", label: "Kế hoạch làm việc" },
                     { key: "weekly", label: "Báo cáo tuần" }
                   ]}
                   onChange={(k) => setTab(k as EntityTab)}
@@ -150,7 +150,7 @@ const XuongAuditLogPage = (): React.ReactElement => {
                 <label className="v10-input v10-input-group relative flex h-9 w-full items-center gap-2 px-3 sm:w-72">
                   <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--text-soft)]" name="search" strokeWidth={1.9} />
                   <input
-                    className="min-w-0 flex-1 border-0 bg-transparent text-[13px] font-medium placeholder:text-[var(--text-soft)] focus:outline-none"
+                    className="min-w-0 flex-1 border-0 bg-transparent text-[0.8125rem] font-medium placeholder:text-[var(--text-soft)] focus:outline-none"
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Tìm người thao tác, hành động, lý do…"
                     type="search"
@@ -171,21 +171,21 @@ const XuongAuditLogPage = (): React.ReactElement => {
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <Badge tone={ACTION_TONE[item.action] ?? "neutral"}>{item.action}</Badge>
-                            <span className="text-[12.5px] font-medium text-[var(--text-muted)]">
+                            <span className="text-[0.7812rem] font-medium text-[var(--text-muted)]">
                               {ENTITY_LABELS[item.entity] ?? item.entity}
                             </span>
                           </div>
-                          <span className="tabular-nums text-[11.5px] text-[var(--text-soft)]">
+                          <span className="tabular-nums text-[0.7188rem] text-[var(--text-soft)]">
                             {formatDateTime(item.at)}
                           </span>
                         </div>
-                        <p className="mt-2 text-[13.5px] font-semibold text-[var(--foreground)]">
+                        <p className="mt-2 text-[0.8438rem] font-semibold text-[var(--foreground)]">
                           {item.actorName}
                           {item.actorId ? (
-                            <span className="ml-1.5 text-[12px] font-normal text-[var(--text-soft)]">{item.actorId}</span>
+                            <span className="ml-1.5 text-[0.75rem] font-normal text-[var(--text-soft)]">{item.actorId}</span>
                           ) : null}
                         </p>
-                        <p className="mt-1 break-words text-[13px] text-[var(--text-muted)]">
+                        <p className="mt-1 break-words text-[0.8125rem] text-[var(--text-muted)]">
                           {item.reason || "—"}
                         </p>
                         <div className="mt-2.5 flex justify-end border-t border-[var(--v10-card-outer-ring)] pt-2">
@@ -212,22 +212,22 @@ const XuongAuditLogPage = (): React.ReactElement => {
                       <tbody>
                         {filtered.map((item) => (
                           <tr key={item.id}>
-                            <td className="tabular-nums text-[12.5px] text-[var(--text-muted)]">
+                            <td className="tabular-nums text-[0.7812rem] text-[var(--text-muted)]">
                               {formatDateTime(item.at)}
                             </td>
                             <td>
                               <span className="font-semibold text-[var(--foreground)]">{item.actorName}</span>
                               {item.actorId ? (
-                                <span className="ml-1.5 text-[12px] text-[var(--text-soft)]">{item.actorId}</span>
+                                <span className="ml-1.5 text-[0.75rem] text-[var(--text-soft)]">{item.actorId}</span>
                               ) : null}
                             </td>
-                            <td className="text-[13px] text-[var(--text-muted)]">
+                            <td className="text-[0.8125rem] text-[var(--text-muted)]">
                               {ENTITY_LABELS[item.entity] ?? item.entity}
                             </td>
                             <td>
                               <Badge tone={ACTION_TONE[item.action] ?? "neutral"}>{item.action}</Badge>
                             </td>
-                            <td className="max-w-xs break-words text-[13px] text-[var(--foreground)]">
+                            <td className="max-w-xs break-words text-[0.8125rem] text-[var(--foreground)]">
                               {item.reason || "—"}
                             </td>
                             <td className="text-right">
@@ -252,9 +252,9 @@ const XuongAuditLogPage = (): React.ReactElement => {
               onClose={() => setSelected(null)}
               title={`Chi tiết thay đổi #${selected.id}`}
             >
-              <div className="flex flex-col gap-3 text-[13px]">
+              <div className="flex flex-col gap-3 text-[0.8125rem]">
                 <div className="v10-subcard p-3">
-                  <p className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--text-soft)]">Thông tin chung</p>
+                  <p className="text-[0.7188rem] font-semibold uppercase tracking-[0.04em] text-[var(--text-soft)]">Thông tin chung</p>
                   <p className="mt-1">
                     <b>Phân hệ:</b> {ENTITY_LABELS[selected.entity] ?? selected.entity} ({selected.entity})
                   </p>
@@ -270,14 +270,14 @@ const XuongAuditLogPage = (): React.ReactElement => {
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="v10-subcard p-3">
-                    <p className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--text-soft)]">Giá trị cũ</p>
-                    <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap break-all font-mono text-[12px] text-[var(--text-muted)]">
+                    <p className="text-[0.7188rem] font-semibold uppercase tracking-[0.04em] text-[var(--text-soft)]">Giá trị cũ</p>
+                    <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap break-all font-mono text-[0.75rem] text-[var(--text-muted)]">
                       {selected.oldValue === null ? "Không có" : JSON.stringify(selected.oldValue, null, 2)}
                     </pre>
                   </div>
                   <div className="v10-subcard p-3">
-                    <p className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--v10-emerald-text)]">Giá trị mới</p>
-                    <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap break-all font-mono text-[12px] text-[var(--foreground)]">
+                    <p className="text-[0.7188rem] font-semibold uppercase tracking-[0.04em] text-[var(--v10-emerald-text)]">Giá trị mới</p>
+                    <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap break-all font-mono text-[0.75rem] text-[var(--foreground)]">
                       {selected.newValue === null ? "Không có" : JSON.stringify(selected.newValue, null, 2)}
                     </pre>
                   </div>

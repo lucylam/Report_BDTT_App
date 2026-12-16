@@ -34,3 +34,20 @@ test("Tài khoản test/test dùng được module FI với dữ liệu mẫu c�
   await expect(page.locator(".fi-matrix")).toBeVisible();
   expect(realFi).toEqual([]);
 });
+
+test("Tài khoản test/test mở được tab Quỹ phép với dữ liệu mẫu, không báo hết phiên", async ({ page }) => {
+  const realConfig: string[] = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname === "/api/xuong/nghi-phep/danh-muc") realConfig.push(r.url());
+  });
+  await page.goto("/login");
+  await page.getByLabel("Tên đăng nhập").fill("test");
+  await page.getByLabel("Mật khẩu").fill("test");
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
+  await page.waitForURL("**/xuong");
+  await page.goto("/xuong/nghi-phep?tab=danh-muc");
+  await expect(page.getByText("Quỹ phép & giờ nghỉ bù")).toBeVisible();
+  await expect(page.getByText("Phiên đăng nhập không hợp lệ")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Ký hiệu chấm công" })).toBeVisible();
+  expect(realConfig).toEqual([]);
+});

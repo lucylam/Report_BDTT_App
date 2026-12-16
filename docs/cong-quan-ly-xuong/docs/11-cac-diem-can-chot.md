@@ -14,7 +14,7 @@ Trạng thái: **Mở** = chưa có câu trả lời; **Tạm** = đang chạy t
 | 8 | NBL có trừ giờ nghỉ bù không; NBN/NBNB 1 ngày = 8 giờ đúng không | Tổng hợp, Nhân sự | Tạm | NBL không trừ; NBN/NBNB trừ 8 giờ |
 | 9 | Bảng thông tin phép: dùng mẫu TBCH cho mọi đơn vị (HTĐK đang tách phép 2025/2026, "gồm 4 ngày đi đường") | QĐ, Tổng hợp | Tạm | Mẫu TBCH; "số ngày được nghỉ" đã gồm phép chuyển sang và ngày đi đường |
 | 10 | Chức danh lệch giữa danh sách nhân sự và tờ trình (Nguyễn Cao Minh; mã 000171/000172; "Công nhân"/KTV) | Tổng hợp | Tạm | Theo danh sách nhân sự |
-| 11 | Ngày lễ 2027 chính thức (lịch nghỉ Tết) | Tổng hợp | Tạm | 01/01; 04–10/02; 16/04; 30/04 (cần đối chiếu). Sửa ở màn Danh mục & quỹ phép (Tổng hợp/admin) |
+| 11 | Ngày lễ 2027 chính thức (lịch nghỉ Tết) | Tổng hợp | Tạm | 01/01; 04–10/02; 16/04; 30/04 (cần đối chiếu). Sửa ở tab Quỹ phép (Tổng hợp/admin) |
 | 12 | Hạn các bước kế hoạch tháng | QĐ | Tạm | Mở 20, điền 24, trưởng đơn vị duyệt 25, QĐ 27, xuất 28 (`core_settings` khóa `leave.deadlines`; giao diện chọn tháng mặc định theo ngày mở: `LEAVE_OPEN_DAY_DEFAULT`) |
 | 13 | Giờ gửi báo cáo: Đội **T5 17:00**; Xưởng: tổng hợp trước T2 08:00, QĐ T2 09:00 | QĐ | **Chốt hạn đội 14/12/2026** (anh Vinh) | Báo cáo thật của 3 đội ký thứ Năm. Hạn đội ở `core_settings` khóa `weekly.deadline` (migration `20261214000100`; mặc định trong code `WEEKLY_DEADLINE_DEFAULT`). Hạn Xưởng vẫn Tạm |
 | 14 | Danh sách cc email báo cáo đội; người nhận báo cáo Xưởng (GĐNM, cc) | QĐ | Mở | |

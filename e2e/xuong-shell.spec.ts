@@ -76,7 +76,6 @@ const mockModuleData = async (page: Page): Promise<void> => {
     dailySnapshots: [],
     offlineQueue: []
   };
-  await page.addInitScript(() => localStorage.setItem("bdtt-onboarding-2026-complete", "1"));
   await page.route(/\/api\/app-data(?:\?|$)/, (route) => route.fulfill({ json: { ok: true, data } }));
   await page.route("**/api/am", (route) => route.fulfill({
     json: { ok: true, activities: [], people: [], permissions: { canAccess: true, canAssign: true } }
@@ -101,7 +100,7 @@ test("KTV: thấy tên, phạm vi của mình, sidebar chỉ hiện mục đang 
   await expect(page.getByText("Bắt đầu làm việc với BDTT")).toHaveCount(0);
   if (info.project.name === "desktop") {
     const sidebar = page.getByRole("complementary");
-    await expect(sidebar.getByText("Kế hoạch nghỉ phép")).toBeVisible();
+    await expect(sidebar.getByText("Kế hoạch làm việc")).toBeVisible();
     await expect(sidebar.getByText("Chưa có", { exact: true })).toHaveCount(0);
     await expect(sidebar.getByText("Quản trị", { exact: true })).toHaveCount(0);
   } else {
@@ -127,12 +126,21 @@ test("Menu tài khoản: đổi giao diện, Esc đóng và trả focus", async 
   await expect(trigger).toBeFocused();
 });
 
-test("QĐ: có nhóm Quản trị, phạm vi toàn Xưởng", async ({ page }, info) => {
+test("QĐ: phạm vi toàn Xưởng, không thấy nhóm Quản trị (chỉ Quản trị viên thấy)", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "Kiểm menu bên trái trên máy tính");
   await mockApi(page, "qd");
   await page.goto("/xuong");
   await expect(page.getByText("Phạm vi: Toàn Xưởng")).toBeVisible();
-  await expect(page.getByRole("complementary").getByText("Quản trị", { exact: true })).toBeVisible();
+  await expect(page.getByRole("complementary").getByText("Quản trị", { exact: true })).toHaveCount(0);
+});
+
+test("Quản trị viên thấy Vai trò & tài khoản, Nhật ký thay đổi", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Kiểm menu bên trái trên máy tính");
+  await mockApi(page, "admin");
+  await page.goto("/xuong");
+  const sidebar = page.getByRole("complementary");
+  await expect(sidebar.getByText("Vai trò & tài khoản")).toBeVisible();
+  await expect(sidebar.getByText("Nhật ký thay đổi")).toBeVisible();
 });
 
 test("Chưa đăng nhập → về trang đăng nhập", async ({ page }) => {

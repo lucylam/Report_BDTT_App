@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getXuongContext } from "@/lib/xuong/actor";
 import {
-  XUONG_ROLE_LABELS,
+  xuongRoleLabel,
   canXuong,
   getXuongScopeLabel,
   getXuongToday,
@@ -34,7 +34,7 @@ export const GET = async (request: Request): Promise<NextResponse> => {
       unitName: actor.unitName,
       roles: activeRoles.map((item) => ({
         role: item.role,
-        label: XUONG_ROLE_LABELS[item.role],
+        label: xuongRoleLabel(item.role, item.scopeUnitId),
         scopeUnitId: item.scopeUnitId,
         validTo: item.validTo
       }))

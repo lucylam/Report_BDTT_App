@@ -26,7 +26,7 @@
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -39,7 +39,7 @@
   color: var(--foreground);
 }
 .subline {
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   color: var(--text-muted);
 }
 .acts {
@@ -102,13 +102,13 @@
   display: flex;
   gap: 6px;
   align-items: center;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--text-muted);
 }
 .v {
   margin: 4px 0;
-  font-size: 28px;
+  font-size: 1.75rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: var(--foreground);
@@ -128,18 +128,18 @@
 }
 .kvs span {
   display: block;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--text-muted);
 }
 .kvs b {
-  font-size: 18px;
+  font-size: 1.125rem;
   font-variant-numeric: tabular-nums;
 }
 .mut {
   color: var(--text-muted);
 }
 .sm {
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .ch {
@@ -152,12 +152,28 @@
 }
 .ch h3 {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   align-items: center;
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 700;
   letter-spacing: -0.01em;
+}
+/* Số mục (1. 2. 3.) dạng nhãn tô màu để người xem nắm nhanh mục chính. */
+.no {
+  display: inline-flex;
+  flex-shrink: 0;
+  min-width: 1.95em;
+  height: 1.95em;
+  padding: 0 0.45em;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.6em;
+  background: var(--v10-emerald-soft);
+  color: var(--v10-emerald-strong);
+  font-size: 0.8438rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Thanh % có vạch nhịp đều */
@@ -195,7 +211,7 @@
   gap: 10px;
   align-items: center;
   margin: 6px 0;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .mv {
   text-align: right;
@@ -210,7 +226,7 @@
   gap: 10px;
   align-items: center;
   margin: 6px 0;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .htrack {
   display: flex;
@@ -256,7 +272,7 @@
   background: linear-gradient(180deg, var(--v10-emerald) 0%, var(--v10-emerald-strong) 100%);
 }
 .colVal {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -268,7 +284,7 @@
 .colX span {
   flex: 1;
   text-align: center;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 
@@ -287,7 +303,7 @@
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 13.5px;
+  font-size: 0.8438rem;
 }
 .t th,
 .t td {
@@ -309,7 +325,7 @@
   background: rgba(52, 211, 153, 0.06);
 }
 .t th {
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -369,7 +385,7 @@
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.56);
   text-align: left;
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   cursor: pointer;
   transition: border-color 150ms ease, background-color 150ms ease;
 }
@@ -419,7 +435,7 @@
   border-radius: 10px;
 }
 .big {
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -465,7 +481,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .issues li {
   padding: 6px 8px;
@@ -474,7 +490,7 @@
 .log {
   margin: 0;
   padding-left: 18px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .log li {
   margin: 3px 0;
@@ -498,7 +514,7 @@
 
 .details summary {
   cursor: pointer;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--v10-emerald-strong);
   margin-top: 8px;
@@ -506,19 +522,19 @@
 
 .sect {
   margin: 8px 0 0;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
 }
 
 @media (max-width: 640px) {
   .headline {
-    font-size: 19px;
+    font-size: 1.1875rem;
   }
   .v {
-    font-size: 24px;
+    font-size: 1.5rem;
   }
   .kvs b {
-    font-size: 16px;
+    font-size: 1rem;
   }
 }
 

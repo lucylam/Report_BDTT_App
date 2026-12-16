@@ -1,8 +1,13 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Icon } from "@/components/ui";
-import { THEME_COOKIE_NAME, type Theme } from "@/lib/theme";
+import {
+  readThemePreference,
+  setThemePreference,
+  THEME_CHANGE_EVENT,
+  type Theme
+} from "@/lib/theme";
 import { cn } from "@/lib/ui";
 
 interface ThemeToggleProps {
@@ -10,20 +15,8 @@ interface ThemeToggleProps {
   readonly className?: string;
 }
 
-const THEME_CHANGE_EVENT = "bdtt-theme-change";
-
-const applyTheme = (theme: Theme): void => {
-  document.documentElement.classList.toggle("dark", theme === "dark");
-  document.documentElement.style.colorScheme = theme;
-  window.localStorage.setItem(THEME_COOKIE_NAME, theme);
-  document.cookie = `${THEME_COOKIE_NAME}=${theme}; path=/; max-age=31536000; samesite=lax`;
-};
-
-const getClientTheme = (): Theme => {
-  const savedTheme = window.localStorage.getItem(THEME_COOKIE_NAME);
-  if (savedTheme === "light" || savedTheme === "dark") return savedTheme;
-  return document.documentElement.classList.contains("dark") ? "dark" : "light";
-};
+const getClientTheme = (): Theme =>
+  document.documentElement.classList.contains("dark") ? "dark" : "light";
 
 const subscribeTheme = (onStoreChange: () => void): (() => void) => {
   window.addEventListener("storage", onStoreChange);
@@ -32,6 +25,18 @@ const subscribeTheme = (onStoreChange: () => void): (() => void) => {
     window.removeEventListener("storage", onStoreChange);
     window.removeEventListener(THEME_CHANGE_EVENT, onStoreChange);
   };
+};
+
+/** Khi chọn "Theo máy", đổi theo máy ngay lúc người dùng đổi sáng/tối của hệ điều hành. */
+const useFollowSystemTheme = (): void => {
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = (): void => {
+      if (readThemePreference() === "system") setThemePreference("system");
+    };
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
 };
 
 export const ThemeToggle = ({
@@ -43,11 +48,11 @@ export const ThemeToggle = ({
     getClientTheme,
     () => initialTheme
   );
+  useFollowSystemTheme();
 
   const nextTheme = theme === "dark" ? "light" : "dark";
   const handleToggle = (): void => {
-    applyTheme(nextTheme);
-    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
+    setThemePreference(nextTheme);
   };
 
   return (

@@ -42,9 +42,9 @@ export const WeeklySourcesTab = (): React.ReactElement => {
   return (
     <div className={s.dash}>
       <Alert tone="info">
-        Mỗi đội một Google Sheet theo mẫu chung (<code className="rounded-md bg-[var(--v10-emerald-soft)] px-1.5 py-0.5 font-mono text-[12px]">docs/cong-quan-ly-xuong/reference/mau-bao-cao-tuan-doi.xlsx</code>). Chia sẻ quyền <b>Xem</b> cho
+        Mỗi đội một Google Sheet theo mẫu chung (<code className="rounded-md bg-[var(--v10-emerald-soft)] px-1.5 py-0.5 font-mono text-[0.75rem]">docs/cong-quan-ly-xuong/reference/mau-bao-cao-tuan-doi.xlsx</code>). Chia sẻ quyền <b>Xem</b> cho
         tài khoản dịch vụ{" "}
-        {d.serviceAccountEmail ? <code className="break-all rounded-md bg-[var(--v10-emerald-soft)] px-1.5 py-0.5 font-mono text-[12px]">{d.serviceAccountEmail}</code> : <span>(chưa cấu hình trên máy chủ)</span>}. Web chỉ đọc, không ghi vào sheet.
+        {d.serviceAccountEmail ? <code className="break-all rounded-md bg-[var(--v10-emerald-soft)] px-1.5 py-0.5 font-mono text-[0.75rem]">{d.serviceAccountEmail}</code> : <span>(chưa cấu hình trên máy chủ)</span>}. Web chỉ đọc, không ghi vào sheet.
       </Alert>
       <Widget>
         <WidgetHeader
@@ -73,18 +73,18 @@ export const WeeklySourcesTab = (): React.ReactElement => {
                     {d.canEdit ? (
                       <Input
                         aria-label={`Google Sheet của ${x.unitName}`}
-                        className="min-h-9 text-[13px]"
+                        className="min-h-9 text-[0.8125rem]"
                         onChange={(e) => setDraft((p) => ({ ...p, [x.unitId]: e.target.value }))}
                         placeholder="https://docs.google.com/spreadsheets/d/…"
                         value={draft[x.unitId] ?? ""}
                       />
                     ) : (
-                      <code className="break-all rounded-md bg-[var(--v10-emerald-soft)] px-1.5 py-0.5 font-mono text-[12px]">{x.sheetId ?? "—"}</code>
+                      <code className="break-all rounded-md bg-[var(--v10-emerald-soft)] px-1.5 py-0.5 font-mono text-[0.75rem]">{x.sheetId ?? "—"}</code>
                     )}
                   </td>
                   <td>
                     {x.lastSyncAt ? (
-                      <div className="flex flex-wrap items-center gap-1.5 text-[12.5px]">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[0.7812rem]">
                         <span>{fmtDateTime(x.lastSyncAt)}</span>
                         {x.lastStatus === "ok" ? <ToneBadge tone="good">Không lỗi</ToneBadge> : <ToneBadge tone="crit">{`${x.lastErrorCount} lỗi`}</ToneBadge>}
                       </div>

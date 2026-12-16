@@ -20,7 +20,7 @@ import { V10KpiCard, V10PillTabs } from "@/components/v10/V10Visuals";
 import { XuongShell } from "@/components/xuong/XuongShell";
 import { useXuongWorkspace } from "@/components/xuong/XuongWorkspace";
 import { Toast, useToast } from "@/components/xuong/leave/shared";
-import { XUONG_ROLE_LABELS } from "@/lib/xuong/permissions";
+import { XUONG_ROLE_LABELS, xuongRoleLabel } from "@/lib/xuong/permissions";
 import type { XuongOrgUnit, XuongRole } from "@/lib/xuong/types";
 
 interface RoleAssignmentItem {
@@ -328,7 +328,7 @@ const XuongAdminRolesPage = (): React.ReactElement => {
                   <label className="v10-input v10-input-group relative flex h-9 w-full items-center gap-2 px-3 sm:w-72">
                     <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--text-soft)]" name="search" strokeWidth={1.9} />
                     <input
-                      className="min-w-0 flex-1 border-0 bg-transparent text-[13px] font-medium placeholder:text-[var(--text-soft)] focus:outline-none"
+                      className="min-w-0 flex-1 border-0 bg-transparent text-[0.8125rem] font-medium placeholder:text-[var(--text-soft)] focus:outline-none"
                       onChange={(e) => setQuery(e.target.value)}
                       placeholder="Tìm tên, mã NV, username…"
                       type="search"
@@ -353,8 +353,8 @@ const XuongAdminRolesPage = (): React.ReactElement => {
                           <li className="v10-subcard p-3.5" key={emp.id}>
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0 flex-1">
-                                <p className="text-[14.5px] font-semibold text-[var(--foreground)]">{emp.fullName}</p>
-                                <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">
+                                <p className="text-[0.9062rem] font-semibold text-[var(--foreground)]">{emp.fullName}</p>
+                                <p className="mt-0.5 text-[0.75rem] text-[var(--text-muted)]">
                                   <span className="tabular-nums">{emp.id}</span> · {emp.title}
                                 </p>
                               </div>
@@ -367,7 +367,7 @@ const XuongAdminRolesPage = (): React.ReactElement => {
                               )}
                             </div>
 
-                            <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-[var(--text-muted)]">
+                            <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.75rem] text-[var(--text-muted)]">
                               <span>{emp.unitName ?? "—"}</span>
                               {emp.username ? (
                                 <span className="font-mono font-semibold text-[var(--foreground)]">@{emp.username}</span>
@@ -385,15 +385,15 @@ const XuongAdminRolesPage = (): React.ReactElement => {
                                   const expiry = r.validTo ? ` (đến ${r.validTo})` : "";
                                   return (
                                     <span
-                                      className="inline-flex items-center gap-1 rounded-full border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-2 py-0.5 text-[12px]"
+                                      className="inline-flex items-center gap-1 rounded-full border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-2 py-0.5 text-[0.75rem]"
                                       key={r.id}
                                       title={r.note || undefined}
                                     >
                                       <Badge tone={ROLE_TONE[r.role]}>
-                                        {XUONG_ROLE_LABELS[r.role]}
+                                        {xuongRoleLabel(r.role, r.scopeUnitId)}
                                         {scopeLabel}
                                       </Badge>
-                                      {expiry ? <span className="text-[11px] text-[var(--text-muted)]">{expiry}</span> : null}
+                                      {expiry ? <span className="text-[0.6875rem] text-[var(--text-muted)]">{expiry}</span> : null}
                                       {canRevoke ? (
                                         <button
                                           aria-label={`Thu hồi ${XUONG_ROLE_LABELS[r.role]} của ${emp.fullName}`}
@@ -411,7 +411,7 @@ const XuongAdminRolesPage = (): React.ReactElement => {
                                   );
                                 })
                               ) : (
-                                <span className="text-[12px] text-[var(--text-soft)]">Vai trò: CBCNV</span>
+                                <span className="text-[0.75rem] text-[var(--text-soft)]">Vai trò: CBCNV</span>
                               )}
                             </div>
 
@@ -475,15 +475,15 @@ const XuongAdminRolesPage = (): React.ReactElement => {
                               <tr key={emp.id}>
                                 <td>
                                   <p className="font-semibold text-[var(--foreground)]">{emp.fullName}</p>
-                                  <p className="text-[12px] text-[var(--text-muted)]">
+                                  <p className="text-[0.75rem] text-[var(--text-muted)]">
                                     <span className="tabular-nums">{emp.id}</span> · {emp.title}
                                   </p>
                                 </td>
-                                <td className="text-[13px] text-[var(--text-muted)]">{emp.unitName ?? "—"}</td>
+                                <td className="text-[0.8125rem] text-[var(--text-muted)]">{emp.unitName ?? "—"}</td>
                                 <td>
                                   {emp.username ? (
                                     <div className="flex flex-wrap items-center gap-1.5">
-                                      <span className="font-mono text-[12.5px] font-semibold text-[var(--foreground)]">
+                                      <span className="font-mono text-[0.7812rem] font-semibold text-[var(--foreground)]">
                                         {emp.username}
                                       </span>
                                       <Badge tone={emp.accountActive === false ? "danger" : "success"}>
@@ -492,7 +492,7 @@ const XuongAdminRolesPage = (): React.ReactElement => {
                                       {emp.mustChangePassword ? <Badge tone="warning">Cần đổi MK</Badge> : null}
                                     </div>
                                   ) : (
-                                    <span className="text-[12.5px] text-[var(--text-soft)]">Chưa nối tài khoản</span>
+                                    <span className="text-[0.7812rem] text-[var(--text-soft)]">Chưa nối tài khoản</span>
                                   )}
                                 </td>
                                 <td>
@@ -506,15 +506,15 @@ const XuongAdminRolesPage = (): React.ReactElement => {
                                         const expiry = r.validTo ? ` (đến ${r.validTo})` : "";
                                         return (
                                           <span
-                                            className="inline-flex items-center gap-1 rounded-full border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-2 py-0.5 text-[12px]"
+                                            className="inline-flex items-center gap-1 rounded-full border border-[var(--v10-card-outer-ring)] bg-[var(--v10-card)] px-2 py-0.5 text-[0.75rem]"
                                             key={r.id}
                                             title={r.note || undefined}
                                           >
                                             <Badge tone={ROLE_TONE[r.role]}>
-                                              {XUONG_ROLE_LABELS[r.role]}
+                                              {xuongRoleLabel(r.role, r.scopeUnitId)}
                                               {scopeLabel}
                                             </Badge>
-                                            {expiry ? <span className="text-[11px] text-[var(--text-muted)]">{expiry}</span> : null}
+                                            {expiry ? <span className="text-[0.6875rem] text-[var(--text-muted)]">{expiry}</span> : null}
                                             {canRevoke ? (
                                               <button
                                                 aria-label={`Thu hồi ${XUONG_ROLE_LABELS[r.role]} của ${emp.fullName}`}
@@ -533,7 +533,7 @@ const XuongAdminRolesPage = (): React.ReactElement => {
                                       })}
                                     </div>
                                   ) : (
-                                    <span className="text-[12.5px] text-[var(--text-soft)]">CBCNV</span>
+                                    <span className="text-[0.7812rem] text-[var(--text-soft)]">CBCNV</span>
                                   )}
                                 </td>
                                 {(data.permissions.canResetPassword || data.permissions.canManageAccountStatus) ? (

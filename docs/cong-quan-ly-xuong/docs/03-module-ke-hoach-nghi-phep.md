@@ -151,11 +151,18 @@ Ai duyệt cấp 1, cấp 2, trả lại, mở lại, lúc nào, lý do: ghi `co
 
 **Đề nghị đổi** (`lv_change_requests`): CBCNV chọn ngày trên dòng mình ở bảng đã duyệt → chọn mã mới → lý do → gửi. Khi duyệt: ô đổi sang mã mới, ô được đánh dấu "đã điều chỉnh", số phép tính lại, nhật ký ghi cũ → mới.
 
+> **Đổi 16/12/2026 (anh Vinh):**
+> - Gọi đúng chức danh: Tổ Trực ca → **Tổ trưởng TC**, các Đội → **Đội trưởng** (thay chữ "trưởng đơn vị" trên giao diện; vai trò `unit_head` giữ nguyên).
+> - **Quản đốc không cần "Xác nhận đã điền"** dòng của mình; dòng QĐ không tính vào số đã xác nhận.
+> - **QĐ duyệt kèm nhận xét** (không bắt buộc) hoặc **trả lại kèm lý do** (bắt buộc). Nhận xét lưu ở `core_approvals.reason`; người gửi duyệt cấp 1 và Đội/Tổ trưởng của đơn vị nhận thông báo chuông (`app_notifications`, module `xuong`) kèm kết quả và nhận xét. Không đổi schema.
+
 ## 6. Màn Duyệt
 
 Danh sách đơn vị của tháng: trạng thái, số người đã xác nhận / tổng, số lỗi, số nhắc, người duyệt cấp 1 và giờ. Bấm vào đơn vị → mở bảng. Có danh sách **đề nghị đổi** chờ duyệt.
 
 ## 7. Tra cứu khi duyệt trên app công ty
+
+> **Đổi 16/12/2026 (anh Vinh):** bỏ tab "Tra cứu khi duyệt" khỏi trang Nghỉ phép; API `/api/xuong/nghi-phep/tra-cuu` và `LeaveLookupTab` vẫn giữ để bật lại khi cần. Tab "Danh mục & quỹ phép" đổi tên thành **Quỹ phép** (vẫn chứa mã, ngày lễ).
 
 Màn cho QĐ (và trưởng đơn vị trong phạm vi), tối ưu điện thoại, **≤ 10 giây** từ mở đến thấy kết quả:
 1. Gõ tên hoặc mã (không dấu được) → chọn người.
@@ -180,6 +187,6 @@ Mẫu chi tiết: `04-phu-luc-to-trinh.md`. Trên web: tab **Phụ lục tờ tr
 | Lưu | Tự lưu sau 0,7 giây; ghi qua server sau khi kiểm quyền; mỗi ô đổi ghi `core_audit_log`. Người sửa dòng của mình thì mất xác nhận |
 | Trưởng đơn vị sửa | Sửa mọi dòng của đơn vị khi bảng chưa được QĐ duyệt |
 | Mở lại bảng đã duyệt | QĐ, bắt buộc lý do → về **Đang nhập**, phải duyệt lại 2 cấp |
-| Chưa có quỹ phép năm | Chỉ **nhắc**, không chặn duyệt (Tổng hợp nhập quỹ ở màn Danh mục & quỹ phép, dán từ Excel) |
+| Chưa có quỹ phép năm | Chỉ **nhắc**, không chặn duyệt (Tổng hợp nhập quỹ ở tab Quỹ phép, dán từ Excel) |
 | Đề nghị đổi được duyệt | Ghi vào ô, đánh dấu ô "đã điều chỉnh"; chặn duyệt nếu làm vượt phép/giờ nghỉ bù |
 | Nhật ký trong bảng | Trưởng đơn vị, QĐ xem; chỉ hiện ai làm gì lúc nào, không hiện nội dung ghi chú |

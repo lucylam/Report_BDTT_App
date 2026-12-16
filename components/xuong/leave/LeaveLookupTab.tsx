@@ -112,7 +112,7 @@ export const LeaveLookupTab = (): React.ReactElement => {
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
       <Widget className="flex flex-col gap-3">
         <label className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-medium text-[var(--text-muted)]">Người nghỉ</span>
+          <span className="text-[0.8125rem] font-medium text-[var(--text-muted)]">Người nghỉ</span>
           <Input
             aria-label="Gõ tên hoặc mã nhân viên"
             autoComplete="off"
@@ -138,8 +138,8 @@ export const LeaveLookupTab = (): React.ReactElement => {
                   type="button"
                 >
                   <span>
-                    <b className="text-[13.5px] font-semibold">{item.fullName}</b>
-                    <span className="block text-[12px] text-[var(--text-muted)]">
+                    <b className="text-[0.8438rem] font-semibold">{item.fullName}</b>
+                    <span className="block text-[0.75rem] text-[var(--text-muted)]">
                       {item.id} · {item.title} · {item.unitName}
                     </span>
                   </span>
@@ -148,16 +148,16 @@ export const LeaveLookupTab = (): React.ReactElement => {
             ))}
           </ul>
         ) : term.trim() && people ? (
-          <p className="text-[13px] text-[var(--text-muted)]">Không thấy ai khớp “{term}”.</p>
+          <p className="text-[0.8125rem] text-[var(--text-muted)]">Không thấy ai khớp “{term}”.</p>
         ) : null}
 
         <div className="grid grid-cols-2 gap-2.5">
           <label className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium text-[var(--text-muted)]">Từ ngày</span>
+            <span className="text-[0.8125rem] font-medium text-[var(--text-muted)]">Từ ngày</span>
             <Input onChange={(event) => setFrom(event.target.value || today)} type="date" value={from} />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium text-[var(--text-muted)]">Đến ngày (nếu nhiều)</span>
+            <span className="text-[0.8125rem] font-medium text-[var(--text-muted)]">Đến ngày (nếu nhiều)</span>
             <Input min={from} onChange={(event) => setTo(event.target.value)} type="date" value={to} />
           </label>
         </div>
@@ -208,12 +208,12 @@ export const LeaveLookupTab = (): React.ReactElement => {
 
           <div className="grid grid-cols-2 gap-2.5 text-center">
             <div className="v10-subcard p-2.5">
-              <small className="block text-[12px] font-medium text-[var(--text-muted)]">Phép còn lại (hết tháng)</small>
-              <b className="text-[22px] font-bold tabular-nums">{fmt(result.phepCon)}</b>
+              <small className="block text-[0.75rem] font-medium text-[var(--text-muted)]">Phép còn lại (hết tháng)</small>
+              <b className="text-[1.375rem] font-bold tabular-nums">{fmt(result.phepCon)}</b>
             </div>
             <div className="v10-subcard p-2.5">
-              <small className="block text-[12px] font-medium text-[var(--text-muted)]">Giờ nghỉ bù còn lại</small>
-              <b className="text-[22px] font-bold tabular-nums">{fmt(result.gioNbCon)}</b>
+              <small className="block text-[0.75rem] font-medium text-[var(--text-muted)]">Giờ nghỉ bù còn lại</small>
+              <b className="text-[1.375rem] font-bold tabular-nums">{fmt(result.gioNbCon)}</b>
             </div>
           </div>
 
