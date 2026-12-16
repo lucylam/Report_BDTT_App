@@ -19,7 +19,7 @@ const DEADLINE_LABELS: Readonly<Record<string, string>> = {
   annex: "Xuất phụ lục"
 };
 
-/** Danh mục & quỹ phép (docs/09 màn 6). */
+/** Tab Quỹ phép (trước là "Danh mục & quỹ phép", docs/09 màn 6). */
 export const LeaveConfigTab = ({ month }: { readonly month: MonthKey }): React.ReactElement => {
   const [data, setData] = useState<LeaveConfigResponse | null>(null);
   const [error, setError] = useState<string | null>(null);

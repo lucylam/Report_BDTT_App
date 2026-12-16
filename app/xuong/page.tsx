@@ -31,15 +31,15 @@ const ACTIVE_XUONG_LINKS: readonly {
   {
     key: "weekly",
     label: "Báo cáo tuần",
-    shortLabel: "Báo cáo",
+    shortLabel: "Báo cáo tuần",
     description: "Sổ công việc sống, BDĐK theo Tổ chuyên môn và tổng hợp Xưởng.",
     href: "/xuong/bao-cao-tuan",
     icon: "chart"
   },
   {
     key: "leave",
-    label: "Kế hoạch nghỉ phép",
-    shortLabel: "Nghỉ phép",
+    label: "Kế hoạch làm việc",
+    shortLabel: "Kế hoạch làm việc",
     description: "Đăng ký, duyệt và theo dõi kế hoạch nghỉ phép theo tháng.",
     href: "/xuong/nghi-phep",
     icon: "calendar"
@@ -292,7 +292,7 @@ const XuongHomeDashboard = ({
             href="/xuong/nghi-phep"
             icon="calendar"
             index={0}
-            label="Kế hoạch nghỉ phép"
+            label="Kế hoạch làm việc"
             sparkline={[40, 52, 58, 66, 74]}
             value="Mở"
           />

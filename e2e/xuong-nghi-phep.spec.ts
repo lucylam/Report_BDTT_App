@@ -104,36 +104,23 @@ test("Luồng nghỉ phép: KTV điền → xác nhận → trưởng đơn vị
   await page.screenshot({ fullPage: true, path: "e2e/.results/nghi-phep-phu-luc.png" });
 });
 
-test("Tra cứu khi duyệt trên điện thoại: gõ không dấu, thấy kết quả ngay", async ({ page }, info) => {
-  const state = createLeaveState();
-  state.rows.get("000329")!.cells[14] = "P";
-  state.rows.get("000329")!.note = "Về quê";
-  state.status = "approved";
-  await mockLeaveApi(page, "qd", state);
-  const started = Date.now();
-  await page.goto(`/xuong/nghi-phep?tab=tra-cuu`);
-  await expect(page.getByRole("heading", { name: "Tra cứu khi duyệt" })).toBeVisible();
-  await page.getByLabel("Gõ tên hoặc mã nhân viên").fill("hien");
-  await page.getByRole("button", { name: /Huỳnh Chí Hiền/ }).click();
-  await page.locator('input[type="date"]').first().fill(`${LEAVE_MONTH}-15`);
-  await expect(page.getByRole("status").filter({ hasText: "Có trong kế hoạch: P" })).toBeVisible();
-  expect((Date.now() - started) / 1000).toBeLessThan(10);
-  await expect(page.getByText("Về quê")).toBeVisible();
-  await page.locator('input[type="date"]').first().fill(`${LEAVE_MONTH}-16`);
-  await expect(page.getByText('Không có trong kế hoạch, kế hoạch ghi "NM"')).toBeVisible();
-  if (info.project.name === "mobile-390") {
-    await expectNoHorizontalScroll(page);
-    const box = await page.getByRole("button", { name: "Ghi nhận nghỉ đột xuất" }).boundingBox();
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-  }
-  await page.screenshot({ fullPage: true, path: `e2e/.results/nghi-phep-tra-cuu-${info.project.name}.png` });
+test("QĐ: không còn tab Tra cứu khi duyệt, tab Danh mục đổi tên thành Quỹ phép", async ({ page }) => {
+  await mockLeaveApi(page, "qd", createLeaveState());
+  await page.goto(`/xuong/nghi-phep?tab=tra-cuu&thang=${LEAVE_MONTH}`);
+  const tabs = page.getByRole("group", { name: "Màn nghỉ phép" });
+  await expect(tabs.getByRole("button", { name: "Duyệt" })).toBeVisible();
+  await expect(tabs.getByRole("button", { name: "Tra cứu khi duyệt" })).toHaveCount(0);
+  await expect(tabs.getByRole("button", { name: "Quỹ phép", exact: true })).toBeVisible();
+  await expect(tabs.getByRole("button", { name: /Danh mục/ })).toHaveCount(0);
+  // Link cũ ?tab=tra-cuu về Bảng tháng.
+  await expect(page.getByRole("grid")).toBeVisible();
 });
 
-test("KTV không thấy màn Duyệt, Tra cứu; bảng tháng không tràn ngang trang trên điện thoại", async ({ page }, info) => {
+test("KTV không thấy màn Duyệt; bảng tháng không tràn ngang trang trên điện thoại", async ({ page }, info) => {
   const state = createLeaveState();
   await mockLeaveApi(page, "ktv", state);
   await page.goto(URL_BANG);
-  const tabs = page.getByRole("navigation", { name: "Màn nghỉ phép" });
+  const tabs = page.getByRole("group", { name: "Màn nghỉ phép" });
   await expect(tabs.getByRole("button", { name: "Bảng tháng" })).toBeVisible();
   await expect(tabs.getByRole("button", { name: "Duyệt" })).toHaveCount(0);
   await expect(tabs.getByRole("button", { name: "Tra cứu khi duyệt" })).toHaveCount(0);

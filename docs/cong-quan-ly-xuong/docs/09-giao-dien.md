@@ -40,9 +40,9 @@ Quy tắc dashboard (đã duyệt theo kỹ năng thiết kế dashboard): kết
 | 1 | Trang chủ: việc cần làm (điền kế hoạch, duyệt, gửi báo cáo, việc chưa cập nhật) | Tất cả | PC, ĐT | Chưa có (số đếm ở menu) |
 | 2 | **Bảng kế hoạch tháng** (lưới người × ngày, như Excel; dòng của tôi tô nổi) | CBCNV, trưởng đơn vị | PC | Kế hoạch nghỉ phép → Bảng tháng |
 | 3 | Duyệt kế hoạch (5 đơn vị, trạng thái, lỗi; đề nghị đổi) | Trưởng đơn vị, QĐ | PC, ĐT | → Duyệt |
-| 4 | **Tra cứu khi duyệt app công ty** | QĐ, trưởng đơn vị | ĐT | → Tra cứu khi duyệt |
+| 4 | **Tra cứu khi duyệt app công ty** | QĐ, trưởng đơn vị | ĐT | → Tra cứu khi duyệt (tab đã bỏ 16/12/2026, xem docs/03 mục 7) |
 | 5 | Phụ lục tờ trình: xem trước, số tờ trình, xuất PDF, sao chép | Trưởng đơn vị, Tổng hợp | PC | → Phụ lục tờ trình |
-| 6 | Danh mục mã, ngày lễ, quỹ phép | Admin, Tổng hợp | PC | → Danh mục & quỹ phép |
+| 6 | Danh mục mã, ngày lễ, quỹ phép | Admin, Tổng hợp | PC | → Quỹ phép (đổi tên 16/12/2026) |
 | 7 | **Việc của tôi** (cập nhật nhanh ≤ 30 giây/việc) | CBCNV | **ĐT**, PC | Báo cáo tuần → Việc của tôi |
 | 8 | Việc của đội / báo cáo đội chế độ Chỉnh sửa | Trưởng đơn vị | PC | Báo cáo tuần → Báo cáo đội → Chỉnh sửa |
 | 9 | **Dashboard báo cáo đội** | Trưởng đơn vị, QĐ, cc | PC, ĐT | → Báo cáo đội → Tổng quan |

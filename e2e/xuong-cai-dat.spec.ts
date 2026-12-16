@@ -65,15 +65,15 @@ test("Thu gọn menu bên trên máy tính", async ({ page }, info) => {
   await mockModules(page);
   await page.goto("/xuong/cai-dat");
   const sidebar = page.getByRole("complementary");
-  await expect(sidebar.getByText("Kế hoạch nghỉ phép")).toBeVisible();
+  await expect(sidebar.getByText("Kế hoạch làm việc")).toBeVisible();
   await sidebar.getByRole("button", { name: "Thu gọn menu" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-sidebar", "collapsed");
-  await expect(sidebar.getByText("Kế hoạch nghỉ phép")).toBeHidden();
+  await expect(sidebar.getByText("Kế hoạch làm việc")).toBeHidden();
   const width = await sidebar.evaluate((el) => el.getBoundingClientRect().width);
   expect(width).toBeLessThan(90);
   await page.screenshot({ path: "e2e/.results/cai-dat-menu-thu-gon.png" });
   await sidebar.getByRole("button", { name: "Mở rộng menu" }).click();
-  await expect(sidebar.getByText("Kế hoạch nghỉ phép")).toBeVisible();
+  await expect(sidebar.getByText("Kế hoạch làm việc")).toBeVisible();
 });
 
 test("Giao diện Theo máy đi theo chế độ tối của hệ điều hành", async ({ page }) => {

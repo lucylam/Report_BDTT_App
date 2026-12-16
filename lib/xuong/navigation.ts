@@ -1,5 +1,5 @@
 import type { IconName } from "@/components/ui";
-import { canXuong } from "@/lib/xuong/permissions";
+import { hasXuongRole } from "@/lib/xuong/permissions";
 import type { XuongActor } from "@/lib/xuong/types";
 
 export interface XuongNavItem {
@@ -79,7 +79,7 @@ export const getXuongNavigation = (
     {
       label: "Công việc",
       items: [
-        { key: "weekly", label: "Báo cáo tuần", shortLabel: "Báo cáo", icon: "chart", href: "/xuong/bao-cao-tuan" },
+        { key: "weekly", label: "Báo cáo tuần", shortLabel: "Báo cáo tuần", icon: "chart", href: "/xuong/bao-cao-tuan" },
         { key: "wo", label: "BDĐK & Sửa chữa đột xuất", shortLabel: "BDĐK", icon: "workorder", href: null, phase: "Giai đoạn 2" }
       ]
     },
@@ -94,14 +94,15 @@ export const getXuongNavigation = (
       label: "Nhân sự",
       items: [
         { key: "people", label: "Danh sách nhân sự", shortLabel: "Nhân sự", icon: "people", href: "/xuong/nhan-su" },
-        { key: "leave", label: "Kế hoạch nghỉ phép", shortLabel: "Nghỉ phép", icon: "calendar", href: "/xuong/nghi-phep" }
+        { key: "leave", label: "Kế hoạch làm việc", shortLabel: "Kế hoạch làm việc", icon: "calendar", href: "/xuong/nghi-phep" }
       ]
     }
   ];
 
-  const canAccessRoles =
-    canXuong(actor, "role.manage") || canXuong(actor, "account.resetPassword");
-  const canViewAudit = canXuong(actor, "audit.view", { unitId: actor?.unitId });
+  // Vai trò & tài khoản, Nhật ký thay đổi: chỉ hiện cho Quản trị viên (vai trò admin), anh Vinh chốt 16/12/2026.
+  const isAdmin = hasXuongRole(actor, "admin");
+  const canAccessRoles = isAdmin;
+  const canViewAudit = isAdmin;
   const adminItems: XuongNavItem[] = [
     ...(canAccessRoles
       ? [{ key: "access", label: "Vai trò & tài khoản", shortLabel: "Vai trò", icon: "shield" as const, href: "/xuong/quan-tri/vai-tro" }]

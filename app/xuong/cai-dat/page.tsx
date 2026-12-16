@@ -139,7 +139,7 @@ const XuongSettingsPage = (): React.ReactElement => {
       {(_me, modules) => {
         const startOptions: Option<StartPagePref>[] = [
           { value: "home", label: "Tổng quan" },
-          { value: "leave", label: "Nghỉ phép" },
+          { value: "leave", label: "Kế hoạch làm việc" },
           { value: "weekly", label: "Báo cáo tuần" },
           ...(modules.some((module) => module.key === "fi")
             ? [{ value: "fi" as const, label: "Sáng kiến FI" }]
@@ -168,7 +168,7 @@ const XuongSettingsPage = (): React.ReactElement => {
                 value={prefs.fontScale}
               />
               <p className="rounded-xl border border-dashed border-[var(--line)] px-4 py-3 text-[0.9375rem] text-[var(--foreground)]">
-                Chữ xem thử: Kế hoạch nghỉ phép tháng 12, Đội TB Đo lường.
+                Chữ xem thử: Kế hoạch làm việc tháng 12, Đội TB Đo lường.
               </p>
               <ChoiceGroup
                 description="Giảm hiệu ứng chuyển cảnh cho đỡ chóng mặt hoặc máy chạy nhẹ hơn."

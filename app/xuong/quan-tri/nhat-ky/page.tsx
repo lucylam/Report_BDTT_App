@@ -141,7 +141,7 @@ const XuongAuditLogPage = (): React.ReactElement => {
                     { key: "all", label: "Tất cả" },
                     { key: "auth_account", label: "Tài khoản" },
                     { key: "core_role_assignments", label: "Vai trò" },
-                    { key: "leave", label: "Nghỉ phép" },
+                    { key: "leave", label: "Kế hoạch làm việc" },
                     { key: "weekly", label: "Báo cáo tuần" }
                   ]}
                   onChange={(k) => setTab(k as EntityTab)}

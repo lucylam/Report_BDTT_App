@@ -65,6 +65,8 @@ Mọi người đều là **CBCNV** (không cần gán). Vai trò khác gán tro
 | Danh mục mã, ngày lễ, lịch ca, mẫu báo cáo, người nhận email | — | — | Một phần (lễ, quỹ) | — | Có |
 | Nhật ký thay đổi | — | Đơn vị mình | — | Toàn Xưởng | Có |
 
+> **16/12/2026 (anh Vinh):** trên menu, mục *Vai trò & tài khoản* và *Nhật ký thay đổi* chỉ hiện cho Quản trị viên (vai trò `admin`). Quyền API theo ma trận trên chưa đổi. Tab Tra cứu khi duyệt đã bỏ khỏi giao diện (xem docs/03 mục 7).
+
 Quy tắc chung:
 - **Không tự duyệt của mình**, trừ một ngoại lệ: kế hoạch nghỉ phép của **Quản đốc** (thuộc `nvx`) do **Quản đốc tự duyệt** (anh Vinh chốt 08/12/2026, mục 2 `11-…`). Lần duyệt này vẫn ghi `core_audit_log`.
 - Bảng **đã duyệt bị khóa**; muốn đổi phải qua "Đề nghị đổi" hoặc QĐ mở lại (ghi lý do).

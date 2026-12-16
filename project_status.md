@@ -66,7 +66,7 @@ BDTT_Webapp/
 │   │   ├── cong-cu/page.tsx           # /xuong/cong-cu — App Launcher lưới khối icon toàn bộ module + Tài khoản
 │   │   ├── cai-dat/page.tsx           # /xuong/cai-dat — Cài đặt giao diện (sáng/tối/theo máy, cỡ chữ, chuyển động, menu, trang mở đầu)
 │   │   ├── bao-cao-tuan/page.tsx      # /xuong/bao-cao-tuan — Báo cáo đội · Tổng quan Xưởng · Nguồn Sheet
-│   │   ├── nghi-phep/page.tsx         # /xuong/nghi-phep — Bảng tháng · Duyệt · Tra cứu · Phụ lục · Danh mục
+│   │   ├── nghi-phep/page.tsx         # /xuong/nghi-phep — Kế hoạch làm việc: Bảng tháng · Duyệt · Phụ lục · Quỹ phép
 │   │   ├── nhan-su/page.tsx           # /xuong/nhan-su — Danh sách 55 nhân sự & trạng thái tài khoản
 │   │   ├── quan-tri/vai-tro/page.tsx  # /xuong/quan-tri/vai-tro — Phân quyền vai trò & khóa/reset MK
 │   │   ├── quan-tri/nhat-ky/page.tsx  # /xuong/quan-tri/nhat-ky — Audit log (đối chiếu giá trị cũ/mới)
@@ -193,6 +193,7 @@ Giao diện FI đã chuẩn hoá theo v10 (16/12): tab Sáng kiến của tôi �
 | 16/12/2026 | `claude/project-thread-nsliia` | Chuẩn hoá giao diện FI theo v10 (tab mới, pop-up đăng ký, bộ lọc chip, KPI, ma trận màu, chi tiết 2 cột) |
 | 16/12/2026 | `xuong/fi-migration` | Hoàn tất đối chiếu FI trên production, bổ sung module Next.js trên nhánh cục bộ |
 | 16/12/2026 | `claude/project-thread-nsliia` (PR #20) | Cài đặt giao diện đợt 1 (`/xuong/cai-dat`, `lib/uiPrefs.ts`); đổi cỡ chữ px → rem trong trang Xưởng (giữ nguyên ở mức Vừa) |
+| 16/12/2026 | `claude/project-thread-nsliia` (PR #20) | Sửa lỗi tài khoản `test` mở tab Quỹ phép báo hết phiên (giả lập `/api/xuong/nghi-phep/danh-muc`); bỏ tab Tra cứu khi duyệt (API giữ); đổi tên: "Danh mục & quỹ phép" → Quỹ phép, "Kế hoạch nghỉ phép" → **Kế hoạch làm việc**, nhãn ngắn "Báo cáo" → Báo cáo tuần; menu Vai trò & Nhật ký chỉ hiện cho Quản trị viên (vai trò `admin`) |
 
 ---
 

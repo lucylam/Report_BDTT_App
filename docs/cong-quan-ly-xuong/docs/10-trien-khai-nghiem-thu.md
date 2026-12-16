@@ -32,7 +32,7 @@
 | Điền kế hoạch tháng | ≤ 1 phút/người (trung bình 5 người bấm giờ) |
 | Phụ lục PDF | Đúng mẫu `04-…`; 1 trang A4 ngang với đơn vị ≤ 14 người; QĐ chấp nhận đính kèm tờ trình |
 | Số phép còn lại | Khớp số tính tay 100% người tháng thí điểm (`test/checks.sql` là bộ kiểm đầu tiên) |
-| Tra cứu khi duyệt | ≤ 10 giây từ mở app đến thấy kết quả, trên điện thoại |
+| Tra cứu khi duyệt | ≤ 10 giây từ mở app đến thấy kết quả, trên điện thoại (tab đã bỏ 16/12/2026 theo anh Vinh; tiêu chí tạm không áp) |
 | Báo cáo đội | Đội trưởng **không mất thêm** thời gian so với mốc; số tự tính khớp |
 | Báo cáo Xưởng | Người tổng hợp **không gõ lại** số của đội; thời gian giảm ≥ 50% so với mốc; tổng Xưởng = tổng 3 đội |
 | Việc của tôi | Cập nhật 1 việc ≤ 30 giây trên điện thoại |

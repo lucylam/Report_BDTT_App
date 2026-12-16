@@ -184,7 +184,7 @@ const XuongTestPage = (): React.ReactElement => {
                 className="v10-subcard v10-subcard-interactive focus-ring inline-flex min-h-10 items-center px-4 text-[0.8438rem] font-semibold text-[var(--foreground)] no-underline"
                 href="/xuong/nghi-phep"
               >
-                Mở Kế hoạch nghỉ phép
+                Mở Kế hoạch làm việc
               </Link>
             </div>
           </Widget>
