@@ -110,6 +110,12 @@ test("Đăng ký có ảnh, duyệt và ghi nhận vào ma trận KHMT", async (
   await page.getByLabel("Tên sáng kiến").fill("Sáng kiến kiểm thử");
   await page.getByLabel("Nội dung cải tiến").fill("Nội dung thử");
   await page.getByLabel("Kế hoạch hoàn thành").fill("Dự kiến hoàn thành 01/01/2027");
+  await page.getByLabel("Thêm tài liệu đính kèm").setInputFiles({
+    name: "thuyet-minh.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4 thử")
+  });
+  await expect(page.getByText("thuyet-minh.pdf")).toBeVisible();
   await page.getByRole("button", { name: "Lưu bản nháp" }).click();
   await page.getByLabel("Chọn ảnh").setInputFiles({
     name: "sample.png",

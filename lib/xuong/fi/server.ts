@@ -128,20 +128,30 @@ export async function fiDetail(ctx: FiContext, id: string) {
   const item = await fiItem(ctx, id);
   const imgs = await ctx.supabase
     .from("fi_sk_images")
-    .select("id,file_name,stage,storage_path,uploaded_by")
+    .select("id,file_name,file_size,stage,storage_path,uploaded_by")
     .eq("sk_id", id)
     .order("uploaded_at");
   checkFiDb(imgs.error);
   const images = imgs.data ?? [];
   if (images.some((i) => !i.storage_path.startsWith("sk/" + id + "/")))
     throw new FiWriteError(500, "Đường dẫn ảnh không khớp sáng kiến.");
-  const signed = images.length
+  const pictures = images.filter((i) => i.stage !== "document");
+  const signed = pictures.length
     ? await ctx.supabase.storage.from("fi-images").createSignedUrls(
-        images.map((i) => i.storage_path),
+        pictures.map((i) => i.storage_path),
         300
       )
     : null;
   checkFiDb(signed?.error ?? null);
+  const urls = new Map(pictures.map((p, n) => [p.id, signed?.data?.[n]?.signedUrl ?? null]));
+  // Tài liệu: link tải về giữ tên tệp gốc.
+  for (const doc of images.filter((i) => i.stage === "document")) {
+    const link = await ctx.supabase.storage
+      .from("fi-images")
+      .createSignedUrl(doc.storage_path, 300, { download: doc.file_name });
+    checkFiDb(link.error);
+    urls.set(doc.id, link.data?.signedUrl ?? null);
+  }
   const audit = ["fi_admin", "fi_coordinator"].includes(ctx.role)
     ? await ctx.supabase
         .from("fi_legacy_audit")
@@ -172,12 +182,13 @@ export async function fiDetail(ctx: FiContext, id: string) {
       registration_year: period.year,
       status_history: events.map((e) => ({ ...e, changed_by_name: names.get(String(e.changed_by)) }))
     },
-    images: images.map((i, n) => ({
+    images: images.map((i) => ({
       id: i.id,
       file_name: i.file_name,
       stage: i.stage,
+      file_size: i.file_size,
       uploaded_by: i.uploaded_by,
-      signed_url: signed?.data?.[n]?.signedUrl
+      signed_url: urls.get(i.id) ?? null
     })),
     audit: (audit?.data ?? []).map((a) => ({ ...a, actor_name: names.get(a.actor) }))
   };

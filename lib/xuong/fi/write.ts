@@ -209,6 +209,25 @@ function fiImageType(bytes: Buffer) {
     return ["image/webp", "webp"];
   return invalidFi("Chọn ảnh JPEG, PNG hoặc WebP.");
 }
+
+const officeTypes: Record<string, string> = {
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  doc: "application/msword",
+  xls: "application/vnd.ms-excel",
+  ppt: "application/vnd.ms-powerpoint"
+};
+/** Nhận PDF, Word, Excel, PowerPoint; kiểm cả chữ ký tệp lẫn đuôi tên. */
+export function fiDocumentType(bytes: Buffer, name: string): [string, string] {
+  const ext = name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? "";
+  if (bytes.toString("ascii", 0, 5) === "%PDF-") return ["application/pdf", "pdf"];
+  const zip = bytes.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
+  if (zip && ["docx", "xlsx", "pptx"].includes(ext)) return [officeTypes[ext], ext];
+  const ole = bytes.subarray(0, 8).equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]));
+  if (ole && ["doc", "xls", "ppt"].includes(ext)) return [officeTypes[ext], ext];
+  return invalidFi("Chỉ nhận tài liệu PDF, Word, Excel hoặc PowerPoint.");
+}
 export async function fiImages(request: Request, ctx: FiContext, id: string) {
   const item = await fiItem(ctx, id);
   const url = new URL(request.url);
@@ -237,15 +256,19 @@ export async function fiImages(request: Request, ctx: FiContext, id: string) {
   }
   const form = await request.formData().catch(() => invalidFi("Biểu mẫu ảnh không hợp lệ."));
   const stage = form.get("stage");
-  if (stage !== "registration" && stage !== "completion") return invalidFi("Giai đoạn ảnh không hợp lệ.");
-  allowed(ctx, item, "image_" + stage);
+  if (stage !== "registration" && stage !== "completion" && stage !== "document")
+    return invalidFi("Giai đoạn ảnh không hợp lệ.");
+  if (stage === "document") {
+    const may = fiAllowedActions(actorOf(ctx), item as FiWorkflowItem);
+    if (!may.includes("image_registration") && !may.includes("image_completion")) forbidden();
+  } else allowed(ctx, item, "image_" + stage);
   const revision = expectedRevision(item, form.get("revision"));
   const file = form.get("file");
   if (!(file instanceof File) || !file.size || file.size > 10 * 1024 * 1024)
-    return invalidFi("Chọn ảnh tối đa 10 MB.");
+    return invalidFi(stage === "document" ? "Chọn tài liệu tối đa 10 MB." : "Chọn ảnh tối đa 10 MB.");
   const bytes = Buffer.from(await file.arrayBuffer()),
-    [mime, ext] = fiImageType(bytes);
-  const imageId = "img-" + randomUUID(),
+    [mime, ext] = stage === "document" ? fiDocumentType(bytes, file.name) : fiImageType(bytes);
+  const imageId = (stage === "document" ? "doc-" : "img-") + randomUUID(),
     path = `sk/${id}/${imageId}.${ext}`;
   const pending = await ctx.supabase
     .from("fi_image_cleanup")

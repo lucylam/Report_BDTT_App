@@ -542,3 +542,71 @@
   color: var(--v10-emerald-strong);
   background: var(--v10-emerald-soft);
 }
+.fi-docs {
+  display: grid;
+  gap: 0.4rem;
+}
+.fi-docs li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--v10-card-outer-ring);
+  background: var(--v10-card);
+}
+.fi-docs .fi-sub {
+  margin: 0;
+}
+.fi-doc-ext {
+  min-width: 2.6rem;
+  padding: 0.2rem 0.35rem;
+  border-radius: 0.4rem;
+  background: var(--v10-emerald-soft);
+  color: var(--v10-emerald-strong);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+.fi-doc-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+a.fi-doc-name:hover {
+  text-decoration: underline;
+}
+.fi-doc-del {
+  display: inline-flex;
+  width: 1.75rem;
+  height: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--text-muted);
+}
+.fi-doc-del:hover {
+  background: #ffe4e6;
+  color: #be123c;
+}
+.fi-doc-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.75rem;
+  border: 1px dashed var(--v10-card-outer-ring);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.fi-doc-add:hover {
+  border-color: var(--v10-emerald);
+  color: var(--v10-emerald-strong);
+}

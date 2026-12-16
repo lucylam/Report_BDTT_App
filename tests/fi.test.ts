@@ -130,3 +130,13 @@ it("tự hoàn thành đúng ngày và giữ sáng kiến tạm dừng", () => {
     fiScheduledChange({ ...row, completion_plan: "Đã hoàn thành 10/07/2026" }, "2026-07-09")?.execution_status
   ).toBe("in_progress");
 });
+describe("Tài liệu FI", () => {
+  it("nhận PDF và Office theo chữ ký tệp, chặn tệp giả", async () => {
+    const { fiDocumentType } = await import("@/lib/xuong/fi/write");
+    expect(fiDocumentType(Buffer.from("%PDF-1.7 ..."), "a.pdf")[0]).toBe("application/pdf");
+    const zip = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0, 0]);
+    expect(fiDocumentType(zip, "Bao cao.xlsx")[1]).toBe("xlsx");
+    expect(() => fiDocumentType(zip, "virus.exe")).toThrow();
+    expect(() => fiDocumentType(Buffer.from("MZ......"), "a.pdf")).toThrow();
+  });
+});

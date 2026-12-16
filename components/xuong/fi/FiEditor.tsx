@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Alert, Button, Field, Icon, Input, Select, Textarea } from "@/components/ui";
-import { FI_IMAGE_ACCEPT, uploadFiImages } from "./image";
-import { fiRequest, jsonBody, type FiDetail } from "./model";
+import { checkFiDocument, FI_DOC_ACCEPT, FI_IMAGE_ACCEPT, uploadFiDocuments, uploadFiImages } from "./image";
+import { fileSizeLabel, fiRequest, jsonBody, type FiDetail } from "./model";
 
 const MAX_NEW_IMAGES = 10;
 
@@ -26,8 +26,10 @@ export function FiEditor({
   const [images, setImages] = useState<{ file: File; url: string }[]>([]);
   const requestKey = useRef("");
   // Lưu dở (đã tạo, ảnh lỗi giữa chừng): bấm lại chỉ tải phần còn thiếu.
-  const created = useRef<{ id: string; revision: number; uploaded: number } | null>(null);
+  const created = useRef<{ id: string; revision: number; uploaded: number; docs: number } | null>(null);
   const [uploaded, setUploaded] = useState(0);
+  const [docs, setDocs] = useState<File[]>([]);
+  const [docsUploaded, setDocsUploaded] = useState(0);
   const imagesRef = useRef(images);
   useEffect(() => {
     imagesRef.current = images;
@@ -68,7 +70,7 @@ export function FiEditor({
           if (!created.current) {
             setProgress("Đang lưu sáng kiến…");
             const result = await fiRequest<{ id: string; revision: number }>(path, init);
-            created.current = { id: result.id, revision: result.revision, uploaded: 0 };
+            created.current = { id: result.id, revision: result.revision, uploaded: 0, docs: 0 };
           }
           const done = created.current;
           const rest = images.slice(done.uploaded);
@@ -77,6 +79,12 @@ export function FiEditor({
             done.revision = await uploadFiImages(done.id, [img.file], "registration", done.revision);
             done.uploaded += 1;
             setUploaded(done.uploaded);
+          }
+          for (const doc of docs.slice(done.docs)) {
+            setProgress(`Đang tải tài liệu ${done.docs + 1}/${docs.length}…`);
+            done.revision = await uploadFiDocuments(done.id, [doc], done.revision);
+            done.docs += 1;
+            setDocsUploaded(done.docs);
           }
           if (submitNow) {
             setProgress("Đang gửi xét duyệt…");
@@ -175,6 +183,51 @@ export function FiEditor({
           <p className="text-[12px] text-[var(--text-soft)]">
             Tối đa {MAX_NEW_IMAGES} ảnh. Ảnh tự thu nhỏ về cạnh dài 1600 px trước khi tải lên.
           </p>
+        </div>
+      )}
+      {!item && (
+        <div className="grid gap-1.5">
+          <span className="text-[13px] font-medium text-[var(--text-muted)]">Tài liệu đính kèm</span>
+          {docs.length > 0 && (
+            <ul className="fi-docs">
+              {docs.map((doc, i) => (
+                <li key={doc.name + i}>
+                  <span className="fi-doc-ext">{doc.name.split(".").pop()?.toUpperCase()}</span>
+                  <span className="fi-doc-name">{doc.name}</span>
+                  <span className="fi-sub">{fileSizeLabel(doc.size)}</span>
+                  <button
+                    type="button"
+                    className="fi-doc-del focus-ring"
+                    aria-label={`Bỏ tài liệu ${doc.name}`}
+                    disabled={busy || docsUploaded > i}
+                    onClick={() => setDocs(docs.filter((_, j) => j !== i))}
+                  >
+                    <Icon className="h-3.5 w-3.5" name="close" strokeWidth={2.2} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <label className="fi-doc-add focus-within:ring-2">
+            <Icon className="h-4 w-4" name="upload" />
+            <span>Thêm tài liệu</span>
+            <span className="fi-sub !mt-0">PDF, Word, Excel, PowerPoint · tối đa 10 MB/tệp</span>
+            <input
+              aria-label="Thêm tài liệu đính kèm"
+              className="sr-only"
+              type="file"
+              multiple
+              accept={FI_DOC_ACCEPT}
+              disabled={busy}
+              onChange={(e) => {
+                const picked = Array.from(e.target.files ?? []);
+                const bad = picked.map(checkFiDocument).find(Boolean);
+                setError(bad ?? "");
+                setDocs([...docs, ...picked.filter((f) => !checkFiDocument(f))]);
+                e.target.value = "";
+              }}
+            />
+          </label>
         </div>
       )}
       {progress && (

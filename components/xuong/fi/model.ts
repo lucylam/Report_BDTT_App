@@ -91,7 +91,14 @@ export interface FiDetail {
       reason?: string;
     }[];
   };
-  images: { id: string; file_name: string; stage: string; uploaded_by: string; signed_url: string | null }[];
+  images: {
+    id: string;
+    file_name: string;
+    file_size?: number;
+    stage: string;
+    uploaded_by: string;
+    signed_url: string | null;
+  }[];
   audit: { id: string; created_at: string; action: string; actor: string; actor_name?: string }[];
 }
 
@@ -172,3 +179,6 @@ const reasonNames: Record<string, string> = {
 };
 /** Lý do hệ thống ghi bằng mã thì đổi sang tiếng Việt, lời người viết giữ nguyên. */
 export const reasonLabel = (reason: string): string => reasonNames[reason.trim()] ?? reason;
+
+export const fileSizeLabel = (bytes?: number): string =>
+  !bytes ? "" : bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;

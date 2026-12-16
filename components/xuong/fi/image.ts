@@ -40,3 +40,32 @@ export async function uploadFiImages(
   }
   return current;
 }
+
+export const FI_DOC_MAX = 10 * 1024 * 1024;
+export const FI_DOC_ACCEPT = ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx";
+
+/** Kiểm trước ở trình duyệt; server vẫn kiểm lại chữ ký tệp. */
+export function checkFiDocument(file: File): string | null {
+  if (file.size > FI_DOC_MAX) return `Tài liệu ${file.name} lớn hơn 10 MB.`;
+  if (!/\.(pdf|docx?|xlsx?|pptx?)$/i.test(file.name)) return `${file.name}: chỉ nhận PDF, Word, Excel, PowerPoint.`;
+  return null;
+}
+
+/** Tải tài liệu giữ nguyên (không nén), lần lượt từng tệp. */
+export async function uploadFiDocuments(id: string, files: readonly File[], revision: number): Promise<number> {
+  let current = revision;
+  for (const file of files) {
+    const problem = checkFiDocument(file);
+    if (problem) throw new Error(problem);
+    const form = new FormData();
+    form.set("file", file);
+    form.set("stage", "document");
+    form.set("revision", String(current));
+    const result = await fiRequest<{ revision: number }>(`/items/${encodeURIComponent(id)}/images`, {
+      method: "POST",
+      body: form
+    });
+    current = result.revision;
+  }
+  return current;
+}

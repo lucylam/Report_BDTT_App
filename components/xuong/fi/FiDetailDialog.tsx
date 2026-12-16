@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Alert, Badge, Button, Dialog, Field, Icon, Input, SectionSkeleton, Select, Textarea } from "@/components/ui";
 import { canDeleteFiImage, fiAllowedActions } from "@/lib/xuong/fi/workflow";
-import { FI_IMAGE_ACCEPT, uploadFiImages } from "./image";
+import { FI_DOC_ACCEPT, FI_IMAGE_ACCEPT, uploadFiDocuments, uploadFiImages } from "./image";
 import { FiEditor } from "./FiEditor";
 import {
   actionNames,
   asDate,
   auditLabel,
+  fileSizeLabel,
   reasonLabel,
   executionLabels,
   fiActor,
@@ -166,14 +167,38 @@ export function FiDetailDialog({
       if (mounted.current) setBusy(false);
     }
   };
+  const uploadDocuments = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!item || busy) return;
+    const formEl = e.currentTarget;
+    const files = new FormData(formEl).getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
+    if (!files.length) return setError("Chọn ít nhất một tài liệu.");
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await uploadFiDocuments(item.id, files, item.revision);
+      formEl.reset();
+      if (mounted.current) changed(files.length > 1 ? `Đã tải ${files.length} tài liệu lên.` : "Đã tải tài liệu lên.");
+    } catch (err) {
+      if (mounted.current) {
+        setError(err instanceof Error ? err.message : "Chưa tải được tài liệu.");
+        setVersion((n) => n + 1);
+        onChange();
+      }
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
+  };
   const deleteImage = (imageId: string) => {
-    if (!item || !window.confirm("Xóa ảnh minh chứng này?")) return;
+    if (!item || !window.confirm("Xóa tệp đính kèm này?")) return;
     void mutate(
       path + "/images?revision=" + item.revision + "&image_id=" + encodeURIComponent(imageId),
       { method: "DELETE" },
-      "Đã xóa ảnh."
+      "Đã xóa tệp."
     );
   };
+  const documents = data ? data.images.filter((img) => img.stage === "document") : [];
   const noteRequired = ["reject", "defer", "cancel", "request_info"].includes(action);
   const imageGroups = data
     ? (
@@ -338,6 +363,59 @@ export function FiDetailDialog({
                     <Button size="sm" variant="secondary" disabled={busy} type="submit">
                       <Icon className="h-4 w-4" name="upload" />
                       Tải ảnh lên
+                    </Button>
+                  </form>
+                )}
+              </section>
+            )}
+            {(documents.length > 0 || imageStages.length > 0) && (
+              <section className="fi-block">
+                <h3 className="fi-block-title">Tài liệu đính kèm</h3>
+                {documents.length > 0 ? (
+                  <ul className="fi-docs">
+                    {documents.map((doc) => (
+                      <li key={doc.id}>
+                        <span className="fi-doc-ext">{doc.file_name.split(".").pop()?.toUpperCase()}</span>
+                        {doc.signed_url ? (
+                          <a className="fi-doc-name focus-ring" href={doc.signed_url} rel="noreferrer">
+                            {doc.file_name}
+                          </a>
+                        ) : (
+                          <span className="fi-doc-name">{doc.file_name}</span>
+                        )}
+                        <span className="fi-sub">{fileSizeLabel(doc.file_size)}</span>
+                        {canDeleteFiImage(fiActor(overview), item, doc) && (
+                          <button
+                            type="button"
+                            className="fi-doc-del focus-ring"
+                            aria-label={`Xóa tài liệu ${doc.file_name}`}
+                            title="Xóa tài liệu"
+                            disabled={busy}
+                            onClick={() => deleteImage(doc.id)}
+                          >
+                            <Icon className="h-3.5 w-3.5" name="close" strokeWidth={2.2} />
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="fi-sub">Chưa có tài liệu.</p>
+                )}
+                {imageStages.length > 0 && (
+                  <form className="fi-upload" onSubmit={uploadDocuments}>
+                    <input
+                      aria-label="Chọn tài liệu"
+                      className="fi-file focus-ring"
+                      type="file"
+                      name="file"
+                      multiple
+                      required
+                      accept={FI_DOC_ACCEPT}
+                    />
+                    <Button size="sm" variant="secondary" disabled={busy} type="submit">
+                      <Icon className="h-4 w-4" name="upload" />
+                      Tải tài liệu lên
                     </Button>
                   </form>
                 )}
