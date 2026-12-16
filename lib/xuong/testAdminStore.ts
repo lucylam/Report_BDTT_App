@@ -258,7 +258,7 @@ export const handleTestAdminRequest = async (
         return jsonRes({ ok: false, error: "Chỉ Quản trị hệ thống (admin) mới được gán vai trò admin." }, 403);
       }
       if (role === "unit_head" && !scopeUnitId) {
-        return jsonRes({ ok: false, error: "Vai trò Trưởng đơn vị phải chọn đơn vị phụ trách." }, 400);
+        return jsonRes({ ok: false, error: "Vai trò Đội/Tổ trưởng phải chọn đơn vị phụ trách." }, 400);
       }
 
       const db = loadAdminDb();

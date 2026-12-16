@@ -71,7 +71,7 @@ export const LeaveAnnexTab = ({
   if (error) return <Alert tone="warning">{error}</Alert>;
   if (!data) return <SectionSkeleton label="Đang tải phụ lục…" rows={5} variant="table" />;
   if (!data.permissions.exportAnnex) {
-    return <Alert tone="info">Phụ lục do trưởng đơn vị và Quản đốc xuất.</Alert>;
+    return <Alert tone="info">Phụ lục do Đội trưởng, Tổ trưởng TC và Quản đốc xuất.</Alert>;
   }
 
   const saveToTrinh = async (): Promise<void> => {

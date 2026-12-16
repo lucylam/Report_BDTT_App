@@ -20,7 +20,7 @@ test("Bảng tháng 31 ngày: ngày cuối nằm trong vùng hiển thị ở 13
   await expect(day).toBeInViewport({ ratio: 0.95 });
 });
 
-test("Luồng nghỉ phép: KTV điền → xác nhận → trưởng đơn vị duyệt → QĐ duyệt → phụ lục", async ({ page }, info) => {
+test("Luồng kế hoạch làm việc: KTV điền → xác nhận → Đội trưởng duyệt → QĐ duyệt → phụ lục", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "Bảng tháng dùng trên máy tính");
   const state = createLeaveState();
 
@@ -70,7 +70,7 @@ test("Luồng nghỉ phép: KTV điền → xác nhận → trưởng đơn vị
   expect(state.actions).toContain("confirm");
   await page.screenshot({ fullPage: true, path: "e2e/.results/nghi-phep-bang-ktv.png" });
 
-  // 2. Trưởng đơn vị duyệt & gửi QĐ.
+  // 2. Đội trưởng duyệt & gửi QĐ.
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await mockLeaveApi(page, "lead", state);
   await page.goto(URL_BANG);
@@ -86,8 +86,11 @@ test("Luồng nghỉ phép: KTV điền → xác nhận → trưởng đơn vị
   await expect(page.getByText("1 đơn vị chờ Quản đốc duyệt", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Mở bảng" }).click();
   await page.getByRole("button", { name: "Quản đốc duyệt" }).click();
+  // QĐ ghi nhận xét (không bắt buộc), Đội trưởng nhận kèm thông báo.
+  await page.getByRole("dialog").getByLabel("Nhận xét gửi Đội trưởng (không bắt buộc)").fill("Ngày 15 thiếu người trực");
   await page.getByRole("dialog").getByRole("button", { name: "Duyệt" }).click();
   await expect.poll(() => state.status).toBe("approved");
+  expect(state.lastReason).toBe("Ngày 15 thiếu người trực");
 
   // 4. Phụ lục: số tờ trình, xem trước, nút Xuất PDF.
   await page.getByRole("button", { name: "Xem phụ lục" }).click();

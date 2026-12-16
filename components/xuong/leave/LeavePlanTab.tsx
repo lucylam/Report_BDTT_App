@@ -10,7 +10,8 @@ import { activeCodes, groupLeaveCodes, LEAVE_SUM_COLUMNS, parseLeaveInput } from
 import { leaveBalanceFromBase, leaveRowSums } from "@/lib/xuong/leave/sums";
 import type { LeaveIssue, LeaveSumColumn } from "@/lib/xuong/leave/types";
 import type { LeaveChangeRequestView, LeavePlanResponse, LeaveRowSaved, LeaveUnitRef } from "@/lib/xuong/leave/view";
-import { NVX_UNIT } from "@/lib/xuong/leave/workflow";
+import { unitHeadTitle } from "@/lib/xuong/permissions";
+import { needsLeaveConfirm, NVX_UNIT } from "@/lib/xuong/leave/workflow";
 import { CodeChip } from "./CodeChip";
 import { LeaveGrid, type CellChange, type GridRowData, type LeaveGridHandle, type Selection } from "./LeaveGrid";
 import { LeaveMobileCalendar } from "./LeaveMobileCalendar";
@@ -418,12 +419,17 @@ export const LeavePlanTab = ({
   const status = plan?.status ?? null;
   const open = status === "draft" || status === "returned";
   const errors = rowState.issues.filter((issue) => issue.level === "error");
-  const confirmedCount = gridRows.filter((row) => row.confirmed).length;
+  // Dòng Quản đốc không cần xác nhận đã điền: không tính vào số đã xác nhận.
+  const confirmRows = gridRows.filter((row) => needsLeaveConfirm(row.person));
+  const confirmedCount = confirmRows.filter((row) => row.confirmed).length;
+  const confirmTotal = confirmRows.length;
+  const myNeedsConfirm = myRow ? needsLeaveConfirm(myRow.person) : false;
   const myIssues = rowState.issues.filter((issue) => issue.employeeId === me.employeeId);
   const unitName = data.unit.name;
+  const headTitle = unitHeadTitle(data.unit.id);
   const qdCanApprove = permissions.approveL2 && (status === "pending" || (data.unit.id === NVX_UNIT && open));
   const myConfirmed = Boolean(myLocal?.confirmedAt);
-  const allConfirmed = gridRows.length > 0 && confirmedCount === gridRows.length;
+  const allConfirmed = confirmTotal > 0 && confirmedCount === confirmTotal;
   const workflowSteps: readonly V10WorkflowStep[] = plan
     ? [
         {
@@ -434,14 +440,14 @@ export const LeavePlanTab = ({
         {
           key: "confirm",
           label: "Xác nhận",
-          meta: myConfirmed && !allConfirmed && status === "draft" ? `Bạn ✓ · ${confirmedCount}/${gridRows.length}` : `${confirmedCount}/${gridRows.length}`,
+          meta: myConfirmed && !allConfirmed && status === "draft" ? `Bạn ✓ · ${confirmedCount}/${confirmTotal}` : `${confirmedCount}/${confirmTotal}`,
           state: status === "pending" || status === "approved" || allConfirmed || myConfirmed ? "done" : status === "returned" ? "upcoming" : timer !== null || saveState === "saved" ? "current" : "upcoming"
         },
         ...(data.unit.id !== NVX_UNIT
           ? [
               {
                 key: "approveL1",
-                label: "Trưởng đơn vị duyệt",
+                label: `${headTitle} duyệt`,
                 meta: status === "returned" ? "Trả lại" : undefined,
                 state: (status === "pending" || status === "approved"
                   ? "done"
@@ -484,7 +490,7 @@ export const LeavePlanTab = ({
       toast.show("Nhập lý do, nơi nghỉ trước khi xác nhận");
       return;
     }
-    void runAction("confirm", {}, "Đã xác nhận. Trưởng đơn vị sẽ thấy bạn đã điền xong.");
+    void runAction("confirm", {}, `Đã xác nhận. ${headTitle} sẽ thấy bạn đã điền xong.`);
   };
 
   const approveL1 = (): void => {
@@ -492,7 +498,7 @@ export const LeavePlanTab = ({
       toast.show(`Còn ${errors.length} lỗi: ${errors[0].message}`);
       return;
     }
-    const left = gridRows.length - confirmedCount;
+    const left = confirmTotal - confirmedCount;
     setPrompt({
       title: "Duyệt và gửi Quản đốc?",
       description: `${left ? `Còn ${left} người chưa xác nhận. ` : ""}Sau khi QĐ duyệt, bảng sẽ khóa.`,
@@ -512,18 +518,20 @@ export const LeavePlanTab = ({
       description: `${unitName} · tháng ${monthLabel(data.month)}. Bảng sẽ khóa; muốn đổi phải qua đề nghị đổi hoặc mở lại.`,
       confirmLabel: "Duyệt",
       needText: false,
-      onConfirm: () => void runAction("approveL2", {}, "Đã duyệt. Phụ lục sẵn sàng xuất.")
+      optionalText: true,
+      placeholder: data.unit.id === NVX_UNIT ? "Nhận xét (không bắt buộc)" : `Nhận xét gửi ${headTitle} (không bắt buộc)`,
+      onConfirm: (note) => void runAction("approveL2", note ? { reason: note } : {}, "Đã duyệt. Phụ lục sẵn sàng xuất.")
     });
   };
 
   const returnPlan = (): void =>
     setPrompt({
       title: "Trả lại kế hoạch",
-      description: "Trưởng đơn vị sẽ nhận lý do và sửa lại.",
+      description: `${headTitle} sẽ nhận thông báo kèm nhận xét này và sửa lại.`,
       confirmLabel: "Trả lại",
       needText: true,
       danger: true,
-      placeholder: "Lý do trả lại",
+      placeholder: "Nhận xét, lý do trả lại",
       onConfirm: (reason) => void runAction("return", { reason }, "Đã trả lại")
     });
 
@@ -646,7 +654,7 @@ export const LeavePlanTab = ({
           <PlanStatusBadge status={status} />
           {plan ? (
             <span className="text-[0.7812rem] text-[var(--text-muted)]">
-              Đã xác nhận <b className="tabular-nums text-[var(--foreground)]">{confirmedCount}/{gridRows.length}</b>
+              Đã xác nhận <b className="tabular-nums text-[var(--foreground)]">{confirmedCount}/{confirmTotal}</b>
             </span>
           ) : null}
           <span aria-live="polite" className="text-[0.7812rem] font-semibold text-[var(--text-muted)]">
@@ -671,6 +679,11 @@ export const LeavePlanTab = ({
           {status === "returned" && plan.returnReason ? (
             <Alert tone="danger">
               Quản đốc trả lại{plan.returnedAt ? ` lúc ${formatVnDateTime(plan.returnedAt)}` : ""}: {plan.returnReason}
+            </Alert>
+          ) : null}
+          {status === "approved" && plan.qdNote ? (
+            <Alert tone="info">
+              Nhận xét của Quản đốc{plan.qdByName ? ` (${plan.qdByName})` : ""} khi duyệt: {plan.qdNote}
             </Alert>
           ) : null}
           {status === "draft" && plan.reopenReason ? (
@@ -713,7 +726,7 @@ export const LeavePlanTab = ({
                   ) : null}
                   {hasActionButtons ? (
                     <div className="flex flex-wrap items-center gap-2">
-                      {myRow && open && myRow.canEdit ? (
+                      {myRow && open && myRow.canEdit && myNeedsConfirm ? (
                         myLocal?.confirmedAt ? (
                           <Button onClick={() => void runAction("unconfirm")} variant="secondary">
                             ✓ Đã xác nhận · sửa lại
@@ -1021,8 +1034,8 @@ export const LeavePlanTab = ({
                 </ol>
               ) : (
                 <p className="mt-3 text-sm text-[var(--text-muted)]">
-                  {plan.l1ByName ? `Trưởng đơn vị duyệt: ${plan.l1ByName} · ${formatVnDateTime(plan.l1At)}. ` : ""}
-                  {plan.qdByName ? `Quản đốc duyệt: ${plan.qdByName} · ${formatVnDateTime(plan.qdAt)}.` : ""}
+                  {plan.l1ByName ? `${headTitle} duyệt: ${plan.l1ByName} · ${formatVnDateTime(plan.l1At)}. ` : ""}
+                  {plan.qdByName ? `Quản đốc duyệt: ${plan.qdByName} · ${formatVnDateTime(plan.qdAt)}${plan.qdNote ? ` · Nhận xét: ${plan.qdNote}` : ""}.` : ""}
                   {!plan.l1ByName && !plan.qdByName ? "Chưa duyệt." : ""}
                 </p>
               )}

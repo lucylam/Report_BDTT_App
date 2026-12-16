@@ -27,6 +27,8 @@ export interface LeavePlanHeader {
   readonly returnedByName: string | null;
   readonly returnedAt: string | null;
   readonly returnReason: string | null;
+  /** Nhận xét của Quản đốc khi duyệt (không bắt buộc), lưu ở core_approvals.reason. */
+  readonly qdNote?: string | null;
   readonly reopenedByName: string | null;
   readonly reopenedAt: string | null;
   readonly reopenReason: string | null;
@@ -126,6 +128,7 @@ export interface LeaveApprovalUnitView {
   readonly qdByName: string | null;
   readonly qdAt: string | null;
   readonly returnReason: string | null;
+  readonly qdNote?: string | null;
 }
 
 export interface LeaveApprovalResponse {

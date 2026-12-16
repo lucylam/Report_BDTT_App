@@ -20,7 +20,7 @@ import { V10KpiCard, V10PillTabs } from "@/components/v10/V10Visuals";
 import { XuongShell } from "@/components/xuong/XuongShell";
 import { useXuongWorkspace } from "@/components/xuong/XuongWorkspace";
 import { Toast, useToast } from "@/components/xuong/leave/shared";
-import { XUONG_ROLE_LABELS } from "@/lib/xuong/permissions";
+import { XUONG_ROLE_LABELS, xuongRoleLabel } from "@/lib/xuong/permissions";
 import type { XuongOrgUnit, XuongRole } from "@/lib/xuong/types";
 
 interface RoleAssignmentItem {
@@ -390,7 +390,7 @@ const XuongAdminRolesPage = (): React.ReactElement => {
                                       title={r.note || undefined}
                                     >
                                       <Badge tone={ROLE_TONE[r.role]}>
-                                        {XUONG_ROLE_LABELS[r.role]}
+                                        {xuongRoleLabel(r.role, r.scopeUnitId)}
                                         {scopeLabel}
                                       </Badge>
                                       {expiry ? <span className="text-[0.6875rem] text-[var(--text-muted)]">{expiry}</span> : null}
@@ -511,7 +511,7 @@ const XuongAdminRolesPage = (): React.ReactElement => {
                                             title={r.note || undefined}
                                           >
                                             <Badge tone={ROLE_TONE[r.role]}>
-                                              {XUONG_ROLE_LABELS[r.role]}
+                                              {xuongRoleLabel(r.role, r.scopeUnitId)}
                                               {scopeLabel}
                                             </Badge>
                                             {expiry ? <span className="text-[0.6875rem] text-[var(--text-muted)]">{expiry}</span> : null}

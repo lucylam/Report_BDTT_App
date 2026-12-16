@@ -14,6 +14,7 @@ import {
   planIssues,
   toPlanHeader
 } from "@/lib/xuong/leave/server";
+import { needsLeaveConfirm } from "@/lib/xuong/leave/workflow";
 import type { LeaveApprovalResponse, LeaveApprovalUnitView } from "@/lib/xuong/leave/view";
 import { canXuong, getXuongToday, isXuongManager } from "@/lib/xuong/permissions";
 
@@ -31,7 +32,7 @@ export const GET = (request: Request): Promise<NextResponse> =>
     const units = allUnits.filter(
       (unit) => manager || canXuong(actor, "plan.decideChange", { unitId: unit.id, today })
     );
-    if (!units.length) return jsonError(403, "Chỉ trưởng đơn vị và Quản đốc dùng màn Duyệt.");
+    if (!units.length) return jsonError(403, "Chỉ Đội trưởng, Tổ trưởng TC và Quản đốc dùng màn Duyệt.");
 
     const [config, peopleByUnit, plans] = await Promise.all([
       loadMonthConfig(supabase, month),
@@ -51,19 +52,21 @@ export const GET = (request: Request): Promise<NextResponse> =>
       const unitPeople = peopleByUnit.get(unit.id) ?? [];
       const issues = plan ? planIssues({ month, people: unitPeople, rows: unitRows, bases, config }) : [];
       const header = plan ? toPlanHeader(plan, names, states.get(plan.id)) : null;
+      const exempt = new Set(unitPeople.filter((person) => !needsLeaveConfirm(person)).map((person) => person.id));
       return {
         unit,
         planId: plan?.id ?? null,
         status: plan?.status ?? null,
-        confirmed: unitRows.filter((row) => row.confirmed_at).length,
-        total: plan ? unitRows.length : unitPeople.length,
+        confirmed: unitRows.filter((row) => row.confirmed_at && !exempt.has(row.employee_id)).length,
+        total: (plan ? unitRows.length : unitPeople.length) - (plan ? unitRows.filter((row) => exempt.has(row.employee_id)).length : exempt.size),
         errors: issues.filter((issue) => issue.level === "error").length,
         warnings: issues.filter((issue) => issue.level === "warn").length,
         l1ByName: header?.l1ByName ?? null,
         l1At: header?.l1At ?? null,
         qdByName: header?.qdByName ?? null,
         qdAt: header?.qdAt ?? null,
-        returnReason: header?.returnReason ?? null
+        returnReason: header?.returnReason ?? null,
+        qdNote: header?.qdNote ?? null
       };
     });
     const changeRequests = await loadChangeRequests(supabase, actor, visiblePlans, allUnits);

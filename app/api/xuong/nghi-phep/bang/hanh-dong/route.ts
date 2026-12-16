@@ -4,6 +4,7 @@ import { writeXuongAudit } from "@/lib/xuong/audit";
 import { asText, jsonError, readJson, withXuong } from "@/lib/xuong/leave/http";
 import {
   findPlanById,
+  loadPlanApprovalStates,
   loadBalanceBases,
   loadMonthConfig,
   loadPeopleByUnit,
@@ -11,8 +12,10 @@ import {
   planIssues
 } from "@/lib/xuong/leave/server";
 import { leaveRowIssues } from "@/lib/xuong/leave/checks";
+import { notifyLeaveDecision } from "@/lib/xuong/leave/notify";
 import { checkPlanAction, type LeavePlanAction } from "@/lib/xuong/leave/workflow";
 import { getXuongToday } from "@/lib/xuong/permissions";
+import type { MonthKey } from "@/lib/xuong/leave/calendar";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -99,7 +102,7 @@ export const POST = (request: Request): Promise<NextResponse> =>
       auditAction = "approve_l1";
     } else if (action === "approveL2") {
       update.status = check.nextStatus;
-      approval = { action: "approve", level: 2 };
+      approval = { action: "approve", level: 2, reason: reason || null };
       auditAction = "approve_l2";
     } else if (action === "return") {
       update.status = check.nextStatus;
@@ -111,6 +114,12 @@ export const POST = (request: Request): Promise<NextResponse> =>
       update.memo_no = asText(body.toTrinhNo, 60).trim() || null;
       auditAction = "set_memo_no";
     }
+
+    // Người gửi duyệt (cấp 1) đọc trước khi đổi trạng thái: trả lại sẽ làm lần duyệt cấp 1 hết hiệu lực.
+    const submitterId =
+      action === "approveL2" || action === "return"
+        ? (await loadPlanApprovalStates(supabase, [plan.id])).get(plan.id)?.l1?.createdBy ?? null
+        : null;
 
     const result = await supabase.from("lv_plans").update(update).eq("id", plan.id).eq("status", plan.status).select("id");
     if (result.error) return jsonError(500, result.error.message);
@@ -128,5 +137,17 @@ export const POST = (request: Request): Promise<NextResponse> =>
       newValue: { status: check.nextStatus, ...(action === "setToTrinh" ? { memo_no: update.memo_no } : {}) },
       reason: reason || null
     });
+    if (action === "approveL2" || action === "return") {
+      const notifyError = await notifyLeaveDecision(supabase, {
+        decision: action,
+        planId: plan.id,
+        unitId: plan.org_unit_id,
+        month: month as MonthKey,
+        actorId: actor.employeeId,
+        note: reason || null,
+        submitterId
+      });
+      if (notifyError) console.warn("[nghi-phep/hanh-dong] Chưa gửi được thông báo:", notifyError);
+    }
     return NextResponse.json({ ok: true, status: check.nextStatus });
   });

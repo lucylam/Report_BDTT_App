@@ -151,6 +151,11 @@ Ai duyệt cấp 1, cấp 2, trả lại, mở lại, lúc nào, lý do: ghi `co
 
 **Đề nghị đổi** (`lv_change_requests`): CBCNV chọn ngày trên dòng mình ở bảng đã duyệt → chọn mã mới → lý do → gửi. Khi duyệt: ô đổi sang mã mới, ô được đánh dấu "đã điều chỉnh", số phép tính lại, nhật ký ghi cũ → mới.
 
+> **Đổi 16/12/2026 (anh Vinh):**
+> - Gọi đúng chức danh: Tổ Trực ca → **Tổ trưởng TC**, các Đội → **Đội trưởng** (thay chữ "trưởng đơn vị" trên giao diện; vai trò `unit_head` giữ nguyên).
+> - **Quản đốc không cần "Xác nhận đã điền"** dòng của mình; dòng QĐ không tính vào số đã xác nhận.
+> - **QĐ duyệt kèm nhận xét** (không bắt buộc) hoặc **trả lại kèm lý do** (bắt buộc). Nhận xét lưu ở `core_approvals.reason`; người gửi duyệt cấp 1 và Đội/Tổ trưởng của đơn vị nhận thông báo chuông (`app_notifications`, module `xuong`) kèm kết quả và nhận xét. Không đổi schema.
+
 ## 6. Màn Duyệt
 
 Danh sách đơn vị của tháng: trạng thái, số người đã xác nhận / tổng, số lỗi, số nhắc, người duyệt cấp 1 và giờ. Bấm vào đơn vị → mở bảng. Có danh sách **đề nghị đổi** chờ duyệt.

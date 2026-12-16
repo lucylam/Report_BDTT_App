@@ -93,7 +93,7 @@ export const GET = (request: Request): Promise<NextResponse> =>
     const units = await loadLeaveUnits(supabase);
     const people = await lookupPeople(supabase, actor, month, units, today);
     if (!people.length && !units.some((unit) => canXuong(actor, "leave.lookup", { unitId: unit.id, today }))) {
-      return jsonError(403, "Chỉ Quản đốc và trưởng đơn vị dùng màn tra cứu.");
+      return jsonError(403, "Chỉ Quản đốc, Đội trưởng, Tổ trưởng TC dùng màn tra cứu.");
     }
     const employeeId = url.searchParams.get("nv");
     if (!employeeId) return NextResponse.json({ ok: true, month, people });

@@ -16,7 +16,7 @@ import type {
   LeaveRowView
 } from "@/lib/xuong/leave/view";
 import { officialVnHolidaysForYear } from "@/lib/xuong/leave/vnHolidays";
-import { applyCellChanges, canEditLeaveRow, canRequestLeaveChange, checkPlanAction, NVX_UNIT, type LeavePlanAction } from "@/lib/xuong/leave/workflow";
+import { applyCellChanges, canEditLeaveRow, needsLeaveConfirm, canRequestLeaveChange, checkPlanAction, NVX_UNIT, type LeavePlanAction } from "@/lib/xuong/leave/workflow";
 import { canXuong, getViewableUnitIds, getXuongToday, isXuongManager, isXuongViewer } from "@/lib/xuong/permissions";
 import { SEED_PERSONNEL_ROWS } from "@/lib/xuong/testPersonas";
 import type { XuongActor } from "@/lib/xuong/types";
@@ -284,7 +284,7 @@ export const handleTestLeaveRequest = async (
     const month = url.searchParams.get("thang") ?? today.slice(0, 7);
     const manager = isXuongManager(actor, today);
     const units = ALL_SEED_UNITS.filter((u) => manager || canXuong(actor, "plan.decideChange", { unitId: u.id, today }));
-    if (!units.length) return jsonRes({ ok: false, error: "Chỉ trưởng đơn vị và Quản đốc dùng màn Duyệt." }, 403);
+    if (!units.length) return jsonRes({ ok: false, error: "Chỉ Đội trưởng, Tổ trưởng TC và Quản đốc dùng màn Duyệt." }, 403);
 
     const cache = loadLeaveCache();
     const result: LeaveApprovalUnitView[] = [];
@@ -294,15 +294,16 @@ export const handleTestLeaveRequest = async (
         unit: cached.unit,
         planId: cached.plan?.id ?? null,
         status: cached.plan?.status ?? null,
-        confirmed: cached.rows.filter((r) => Boolean(r.confirmedAt)).length,
-        total: cached.rows.length,
+        confirmed: cached.rows.filter((r) => Boolean(r.confirmedAt) && needsLeaveConfirm(r.person)).length,
+        total: cached.rows.filter((r) => needsLeaveConfirm(r.person)).length,
         errors: 0,
         warnings: 0,
         l1ByName: cached.plan?.l1ByName ?? null,
         l1At: cached.plan?.l1At ?? null,
         qdByName: cached.plan?.qdByName ?? null,
         qdAt: cached.plan?.qdAt ?? null,
-        returnReason: cached.plan?.returnReason ?? null
+        returnReason: cached.plan?.returnReason ?? null,
+        qdNote: cached.plan?.qdNote ?? null
       });
     }
     const body: LeaveApprovalResponse = { ok: true, month, units: result, changeRequests: [], isManager: manager };
@@ -421,7 +422,7 @@ export const handleTestLeaveRequest = async (
         ...nextPlan,
         status: check.nextStatus,
         ...(body.action === "approveL1" ? { l1At: now, l1ByName: actor.fullName } : {}),
-        ...(body.action === "approveL2" ? { qdAt: now, qdByName: actor.fullName } : {}),
+        ...(body.action === "approveL2" ? { qdAt: now, qdByName: actor.fullName, qdNote: (body.reason ?? "").trim() || null } : {}),
         ...(body.action === "return" ? { returnReason: (body.reason ?? "").trim() } : {})
       };
     }

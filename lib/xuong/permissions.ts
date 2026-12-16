@@ -180,10 +180,18 @@ export const getViewableUnitIds = (
 export const XUONG_ROLE_LABELS: Readonly<Record<XuongRole, string>> = {
   manager: "Quản đốc",
   deputy_manager: "Phó Quản đốc",
-  unit_head: "Trưởng đơn vị",
+  unit_head: "Đội/Tổ trưởng",
   coordinator: "Tổng hợp",
   admin: "Quản trị cấu hình"
 };
+
+/** Tên đúng của người đứng đầu đơn vị (anh Vinh chốt 16/12/2026): Tổ Trực ca → "Tổ trưởng TC", các Đội → "Đội trưởng". */
+export const unitHeadTitle = (unitId?: string | null): string =>
+  unitId === "tructa" ? "Tổ trưởng TC" : unitId ? "Đội trưởng" : "Đội/Tổ trưởng";
+
+/** Nhãn vai trò; vai trò đứng đầu đơn vị hiện theo đơn vị phụ trách. */
+export const xuongRoleLabel = (role: XuongRole, scopeUnitId?: string | null): string =>
+  role === "unit_head" ? unitHeadTitle(scopeUnitId) : XUONG_ROLE_LABELS[role];
 
 export const getXuongScopeLabel = (actor: XuongActor | null, today?: string): string => {
   if (!actor) return "Phạm vi: chưa đăng nhập";

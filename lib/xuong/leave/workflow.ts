@@ -2,7 +2,7 @@
  * Quy trình bảng tháng (docs/03 mục 5) và quyền theo trạng thái (docs/02 mục 4).
  * Hàm thuần: API server và giao diện dùng chung để quyết định ai sửa/duyệt được gì.
  */
-import { canApproveOwnPlan, canXuong, isXuongManager } from "@/lib/xuong/permissions";
+import { canApproveOwnPlan, canXuong, isXuongManager, unitHeadTitle } from "@/lib/xuong/permissions";
 import type { XuongActor } from "@/lib/xuong/types";
 import type { LeavePlanStatus } from "@/lib/xuong/leave/types";
 
@@ -19,6 +19,12 @@ export interface PlanRef {
   readonly unitId: string;
   readonly status: LeavePlanStatus;
 }
+
+/**
+ * Quản đốc không cần "Xác nhận đã điền" dòng của mình (anh Vinh chốt 16/12/2026):
+ * dòng QĐ không tính vào số đã xác nhận và không hiện nút xác nhận.
+ */
+export const needsLeaveConfirm = (person: { readonly title: string }): boolean => person.title.trim() !== "Quản đốc";
 
 const isOpen = (status: LeavePlanStatus): boolean => status === "draft" || status === "returned";
 
@@ -83,14 +89,14 @@ export const checkPlanAction = (action: LeavePlanAction, context: PlanActionCont
       return { ok: true, nextStatus: plan.status };
     case "approveL1":
       if (unitId === NVX_UNIT) return conflict("Nhân viên Xưởng do Quản đốc duyệt thẳng.");
-      if (!canXuong(actor, "plan.approveL1", { unitId, today })) return deny("Chỉ trưởng đơn vị duyệt cấp 1.");
-      if (!isOpen(plan.status)) return conflict("Bảng không ở trạng thái chờ trưởng đơn vị duyệt.");
+      if (!canXuong(actor, "plan.approveL1", { unitId, today })) return deny(`Chỉ ${unitHeadTitle(unitId)} duyệt cấp 1.`);
+      if (!isOpen(plan.status)) return conflict(`Bảng không ở trạng thái chờ ${unitHeadTitle(unitId)} duyệt.`);
       if (context.errorCount > 0) return { ok: false, status: 400, error: `Còn ${context.errorCount} lỗi, sửa trước khi duyệt.` };
       return { ok: true, nextStatus: "pending" };
     case "approveL2": {
       if (!canXuong(actor, "plan.approveL2", { unitId, today })) return deny("Chỉ Quản đốc duyệt cấp 2.");
       const ready = plan.status === "pending" || (unitId === NVX_UNIT && isOpen(plan.status));
-      if (!ready) return conflict("Bảng chưa được trưởng đơn vị duyệt.");
+      if (!ready) return conflict(`Bảng chưa được ${unitHeadTitle(unitId)} duyệt.`);
       if (ownRow && !canApproveOwnPlan(actor, today)) return deny("Không tự duyệt kế hoạch có dòng của mình.");
       if (context.errorCount > 0) return { ok: false, status: 400, error: `Còn ${context.errorCount} lỗi, sửa trước khi duyệt.` };
       return { ok: true, nextStatus: "approved" };

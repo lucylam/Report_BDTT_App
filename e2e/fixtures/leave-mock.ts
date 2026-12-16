@@ -33,7 +33,7 @@ const ME: Record<LeaveMockUser, { employeeId: string; fullName: string; title: s
     title: "Đội trưởng",
     unitId: "tbdl",
     unitName: UNIT.name,
-    roles: [{ role: "unit_head", label: "Trưởng đơn vị", scopeUnitId: "tbdl", validTo: null }]
+    roles: [{ role: "unit_head", label: "Đội trưởng", scopeUnitId: "tbdl", validTo: null }]
   },
   qd: {
     employeeId: "000101",
@@ -50,6 +50,8 @@ export interface LeaveMockState {
   rows: Map<string, { cells: string[]; note: string; confirmedAt: string | null }>;
   patches: unknown[];
   actions: string[];
+  /** Lý do / nhận xét của thao tác gần nhất. */
+  lastReason?: string;
   toTrinhNo: string | null;
 }
 
@@ -182,8 +184,9 @@ export const mockLeaveApi = async (page: Page, user: LeaveMockUser, state: Leave
   });
 
   await page.route("**/api/xuong/nghi-phep/bang/hanh-dong", async (route) => {
-    const body = route.request().postDataJSON() as { action: string; toTrinhNo?: string };
+    const body = route.request().postDataJSON() as { action: string; toTrinhNo?: string; reason?: string };
     state.actions.push(body.action);
+    state.lastReason = body.reason;
     const row = state.rows.get(me.employeeId);
     switch (body.action) {
       case "confirm":

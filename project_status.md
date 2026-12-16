@@ -194,6 +194,7 @@ Giao diện FI đã chuẩn hoá theo v10 (16/12): tab Sáng kiến của tôi �
 | 16/12/2026 | `xuong/fi-migration` | Hoàn tất đối chiếu FI trên production, bổ sung module Next.js trên nhánh cục bộ |
 | 16/12/2026 | `claude/project-thread-nsliia` (PR #20) | Cài đặt giao diện đợt 1 (`/xuong/cai-dat`, `lib/uiPrefs.ts`); đổi cỡ chữ px → rem trong trang Xưởng (giữ nguyên ở mức Vừa) |
 | 16/12/2026 | `claude/project-thread-nsliia` (PR #20) | Sửa lỗi tài khoản `test` mở tab Quỹ phép báo hết phiên (giả lập `/api/xuong/nghi-phep/danh-muc`); bỏ tab Tra cứu khi duyệt (API giữ); đổi tên: "Danh mục & quỹ phép" → Quỹ phép, "Kế hoạch nghỉ phép" → **Kế hoạch làm việc**, nhãn ngắn "Báo cáo" → Báo cáo tuần; menu Vai trò & Nhật ký chỉ hiện cho Quản trị viên (vai trò `admin`) |
+| 16/12/2026 | `claude/project-thread-nsliia` (PR #20) | Kế hoạch làm việc: chức danh Đội trưởng / Tổ trưởng TC (`unitHeadTitle`); QĐ không cần xác nhận đã điền; QĐ duyệt kèm nhận xét / trả lại kèm lý do, gửi thông báo chuông cho Đội/Tổ trưởng (`lib/xuong/leave/notify.ts`, `/api/notifications` hiện thêm module `xuong`) |
 
 ---
 
@@ -222,7 +223,7 @@ Tham chiếu chi tiết thêm ở [11-cac-diem-can-chot.md](docs/cong-quan-ly-xu
 3. **Bộ lệnh kiểm định chuẩn (phải pass 100% trước khi push PR):**
    - `npm run typecheck` (kỳ vọng 0 lỗi)
    - `npm run lint` (kỳ vọng 0 lỗi / 0 cảnh báo)
-   - `npm test` / `npx vitest run` (hiện **60 file / 469 tests pass**)
+   - `npm test` / `npx vitest run` (hiện **61 file / 472 tests pass**)
    - `npm run build` (hiện **47/47 route**; trên Windows phải dừng `npm run dev` trước khi chạy `npm run build` để tránh khóa `.next`; cần mạng để Next.js tải Google Font `Plus Jakarta Sans`)
 4. **Cạm bẫy CSS/UI V10 cần tránh:**
    - **`overflow: hidden` làm hỏng `position: sticky`:** `.xuong-workspace` và `.app-shell` phải dùng `overflow: clip`.

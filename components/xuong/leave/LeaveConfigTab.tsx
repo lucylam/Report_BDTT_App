@@ -14,7 +14,7 @@ const fmt = (value: number | null): string => (value === null ? "—" : String(v
 const DEADLINE_LABELS: Readonly<Record<string, string>> = {
   open: "Mở bảng tháng sau",
   fill: "CBCNV điền xong",
-  unitHead: "Trưởng đơn vị duyệt",
+  unitHead: "Đội trưởng / Tổ trưởng TC duyệt",
   manager: "Quản đốc duyệt",
   annex: "Xuất phụ lục"
 };

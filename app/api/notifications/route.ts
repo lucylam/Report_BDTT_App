@@ -94,11 +94,12 @@ export const GET = async (request: Request): Promise<NextResponse> => {
   );
 
   // Đã tắt tự động sinh thông báo báo trễ báo cáo từ BDTT và ẩn khỏi danh sách chuông.
+  // module "xuong": thông báo Cổng Xưởng (vd kết quả duyệt Kế hoạch làm việc), không phụ thuộc chiến dịch BDTT.
   const visibilityFilter = !activeCampaignId
-    ? "module.eq.am"
+    ? "module.eq.am,module.eq.xuong"
     : trialRun
-      ? `module.eq.am,and(module.eq.bdtt,campaign_id.eq.${activeCampaignId},trial_run_id.eq.${trialRun.id})`
-      : `module.eq.am,and(module.eq.bdtt,campaign_id.eq.${activeCampaignId},trial_run_id.is.null)`;
+      ? `module.eq.am,module.eq.xuong,and(module.eq.bdtt,campaign_id.eq.${activeCampaignId},trial_run_id.eq.${trialRun.id})`
+      : `module.eq.am,module.eq.xuong,and(module.eq.bdtt,campaign_id.eq.${activeCampaignId},trial_run_id.is.null)`;
 
   const query = context.supabase
     .from("app_notifications")

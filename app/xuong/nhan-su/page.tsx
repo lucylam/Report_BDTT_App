@@ -7,7 +7,7 @@ import { V10PillTabs } from "@/components/v10/V10Visuals";
 import { XuongShell } from "@/components/xuong/XuongShell";
 import { useXuongWorkspace } from "@/components/xuong/XuongWorkspace";
 import { cn } from "@/lib/ui";
-import { XUONG_ROLE_LABELS } from "@/lib/xuong/permissions";
+import { xuongRoleLabel } from "@/lib/xuong/permissions";
 import type { PersonnelView } from "@/lib/xuong/personnel";
 
 type LoadState =
@@ -163,7 +163,7 @@ const XuongPersonnelPage = (): React.ReactElement => {
                             <div className="flex flex-wrap gap-1">
                               {employee.roles.map((item) => (
                                 <Badge key={`${item.role}-${item.scopeUnitId ?? "all"}`} tone="primary">
-                                  {XUONG_ROLE_LABELS[item.role]}
+                                  {xuongRoleLabel(item.role, item.scopeUnitId)}
                                 </Badge>
                               ))}
                             </div>
@@ -193,7 +193,7 @@ const XuongPersonnelPage = (): React.ReactElement => {
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {employee.roles.map((item) => (
                             <Badge key={`${item.role}-${item.scopeUnitId ?? "all"}`} tone="primary">
-                              {XUONG_ROLE_LABELS[item.role]}
+                              {xuongRoleLabel(item.role, item.scopeUnitId)}
                             </Badge>
                           ))}
                           {view.showRoles ? (
