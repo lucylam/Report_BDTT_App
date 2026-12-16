@@ -53,10 +53,19 @@ Mọi biểu đồ có tooltip và "Xem dạng bảng". Nút **Xuất ảnh** (P
 
 | Trạng thái (`wr_reports.status`) | Ý nghĩa |
 |---|---|
-| `draft` | Đang soạn (mặc định khi tuần mở) |
+| `draft` | Đang soạn (mặc định khi tuần mở), bước **Cập nhật sổ việc** |
 | `pending` | Đội trưởng đã gửi → **chốt snapshot**, khóa |
-| `approved` | QĐ đã xem và nhận |
-| `returned` | QĐ trả lại (bắt buộc lý do) → mở khóa, khi gửi lại tạo snapshot mới |
+| `approved` | (Cũ) QĐ đã nhận. Không còn tạo mới; dữ liệu cũ vẫn hiển thị |
+| `returned` | (Cũ) QĐ trả lại. Không còn tạo mới; dữ liệu cũ vẫn hiển thị |
+
+**Đổi 16/12/2026 (anh Vinh):** bỏ bước Quản đốc duyệt / trả lại báo cáo tuần đội. Luồng còn 2 bước: Cập nhật sổ việc → Đội trưởng gửi QĐ.
+
+| Sự kiện | Ghi | Thông báo chuông |
+|---|---|---|
+| Đội trưởng **Gửi** | `pending`, snapshot; `core_approvals` submit | QĐ, PQĐ |
+| QĐ / PQĐ **mở xem lần đầu** sau mỗi lần gửi | `core_approvals` approve cấp 2 (không đổi status), nhật ký `seen` | Đội trưởng (+ người gửi): "Quản đốc đã xem". Không phải một bước |
+| Đội trưởng bấm **Cập nhật** trên báo cáo đã gửi | về `draft`; `core_approvals` reopen (nội dung cập nhật hoặc mặc định); nhật ký `reopen` lưu bản đã gửi (old_value.snapshot) | — |
+| Đội trưởng **Gửi lại** | `pending`, snapshot mới, giữ số phút trễ lần đầu; nhật ký `resubmit` | QĐ, PQĐ: "đã cập nhật" kèm nội dung cập nhật |
 
 | Thời điểm | Ai | Việc |
 |---|---|---|
@@ -65,7 +74,7 @@ Mọi biểu đồ có tooltip và "Xem dạng bảng". Nút **Xuất ảnh** (P
 | T4 17:00 | Hệ thống | Nhắc người chưa cập nhật (trong web + email) |
 | T5 trước 17:00 | Đội trưởng | Nhập số BDĐK/SCĐX (giai đoạn 2: tự đếm từ WO), rà, nhận xét, đề xuất |
 | **T5 17:00** | Đội trưởng | **Gửi**. Bị chặn nếu thiếu số BDĐK (KH, TH, ngày chốt) hoặc số SCĐX. Gửi trễ ghi số phút trễ |
-| T6 | QĐ | Nhận hoặc trả lại |
+| T6 | QĐ | Xem (tự ghi "đã xem", báo Đội trưởng). Không duyệt / trả lại |
 
 Email khi gửi: QĐ + danh sách cc cấu hình của đội; nội dung = câu kết luận + 3 việc cần chú ý + link.
 
@@ -111,7 +120,7 @@ Quy tắc đọc:
 
 | Chủ đề | Cách làm |
 |---|---|
-| Đường dẫn | Trang `/xuong/bao-cao-tuan?tab=doi\|xuong\|nguon&donVi=tbdl&tuan=2026-W50`. API `/api/xuong/bao-cao-tuan` (đội), `/xuong` (Tổng quan Xưởng), `/dong-bo`, `/tai-file`, `/hanh-dong` (gửi, nhận, trả lại), `/nguon` |
+| Đường dẫn | Trang `/xuong/bao-cao-tuan?tab=doi\|xuong\|nguon&donVi=tbdl&tuan=2026-W50`. API `/api/xuong/bao-cao-tuan` (đội), `/xuong` (Tổng quan Xưởng), `/dong-bo`, `/tai-file`, `/hanh-dong` (gửi, cập nhật, đã xem; nhận / trả lại bỏ 16/12), `/nguon` |
 | Code | `lib/xuong/weekly/`: `template.ts` (tab, cột, danh mục), `parse.ts` (đọc + lỗi từng ô), `compute.ts` (số mục 2, cần chú ý, gộp Xưởng), `access.ts` (quyền theo `02-…` mục 4), `server.ts` (DB), `xlsx.ts`. Giao diện `components/xuong/weekly/` |
 | Migration | `supabase/migrations/20261209002000_xuong_bao_cao_tuan.sql`: `wr_reports`, `wr_pm_monthly`, `wr_gsheet_sources`; RLS, chỉ policy đọc; grant `service_role`. Gửi/nhận/trả lại ghi `core_approvals`. báo cáo Xưởng là `pr_reports`, sổ công việc sống là `cv_tasks` (`20261214000200`, xem `13-…` mục 4a) |
 | Đọc Google Sheet | Hàm mới `readSpreadsheetTabsReadonly` trong `lib/google/sheets.ts`, token scope **spreadsheets.readonly**, không sửa hàm BDTT. Mã sheet từng đội lưu ở `wr_gsheet_sources` (tab Nguồn dữ liệu, Quản trị sửa) |
@@ -120,7 +129,7 @@ Quy tắc đọc:
 | Tuần | Lấy từ ô `tuan` của sheet. Sheet của đội khác (`doi` sai), thiếu `0_ThongTin` hoặc `tuan` sai → không nhận |
 | Lỗi chặn gửi | Xem mục 6 "Quy tắc đọc" (bản 2, 09/12) |
 | Phụ trách | Chữ tự do mọi mục (bản 2, 09/12) |
-| Lưu | Đồng bộ ghi `wr_reports.data` (bản chưa gửi) + `wr_pm_monthly`. **Gửi** chép sang `snapshot`, khóa; đồng bộ sau đó bị từ chối đến khi QĐ trả lại. Xem tuần đã gửi = đọc snapshot |
+| Lưu | Đồng bộ ghi `wr_reports.data` (bản chưa gửi) + `wr_pm_monthly`. **Gửi** chép sang `snapshot`, khóa; đồng bộ sau đó bị từ chối đến khi Đội trưởng bấm Cập nhật. Xem tuần đã gửi = đọc snapshot |
 | Khóa dữ liệu | Tên tab Google Sheet giữ nguyên (hợp đồng với Đội); tên cột đội gõ được khớp qua `aliases`. Code đổi sang khóa tiếng Anh khi đọc (`template.ts` `WEEKLY_COLUMN_KEYS`: `tien_do` → `progress`, mục `1_BDDK` → `pm_monthly`, `ton_dong` → `pm_backlog`…), JSON lưu trong `data`/`snapshot` chỉ có khóa tiếng Anh (`docs/13`) |
 | So với tuần trước | Khớp theo `ID` từng mục: Mới / Đã cập nhật (tiến độ, tình hình, kết quả, đã xử lý…) / Không đổi / đã bỏ. Thay cho "x/y dòng được giao đã cập nhật" (GĐ2 mới có giao việc) |
 | Lũy kế năm | Tháng đã chốt từ tab `2_LuyKeNam`; tháng hiện tại lấy từ mục 1. Đường % chỉ vẽ tháng đã chốt |

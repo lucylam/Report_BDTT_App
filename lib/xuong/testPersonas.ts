@@ -27,7 +27,7 @@ export const TEST_PERSONAS: readonly TestPersona[] = [
     id: "qd",
     label: "Quản đốc (Toàn Xưởng)",
     shortLabel: "Quản đốc",
-    summary: "Xem cả 3 đội · Nhận / Trả lại báo cáo đội · Nhận xét & Duyệt chốt Báo cáo Xưởng.",
+    summary: "Xem cả 3 đội · Nhận thông báo khi đội gửi báo cáo tuần · Nhận xét & Duyệt chốt Báo cáo Xưởng.",
     actor: {
       employeeId: "000101",
       profileId: "test-qd",

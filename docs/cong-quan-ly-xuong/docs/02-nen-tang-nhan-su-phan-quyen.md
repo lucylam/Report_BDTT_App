@@ -58,8 +58,8 @@ Mọi người đều là **CBCNV** (không cần gán). Vai trò khác gán tro
 | Quỹ phép, giờ nghỉ bù | Xem của mình | Xem đơn vị | Sửa | Xem | — |
 | Công việc: tạo, giao | — | Đơn vị mình | — | Toàn Xưởng | — |
 | Công việc: cập nhật %, tình hình, ảnh | Việc được giao | Mọi việc của đơn vị | — | — | — |
-| Báo cáo tuần Đội: gửi | — | Đơn vị mình | — | — | — |
-| Báo cáo tuần Đội: nhận / trả lại | — | — | — | Có | — |
+| Báo cáo tuần Đội: gửi, cập nhật sau khi gửi | — | Đơn vị mình | — | — | — |
+| Báo cáo tuần Đội: xem (tự báo "đã xem"; bỏ nhận / trả lại 16/12) | — | — | — | Có | — |
 | Báo cáo Xưởng: soạn, rà | — | — | Có | Có | — |
 | Báo cáo Xưởng: duyệt gửi GĐNM | — | — | — | Có | — |
 | Danh mục mã, ngày lễ, lịch ca, mẫu báo cáo, người nhận email | — | — | Một phần (lễ, quỹ) | — | Có |

@@ -73,6 +73,8 @@ export interface DbReport extends DbReportRow {
   readonly returned_at: string | null;
   readonly returned_by: string | null;
   readonly return_reason: string | null;
+  /** Nội dung "Cập nhật" gần nhất sau lần gửi cuối (để báo QĐ khi gửi lại). */
+  readonly reopen_reason: string | null;
 }
 
 const REPORT_COLUMNS =
@@ -91,7 +93,8 @@ export const withApprovalFields = (row: DbReportRow, records: readonly ApprovalR
     received_by: received?.createdBy ?? null,
     returned_at: returned?.createdAt ?? null,
     returned_by: returned?.createdBy ?? null,
-    return_reason: row.status === "returned" ? returned?.reason ?? null : null
+    return_reason: row.status === "returned" ? returned?.reason ?? null : null,
+    reopen_reason: lastApproval(records, "reopen", { after: sent })?.reason ?? null
   };
 };
 
@@ -250,6 +253,9 @@ const ACTION_TEXT: Readonly<Record<string, string>> = {
   upload: "Tải file .xlsx",
   save_numbers: "Lưu số liệu tuần",
   submit: "Đội trưởng gửi Quản đốc",
+  resubmit: "Đội trưởng gửi lại bản cập nhật",
+  reopen: "Đội trưởng mở lại để cập nhật",
+  seen: "Quản đốc đã xem",
   approve: "Quản đốc đã nhận",
   return: "Quản đốc trả lại"
 };
@@ -429,21 +435,48 @@ export const applyWeeklyAction = async (
 ): Promise<void> => {
   const now = new Date();
   const at = now.toISOString();
+  // "Đã xem": không đổi trạng thái, chỉ ghi bước nhận (core_approvals approve cấp 2) + nhật ký.
+  if (action === "seen") {
+    const recorded = await recordApproval(supabase, {
+      entity: "wr_reports",
+      entityId: report.id,
+      action: "approve",
+      level: 2,
+      reason: null,
+      actorId: actor.employeeId,
+      at
+    });
+    if (recorded.error) throw new WeeklyDbError(recorded.error);
+    const { error } = await writeXuongAudit(supabase, {
+      actorId: actor.employeeId,
+      entity: "wr_reports",
+      entityId: report.id,
+      action: "seen",
+      oldValue: null,
+      newValue: { status: report.status },
+      reason: null
+    });
+    if (error) throw new WeeklyDbError(error);
+    return;
+  }
   let patch: Record<string, unknown>;
   let newValue: Record<string, unknown>;
+  let oldValue: Record<string, unknown> = { status: report.status };
+  const resubmit = action === "submit" && Boolean(report.sent_at);
   if (action === "submit") {
     const late = lateMinutes(now, weekDeadline(report.iso_week, deadline.weekday, deadline.time));
     const stored = overrideStored ?? report.data;
     if (!stored) throw new WeeklyUserError("Chưa có dữ liệu. Nhập số liệu hoặc bấm Đồng bộ trước khi gửi.");
     patch = {
       status: "pending",
-      late_minutes: late,
+      // Gửi lại sau khi Cập nhật: giữ số phút trễ của lần gửi đầu.
+      late_minutes: resubmit ? report.late_minutes : late,
       data: stored,
       snapshot: { ...stored, frozenAt: at },
       error_count: stored.issues.filter((i) => i.level === "error").length,
       ...(stored.data.nextWeekLeaves ? { next_week_leaves: stored.data.nextWeekLeaves } : {})
     };
-    newValue = { status: "pending", lateMinutes: late };
+    newValue = { status: "pending", lateMinutes: resubmit ? report.late_minutes : late, resubmit };
     const info = stored.data.info;
     if (info.pmPlanned !== null && info.pmDone !== null) {
       await supabase.from("wr_pm_monthly").upsert(
@@ -457,12 +490,11 @@ export const applyWeeklyAction = async (
         { onConflict: "org_unit_id,month" }
       );
     }
-  } else if (action === "approve") {
-    patch = { status: "approved" };
-    newValue = { status: "approved" };
   } else {
-    patch = { status: "returned" };
-    newValue = { status: "returned" };
+    // Cập nhật sau khi gửi: về bước Cập nhật sổ việc. Bản đã gửi lưu vào nhật ký (lịch sử).
+    patch = { status: "draft" };
+    newValue = { status: "draft" };
+    oldValue = { status: report.status, sentAt: report.sent_at, snapshot: report.snapshot };
   }
   patch.updated_by = actor.employeeId;
   // Ghi có điều kiện trạng thái cũ để hai người bấm cùng lúc không đè nhau.
@@ -471,13 +503,14 @@ export const applyWeeklyAction = async (
     []
   );
   if (!updated.length) throw new WeeklyUserError("Báo cáo vừa được người khác thay đổi. Tải lại trang.", 409);
-  // Bảng chỉ giữ status; ai gửi/nhận/trả lại lúc nào ghi core_approvals (docs/13 mục 3).
+  const reopenReason = reason.trim() || "Đội trưởng cập nhật sau khi gửi";
+  // Bảng chỉ giữ status; ai gửi / mở lại lúc nào ghi core_approvals (docs/13 mục 3).
   const recorded = await recordApproval(supabase, {
     entity: "wr_reports",
     entityId: report.id,
     action,
-    level: action === "submit" ? null : 2,
-    reason: action === "return" ? reason : null,
+    level: null,
+    reason: action === "reopen" ? reopenReason : null,
     actorId: actor.employeeId,
     at
   });
@@ -486,10 +519,10 @@ export const applyWeeklyAction = async (
     actorId: actor.employeeId,
     entity: "wr_reports",
     entityId: report.id,
-    action,
-    oldValue: { status: report.status },
+    action: resubmit ? "resubmit" : action,
+    oldValue,
     newValue,
-    reason: action === "return" ? reason : null
+    reason: action === "reopen" ? reopenReason : reason.trim() || null
   });
   if (error) throw new WeeklyDbError(error);
 };

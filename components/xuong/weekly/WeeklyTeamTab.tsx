@@ -122,6 +122,24 @@ export const WeeklyTeamTab = ({
     }
   }, [flash, mode]);
 
+  // Quản đốc / PQĐ mở báo cáo đã gửi lần đầu → ghi "đã xem" và báo Đội trưởng (không phải bước duyệt).
+  const seenSentRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (state.status !== "ready") return;
+    const { report: rep, permissions, unitId: team, week: wk } = state.data;
+    if (!rep || !permissions.receive || permissions.send || rep.receivedAt) return;
+    if (rep.status !== "pending" && rep.status !== "approved") return;
+    const marker = `${team}|${wk}|${rep.sentAt ?? ""}`;
+    if (seenSentRef.current === marker) return;
+    seenSentRef.current = marker;
+    void fetchJson<{ ok: true }>("/api/xuong/bao-cao-tuan/hanh-dong", {
+      method: "POST",
+      body: JSON.stringify({ donVi: team, tuan: wk, action: "seen" })
+    }).then((result) => {
+      if (result.ok) void load();
+    });
+  }, [state, load]);
+
   if (state.status === "loading") return <Loading />;
   if (state.status === "error") return <Alert tone="danger">{state.error}</Alert>;
   const d = state.data;
@@ -155,14 +173,14 @@ export const WeeklyTeamTab = ({
     if (fileRef.current) fileRef.current.value = "";
   };
 
-  const act = async (action: "submit" | "approve" | "return", lyDo = ""): Promise<void> => {
+  const act = async (action: "submit" | "reopen", lyDo = ""): Promise<void> => {
     setBusy(true);
     const result = await fetchJson<{ ok: true }>("/api/xuong/bao-cao-tuan/hanh-dong", {
       method: "POST",
       body: JSON.stringify({ donVi: d.unitId, tuan: d.week, action, lyDo })
     });
     setBusy(false);
-    toast.show(result.ok ? (action === "submit" ? "Đã gửi Quản đốc" : action === "approve" ? "Đã nhận báo cáo" : "Đã trả lại Đội trưởng") : result.error);
+    toast.show(result.ok ? (action === "submit" ? "Đã gửi Quản đốc" : "Đã mở lại để cập nhật. Sửa xong bấm Gửi lại.") : result.error);
     if (result.ok) await load();
   };
 
@@ -217,7 +235,7 @@ export const WeeklyTeamTab = ({
           disabled={busy || blocking > 0}
           onClick={() =>
             setPrompt({
-              title: "Gửi Quản đốc?",
+              title: report?.sentAt ? "Gửi lại bản cập nhật?" : "Gửi Quản đốc?",
               description: `Gửi báo cáo ${weekLabel(d.week)}. Sau khi gửi, báo cáo tuần này bị khóa (bản snapshot cố định); việc chưa 100% tiếp tục mở cho tuần sau.`,
               confirmLabel: "Gửi",
               needText: false,
@@ -227,32 +245,27 @@ export const WeeklyTeamTab = ({
           size="sm"
           title={blocking ? `Còn ${blocking} lỗi chặn gửi` : undefined}
         >
-          Gửi Quản đốc
+          {report?.sentAt ? "Gửi lại" : "Gửi Quản đốc"}
         </Button>
       ) : null}
-      {d.permissions.receive && report?.status === "pending" ? (
-        <Button disabled={busy} onClick={() => void act("approve")} size="sm">
-          Đã nhận
-        </Button>
-      ) : null}
-      {d.permissions.receive && (report?.status === "pending" || report?.status === "approved") ? (
+      {d.permissions.send && report && (report.status === "pending" || report.status === "approved") ? (
         <Button
           disabled={busy}
           onClick={() =>
             setPrompt({
-              title: "Trả lại Đội trưởng",
-              description: "Ghi điều cần sửa. Đội sửa trực tiếp trên web rồi gửi lại.",
-              confirmLabel: "Trả lại",
-              needText: true,
-              placeholder: "Lý do trả lại",
-              danger: true,
-              onConfirm: (text) => void act("return", text)
+              title: "Cập nhật báo cáo đã gửi?",
+              description: "Báo cáo về bước Cập nhật sổ việc. Bản đã gửi được giữ trong nhật ký. Sửa xong bấm Gửi lại, Quản đốc sẽ nhận thông báo.",
+              confirmLabel: "Cập nhật",
+              needText: false,
+              optionalText: true,
+              placeholder: "Nội dung cập nhật (không bắt buộc)",
+              onConfirm: (text) => void act("reopen", text)
             })
           }
           size="sm"
-          variant="danger"
+          variant="secondary"
         >
-          Trả lại
+          Cập nhật
         </Button>
       ) : null}
       {d.data && view ? (
@@ -316,37 +329,20 @@ export const WeeklyTeamTab = ({
   );
 
   const hasData = Boolean(report || d.data);
+  const sent = report?.status === "pending" || report?.status === "approved";
+  // Luồng đội chỉ 2 bước (anh Vinh chốt 16/12/2026): Quản đốc "đã xem" là thông tin thêm, không phải một bước.
   const teamWorkflowSteps: readonly V10WorkflowStep[] = [
     {
       key: "edit",
       label: "Cập nhật sổ việc",
       meta: report?.status === "returned" ? "Cần sửa lại" : blocking > 0 ? `${blocking} lỗi` : undefined,
-      state:
-        report?.status === "pending" || report?.status === "approved" || (hasData && blocking === 0 && report?.status !== "returned")
-          ? "done"
-          : report?.status === "returned"
-            ? "danger"
-            : "current"
+      state: sent || (hasData && blocking === 0 && report?.status !== "returned") ? "done" : report?.status === "returned" ? "danger" : "current"
     },
     {
       key: "submit",
       label: "Đội trưởng gửi QĐ",
-      state:
-        report?.status === "pending" || report?.status === "approved"
-          ? "done"
-          : (!report || report.status === "draft") && hasData && blocking === 0
-            ? "current"
-            : "upcoming"
-    },
-    {
-      key: "receive",
-      label: "Quản đốc tiếp nhận",
-      state: report?.status === "approved" ? "done" : report?.status === "pending" ? "current" : "upcoming"
-    },
-    {
-      key: "rollover",
-      label: "Chốt tuần & chuyển việc tồn",
-      state: report?.status === "approved" ? "done" : "upcoming"
+      meta: sent && report?.receivedAt ? `QĐ đã xem ${fmtDateTime(report.receivedAt)}` : sent ? "QĐ chưa xem" : undefined,
+      state: sent ? "done" : (!report || report.status === "draft") && hasData && blocking === 0 ? "current" : "upcoming"
     }
   ];
 
@@ -357,7 +353,9 @@ export const WeeklyTeamTab = ({
       {report?.status === "returned" && report.returnReason ? <Alert tone="danger">Quản đốc trả lại: {report.returnReason}</Alert> : null}
       {report?.frozen ? (
         <Alert tone="info">
-          Đang xem bản đã chốt khi gửi lúc {fmtDateTime(report.sentAt)}. Muốn sửa: Quản đốc trả lại.
+          Đang xem bản đã gửi lúc {fmtDateTime(report.sentAt)}.{" "}
+          {report.receivedAt ? `${report.receivedByName ?? "Quản đốc"} đã xem lúc ${fmtDateTime(report.receivedAt)}. ` : ""}
+          {d.permissions.send ? "Muốn sửa: bấm Cập nhật rồi Gửi lại." : ""}
         </Alert>
       ) : null}
     </>

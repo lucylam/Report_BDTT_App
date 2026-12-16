@@ -105,3 +105,16 @@ export const notifyLeaveDecision = async (
     return error instanceof Error ? error.message : String(error);
   }
 };
+
+/** Đội/Tổ trưởng duyệt cấp 1 → Quản đốc, PQĐ nhận chuông "chờ duyệt" (hàm thuần, có test). */
+export const leavePendingNotice = (input: {
+  readonly unitId: string;
+  readonly unitName: string;
+  readonly month: MonthKey;
+  readonly actorName: string;
+}): LeaveDecisionNotice => ({
+  title: `Kế hoạch làm việc tháng ${monthLabel(input.month)} · ${input.unitName} chờ Quản đốc duyệt`,
+  message: `${input.actorName} (${unitHeadTitle(input.unitId)}) đã duyệt và gửi Quản đốc.`,
+  href: `/xuong/nghi-phep?thang=${input.month}&donVi=${encodeURIComponent(input.unitId)}`,
+  eventType: "leave_plan_pending_qd"
+});

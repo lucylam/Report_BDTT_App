@@ -223,17 +223,16 @@ export const mockWeeklyApi = async (page: Page, user: WeeklyMockUser, state: Wee
   });
 
   await page.route("**/api/xuong/bao-cao-tuan/hanh-dong", async (route) => {
-    const body = route.request().postDataJSON() as { donVi: string; tuan: string; action: "submit" | "approve" | "return"; lyDo?: string };
-    const allowed = body.action === "submit" ? canSendWeekly(actor, body.donVi, "2026-12-09") : canReceiveWeekly(actor, "2026-12-09");
+    const body = route.request().postDataJSON() as { donVi: string; tuan: string; action: "submit" | "reopen" | "seen"; lyDo?: string };
+    const allowed = body.action === "seen" ? canReceiveWeekly(actor, "2026-12-09") : canSendWeekly(actor, body.donVi, "2026-12-09");
     if (!allowed) return json(route, { ok: false, error: "Không có quyền" }, 403);
     const rep = state.reports.get(`${body.donVi}|${body.tuan}`);
     if (!rep) return json(route, { ok: false, error: "Chưa có báo cáo" }, 404);
-    const problem = weeklyTransitionError(body.action, rep.status, { blocking: countBlocking(rep.stored.issues), reason: body.lyDo });
+    const problem = weeklyTransitionError(body.action, rep.status, { blocking: countBlocking(rep.stored.issues) });
     if (problem) return json(route, { ok: false, error: problem }, 409);
     const at = new Date().toISOString();
     if (body.action === "submit") Object.assign(rep, { status: "pending", sentAt: at, snapshot: rep.stored, returnReason: null });
-    if (body.action === "approve") rep.status = "approved";
-    if (body.action === "return") Object.assign(rep, { status: "returned", returnReason: body.lyDo });
+    if (body.action === "reopen") Object.assign(rep, { status: "draft" });
     rep.log.unshift({ at, actorName: actor.fullName, text: body.action });
     state.actions.push(`${body.action}:${body.donVi}|${body.tuan}`);
     return json(route, { ok: true });
