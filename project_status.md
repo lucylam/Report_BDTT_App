@@ -1,7 +1,7 @@
 # PROJECT STATUS · WebApp_BDTT & Cổng quản lý Xưởng Điều khiển
 
 > **Tài liệu sống (Living Document):** Tổng hợp toàn bộ lịch sử, mục tiêu, công nghệ, cấu trúc mã nguồn, lược đồ dữ liệu, hiện trạng và hướng dẫn nhập môn cho bất kỳ thành viên hoặc AI agent mới nào tiếp nhận dự án.  
-> **Cập nhật lần cuối:** 16/12/2026 (nhánh `claude/project-thread-nsliia`, PR #20: thêm Cài đặt giao diện)
+> **Cập nhật lần cuối:** 16/12/2026 (sửa chọn đội Báo cáo tuần, dữ liệu mẫu tài khoản test dừng ở Cập nhật sổ việc)
 > **Quy tắc bắt buộc:** Mọi agent trước khi bắt đầu việc phải đọc file này, và sau khi hoàn tất bất kỳ thay đổi nào (tính năng, sửa lỗi lớn, migration, đổi cấu trúc/UI) **bắt buộc cập nhật lại file này** trước khi tạo PR.
 
 ---
@@ -195,6 +195,7 @@ Giao diện FI đã chuẩn hoá theo v10 (16/12): tab Sáng kiến của tôi �
 | 16/12/2026 | `claude/project-thread-nsliia` (PR #20) | Cài đặt giao diện đợt 1 (`/xuong/cai-dat`, `lib/uiPrefs.ts`); đổi cỡ chữ px → rem trong trang Xưởng (giữ nguyên ở mức Vừa) |
 | 16/12/2026 | `claude/project-thread-nsliia` (PR #20) | Sửa lỗi tài khoản `test` mở tab Quỹ phép báo hết phiên (giả lập `/api/xuong/nghi-phep/danh-muc`); bỏ tab Tra cứu khi duyệt (API giữ); đổi tên: "Danh mục & quỹ phép" → Quỹ phép, "Kế hoạch nghỉ phép" → **Kế hoạch làm việc**, nhãn ngắn "Báo cáo" → Báo cáo tuần; menu Vai trò & Nhật ký chỉ hiện cho Quản trị viên (vai trò `admin`) |
 | 16/12/2026 | `claude/project-thread-nsliia` (PR #20) | Kế hoạch làm việc: chức danh Đội trưởng / Tổ trưởng TC (`unitHeadTitle`); QĐ không cần xác nhận đã điền; QĐ duyệt kèm nhận xét / trả lại kèm lý do, gửi thông báo chuông cho Đội/Tổ trưởng (`lib/xuong/leave/notify.ts`, `/api/notifications` hiện thêm module `xuong`) |
+| 16/12/2026 | `claude/bao-cao-tuan-chon-doi-*` | Sửa lỗi không chuyển được đội/tab ở Báo cáo tuần khi trang mở sẵn với `?donVi=` (bản build: `router.replace` kẹt) → đổi tham số URL bằng `window.history.replaceState` (cả trang Kế hoạch làm việc). Tài khoản test: tuần hiện tại cả 3 đội ở bước "Cập nhật sổ việc" (khóa dữ liệu `xuong_test_db_v4`, tự nạp lại mẫu) |
 
 ---
 

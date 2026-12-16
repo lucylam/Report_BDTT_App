@@ -56,7 +56,7 @@ import type { XuongActor } from "@/lib/xuong/types";
 export const TEST_ACCOUNT_KEY = "xuong_test_account";
 export const TEST_MODE_KEY = "xuong_test_mode";
 export const TEST_ROLE_KEY = "xuong_test_role";
-export const TEST_DB_KEY = "xuong_test_db_v3";
+export const TEST_DB_KEY = "xuong_test_db_v4";
 
 const buildTestPortalModules = (actor: XuongActor): AccessiblePortalModule[] => {
   const isAdmin = actor.roles.some((r) => r.role === "admin");
@@ -287,9 +287,9 @@ const createSeedDb = (): LocalTestDb => {
     "tbch|2026-W49": makeFromReal("tbch", "2026-W49", SEED.tbch_W49, "approved", "Lý Ngọc Lĩnh", "Quách Kía"),
     "tbhtdk|2026-W49": makeFromReal("tbhtdk", "2026-W49", SEED.tbhtdk_W49, "approved", "Võ Quang Minh", "Quách Kía"),
     "tbdl|2026-W49": makeFromReal("tbdl", "2026-W49", SEED.tbdl_W49, "approved", "Nguyễn Thanh Hải", "Quách Kía"),
-    // Tuần hiện tại: TBCH & TBHTĐK đã gửi (chờ QĐ), TBĐL đang soạn (dữ liệu thật W50) để test luồng Tổ trưởng → Đội trưởng → Tổng hợp → Quản đốc
-    [`tbch|${curWeek}`]: makeFromReal("tbch", curWeek, SEED.tbch_W49, "pending", "Lý Ngọc Lĩnh", null),
-    [`tbhtdk|${curWeek}`]: makeFromReal("tbhtdk", curWeek, SEED.tbhtdk_W49, "pending", "Võ Quang Minh", null),
+    // Tuần hiện tại: cả 3 đội dừng ở bước "Cập nhật sổ việc" (đang soạn) để Đội trưởng tự thử luồng nhập → gửi
+    [`tbch|${curWeek}`]: makeFromReal("tbch", curWeek, SEED.tbch_W49, "draft", null, null),
+    [`tbhtdk|${curWeek}`]: makeFromReal("tbhtdk", curWeek, SEED.tbhtdk_W49, "draft", null, null),
     [`tbdl|${curWeek}`]: makeFromReal("tbdl", curWeek, SEED.tbdl_W50, "draft", null, null)
   };
 

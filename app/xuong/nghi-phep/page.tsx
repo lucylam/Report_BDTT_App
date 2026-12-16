@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
 import { V10PillTabs } from "@/components/v10/V10Visuals";
 import { XuongShell } from "@/components/xuong/XuongShell";
@@ -42,7 +42,6 @@ const visibleTabs = (me: XuongMe, today: string): readonly TabDef[] => {
 
 const XuongLeavePage = (): React.ReactElement => {
   const { state: me } = useXuongWorkspace();
-  const router = useRouter();
   const pathname = usePathname() ?? "/xuong/nghi-phep";
   const params = useSearchParams();
   const today = useMemo(() => getXuongToday(), []);
@@ -59,9 +58,10 @@ const XuongLeavePage = (): React.ReactElement => {
         else next.set(key, value);
       }
       const query = next.toString();
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+      // Chỉ đổi tham số URL: History API (router.replace bị kẹt khi trang mở sẵn với tham số).
+      window.history.replaceState(null, "", query ? `${pathname}?${query}` : pathname);
     },
-    [params, pathname, router]
+    [params, pathname]
   );
 
   const readyMe = me.status === "ready" ? me.me : null;
