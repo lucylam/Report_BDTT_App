@@ -53,7 +53,7 @@
 
 **Phần B.** Ngày 16/12/2026 đã áp dụng lên production 3 migration `20261216010504_fi_periods`, `20261216010606_fi_write`, `20261216010630_fi_monthly_allocation` (theo lựa chọn của anh Vinh) và bật `app_modules.is_active` cho FI để thử trên preview. Bản sao lưu và hai script nạp staging chứa dữ liệu nội bộ nằm ngoài lịch sử Git.
 
-**Tài liệu đính kèm.** Migration `20261216030000_fi_documents` cho phép `fi_sk_images.stage = 'document'` và thêm định dạng PDF, Word, Excel, PowerPoint cho bucket `fi-images` (giữ giới hạn 10 MB/tệp). Đã thử trên bản khôi phục production. Chưa áp lên production, chờ anh Vinh đồng ý.
+**Tài liệu đính kèm.** Migration `20261216021539_fi_documents` cho phép `fi_sk_images.stage = 'document'` và thêm định dạng PDF, Word, Excel, PowerPoint cho bucket `fi-images` (giữ giới hạn 10 MB/tệp). Đã thử trên bản khôi phục production, áp lên production ngày 16/12/2026 theo đồng ý của anh Vinh.
 
 Tác vụ `GET /api/cron/fi-completion` nhận Bearer `CRON_SECRET`, kiểm tra ngày tại Xưởng và thu hồi ảnh chờ dọn. Lịch chạy khai báo trong `vercel.json` (Vercel Schedules, tên `fi-completion`, 00:15 giờ Việt Nam hằng ngày). Route chỉ chạy khi biến `CRON_SECRET` (chuỗi ngẫu nhiên ≥ 16 ký tự) đã đặt trên Vercel Production; thiếu biến thì trả 403 và không làm gì.
 
