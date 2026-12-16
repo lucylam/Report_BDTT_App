@@ -41,6 +41,24 @@
 | An toàn dữ liệu | Trước mỗi migration production: có bản `pg_dump` và đã thử khôi phục đạt; dữ liệu BDTT 2026 còn nguyên sau migration. Backup tự động hằng ngày khi nâng gói |
 | Kiểm thử tự động | Unit test cho cột tổng, quỹ phép, mã ghép, ngày làm việc còn lại, % KHMT; e2e (Playwright) cho: điền → duyệt 2 cấp → xuất phụ lục; gửi báo cáo đội → nhận → báo cáo Xưởng |
 
+### Nghiệm thu chuyển dữ liệu FI, 15–16/12/2026
+
+| Kiểm tra trên BDTT production | Kết quả |
+|---|---|
+| Schema | Version `20261215135703` đã có trong lịch sử migration |
+| Đối chiếu tổng quát bằng `05_verify.sql` | 12/12 đạt, gồm 192 sáng kiến, 55 quyền, 23 bộ đếm mã, 24 đánh giá tháng và 574 dòng nhật ký |
+| Ảnh | 95 dòng FI khớp 95 đối tượng trong bucket riêng tư. Kích thước và MD5 của cả 95 ảnh khớp bản sao lưu |
+| Ma trận KHMT 2026 | Khớp 48 ô của 4 tổ trên cả SQL và hàm dựng ma trận của ứng dụng |
+| Dọn dữ liệu tạm | Đã chạy `06_cleanup.sql` sau đối chiếu và xác nhận schema `fi_stage` đã được gỡ |
+
+**Phần B.** Ngày 16/12/2026 đã áp dụng lên production 3 migration `20261216010504_fi_periods`, `20261216010606_fi_write`, `20261216010630_fi_monthly_allocation` (theo lựa chọn của anh Vinh) và bật `app_modules.is_active` cho FI để thử trên preview. Bản sao lưu và hai script nạp staging chứa dữ liệu nội bộ nằm ngoài lịch sử Git.
+
+**Tài liệu đính kèm.** Migration `20261216021539_fi_documents` cho phép `fi_sk_images.stage = 'document'` và thêm định dạng PDF, Word, Excel, PowerPoint cho bucket `fi-images` (giữ giới hạn 10 MB/tệp). Đã thử trên bản khôi phục production, áp lên production ngày 16/12/2026 theo đồng ý của anh Vinh.
+
+Tác vụ `GET /api/cron/fi-completion` nhận Bearer `CRON_SECRET`, kiểm tra ngày tại Xưởng và thu hồi ảnh chờ dọn. Lịch chạy khai báo trong `vercel.json` (Vercel Schedules, tên `fi-completion`, 00:15 giờ Việt Nam hằng ngày). Route chỉ chạy khi biến `CRON_SECRET` (chuỗi ngẫu nhiên ≥ 16 ký tự) đã đặt trên Vercel Production; thiếu biến thì trả 403 và không làm gì.
+
+Kiểm thử cục bộ dùng nhân sự và sáng kiến giả. PostgreSQL đã chạy luồng tạo nháp, gửi, duyệt, nhập đánh giá, chốt phân bổ và từ chối sửa kỳ đã khóa. 12 lượt đăng ký song song nhận 12 mã riêng. Playwright đã chạy luồng đăng ký kèm ảnh, duyệt và gán tháng trên desktop và màn hình 390 px với API giả lập. Nghiệm thu của người dùng cần thực hiện trên môi trường FI đã bật đủ API và Storage.
+
 ## 4. Phương án lùi
 
 - Nghỉ phép: trong thí điểm giữ Google Sheet. Nếu không đạt tốc độ: Google Sheet làm nơi nhập, web đồng bộ về để duyệt, xuất phụ lục, tra cứu.

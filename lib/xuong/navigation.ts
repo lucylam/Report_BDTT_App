@@ -27,6 +27,11 @@ export interface XuongPortalLink {
 /** Lối về bảng điều hành chung cũ (trang "/" không tự chuyển sang /xuong khi có ?cong=chung). */
 export const PORTAL_HOME_HREF = "/?cong=chung";
 
+export const isXuongToolModule = (module: Pick<XuongPortalLink, "key" | "href">): boolean =>
+  module.key === "fi"
+    ? module.href === "/xuong/fi"
+    : Boolean(module.href) && module.key !== "xuong" && !isXuongRoute(module.href);
+
 /** Chuẩn hóa tên đơn vị hiển thị ở thẻ tài khoản (nvx / Nhân viên Xưởng -> Xưởng Điều khiển). */
 export const formatXuongUnitLabel = (
   unitId: string | null | undefined,
@@ -54,7 +59,7 @@ export const getXuongNavigation = (
 ): readonly XuongNavGroup[] => {
   // Mở các công tác thuộc Xưởng (BDTT, AM...) ngay dưới nhóm Nhiệm vụ Xưởng trên sidebar.
   const moduleItems: XuongNavItem[] = portalModules
-    .filter((module) => module.key !== "xuong" && module.href && !module.href.startsWith("/xuong"))
+    .filter(isXuongToolModule)
     .map((module) => ({
       key: `module-${module.key}`,
       label: PORTAL_LABELS[module.key] ?? module.label,

@@ -102,6 +102,20 @@ Bảng GĐ2 đã tạo trên production ngày 14/12/2026 (migration `20261214000
 - Bảng **mới** từ nay vẫn theo mục 1–3 (tiếng Anh). Nếu sau này muốn đổi `cv_*`/`pr_*` sang tiếng Anh: thêm migration mới đổi giá trị theo từng bước, có backup đã thử khôi phục và anh Vinh đồng ý.
 - Production còn các phần tương thích không có trong quy ước: bảng cũ `wr_month_numbers` (thay bằng `wr_pm_monthly`), cột cũ `wr_reports.bddk_kh`… `return_reason`, `wr_gsheet_sources.enabled`, `wr_reports.status` nhận cả `nhap/da_gui/da_nhan/tra_lai` (migration `20261214082624`, `20261214082653`). Code chỉ dùng giá trị tiếng Anh. Dọn các phần này là việc riêng, cần anh Vinh đồng ý.
 
+### 4b. Sáng kiến cải tiến FI
+
+Migration `20261215135703_fi_schema.sql` tạo 6 bảng tiền tố `fi_`. Sáng kiến dùng khóa chính kiểu `text` để giữ liên kết với lịch sử và ảnh. Tác giả, người tạo và người sửa tham chiếu mã nhân viên trong `core_employees`. Đơn vị dùng `core_org_units.id`. Trường `legacy_team` giữ tên tổ dùng trong mã sáng kiến cũ.
+
+| Dữ liệu | Giá trị trong DB |
+|---|---|
+| Trạng thái sáng kiến | `draft`, `submitted`, `need_more_info`, `reviewed`, `approved`, `rejected`, `deferred`, `cancelled`, `completed` |
+| Đánh giá tháng | `not_completed`, `completed`, `good`, `excellent` |
+| Vai trò FI | `staff`, `team_account`, `fi_coordinator`, `workshop_leader`, `fi_admin` |
+
+Quyền nghiệp vụ lấy từ membership FI đang hoạt động trong `app_module_memberships`. Quyền quản trị kỹ thuật và quyền điều phối FI được cấp riêng. Do ứng dụng đăng nhập bằng cookie HMAC và server dùng service role, API phải tự kiểm quyền trước khi trả dữ liệu hoặc ký URL ảnh. Ảnh nằm trong bucket riêng tư `fi-images`, theo đường dẫn `sk/<sk_id>/<image_id>.<ext>`, liên kết qua `fi_sk_images.file_id` tới `core_files.id`.
+
+FI giữ vai trò `team_account` theo đơn vị. Từ kỳ 07/2026, `fi_coordinator` và `fi_admin` có thể ghi đánh giá tháng với nguồn `manual`. Các kỳ đã khóa chặn đăng ký và các thay đổi ảnh hưởng kỳ KHMT như web cũ. Bản triển khai cấp thao tác khóa và mở khóa thủ công cho `fi_admin`. Bản nháp chỉ hiện với tác giả hoặc người tạo. API và policy đọc phần B cùng áp dụng quy tắc này.
+
 ## 5. Thay đổi schema sau này
 
 - Migration Xưởng (9 file `2026120900*_xuong_*.sql`) **chưa chạy production** nên được sửa thẳng khi chuẩn hóa 09/12/2026. DB thử đã chạy bản cũ: xóa phần Xưởng bằng `docs/cong-quan-ly-xuong/supabase/reset_xuong_thu.sql` rồi chạy lại 9 file.
