@@ -152,6 +152,8 @@ Production đã tiếp nhận `fi_sk`, `fi_sk_images`, `fi_sk_code_sequences`, `
 
 Nhánh FI bổ sung trang `/xuong/fi`, API `/api/xuong/fi`, khóa kỳ, hàng đợi dọn ảnh và các hàm SQL ghi sáng kiến, cấp mã và phân bổ tháng. Ngày 16/12/2026 đã áp 3 migration phần B lên production và bật module FI để thử trên preview; giao diện chưa vào `main`.
 
+Giao diện FI đã chuẩn hoá theo v10 (16/12): tab Sáng kiến của tôi · Duyệt sáng kiến (chỉ `fi_admin`, `fi_coordinator`) · Tất cả sáng kiến · FI Dashboard, tab và năm nằm trên URL (`?tab=`, `?nam=`); nút Đăng ký sáng kiến mở pop-up; danh sách có chip trạng thái kèm số, bảng v10 trên máy tính và thẻ trên điện thoại; Dashboard có 4 KPI và ma trận tô màu theo phân bổ; pop-up chi tiết 2 cột, ảnh dạng lưới.
+
 ---
 
 ## 5. Tình trạng hiện tại (cập nhật 16/12/2026)
@@ -182,6 +184,7 @@ Nhánh FI bổ sung trang `/xuong/fi`, API `/api/xuong/fi`, khóa kỳ, hàng đ
 | 15/12/2026 | PR `#14` (`5a9a16a`) | Thiết kế lại Mobile 3 tab Floating Pill (`Tổng quan`, `Việc của tôi` làm mờ, `Công cụ`), trang App Launcher `/xuong/cong-cu` dạng lưới khối icon, Header mobile 1 dòng thoáng kiểu *Revixo*, KPI 2×2 trên `/xuong`, làm mờ chưa cho bấm `Việc của tôi`, `BDTT`, `AM` trên cả Mobile & Desktop sidebar |
 | 15/12/2026 | PR `#15`, `#16` (`e5950d6`) | Bộ icon phân hệ 2 theme (`XuongModuleIcon.tsx`: Bộ A Trắng sứ 3D cho theme sáng, Bộ B Kính xanh ngọc phát sáng cho theme tối), làm lại Mobile App Icon bo tròn 3D + bóng đổ (`app-icon-192/512.png`, `app-icon-maskable-512.png`, `apple-touch-icon.png`, `sw.js` v5), thu gọn `/xuong/cong-cu` thành 4 icon 1 hàng, thẻ tài khoản 3 dòng (`nvx` ghi `Xưởng Điều khiển`), ẩn nút `Mở Báo cáo tuần` trên mobile, hỗ trợ đăng nhập tài khoản `test`/`test` mặc định Chế độ Test lưu `localStorage`, và đổi bộ chọn vai trò test sang dropdown 55 CBCNV chia 5 đơn vị |
 | 15/12/2026 | `xuong/chung-dong-bo-prod-tai-lieu` | Đưa 3 migration chỉ có trên production vào repo (đúng version), chốt giữ tên `cv_*`/`pr_*` (sửa docs 05–08, 13 mục 4a), khóa tài khoản `test`/`test` chỉ chạy khi bật `NEXT_PUBLIC_XUONG_TEST_MODE=1` |
+| 16/12/2026 | `claude/project-thread-nsliia` | Chuẩn hoá giao diện FI theo v10 (tab mới, pop-up đăng ký, bộ lọc chip, KPI, ma trận màu, chi tiết 2 cột) |
 | 16/12/2026 | `xuong/fi-migration` | Hoàn tất đối chiếu FI trên production, bổ sung module Next.js trên nhánh cục bộ |
 
 ---

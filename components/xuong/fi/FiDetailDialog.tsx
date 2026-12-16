@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Badge, Button, Dialog } from "@/components/ui";
+import { Alert, Badge, Button, Dialog, Field, Icon, Input, SectionSkeleton, Select, Textarea } from "@/components/ui";
 import { canDeleteFiImage, fiAllowedActions } from "@/lib/xuong/fi/workflow";
 import { compressPhotoToDataUrl } from "@/lib/photo";
 import { FiEditor } from "./FiEditor";
@@ -136,41 +136,104 @@ export function FiDetailDialog({
     ["registration", "Ảnh đăng ký"],
     ["completion", "Ảnh hoàn thành"]
   ].filter(([stage]) => allowed.some((v) => v === "image_" + stage));
+  const uploadImage = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!item) return;
+    const formEl = e.currentTarget;
+    const form = new FormData(formEl);
+    const file = form.get("file");
+    if (!(file instanceof File) || !file.size || file.size > 10 * 1024 * 1024) {
+      setError("Chọn một ảnh tối đa 10 MB.");
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      setBusy(true);
+      try {
+        const url = await compressPhotoToDataUrl(file);
+        form.set("file", await (await fetch(url)).blob(), file.name.replace(/\.[^.]+$/, "") + ".jpg");
+      } catch {
+        setError("Chưa tối ưu được ảnh. Hãy chọn ảnh nhỏ hơn.");
+        return;
+      } finally {
+        setBusy(false);
+      }
+    }
+    form.set("revision", String(item.revision));
+    if (!form.get("stage")) form.set("stage", imageStages[0][0]);
+    void mutate(path + "/images", { method: "POST", body: form }, "Đã tải ảnh lên.");
+    formEl.reset();
+  };
+  const deleteImage = (imageId: string) => {
+    if (!item || !window.confirm("Xóa ảnh minh chứng này?")) return;
+    void mutate(
+      path + "/images?revision=" + item.revision + "&image_id=" + encodeURIComponent(imageId),
+      { method: "DELETE" },
+      "Đã xóa ảnh."
+    );
+  };
+  const noteRequired = ["reject", "defer", "cancel", "request_info"].includes(action);
+  const imageGroups = data
+    ? (
+        [
+          ["registration", "Ảnh đăng ký"],
+          ["completion", "Ảnh hoàn thành"]
+        ] as const
+      )
+        .map(([stage, label]) => ({ stage, label, images: data.images.filter((img) => img.stage === stage) }))
+        .filter((g) => g.images.length > 0)
+    : [];
+
   return (
     <Dialog
-      className="fi fi-dialog sm:max-w-3xl"
+      className="fi fi-dialog relative sm:!max-w-5xl"
       title={item?.title ?? "Chi tiết sáng kiến"}
       eyebrow={item?.sk_code}
       onClose={closeDialog}
     >
-      <div className="fi-controls fi-dialog-top">
-        {item && <Badge tone={statusTone[item.status]}>{statuses[item.status]}</Badge>}
-        <Button variant="secondary" size="sm" disabled={busy} onClick={closeDialog}>
-          Đóng
-        </Button>
-      </div>
+      <button
+        type="button"
+        aria-label="Đóng"
+        className="fi-close focus-ring"
+        disabled={busy}
+        onClick={closeDialog}
+      >
+        <Icon className="h-4 w-4" name="close" />
+      </button>
+      {item && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          <Badge tone={statusTone[item.status] ?? "neutral"}>{statuses[item.status] ?? item.status}</Badge>
+          {item.execution_status && (
+            <Badge tone="neutral">{executionLabels[item.execution_status] ?? item.execution_status}</Badge>
+          )}
+          {item.consider_for_khmt && (
+            <Badge tone="primary">
+              KHMT {item.khmt_month}/{item.khmt_year}
+            </Badge>
+          )}
+        </div>
+      )}
       {error && (
-        <div role="alert" className="fi-error">
+        <Alert className="mt-3" tone="danger">
           {error}{" "}
           <button
             type="button"
-            className="underline"
+            className="font-semibold underline"
             onClick={() => {
               setError("");
               setVersion(version + 1);
             }}
           >
-            Tải lại chi tiết
+            Tải lại
           </button>
-        </div>
+        </Alert>
       )}
       {notice && (
-        <p className="fi-notice" role="status">
-          {notice}
-        </p>
+        <Alert className="mt-3" tone="success">
+          <span role="status">{notice}</span>
+        </Alert>
       )}
       {!item || !data ? (
-        !error && <p role="status">Đang tải chi tiết…</p>
+        !error && <SectionSkeleton label="Đang tải chi tiết…" rows={4} />
       ) : edit ? (
         <FiEditor
           item={item}
@@ -179,244 +242,210 @@ export function FiDetailDialog({
           onCancel={() => setEdit(false)}
         />
       ) : (
-        <>
-          <p className="fi-meta">
-            {item.author_name} · {units[item.org_unit_id] ?? item.org_unit_id} · {asDate(item.created_at)}
-          </p>
-          <dl className="fi-fields">
-            <dt>Nội dung cải tiến</dt>
-            <dd>{item.content_description}</dd>
-            <dt>Kế hoạch hoàn thành</dt>
-            <dd>{item.completion_plan}</dd>
-            {item.execution_status && (
-              <>
-                <dt>Tiến độ thực hiện</dt>
-                <dd>
-                  {executionLabels[item.execution_status]}
-                  {item.execution_note && " · " + item.execution_note}
-                </dd>
-              </>
+        <div className="fi-detail">
+          <div className="fi-detail-main">
+            <section className="fi-block">
+              <h3 className="fi-block-title">Nội dung cải tiến</h3>
+              <p className="fi-prose">{item.content_description}</p>
+            </section>
+            <section className="fi-block">
+              <h3 className="fi-block-title">Kế hoạch hoàn thành</h3>
+              <p className="fi-prose">{item.completion_plan}</p>
+            </section>
+            {item.execution_note && (
+              <section className="fi-block">
+                <h3 className="fi-block-title">Ghi chú tiến độ</h3>
+                <p className="fi-prose">{item.execution_note}</p>
+              </section>
             )}
-            {item.consider_for_khmt && (
-              <>
-                <dt>Tháng KHMT</dt>
-                <dd>
-                  {item.khmt_month}/{item.khmt_year}
-                </dd>
-              </>
-            )}
-            {item.fi_coordinator_comments && (
-              <>
-                <dt>Nhận xét điều phối</dt>
-                <dd>{item.fi_coordinator_comments}</dd>
-              </>
-            )}
-            {item.workshop_leader_conclusion && (
-              <>
-                <dt>Kết luận của Xưởng</dt>
-                <dd>{item.workshop_leader_conclusion}</dd>
-              </>
-            )}
-            {item.decision_note && (
-              <>
-                <dt>Ghi chú quyết định</dt>
-                <dd>{item.decision_note}</dd>
-              </>
-            )}
-          </dl>
-          {allowed.includes("edit") && (
-            <Button variant="secondary" disabled={busy} onClick={() => setEdit(true)}>
-              Sửa nội dung
-            </Button>
-          )}
-          {(data.images.length > 0 || imageStages.length > 0) && (
-            <section className="fi-section">
-              <h3>Ảnh minh chứng</h3>
-              {data.images.length > 0 && (
-                <ul className="fi-images">
-                  {data.images.map((image) => (
-                    <li key={image.id}>
-                      {image.signed_url ? (
-                        <a href={image.signed_url} target="_blank" rel="noreferrer" className="focus-ring">
-                          {/* Signed Storage URLs are private and must bypass the shared Next image cache. */}
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={image.signed_url} loading="lazy" alt={image.file_name} />
-                        </a>
-                      ) : (
-                        <span>Ảnh chưa khả dụng</span>
-                      )}
-                      <small>{image.stage === "completion" ? "Hoàn thành" : "Đăng ký"}</small>
-                      {canDeleteFiImage(fiActor(overview), item, image) && (
-                        <button
-                          type="button"
-                          className="fi-text-action"
-                          disabled={busy}
-                          onClick={() => {
-                            if (window.confirm("Xóa ảnh minh chứng này?"))
-                              void mutate(
-                                path +
-                                  "/images?revision=" +
-                                  item.revision +
-                                  "&image_id=" +
-                                  encodeURIComponent(image.id),
-                                { method: "DELETE" },
-                                "Đã xóa ảnh."
-                              );
-                          }}
-                        >
-                          Xóa ảnh
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {imageStages.length > 0 && (
-                <form
-                  className="fi-form"
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    const form = new FormData(e.currentTarget);
-                    const file = form.get("file");
-                    if (!(file instanceof File) || !file.size || file.size > 10 * 1024 * 1024) {
-                      setError("Chọn một ảnh tối đa 10 MB.");
-                      return;
-                    }
-                    if (file.size > 4 * 1024 * 1024) {
-                      setBusy(true);
-                      try {
-                        const url = await compressPhotoToDataUrl(file);
-                        form.set(
-                          "file",
-                          await (await fetch(url)).blob(),
-                          file.name.replace(/\.[^.]+$/, "") + ".jpg"
-                        );
-                      } catch {
-                        setError("Chưa tối ưu được ảnh. Hãy chọn ảnh nhỏ hơn.");
-                        return;
-                      } finally {
-                        setBusy(false);
-                      }
-                    }
-                    form.set("revision", String(item.revision));
-                    void mutate(path + "/images", { method: "POST", body: form }, "Đã tải ảnh lên.");
-                  }}
-                >
-                  <div className="fi-filters">
-                    <label>
-                      Giai đoạn ảnh
-                      <select name="stage">
+            {(
+              [
+                ["Nhận xét điều phối", item.fi_coordinator_comments],
+                ["Kết luận của Xưởng", item.workshop_leader_conclusion],
+                ["Ghi chú quyết định", item.decision_note]
+              ] as const
+            )
+              .filter(([, v]) => v)
+              .map(([label, v]) => (
+                <section className="fi-block" key={label}>
+                  <h3 className="fi-block-title">{label}</h3>
+                  <p className="fi-prose">{v}</p>
+                </section>
+              ))}
+            {(imageGroups.length > 0 || imageStages.length > 0) && (
+              <section className="fi-block">
+                <h3 className="fi-block-title">Ảnh minh chứng</h3>
+                {imageGroups.map((group) => (
+                  <div key={group.stage} className="grid gap-1.5">
+                    {imageGroups.length > 1 || group.stage === "completion" ? (
+                      <p className="fi-sub">
+                        {group.label} · {group.images.length}
+                      </p>
+                    ) : null}
+                    <ul className="fi-gallery">
+                      {group.images.map((image) => (
+                        <li key={image.id}>
+                          {image.signed_url ? (
+                            <a href={image.signed_url} target="_blank" rel="noreferrer" className="focus-ring">
+                              {/* Signed Storage URLs are private and must bypass the shared Next image cache. */}
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={image.signed_url} loading="lazy" alt={image.file_name} />
+                            </a>
+                          ) : (
+                            <span className="fi-gallery-missing">Ảnh chưa khả dụng</span>
+                          )}
+                          {canDeleteFiImage(fiActor(overview), item, image) && (
+                            <button
+                              type="button"
+                              className="fi-gallery-del focus-ring"
+                              aria-label={`Xóa ảnh ${image.file_name}`}
+                              title="Xóa ảnh"
+                              disabled={busy}
+                              onClick={() => deleteImage(image.id)}
+                            >
+                              <Icon className="h-3.5 w-3.5" name="close" strokeWidth={2.2} />
+                            </button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+                {imageGroups.length === 0 && <p className="fi-sub">Chưa có ảnh.</p>}
+                {imageStages.length > 0 && (
+                  <form className="fi-upload" onSubmit={uploadImage}>
+                    {imageStages.length > 1 && (
+                      <Select aria-label="Giai đoạn ảnh" name="stage" className="w-auto">
                         {imageStages.map(([k, label]) => (
                           <option key={k} value={k}>
                             {label}
                           </option>
                         ))}
-                      </select>
-                    </label>
-                    <label>
-                      Chọn ảnh
-                      <input type="file" name="file" required accept="image/jpeg,image/png,image/webp" />
-                    </label>
-                  </div>
-                  <Button size="sm" variant="secondary" disabled={busy} type="submit">
-                    Tải ảnh lên
-                  </Button>
-                </form>
-              )}
-            </section>
-          )}
-          {!!actions.length && (
-            <section className="fi-section">
-              <h3>Xử lý sáng kiến</h3>
-              <form className="fi-form" onSubmit={submitAction}>
-                <label>
-                  Thao tác
-                  <select value={action} required onChange={(e) => setAction(e.target.value)}>
+                      </Select>
+                    )}
+                    <input
+                      aria-label="Chọn ảnh"
+                      className="fi-file focus-ring"
+                      type="file"
+                      name="file"
+                      required
+                      accept="image/jpeg,image/png,image/webp"
+                    />
+                    <Button size="sm" variant="secondary" disabled={busy} type="submit">
+                      <Icon className="h-4 w-4" name="upload" />
+                      Tải ảnh lên
+                    </Button>
+                  </form>
+                )}
+              </section>
+            )}
+          </div>
+          <aside className="fi-detail-side">
+            <dl className="fi-facts">
+              <div>
+                <dt>Tác giả</dt>
+                <dd>{item.author_name}</dd>
+              </div>
+              <div>
+                <dt>Đơn vị</dt>
+                <dd>{units[item.org_unit_id] ?? item.org_unit_id}</dd>
+              </div>
+              <div>
+                <dt>Tháng đăng ký</dt>
+                <dd>
+                  {item.registration_month}/{item.registration_year}
+                </dd>
+              </div>
+              <div>
+                <dt>Tạo lúc</dt>
+                <dd>{asDate(item.created_at)}</dd>
+              </div>
+            </dl>
+            {allowed.includes("edit") && (
+              <Button size="sm" variant="secondary" full disabled={busy} onClick={() => setEdit(true)}>
+                Sửa nội dung
+              </Button>
+            )}
+            {!!actions.length && (
+              <form className="fi-actions" onSubmit={submitAction}>
+                <h3 className="fi-block-title">Xử lý sáng kiến</h3>
+                <Field label="Thao tác">
+                  <Select value={action} required onChange={(e) => setAction(e.target.value)}>
                     <option value="">Chọn thao tác</option>
                     {actions.map(({ value, label }) => (
                       <option key={value} value={value}>
                         {label}
                       </option>
                     ))}
-                  </select>
-                </label>
+                  </Select>
+                </Field>
                 {action === "assign_khmt" && (
-                  <label>
-                    Tháng tính KHMT
-                    <input name="period" type="month" required defaultValue={today.slice(0, 7)} />
-                  </label>
+                  <Field label="Tháng tính KHMT">
+                    <Input name="period" type="month" required defaultValue={today.slice(0, 7)} />
+                  </Field>
                 )}
                 {action === "execution" && (
                   <>
-                    <label>
-                      Trạng thái thực hiện
-                      <select value={execution} onChange={(e) => setExecution(e.target.value)}>
+                    <Field label="Trạng thái thực hiện">
+                      <Select value={execution} onChange={(e) => setExecution(e.target.value)}>
                         {["in_progress", "paused", "completed"].map((v) => (
                           <option value={v} key={v}>
                             {executionLabels[v]}
                           </option>
                         ))}
-                      </select>
-                    </label>
-                    <label>
-                      Ngày hoàn thành{execution === "in_progress" ? " dự kiến" : ""}
-                      <input name="completion_date" type="date" required={execution !== "paused"} />
-                    </label>
-                    <label>
-                      Ghi chú tiến độ
-                      <textarea rows={2} name="execution_note" required={execution === "paused"} />
-                    </label>
+                      </Select>
+                    </Field>
+                    <Field label={`Ngày hoàn thành${execution === "in_progress" ? " dự kiến" : ""}`}>
+                      <Input name="completion_date" type="date" required={execution !== "paused"} />
+                    </Field>
+                    <Field label="Ghi chú tiến độ">
+                      <Textarea rows={2} name="execution_note" required={execution === "paused"} />
+                    </Field>
                   </>
                 )}
                 {action in actionNames && (
-                  <label>
-                    Ghi chú
-                    {["reject", "defer", "cancel", "request_info"].includes(action) ? " (bắt buộc)" : ""}
-                    <textarea
-                      name="reason"
-                      rows={2}
-                      required={["reject", "defer", "cancel", "request_info"].includes(action)}
-                    />
-                  </label>
+                  <Field label={`Ghi chú${noteRequired ? " (bắt buộc)" : ""}`}>
+                    <Textarea name="reason" rows={2} required={noteRequired} />
+                  </Field>
                 )}
                 {action && (
-                  <Button type="submit" disabled={busy} variant={action === "delete" ? "danger" : "primary"}>
+                  <Button type="submit" full disabled={busy} variant={action === "delete" ? "danger" : "primary"}>
                     {busy ? "Đang lưu…" : action === "delete" ? "Xác nhận xóa bản nháp" : "Xác nhận thao tác"}
                   </Button>
                 )}
               </form>
-            </section>
-          )}
-          <details className="fi-more fi-section">
-            <summary>Lịch sử trạng thái ({item.status_history.length})</summary>
-            <ol className="fi-timeline">
-              {[...item.status_history].reverse().map((entry, i) => (
-                <li key={i}>
-                  <strong>{historyStatus(entry.to_status) || "Cập nhật"}</strong>
-                  <span>
-                    {asDate(entry.changed_at)} · {entry.changed_by_name || entry.changed_by || "Hệ thống"}
-                  </span>
-                  {entry.reason && <p>{entry.reason}</p>}
-                </li>
-              ))}
-            </ol>
-          </details>
-          {data.audit.length > 0 && (
-            <details className="fi-more fi-section">
-              <summary>Nhật ký FI ({data.audit.length})</summary>
-              <ol className="fi-timeline">
-                {data.audit.map((entry) => (
-                  <li key={entry.id}>
-                    <strong>{actionNames[entry.action] ?? entry.action}</strong>
+            )}
+            <details className="fi-history">
+              <summary>Lịch sử trạng thái · {item.status_history.length}</summary>
+              <ol>
+                {[...item.status_history].reverse().map((entry, i) => (
+                  <li key={i}>
+                    <strong>{historyStatus(entry.to_status) || "Cập nhật"}</strong>
                     <span>
-                      {asDate(entry.created_at)} · {entry.actor_name || entry.actor}
+                      {asDate(entry.changed_at)} · {entry.changed_by_name || entry.changed_by || "Hệ thống"}
                     </span>
+                    {entry.reason && <p>{entry.reason}</p>}
                   </li>
                 ))}
               </ol>
             </details>
-          )}
-        </>
+            {data.audit.length > 0 && (
+              <details className="fi-history">
+                <summary>Nhật ký thao tác · {data.audit.length}</summary>
+                <ol>
+                  {data.audit.map((entry) => (
+                    <li key={entry.id}>
+                      <strong>{actionNames[entry.action] ?? entry.action}</strong>
+                      <span>
+                        {asDate(entry.created_at)} · {entry.actor_name || entry.actor}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            )}
+          </aside>
+        </div>
       )}
     </Dialog>
   );

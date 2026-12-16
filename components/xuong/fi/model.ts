@@ -122,3 +122,11 @@ export async function fiRequest<T>(path: string, init?: RequestInit): Promise<T>
 export function jsonBody(method: string, body: unknown): RequestInit {
   return { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
 }
+
+export const canRegister = (role: string): boolean =>
+  ["staff", "team_account", "fi_coordinator", "fi_admin"].includes(role);
+export const isReviewer = (role: string): boolean => role === "fi_admin" || role === "fi_coordinator";
+export const pendingStatuses = ["submitted", "reviewed", "need_more_info"];
+export const isPending = (item: Pick<FiSummary, "status">): boolean => pendingStatuses.includes(item.status);
+export const isMine = (item: Pick<FiSummary, "author_employee_id" | "created_by">, employeeId: string): boolean =>
+  item.author_employee_id === employeeId || item.created_by === employeeId;

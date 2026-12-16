@@ -106,7 +106,7 @@ test("Đăng ký có ảnh, duyệt và ghi nhận vào ma trận KHMT", async (
     return r.fulfill({ status: 404, json: { ok: false } });
   });
   await page.goto("/xuong/fi");
-  await page.getByRole("button", { name: "Đăng ký", exact: true }).click();
+  await page.getByRole("button", { name: "Đăng ký sáng kiến", exact: true }).click();
   await page.getByLabel("Tên sáng kiến").fill("Sáng kiến kiểm thử");
   await page.getByLabel("Nội dung cải tiến").fill("Nội dung thử");
   await page.getByLabel("Kế hoạch hoàn thành").fill("Dự kiến hoàn thành 01/01/2027");
@@ -133,8 +133,8 @@ test("Đăng ký có ảnh, duyệt và ghi nhận vào ma trận KHMT", async (
   await act("assign_khmt");
   await page.getByRole("button", { name: "Đóng", exact: true }).last().click();
   await page.getByRole("button", { name: "FI Dashboard", exact: true }).click();
-  await page.getByLabel("Năm", { exact: true }).fill("2026");
-  await page.getByLabel("Năm", { exact: true }).blur();
+  await page.goto(`/xuong/fi?tab=dashboard&nam=${year}`);
+  await expect(page.getByText(`Năm ${year}`, { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "TBCH tháng 7", exact: true })).toHaveText("1");
   await page.getByRole("button", { name: "TBCH tháng 7", exact: true }).click();
   await expect(page.getByText("Sáng kiến kiểm thử", { exact: true })).toBeVisible();
