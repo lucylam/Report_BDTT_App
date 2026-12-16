@@ -140,50 +140,23 @@ export function FiDetailDialog({
     ["registration", "Ảnh đăng ký"],
     ["completion", "Ảnh hoàn thành"]
   ].filter(([stage]) => allowed.some((v) => v === "image_" + stage));
-  const uploadImage = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!item || busy) return;
-    const formEl = e.currentTarget;
-    const form = new FormData(formEl);
-    const files = form.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
-    if (!files.length) {
-      setError("Chọn ít nhất một ảnh.");
-      return;
-    }
-    const stage = (String(form.get("stage") || imageStages[0][0]) as "registration" | "completion");
+  const uploadPicked = async (input: HTMLInputElement, stage: "registration" | "completion" | "document") => {
+    const files = Array.from(input.files ?? []).filter((f) => f.size > 0);
+    input.value = "";
+    if (!item || busy || !files.length) return;
+    const isDoc = stage === "document";
     setBusy(true);
     setError("");
-    setNotice("");
+    setNotice(isDoc ? "Đang tải tài liệu lên…" : "Đang nén và tải ảnh lên…");
     try {
-      await uploadFiImages(item.id, files, stage, item.revision);
-      formEl.reset();
-      if (mounted.current) changed(files.length > 1 ? `Đã tải ${files.length} ảnh lên.` : "Đã tải ảnh lên.");
+      if (isDoc) await uploadFiDocuments(item.id, files, item.revision);
+      else await uploadFiImages(item.id, files, stage, item.revision);
+      const unit = isDoc ? "tài liệu" : "ảnh";
+      if (mounted.current) changed(files.length > 1 ? `Đã tải ${files.length} ${unit} lên.` : `Đã tải ${unit} lên.`);
     } catch (err) {
       if (mounted.current) {
-        setError(err instanceof Error ? err.message : "Chưa tải được ảnh.");
-        setVersion((n) => n + 1);
-        onChange();
-      }
-    } finally {
-      if (mounted.current) setBusy(false);
-    }
-  };
-  const uploadDocuments = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!item || busy) return;
-    const formEl = e.currentTarget;
-    const files = new FormData(formEl).getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
-    if (!files.length) return setError("Chọn ít nhất một tài liệu.");
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      await uploadFiDocuments(item.id, files, item.revision);
-      formEl.reset();
-      if (mounted.current) changed(files.length > 1 ? `Đã tải ${files.length} tài liệu lên.` : "Đã tải tài liệu lên.");
-    } catch (err) {
-      if (mounted.current) {
-        setError(err instanceof Error ? err.message : "Chưa tải được tài liệu.");
+        setNotice("");
+        setError(err instanceof Error ? err.message : isDoc ? "Chưa tải được tài liệu." : "Chưa tải được ảnh.");
         setVersion((n) => n + 1);
         onChange();
       }
@@ -208,8 +181,13 @@ export function FiDetailDialog({
           ["completion", "Ảnh hoàn thành"]
         ] as const
       )
-        .map(([stage, label]) => ({ stage, label, images: data.images.filter((img) => img.stage === stage) }))
-        .filter((g) => g.images.length > 0)
+        .map(([stage, label]) => ({
+          stage,
+          label,
+          images: data.images.filter((img) => img.stage === stage),
+          canAdd: imageStages.some(([k]) => k === stage)
+        }))
+        .filter((g) => g.images.length > 0 || g.canAdd)
     : [];
 
   return (
@@ -337,36 +315,27 @@ export function FiDetailDialog({
                           )}
                         </li>
                       ))}
+                      {group.canAdd && (
+                        <li className="fi-gallery-add">
+                          <label className="focus-within:ring-2">
+                            <Icon className="h-5 w-5" name="camera" />
+                            <span>{busy ? "Đang tải…" : "Thêm ảnh"}</span>
+                            <input
+                              aria-label={imageGroups.length > 1 ? `Thêm ${group.label.toLowerCase()}` : "Thêm ảnh"}
+                              className="sr-only"
+                              type="file"
+                              multiple
+                              accept={FI_IMAGE_ACCEPT}
+                              disabled={busy}
+                              onChange={(e) => void uploadPicked(e.currentTarget, group.stage)}
+                            />
+                          </label>
+                        </li>
+                      )}
                     </ul>
                   </div>
                 ))}
                 {imageGroups.length === 0 && <p className="fi-sub">Chưa có ảnh.</p>}
-                {imageStages.length > 0 && (
-                  <form className="fi-upload" onSubmit={uploadImage}>
-                    {imageStages.length > 1 && (
-                      <Select aria-label="Giai đoạn ảnh" name="stage" className="w-auto">
-                        {imageStages.map(([k, label]) => (
-                          <option key={k} value={k}>
-                            {label}
-                          </option>
-                        ))}
-                      </Select>
-                    )}
-                    <input
-                      aria-label="Chọn ảnh"
-                      className="fi-file focus-ring"
-                      type="file"
-                      name="file"
-                      multiple
-                      required
-                      accept={FI_IMAGE_ACCEPT}
-                    />
-                    <Button size="sm" variant="secondary" disabled={busy} type="submit">
-                      <Icon className="h-4 w-4" name="upload" />
-                      Tải ảnh lên
-                    </Button>
-                  </form>
-                )}
               </section>
             )}
             {(documents.length > 0 || imageStages.length > 0) && (
@@ -400,25 +369,24 @@ export function FiDetailDialog({
                       </li>
                     ))}
                   </ul>
-                ) : (
+                ) : imageStages.length === 0 ? (
                   <p className="fi-sub">Chưa có tài liệu.</p>
-                )}
+                ) : null}
                 {imageStages.length > 0 && (
-                  <form className="fi-upload" onSubmit={uploadDocuments}>
+                  <label className="fi-doc-add focus-within:ring-2">
+                    <Icon className="h-4 w-4" name="upload" />
+                    <span>{busy ? "Đang tải…" : "Thêm tài liệu"}</span>
+                    <span className="fi-sub !mt-0">PDF, Word, Excel, PowerPoint · tối đa 10 MB/tệp</span>
                     <input
-                      aria-label="Chọn tài liệu"
-                      className="fi-file focus-ring"
+                      aria-label="Thêm tài liệu"
+                      className="sr-only"
                       type="file"
-                      name="file"
                       multiple
-                      required
                       accept={FI_DOC_ACCEPT}
+                      disabled={busy}
+                      onChange={(e) => void uploadPicked(e.currentTarget, "document")}
                     />
-                    <Button size="sm" variant="secondary" disabled={busy} type="submit">
-                      <Icon className="h-4 w-4" name="upload" />
-                      Tải tài liệu lên
-                    </Button>
-                  </form>
+                  </label>
                 )}
               </section>
             )}

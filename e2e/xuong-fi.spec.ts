@@ -121,12 +121,11 @@ test("Đăng ký có ảnh, duyệt và ghi nhận vào ma trận KHMT", async (
   });
   await expect(page.getByText("thuyet-minh.pdf")).toBeVisible();
   await page.getByRole("button", { name: "Lưu bản nháp" }).click();
-  await page.getByLabel("Chọn ảnh").setInputFiles({
+  await page.getByLabel("Thêm ảnh", { exact: true }).setInputFiles({
     name: "sample.png",
     mimeType: "image/png",
     buffer: Buffer.from("iVBORw0KGgo=", "base64")
   });
-  await page.getByRole("button", { name: "Tải ảnh lên" }).click();
   await expect(page.getByText("Đã tải ảnh lên.")).toBeVisible();
   const act = async (key: string) => {
     await page.getByRole("combobox", { name: "Thao tác", exact: true }).selectOption(key);
