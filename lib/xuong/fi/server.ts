@@ -86,7 +86,7 @@ export async function fiOverview(ctx: FiContext, year: number) {
     supabase.from("fi_period_guards").select("org_unit_id,year,month,is_locked,revision").eq("year", year),
     supabase
       .from("core_employees")
-      .select("id,full_name,auth_user_id,core_employee_assignments(org_unit_id,valid_from,valid_to)")
+      .select("id,full_name,auth_user_id,core_employee_assignments!core_employee_assignments_employee_id_fkey(org_unit_id,valid_from,valid_to)")
       .eq("active", true)
       .order("full_name"),
     supabase
