@@ -1,3 +1,5 @@
+import { fiPlanDate, fiPlanDone } from "@/lib/xuong/fi/writePlan";
+import { getXuongToday } from "@/lib/xuong/permissions";
 import type { buildFiMatrix } from "@/lib/xuong/fi/dashboard";
 import type { BadgeTone } from "@/components/ui/Badge";
 
@@ -7,7 +9,7 @@ export const units: Record<string, string> = {
   tbdl: "TBĐL",
   tbhtdk: "TBHTĐK",
   tructa: "TCĐK",
-  nvx: "XQL"
+  nvx: "Xưởng"
 };
 export const statuses: Record<string, string> = {
   draft: "Bản nháp",
@@ -56,6 +58,8 @@ export interface FiSummary {
   author_name: string;
   created_by: string | null;
   created_at: string;
+  completion_plan?: string;
+  completed_at?: string | null;
   registration_month: number;
   registration_year: number;
   execution_status: string | null;
@@ -182,3 +186,21 @@ export const reasonLabel = (reason: string): string => reasonNames[reason.trim()
 
 export const fileSizeLabel = (bytes?: number): string =>
   !bytes ? "" : bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+
+/** Ngày hoàn thành (dd/mm/yyyy) và đã xong hay chưa, đọc từ kế hoạch hoàn thành. */
+export const planInfo = (
+  item: Pick<FiSummary, "completion_plan" | "completed_at" | "execution_status">
+): { done: boolean; date: string | null } => {
+  const plan = item.completion_plan ?? "";
+  const done =
+    Boolean(item.completed_at) ||
+    ["completed", "auto_completed"].includes(item.execution_status ?? "") ||
+    fiPlanDone(plan);
+  const iso = item.completed_at ? getXuongToday(new Date(item.completed_at)) : fiPlanDate(plan);
+  return { done, date: iso ? iso.split("-").reverse().join("/") : null };
+};
+export const planLabel = (item: Parameters<typeof planInfo>[0]): string => {
+  const { done, date } = planInfo(item);
+  if (!date) return "";
+  return (done ? "Hoàn thành " : "Dự kiến ") + date;
+};

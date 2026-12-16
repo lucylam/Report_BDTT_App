@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Badge, Button, EmptyState, Icon, Input, Select, Widget } from "@/components/ui";
-import { executionLabels, fold, isMine, isPending, statuses, statusTone, units, type FiSummary } from "./model";
+import { executionLabels, fold, isMine, isPending, planInfo, planLabel, statuses, statusTone, units, type FiSummary } from "./model";
 
 const PAGE = 30;
 
@@ -11,7 +11,7 @@ const khmtLabel = (item: FiSummary) =>
 export function FiRows({
   items,
   onOpen,
-  empty = "Chưa có sáng kiến."
+  empty = "Chưa có SK-CTKT."
 }: {
   items: FiSummary[];
   onOpen: (id: string) => void;
@@ -27,7 +27,7 @@ export function FiRows({
           <thead>
             <tr>
               <th className="w-[11rem]">Mã</th>
-              <th>Sáng kiến</th>
+              <th>SK-CTKT</th>
               <th className="w-[5.5rem]">Tháng ĐK</th>
               <th className="w-[5.5rem]">KHMT</th>
               <th className="w-[9.5rem]">Trạng thái</th>
@@ -50,6 +50,12 @@ export function FiRows({
                   </button>
                   <span className="fi-sub">
                     {item.author_name} · {units[item.org_unit_id] ?? item.org_unit_id}
+                    {planLabel(item) && (
+                      <span className={planInfo(item).done ? "fi-plan fi-plan-done" : "fi-plan"}>
+                        {" · "}
+                        {planLabel(item)}
+                      </span>
+                    )}
                   </span>
                 </td>
                 <td className="tabular-nums" data-col="reg">
@@ -153,8 +159,8 @@ export function FiList({
   if (!base.length)
     return (
       <EmptyState
-        title={mode === "cua-toi" ? "Anh/chị chưa có sáng kiến nào" : mode === "duyet" ? "Không có sáng kiến chờ duyệt" : `Chưa có sáng kiến năm ${year}`}
-        description={mode === "cua-toi" ? "Bấm Đăng ký sáng kiến ở góc trên để tạo bản nháp." : "Danh sách sẽ hiện ở đây khi có sáng kiến mới."}
+        title={mode === "cua-toi" ? "Anh/chị chưa có SK-CTKT nào" : mode === "duyet" ? "Không có SK-CTKT chờ duyệt" : `Chưa có SK-CTKT năm ${year}`}
+        description={mode === "cua-toi" ? "Bấm Đăng ký SK-CTKT ở góc trên để tạo phiếu." : "Danh sách sẽ hiện ở đây khi có sáng kiến mới."}
       />
     );
 
@@ -231,14 +237,14 @@ export function FiList({
           </Button>
         )}
         <span className="fi-result" aria-live="polite">
-          {filtered.length} sáng kiến
+          {filtered.length} SK-CTKT
         </span>
       </div>
       <FiRows
         key={[term, org, month, group].join("|")}
         items={filtered}
         onOpen={onOpen}
-        empty="Không có sáng kiến phù hợp bộ lọc."
+        empty="Không có SK-CTKT phù hợp bộ lọc."
       />
     </Widget>
   );

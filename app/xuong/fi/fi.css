@@ -610,3 +610,44 @@ a.fi-doc-name:hover {
   border-color: var(--v10-emerald);
   color: var(--v10-emerald-strong);
 }
+.fi-plan {
+  font-variant-numeric: tabular-nums;
+}
+.fi-plan-done {
+  color: var(--v10-emerald-strong);
+  font-weight: 600;
+}
+.fi-form-box {
+  padding: 0.75rem;
+  border-radius: 0.875rem;
+  border: 1px solid var(--v10-card-outer-ring);
+  background: rgba(20, 158, 111, 0.035);
+}
+.fi-team {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 15px;
+  font-weight: 700;
+}
+.fi-segment {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.75rem;
+  background: rgba(100, 116, 139, 0.1);
+}
+.fi-segment button {
+  min-height: 2.25rem;
+  border-radius: 0.6rem;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.fi-segment button[aria-pressed="true"] {
+  background: var(--v10-card-solid, #fff);
+  color: var(--v10-emerald-strong);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}

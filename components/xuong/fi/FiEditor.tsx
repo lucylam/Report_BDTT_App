@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import { Alert, Button, Field, Icon, Input, Select, Textarea } from "@/components/ui";
+import { useEffect, useId, useRef, useState } from "react";
+import { Alert, Badge, Button, Field, Icon, Input, Textarea } from "@/components/ui";
+import { fiPlanDate, fiPlanDone, formatFiPlan } from "@/lib/xuong/fi/writePlan";
+import { getXuongToday } from "@/lib/xuong/permissions";
 import { checkFiDocument, FI_DOC_ACCEPT, FI_IMAGE_ACCEPT, uploadFiDocuments, uploadFiImages } from "./image";
-import { fileSizeLabel, fiRequest, jsonBody, type FiDetail } from "./model";
+import { fileSizeLabel, fiRequest, jsonBody, units, type FiDetail } from "./model";
 
 const MAX_NEW_IMAGES = 10;
 
@@ -13,13 +15,39 @@ export function FiEditor({
   onSaved,
   onCancel
 }: {
-  authors?: { id: string; full_name: string }[];
+  authors?: { id: string; full_name: string; org_unit_id: string }[];
   employeeId?: string;
   item?: FiDetail["item"];
   period: string;
   onSaved: (id: string) => void;
   onCancel: () => void;
 }) {
+  const today = getXuongToday();
+  const listId = useId();
+  const contentId = useId();
+  const initialPlan = { done: item ? fiPlanDone(item.completion_plan) : false, date: item ? fiPlanDate(item.completion_plan) : null };
+  const [finished, setFinished] = useState(initialPlan.done);
+  const [planDate, setPlanDate] = useState(initialPlan.date ?? "");
+  // Trùng tên thì thêm đội/tổ để phân biệt.
+  const authorOptions = (authors ?? []).map((a, _, all) => ({
+    ...a,
+    label:
+      all.filter((b) => b.full_name === a.full_name).length > 1
+        ? `${a.full_name} (${units[a.org_unit_id] ?? a.org_unit_id})`
+        : a.full_name
+  }));
+  const [authorText, setAuthorText] = useState(
+    authorOptions.find((a) => a.id === employeeId)?.label ?? ""
+  );
+  const author = authorOptions.find((a) => a.label === authorText.trim());
+  const proxy = Boolean(author && employeeId && author.id !== employeeId);
+  const insertTemplate = () => {
+    const box = document.getElementById(contentId) as HTMLTextAreaElement | null;
+    if (!box) return;
+    const template = "Hiện trạng:\n\nGiải pháp:\n\nHiệu quả dự kiến (giá trị làm lợi):\n";
+    box.value = box.value.trim() ? box.value.trimEnd() + "\n\n" + template : template;
+    box.focus();
+  };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [progress, setProgress] = useState("");
@@ -49,11 +77,14 @@ export function FiEditor({
         const [registration_year, registration_month] = String(fields.get("period")).split("-").map(Number);
         try {
           const path = item ? `/items/${encodeURIComponent(item.id)}` : "/items";
+          if (authors && !author) throw new Error("Chọn tác giả trong danh sách gợi ý.");
+          if (!planDate) throw new Error("Chọn ngày hoàn thành.");
+          if (finished && planDate > today) throw new Error("Ngày hoàn thành không được sau hôm nay.");
           const init = jsonBody(item ? "PATCH" : "POST", {
-            author_employee_id: fields.get("author") || employeeId,
+            ...(item ? {} : { author_employee_id: author?.id ?? employeeId }),
             title: fields.get("title"),
             content_description: fields.get("content_description"),
-            completion_plan: fields.get("completion_plan"),
+            completion_plan: formatFiPlan(finished, planDate),
             registration_year,
             registration_month,
             ...(item ? { revision: item.revision } : {})
@@ -106,35 +137,97 @@ export function FiEditor({
       }}
     >
       {authors && (
-        <Field label="Tác giả">
-          <Select name="author" defaultValue={employeeId}>
-            {authors.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.full_name}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        <div className="fi-form-box grid gap-3 sm:grid-cols-[1fr_auto]">
+          <Field
+            label="Tác giả"
+            hint={
+              proxy
+                ? `Đăng ký hộ: phiếu ghi người tạo là anh/chị, tác giả là ${author?.full_name}.`
+                : "Mặc định là anh/chị. Gõ tên để đăng ký hộ đồng nghiệp."
+            }
+          >
+            <Input
+              list={listId}
+              required
+              autoComplete="off"
+              value={authorText}
+              placeholder="Gõ tên tác giả"
+              onChange={(e) => setAuthorText(e.target.value)}
+              onFocus={(e) => e.currentTarget.select()}
+            />
+            <datalist id={listId}>
+              {authorOptions.map((a) => (
+                <option key={a.id} value={a.label} />
+              ))}
+            </datalist>
+          </Field>
+          <div className="grid content-start gap-1.5">
+            <span className="text-[13px] font-medium text-[var(--text-muted)]">Đội/tổ tác giả</span>
+            <span className="fi-team" aria-live="polite">
+              {author ? (units[author.org_unit_id] ?? author.org_unit_id) : "—"}
+              {proxy && <Badge tone="warning">Đăng ký hộ</Badge>}
+            </span>
+          </div>
+        </div>
       )}
-      <Field label="Tên sáng kiến">
-        <Input name="title" required maxLength={300} defaultValue={item?.title} />
-      </Field>
-      <Field label="Nội dung cải tiến" hint="Hiện trạng, giải pháp, giá trị làm lợi.">
-        <Textarea name="content_description" required rows={6} defaultValue={item?.content_description} />
-      </Field>
       <div className="grid gap-3 sm:grid-cols-[1fr_11rem]">
-        <Field label="Kế hoạch hoàn thành">
+        <Field label="Tên SK-CTKT">
           <Input
-            name="completion_plan"
+            name="title"
             required
-            placeholder="Dự kiến hoàn thành ngày dd/mm/yyyy"
-            defaultValue={item?.completion_plan}
+            maxLength={300}
+            placeholder="Ví dụ: Cải tiến quy trình kiểm tra thiết bị"
+            defaultValue={item?.title}
           />
         </Field>
         <Field label="Tháng đăng ký">
           <Input name="period" type="month" required defaultValue={period} readOnly={Boolean(item)} />
         </Field>
       </div>
+      <div className="grid gap-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <label htmlFor={contentId} className="text-[13px] font-medium text-[var(--text-muted)]">
+            Nội dung đăng ký
+          </label>
+          <button type="button" className="fi-chip focus-ring" onClick={insertTemplate}>
+            Chèn mẫu gợi ý
+          </button>
+        </div>
+        <Textarea
+          id={contentId}
+          name="content_description"
+          required
+          rows={7}
+          placeholder="Mô tả hiện trạng, giải pháp và hiệu quả dự kiến…"
+          defaultValue={item?.content_description}
+        />
+      </div>
+      <div className="fi-form-box grid gap-3 sm:grid-cols-[1fr_12rem] sm:items-end">
+        <div className="grid gap-1.5">
+          <span className="text-[13px] font-medium text-[var(--text-muted)]">Tiến độ thực hiện</span>
+          <div className="fi-segment" role="group" aria-label="Tiến độ thực hiện">
+            <button type="button" aria-pressed={!finished} onClick={() => setFinished(false)}>
+              Đang thực hiện
+            </button>
+            <button type="button" aria-pressed={finished} onClick={() => setFinished(true)}>
+              Đã hoàn thành
+            </button>
+          </div>
+        </div>
+        <Field label={finished ? "Ngày hoàn thành" : "Ngày dự kiến hoàn thành"}>
+          <Input
+            type="date"
+            required
+            value={planDate}
+            max={finished ? today : undefined}
+            min={finished || item ? undefined : today}
+            onChange={(e) => setPlanDate(e.target.value)}
+          />
+        </Field>
+      </div>
+      {item && !initialPlan.date && item.completion_plan && (
+        <p className="fi-sub !mt-0">Kế hoạch cũ: {item.completion_plan}</p>
+      )}
       {!item && (
         <div className="grid gap-1.5">
           <span className="text-[13px] font-medium text-[var(--text-muted)]">Ảnh minh chứng</span>

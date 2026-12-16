@@ -8,6 +8,7 @@ import {
   asDate,
   auditLabel,
   fileSizeLabel,
+  planInfo,
   reasonLabel,
   executionLabels,
   fiActor,
@@ -214,7 +215,7 @@ export function FiDetailDialog({
   return (
     <Dialog
       className="fi fi-dialog relative sm:!max-w-5xl"
-      title={item?.title ?? "Chi tiết sáng kiến"}
+      title={item?.title ?? "Chi tiết SK-CTKT"}
       eyebrow={item?.sk_code}
       onClose={closeDialog}
     >
@@ -273,7 +274,7 @@ export function FiDetailDialog({
         <div className="fi-detail">
           <div className="fi-detail-main">
             <section className="fi-block">
-              <h3 className="fi-block-title">Nội dung cải tiến</h3>
+              <h3 className="fi-block-title">Nội dung đăng ký</h3>
               <p className="fi-prose">{item.content_description}</p>
             </section>
             <section className="fi-block">
@@ -432,6 +433,18 @@ export function FiDetailDialog({
                 <dt>Đơn vị</dt>
                 <dd>{units[item.org_unit_id] ?? item.org_unit_id}</dd>
               </div>
+              {item.created_by && item.author_employee_id && item.created_by !== item.author_employee_id && (
+                <div>
+                  <dt>Đăng ký hộ bởi</dt>
+                  <dd>{overview.authors.find((a) => a.id === item.created_by)?.full_name ?? item.created_by}</dd>
+                </div>
+              )}
+              {planInfo(item).date && (
+                <div>
+                  <dt>{planInfo(item).done ? "Ngày hoàn thành" : "Dự kiến hoàn thành"}</dt>
+                  <dd>{planInfo(item).date}</dd>
+                </div>
+              )}
               <div>
                 <dt>Tháng đăng ký</dt>
                 <dd>
@@ -452,14 +465,14 @@ export function FiDetailDialog({
                 )}
                 {actions.some((a) => a.value === "cancel") && (
                   <Button size="sm" variant="ghost" full disabled={busy} onClick={() => setAction("cancel")}>
-                    Hủy sáng kiến
+                    Hủy SK-CTKT
                   </Button>
                 )}
               </div>
             )}
             {!!actions.length && (
               <form className="fi-actions" onSubmit={submitAction}>
-                <h3 className="fi-block-title">Xử lý sáng kiến</h3>
+                <h3 className="fi-block-title">Xử lý SK-CTKT</h3>
                 <Field label="Thao tác">
                   <Select value={action} required onChange={(e) => setAction(e.target.value)}>
                     <option value="">Chọn thao tác</option>

@@ -15,9 +15,9 @@ import "./fi.css";
 type TabKey = "cua-toi" | "duyet" | "tat-ca" | "dashboard";
 
 const TABS: Readonly<Record<TabKey, { label: string; description: string }>> = {
-  "cua-toi": { label: "Sáng kiến của tôi", description: "Sáng kiến anh/chị là tác giả hoặc người tạo, mọi năm." },
-  duyet: { label: "Duyệt sáng kiến", description: "Sáng kiến đang chờ thẩm định, phê duyệt hoặc bổ sung, mọi năm." },
-  "tat-ca": { label: "Tất cả sáng kiến", description: "Tra cứu sáng kiến theo năm đăng ký." },
+  "cua-toi": { label: "SK-CTKT của tôi", description: "Sáng kiến, cải tiến kỹ thuật anh/chị là tác giả hoặc đăng ký hộ, mọi năm." },
+  duyet: { label: "Duyệt SK-CTKT", description: "SK-CTKT đang chờ thẩm định, phê duyệt hoặc bổ sung, mọi năm." },
+  "tat-ca": { label: "Tất cả SK-CTKT", description: "Tra cứu sáng kiến, cải tiến kỹ thuật theo năm đăng ký." },
   dashboard: { label: "FI Dashboard", description: "Ma trận FI theo tổ và tháng, đánh giá và phân bổ KHMT." }
 };
 
@@ -105,7 +105,7 @@ export default function FiPage() {
       {data && canRegister(data.role) && (
         <Button size="sm" onClick={() => setRegistering(true)}>
           <span aria-hidden="true" className="text-[15px] leading-none">+</span>
-          Đăng ký sáng kiến
+          Đăng ký SK-CTKT
         </Button>
       )}
     </div>
@@ -117,7 +117,7 @@ export default function FiPage() {
         <div className="fi">
           <V10PillTabs
             activeKey={tab}
-            ariaLabel="Màn sáng kiến FI"
+            ariaLabel="Màn SK-CTKT"
             items={tabKeys.map((key) => ({
               key,
               label: key === "duyet" && pendingCount ? `${TABS[key].label} (${pendingCount})` : TABS[key].label
@@ -132,7 +132,7 @@ export default function FiPage() {
               </button>
             </Alert>
           ) : !data ? (
-            <SectionSkeleton label="Đang tải sáng kiến…" rows={6} />
+            <SectionSkeleton label="Đang tải SK-CTKT…" rows={6} />
           ) : tab === "dashboard" ? (
             <FiDashboard key={year} data={data} year={year} today={today} onOpen={setId} onChange={reload} />
           ) : (
@@ -148,8 +148,8 @@ export default function FiPage() {
           {registering && data && (
             <Dialog
               className="fi sm:!max-w-xl"
-              title="Đăng ký sáng kiến"
-              description="Lưu bản nháp để sửa tiếp, hoặc gửi xét duyệt ngay."
+              title="Đăng ký SK-CTKT"
+              description="Sáng kiến, cải tiến kỹ thuật. Lưu bản nháp để sửa tiếp, hoặc gửi xét duyệt ngay."
               onClose={() => setRegistering(false)}
             >
               <FiEditor

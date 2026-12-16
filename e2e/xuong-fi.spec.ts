@@ -66,6 +66,10 @@ test("Đăng ký có ảnh, duyệt và ghi nhận vào ma trận KHMT", async (
         }
       });
     if (suffix === "items" && req.method() === "POST") {
+      expect(req.postDataJSON()).toMatchObject({
+        author_employee_id: "000001",
+        completion_plan: "Dự kiến hoàn thành 01/01/2027"
+      });
       id = "sample";
       return r.fulfill({ json: { ok: true, id, revision } });
     }
@@ -106,10 +110,10 @@ test("Đăng ký có ảnh, duyệt và ghi nhận vào ma trận KHMT", async (
     return r.fulfill({ status: 404, json: { ok: false } });
   });
   await page.goto("/xuong/fi");
-  await page.getByRole("button", { name: "Đăng ký sáng kiến", exact: true }).click();
-  await page.getByLabel("Tên sáng kiến").fill("Sáng kiến kiểm thử");
-  await page.getByLabel("Nội dung cải tiến").fill("Nội dung thử");
-  await page.getByLabel("Kế hoạch hoàn thành").fill("Dự kiến hoàn thành 01/01/2027");
+  await page.getByRole("button", { name: "Đăng ký SK-CTKT", exact: true }).click();
+  await page.getByLabel("Tên SK-CTKT").fill("Sáng kiến kiểm thử");
+  await page.getByLabel("Nội dung đăng ký").fill("Nội dung thử");
+  await page.getByLabel("Ngày dự kiến hoàn thành").fill("2027-01-01");
   await page.getByLabel("Thêm tài liệu đính kèm").setInputFiles({
     name: "thuyet-minh.pdf",
     mimeType: "application/pdf",

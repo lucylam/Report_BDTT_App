@@ -59,7 +59,7 @@ export async function fiOverview(ctx: FiContext, year: number) {
     const result = await supabase
       .from("fi_sk")
       .select(
-        "id,sk_code,title,status,revision,org_unit_id,author_employee_id,author_name,created_by,created_at,execution_status,consider_for_khmt,khmt_month,khmt_year,registration_month:status_history->0->comments->>registration_month,registration_year:status_history->0->comments->>registration_year"
+        "id,sk_code,title,status,revision,org_unit_id,author_employee_id,author_name,created_by,created_at,completion_plan,completed_at,execution_status,consider_for_khmt,khmt_month,khmt_year,registration_month:status_history->0->comments->>registration_month,registration_year:status_history->0->comments->>registration_year"
       )
       .or(`status.neq.draft,created_by.eq.${actor.employeeId},author_employee_id.eq.${actor.employeeId}`)
       .order("created_at", { ascending: false })
