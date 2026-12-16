@@ -183,8 +183,8 @@ export interface WeeklyReportRecord {
 
 export const WEEKLY_STATUS_LABELS: Readonly<Record<WeeklyStatus, string>> = {
   draft: "Đang soạn",
-  pending: "Đã gửi · chờ QĐ",
-  approved: "QĐ đã nhận",
+  pending: "Đã gửi",
+  approved: "Đã gửi · QĐ đã nhận",
   returned: "Bị trả lại"
 };
 

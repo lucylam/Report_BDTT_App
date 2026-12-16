@@ -44,11 +44,12 @@ test("Luồng báo cáo tuần: đội tải sheet → gửi QĐ → Tổng quan
   await expect(page.getByText("3/3 đội đã gửi", { exact: false })).toBeVisible();
   await page.screenshot({ fullPage: true, path: "e2e/.results/bao-cao-tuan-xuong.png" });
 
-  // Bấm thẻ đội → báo cáo đội → Đã nhận.
+  // Bấm thẻ đội → báo cáo đội: QĐ mở xem tự ghi "đã xem" (không còn nút Đã nhận / Trả lại).
   await page.getByRole("button", { name: /Đội TB Đo lường/ }).first().click();
   await expect(page.getByRole("heading", { name: "Báo cáo đội" })).toBeVisible();
-  await page.getByRole("button", { name: "Đã nhận" }).click();
-  await expect.poll(() => state.reports.get("tbdl|2026-W49")?.status).toBe("approved");
+  await expect.poll(() => state.actions.includes("seen:tbdl|2026-W49")).toBe(true);
+  await expect(page.getByRole("button", { name: "Đã nhận" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Trả lại" })).toHaveCount(0);
 });
 
 test("Tuần 50: thực hiện tuần tính từ lũy kế tuần 49, so sánh theo ID; sheet đội khác bị từ chối", async ({ page }, info) => {

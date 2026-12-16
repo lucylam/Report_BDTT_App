@@ -12,7 +12,8 @@ import {
   planIssues
 } from "@/lib/xuong/leave/server";
 import { leaveRowIssues } from "@/lib/xuong/leave/checks";
-import { notifyLeaveDecision } from "@/lib/xuong/leave/notify";
+import { leavePendingNotice, notifyLeaveDecision } from "@/lib/xuong/leave/notify";
+import { notifyEmployees } from "@/lib/xuong/notify";
 import { checkPlanAction, type LeavePlanAction } from "@/lib/xuong/leave/workflow";
 import { getXuongToday } from "@/lib/xuong/permissions";
 import type { MonthKey } from "@/lib/xuong/leave/calendar";
@@ -146,6 +147,21 @@ export const POST = (request: Request): Promise<NextResponse> =>
         actorId: actor.employeeId,
         note: reason || null,
         submitterId
+      });
+      if (notifyError) console.warn("[nghi-phep/hanh-dong] Chưa gửi được thông báo:", notifyError);
+    }
+    if (action === "approveL1") {
+      const unit = await supabase.from("core_org_units").select("name").eq("id", plan.org_unit_id).maybeSingle();
+      const notifyError = await notifyEmployees(supabase, {
+        roles: [{ role: "manager" }, { role: "deputy_manager" }],
+        excludeId: actor.employeeId,
+        entityId: plan.id,
+        notice: leavePendingNotice({
+          unitId: plan.org_unit_id,
+          unitName: (unit.data as { name?: string } | null)?.name ?? plan.org_unit_id,
+          month: month as MonthKey,
+          actorName: actor.fullName
+        })
       });
       if (notifyError) console.warn("[nghi-phep/hanh-dong] Chưa gửi được thông báo:", notifyError);
     }

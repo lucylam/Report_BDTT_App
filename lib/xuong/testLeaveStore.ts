@@ -3,7 +3,9 @@
  * Lần đầu mở 1 đơn vị/tháng: đọc dữ liệu thật (chỉ đọc GET) làm gốc vào localStorage, sau đó mọi thao tác
  * sửa ô, xác nhận, duyệt cấp 1/2, trả lại, mở lại đều chạy bằng logic thật và lưu cục bộ — không ghi lên Supabase.
  */
-import { defaultLeaveRow } from "@/lib/xuong/leave/calendar";
+import { defaultLeaveRow, type MonthKey } from "@/lib/xuong/leave/calendar";
+import { leaveDecisionNotice, leavePendingNotice } from "@/lib/xuong/leave/notify";
+import { pushTestNotification } from "@/lib/xuong/testNotifyStore";
 import { DEFAULT_LEAVE_CODES, isValidLeaveCell, parseLeaveInput } from "@/lib/xuong/leave/codes";
 import type { LeavePerson, ShiftPattern } from "@/lib/xuong/leave/types";
 import type {
@@ -429,6 +431,28 @@ export const handleTestLeaveRequest = async (
 
     cache[hitKey] = { ...planResp, plan: nextPlan, rows: nextRows };
     saveLeaveCache(cache);
+    // Chuông thông báo giả lập (đổi vai để thấy).
+    const month = planResp.month as MonthKey;
+    if (body.action === "approveL1") {
+      pushTestNotification({
+        roles: [{ role: "manager" }, { role: "deputy_manager" }],
+        excludeId: actor.employeeId,
+        notice: leavePendingNotice({ unitId: planResp.unit.id, unitName: planResp.unit.name, month, actorName: actor.fullName })
+      });
+    } else if (body.action === "approveL2" || body.action === "return") {
+      pushTestNotification({
+        roles: [{ role: "unit_head", scopeUnitId: planResp.unit.id }],
+        excludeId: actor.employeeId,
+        notice: leaveDecisionNotice({
+          decision: body.action,
+          unitId: planResp.unit.id,
+          unitName: planResp.unit.name,
+          month,
+          actorName: actor.fullName,
+          note: (body.reason ?? "").trim() || null
+        })
+      });
+    }
     return jsonRes({ ok: true, status: nextPlan.status });
   }
 

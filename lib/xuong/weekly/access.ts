@@ -53,25 +53,31 @@ export const weeklyPermissions = (actor: XuongActor | null, unitId: string, toda
   editSources: canEditWeeklySources(actor, today)
 });
 
-export type WeeklyAction = "submit" | "approve" | "return";
+/**
+ * Thao tác trên báo cáo tuần đội (anh Vinh chốt 16/12/2026: bỏ bước Quản đốc duyệt / trả lại).
+ * - submit: Đội trưởng gửi (hoặc gửi lại sau khi Cập nhật).
+ * - reopen: Đội trưởng bấm "Cập nhật" trên báo cáo đã gửi → về bước Cập nhật sổ việc; bản đã gửi giữ trong nhật ký.
+ * - seen: Quản đốc / PQĐ mở xem lần đầu → ghi "đã xem", báo Đội trưởng. Không đổi trạng thái.
+ */
+export type WeeklyAction = "submit" | "reopen" | "seen";
+
+const isSent = (status: WeeklyStatus): boolean => status === "pending" || status === "approved";
 
 /** Chuyển trạng thái hợp lệ (docs/06 mục 4). Trả lỗi tiếng Việt hoặc null. */
 export const weeklyTransitionError = (
   action: WeeklyAction,
   status: WeeklyStatus,
-  options: { readonly blocking: number; readonly reason?: string }
+  options: { readonly blocking: number }
 ): string | null => {
   switch (action) {
     case "submit":
-      if (status === "pending" || status === "approved") return "Báo cáo đã gửi. Muốn sửa: Quản đốc trả lại.";
+      if (isSent(status)) return "Báo cáo đã gửi. Muốn sửa: bấm Cập nhật rồi gửi lại.";
       if (options.blocking > 0) return `Còn ${options.blocking} lỗi chặn gửi. Hoàn thiện số liệu trước khi gửi.`;
       return null;
-    case "approve":
-      return status === "pending" ? null : "Chỉ nhận được báo cáo đội đã gửi.";
-    case "return":
-      if (status !== "pending" && status !== "approved") return "Chỉ trả lại được báo cáo đã gửi.";
-      if (!options.reason?.trim()) return "Trả lại phải ghi lý do.";
-      return null;
+    case "reopen":
+      return isSent(status) ? null : "Chỉ cập nhật được báo cáo đã gửi.";
+    case "seen":
+      return isSent(status) ? null : "Báo cáo chưa gửi.";
     default:
       return "Thao tác không hợp lệ.";
   }

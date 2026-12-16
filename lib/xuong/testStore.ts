@@ -52,11 +52,13 @@ import { isWeeklyLocked } from "@/lib/xuong/weekly/types";
 import type { WeeklyAuditItem, WeeklyHistoryItem, WeeklyTeamRef, WeeklyTeamResponse, WeeklyXuongResponse } from "@/lib/xuong/weekly/view";
 import { isoWeekOf, weekDeadline, weekFriday, type IsoWeek } from "@/lib/xuong/weekly/week";
 import type { XuongActor } from "@/lib/xuong/types";
+import { listTestNotifications, markTestNotificationsRead, pushTestNotification, resetTestNotifications, testRoleHolders } from "@/lib/xuong/testNotifyStore";
+import { weeklyNotice } from "@/lib/xuong/weekly/notify";
 
 export const TEST_ACCOUNT_KEY = "xuong_test_account";
 export const TEST_MODE_KEY = "xuong_test_mode";
 export const TEST_ROLE_KEY = "xuong_test_role";
-export const TEST_DB_KEY = "xuong_test_db_v3";
+export const TEST_DB_KEY = "xuong_test_db_v4";
 
 const buildTestPortalModules = (actor: XuongActor): AccessiblePortalModule[] => {
   const isAdmin = actor.roles.some((r) => r.role === "admin");
@@ -116,6 +118,9 @@ interface LocalReport {
   returnedAt: string | null;
   returnReason: string | null;
   audit: WeeklyAuditItem[];
+  /** Các bản đã gửi trước khi bấm Cập nhật (lịch sử). */
+  revisions?: { at: string; snapshot: WeeklyStored | null }[];
+  reopenNote?: string | null;
 }
 
 interface LocalTestDb {
@@ -287,9 +292,9 @@ const createSeedDb = (): LocalTestDb => {
     "tbch|2026-W49": makeFromReal("tbch", "2026-W49", SEED.tbch_W49, "approved", "Lý Ngọc Lĩnh", "Quách Kía"),
     "tbhtdk|2026-W49": makeFromReal("tbhtdk", "2026-W49", SEED.tbhtdk_W49, "approved", "Võ Quang Minh", "Quách Kía"),
     "tbdl|2026-W49": makeFromReal("tbdl", "2026-W49", SEED.tbdl_W49, "approved", "Nguyễn Thanh Hải", "Quách Kía"),
-    // Tuần hiện tại: TBCH & TBHTĐK đã gửi (chờ QĐ), TBĐL đang soạn (dữ liệu thật W50) để test luồng Tổ trưởng → Đội trưởng → Tổng hợp → Quản đốc
-    [`tbch|${curWeek}`]: makeFromReal("tbch", curWeek, SEED.tbch_W49, "pending", "Lý Ngọc Lĩnh", null),
-    [`tbhtdk|${curWeek}`]: makeFromReal("tbhtdk", curWeek, SEED.tbhtdk_W49, "pending", "Võ Quang Minh", null),
+    // Tuần hiện tại: cả 3 đội dừng ở bước "Cập nhật sổ việc" (đang soạn) để Đội trưởng tự thử luồng nhập → gửi
+    [`tbch|${curWeek}`]: makeFromReal("tbch", curWeek, SEED.tbch_W49, "draft", null, null),
+    [`tbhtdk|${curWeek}`]: makeFromReal("tbhtdk", curWeek, SEED.tbhtdk_W49, "draft", null, null),
     [`tbdl|${curWeek}`]: makeFromReal("tbdl", curWeek, SEED.tbdl_W50, "draft", null, null)
   };
 
@@ -329,6 +334,7 @@ export const resetTestDb = (): void => {
   resetTestLeaveCache();
   resetTestAdminCache();
   resetTestFiCache();
+  resetTestNotifications();
 };
 
 const jsonRes = (body: unknown, status = 200): Response =>
@@ -413,7 +419,18 @@ export const handleTestApiRequest = async (
   }
 
   if (isNotificationsApi) {
-    return jsonRes({ ok: true, notifications: [] });
+    if (method === "POST") {
+      const body = (() => {
+        try {
+          return (typeof init?.body === "string" ? JSON.parse(init.body) : {}) as { notificationIds?: string[]; markAll?: boolean };
+        } catch {
+          return {};
+        }
+      })();
+      markTestNotificationsRead(actor.employeeId, body.markAll ? "all" : body.notificationIds ?? []);
+      return jsonRes({ ok: true });
+    }
+    return jsonRes({ ok: true, notifications: listTestNotifications(actor.employeeId) });
   }
   const readBody = <T,>(): T => {
     try {
@@ -676,17 +693,21 @@ export const handleTestApiRequest = async (
 
   if (path === "/api/xuong/bao-cao-tuan/hanh-dong" && method === "POST") {
     const b = readBody<{ donVi: WeeklyTeamId; tuan: IsoWeek; action: WeeklyAction; lyDo?: string }>();
-    const allowed = b.action === "submit" ? canSendWeekly(actor, b.donVi, today) : canReceiveWeekly(actor, today);
+    const allowed = b.action === "seen" ? canReceiveWeekly(actor, today) : canSendWeekly(actor, b.donVi, today);
     if (!allowed) {
-      return jsonRes({ ok: false, error: b.action === "submit" ? "Chỉ Đội trưởng đội này được gửi báo cáo." : "Chỉ Quản đốc / PQĐ được nhận hoặc trả lại." }, 403);
+      if (b.action === "seen") return jsonRes({ ok: true, skipped: true });
+      return jsonRes({ ok: false, error: b.action === "submit" ? "Chỉ Đội trưởng đội này được gửi báo cáo." : "Chỉ Đội trưởng đội này được cập nhật báo cáo đã gửi." }, 403);
     }
     const key = `${b.donVi}|${b.tuan}`;
     const compiled = compileReport(db, b.donVi, b.tuan);
     const rep = compiled.rep;
     if (!rep && b.action !== "submit") return jsonRes({ ok: false, error: "Tuần này chưa có báo cáo." }, 404);
     const blocking = compiled.issues.filter((i) => i.level === "error").length;
-    const problem = weeklyTransitionError(b.action, rep?.status ?? "draft", { blocking, reason: b.lyDo });
+    if (b.action === "seen" && (!rep || rep.receivedAt || !isWeeklyLocked(rep.status))) return jsonRes({ ok: true, skipped: true });
+    const problem = weeklyTransitionError(b.action, rep?.status ?? "draft", { blocking });
     if (problem) return jsonRes({ ok: false, error: problem }, 409);
+    const teamName = TEAMS.find((t) => t.id === b.donVi)?.name ?? b.donVi;
+    const note = (b.lyDo ?? "").trim();
 
     const now = new Date().toISOString();
     const base: LocalReport = rep ?? {
@@ -713,22 +734,38 @@ export const handleTestApiRequest = async (
       audit: []
     };
     if (b.action === "submit") {
+      const resubmit = Boolean(base.sentAt);
       base.status = "pending";
       base.sentAt = now;
       base.sentByName = actor.fullName;
       base.snapshot = { data: compiled.data, issues: compiled.issues };
       base.returnReason = null;
-      base.audit.unshift({ at: now, actorName: actor.fullName, text: "Đội trưởng gửi Quản đốc" });
-    } else if (b.action === "approve") {
-      base.status = "approved";
+      base.receivedAt = null;
+      base.receivedByName = null;
+      base.audit.unshift({ at: now, actorName: actor.fullName, text: resubmit ? "Đội trưởng gửi lại bản cập nhật" : "Đội trưởng gửi Quản đốc" });
+      pushTestNotification({
+        roles: [{ role: "manager" }, { role: "deputy_manager" }],
+        excludeId: actor.employeeId,
+        notice: weeklyNotice({ kind: resubmit ? "resubmitted" : "submitted", unitId: b.donVi, teamName, week: b.tuan, actorName: actor.fullName, note: resubmit ? base.reopenNote ?? null : null })
+      });
+      base.reopenNote = null;
+    } else if (b.action === "reopen") {
+      // Cập nhật sau khi gửi: bản đã gửi giữ lại trong lịch sử.
+      base.revisions = [{ at: base.sentAt ?? now, snapshot: base.snapshot }, ...(base.revisions ?? [])];
+      base.status = "draft";
+      base.snapshot = null;
+      base.reopenNote = note || null;
+      base.audit.unshift({ at: now, actorName: actor.fullName, text: `Đội trưởng mở lại để cập nhật${note ? `: ${note}` : ""}` });
+    } else {
       base.receivedAt = now;
       base.receivedByName = actor.fullName;
-      base.audit.unshift({ at: now, actorName: actor.fullName, text: "Quản đốc đã nhận" });
-    } else {
-      base.status = "returned";
-      base.returnedAt = now;
-      base.returnReason = b.lyDo ?? "";
-      base.audit.unshift({ at: now, actorName: actor.fullName, text: `Quản đốc trả lại: ${b.lyDo ?? ""}` });
+      base.audit.unshift({ at: now, actorName: actor.fullName, text: "Quản đốc đã xem" });
+      const head = testRoleHolders([{ role: "unit_head", scopeUnitId: b.donVi }]);
+      pushTestNotification({
+        employeeIds: head,
+        excludeId: actor.employeeId,
+        notice: weeklyNotice({ kind: "seen", unitId: b.donVi, teamName, week: b.tuan, actorName: actor.fullName })
+      });
     }
     db.reports[key] = base;
     saveTestDb(db);

@@ -173,8 +173,8 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   } else {
     const activeCampaignId = await getActiveCampaignId(context.supabase);
     query = activeCampaignId
-      ? query.or(`module.eq.am,and(module.eq.bdtt,campaign_id.eq.${activeCampaignId})`)
-      : query.eq("module", "am");
+      ? query.or(`module.eq.am,module.eq.xuong,and(module.eq.bdtt,campaign_id.eq.${activeCampaignId})`)
+      : query.in("module", ["am", "xuong"]);
   }
   const { error } = await query;
   if (error) return toErrorResponse(error.message, 500);

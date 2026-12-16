@@ -388,12 +388,14 @@ describe("quyền báo cáo tuần (docs/02 mục 4)", async () => {
     expect(canEditWeeklySources(admin, T)).toBe(true);
     expect(canEditWeeklySources(qd, T)).toBe(false);
   });
-  it("chuyển trạng thái: chặn gửi khi còn lỗi, trả lại phải có lý do", () => {
+  it("chuyển trạng thái: chặn gửi khi còn lỗi; đã gửi thì Cập nhật rồi gửi lại; Đã xem không phải bước", () => {
     expect(weeklyTransitionError("submit", "draft", { blocking: 2 })).toMatch(/2 lỗi chặn/);
     expect(weeklyTransitionError("submit", "returned", { blocking: 0 })).toBeNull();
-    expect(weeklyTransitionError("submit", "pending", { blocking: 0 })).toMatch(/đã gửi/);
-    expect(weeklyTransitionError("approve", "draft", { blocking: 0 })).not.toBeNull();
-    expect(weeklyTransitionError("return", "pending", { blocking: 0, reason: " " })).toMatch(/lý do/);
-    expect(weeklyTransitionError("return", "approved", { blocking: 0, reason: "Thiếu số" })).toBeNull();
+    expect(weeklyTransitionError("submit", "pending", { blocking: 0 })).toMatch(/Cập nhật/);
+    expect(weeklyTransitionError("reopen", "pending", { blocking: 0 })).toBeNull();
+    expect(weeklyTransitionError("reopen", "approved", { blocking: 0 })).toBeNull();
+    expect(weeklyTransitionError("reopen", "draft", { blocking: 0 })).not.toBeNull();
+    expect(weeklyTransitionError("seen", "pending", { blocking: 0 })).toBeNull();
+    expect(weeklyTransitionError("seen", "draft", { blocking: 0 })).not.toBeNull();
   });
 });
