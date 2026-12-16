@@ -8,6 +8,7 @@ import { buildPersonnelView } from "@/lib/xuong/personnel";
 import { getXuongToday } from "@/lib/xuong/permissions";
 import { getTestPersona, SEED_PERSONNEL_ROWS, toTestXuongMe } from "@/lib/xuong/testPersonas";
 import { handleTestAdminRequest, resetTestAdminCache } from "@/lib/xuong/testAdminStore";
+import { handleTestFiRequest, resetTestFiCache, testFiRole } from "@/lib/xuong/testFiStore";
 import { handleTestLeaveRequest, resetTestLeaveCache } from "@/lib/xuong/testLeaveStore";
 import rawSeed from "@/lib/xuong/testWeeklySeed.json";
 import {
@@ -76,7 +77,18 @@ const buildTestPortalModules = (actor: XuongActor): AccessiblePortalModule[] => 
       ...m,
       href: isAdmin ? m.adminHref : m.workerHref,
       role: isAdmin ? "admin" : "worker"
-    }))
+    })),
+    {
+      key: "fi",
+      label: "Sáng kiến FI",
+      shortLabel: "FI",
+      description: "Đăng ký, xét duyệt và theo dõi sáng kiến cải tiến (SK-CTKT), ma trận KHMT",
+      icon: "lightbulb" as AccessiblePortalModule["icon"],
+      adminHref: "/xuong/fi",
+      workerHref: "/xuong/fi",
+      href: "/xuong/fi",
+      role: testFiRole(actor)
+    }
   ];
 };
 
@@ -316,6 +328,7 @@ export const resetTestDb = (): void => {
   saveTestDb(createSeedDb());
   resetTestLeaveCache();
   resetTestAdminCache();
+  resetTestFiCache();
 };
 
 const jsonRes = (body: unknown, status = 200): Response =>
@@ -822,6 +835,11 @@ export const handleTestApiRequest = async (
       saveTestDb(db);
       return jsonRes({ ok: true });
     }
+  }
+
+  // Sáng kiến FI: dữ liệu mẫu cục bộ, không đọc/ghi bảng fi_* thật.
+  if (path === "/api/xuong/fi" || path.startsWith("/api/xuong/fi/")) {
+    return handleTestFiRequest(url, method, init, actor);
   }
 
   // Kế hoạch nghỉ phép: chạy 100% cục bộ trong localStorage theo đúng vai trò đang đóng vai.
