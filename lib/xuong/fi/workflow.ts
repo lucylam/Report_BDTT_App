@@ -15,7 +15,13 @@ export interface FiWorkflowItem {
 const decisions = { approve: "approved", reject: "rejected", defer: "deferred" } as const;
 const transitions: Record<string, Readonly<Record<string, string>>> = {
   draft: { submit: "submitted", cancel: "cancelled" },
-  submitted: { submit: "submitted", request_info: "need_more_info", review: "reviewed", ...decisions },
+  submitted: {
+    submit: "submitted",
+    cancel: "cancelled",
+    request_info: "need_more_info",
+    review: "reviewed",
+    ...decisions
+  },
   need_more_info: { submit: "submitted", cancel: "cancelled" },
   reviewed: { ...decisions, cancel: "cancelled" },
   approved: { ...decisions, complete: "completed" },
@@ -55,24 +61,24 @@ export const fiAllowedActions = (actor: FiWorkflowActor, item: FiWorkflowItem): 
   const coordinator = actor.role === "fi_coordinator";
   const team = actor.role === "team_account" && actor.unitId === item.org_unit_id;
   if (item.status === "draft" && !owner) return [];
+  // Tác giả chỉ sửa, hủy, đổi ảnh khi sáng kiến chưa qua bước thẩm định đầu tiên.
+  const editable = ["draft", "submitted", "need_more_info"].includes(item.status);
   const actions: FiAction[] = [];
   for (const action of Object.keys(transitions[item.status] ?? {}) as FiAction[]) {
     if (item.is_historical_import && !(action in decisions)) continue;
     if (action === "submit" || action === "cancel") {
-      if (admin || (owner && !(action === "cancel" && item.status === "reviewed"))) actions.push(action);
+      if (admin || (owner && !(action === "cancel" && !editable))) actions.push(action);
     } else if (admin || (coordinator && (!owner || action === "complete" || action === "review"))) {
       actions.push(action);
     }
   }
   const publicItem = ["approved", "completed"].includes(item.status);
-  const editable = ["draft", "submitted", "need_more_info", "reviewed", "rejected", "deferred"].includes(
-    item.status
-  );
+  const inProgress = ["submitted", "need_more_info", "reviewed", "rejected", "deferred"].includes(item.status);
   if (editable && owner) actions.push("edit");
   if ((admin || owner) && item.status === "draft") actions.push("delete");
   if (publicItem && (admin || team)) actions.push("assign_khmt", "unassign_khmt");
   if (publicItem && (owner || admin || coordinator || team)) actions.push("image_completion", "execution");
-  if (editable && item.status !== "draft" && owner) actions.push("execution");
+  if (inProgress && owner) actions.push("execution");
   if ((owner && editable) || admin) actions.push("image_registration");
   return actions;
 };

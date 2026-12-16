@@ -10,7 +10,7 @@ const item = { author_employee_id: "000002", created_by: "000002", status: "subm
 describe("Quyền FI", () => {
   const expected: Record<string, string[]> = {
     draft: ["submit", "cancel"],
-    submitted: ["submit", "review", "request_info", "approve", "defer", "reject"],
+    submitted: ["submit", "cancel", "review", "request_info", "approve", "defer", "reject"],
     reviewed: ["approve", "reject", "defer", "cancel"],
     need_more_info: ["submit", "cancel"],
     approved: ["approve", "reject", "defer", "complete"],
@@ -47,6 +47,19 @@ describe("Quyền FI", () => {
         }
       }
     });
+  it("tác giả sửa, hủy được khi chưa qua thẩm định", () => {
+    const own = { ...item, author_employee_id: actor.employeeId };
+    for (const status of ["draft", "submitted", "need_more_info"]) {
+      const list = fiAllowedActions(actor, { ...own, status });
+      expect(list).toContain("edit");
+      expect(list).toContain("cancel");
+    }
+    for (const status of ["reviewed", "approved", "deferred"]) {
+      const list = fiAllowedActions(actor, { ...own, status });
+      expect(list).not.toContain("edit");
+      expect(list).not.toContain("cancel");
+    }
+  });
   it("chặn tự duyệt và gán tháng ngoài tổ", () => {
     expect(
       fiAllowedActions({ ...actor, role: "fi_coordinator" }, { ...item, created_by: actor.employeeId })

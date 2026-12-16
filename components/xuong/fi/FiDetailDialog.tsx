@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Alert, Badge, Button, Dialog, Field, Icon, Input, SectionSkeleton, Select, Textarea } from "@/components/ui";
 import { canDeleteFiImage, fiAllowedActions } from "@/lib/xuong/fi/workflow";
-import { compressPhotoToDataUrl } from "@/lib/photo";
+import { FI_IMAGE_ACCEPT, uploadFiImages } from "./image";
 import { FiEditor } from "./FiEditor";
 import {
   actionNames,
   asDate,
+  auditLabel,
+  reasonLabel,
   executionLabels,
   fiActor,
   fiRequest,
@@ -138,30 +140,31 @@ export function FiDetailDialog({
   ].filter(([stage]) => allowed.some((v) => v === "image_" + stage));
   const uploadImage = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!item) return;
+    if (!item || busy) return;
     const formEl = e.currentTarget;
     const form = new FormData(formEl);
-    const file = form.get("file");
-    if (!(file instanceof File) || !file.size || file.size > 10 * 1024 * 1024) {
-      setError("Chọn một ảnh tối đa 10 MB.");
+    const files = form.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
+    if (!files.length) {
+      setError("Chọn ít nhất một ảnh.");
       return;
     }
-    if (file.size > 4 * 1024 * 1024) {
-      setBusy(true);
-      try {
-        const url = await compressPhotoToDataUrl(file);
-        form.set("file", await (await fetch(url)).blob(), file.name.replace(/\.[^.]+$/, "") + ".jpg");
-      } catch {
-        setError("Chưa tối ưu được ảnh. Hãy chọn ảnh nhỏ hơn.");
-        return;
-      } finally {
-        setBusy(false);
+    const stage = (String(form.get("stage") || imageStages[0][0]) as "registration" | "completion");
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await uploadFiImages(item.id, files, stage, item.revision);
+      formEl.reset();
+      if (mounted.current) changed(files.length > 1 ? `Đã tải ${files.length} ảnh lên.` : "Đã tải ảnh lên.");
+    } catch (err) {
+      if (mounted.current) {
+        setError(err instanceof Error ? err.message : "Chưa tải được ảnh.");
+        setVersion((n) => n + 1);
+        onChange();
       }
+    } finally {
+      if (mounted.current) setBusy(false);
     }
-    form.set("revision", String(item.revision));
-    if (!form.get("stage")) form.set("stage", imageStages[0][0]);
-    void mutate(path + "/images", { method: "POST", body: form }, "Đã tải ảnh lên.");
-    formEl.reset();
   };
   const deleteImage = (imageId: string) => {
     if (!item || !window.confirm("Xóa ảnh minh chứng này?")) return;
@@ -328,8 +331,9 @@ export function FiDetailDialog({
                       className="fi-file focus-ring"
                       type="file"
                       name="file"
+                      multiple
                       required
-                      accept="image/jpeg,image/png,image/webp"
+                      accept={FI_IMAGE_ACCEPT}
                     />
                     <Button size="sm" variant="secondary" disabled={busy} type="submit">
                       <Icon className="h-4 w-4" name="upload" />
@@ -361,10 +365,19 @@ export function FiDetailDialog({
                 <dd>{asDate(item.created_at)}</dd>
               </div>
             </dl>
-            {allowed.includes("edit") && (
-              <Button size="sm" variant="secondary" full disabled={busy} onClick={() => setEdit(true)}>
-                Sửa nội dung
-              </Button>
+            {(allowed.includes("edit") || actions.some((a) => a.value === "cancel")) && (
+              <div className="flex gap-2">
+                {allowed.includes("edit") && (
+                  <Button size="sm" variant="secondary" full disabled={busy} onClick={() => setEdit(true)}>
+                    Sửa nội dung
+                  </Button>
+                )}
+                {actions.some((a) => a.value === "cancel") && (
+                  <Button size="sm" variant="ghost" full disabled={busy} onClick={() => setAction("cancel")}>
+                    Hủy sáng kiến
+                  </Button>
+                )}
+              </div>
             )}
             {!!actions.length && (
               <form className="fi-actions" onSubmit={submitAction}>
@@ -422,9 +435,9 @@ export function FiDetailDialog({
                   <li key={i}>
                     <strong>{historyStatus(entry.to_status) || "Cập nhật"}</strong>
                     <span>
-                      {asDate(entry.changed_at)} · {entry.changed_by_name || entry.changed_by || "Hệ thống"}
+                      {asDate(entry.changed_at)} · {entry.changed_by_name || (entry.changed_by && entry.changed_by !== "system" ? entry.changed_by : "Hệ thống")}
                     </span>
-                    {entry.reason && <p>{entry.reason}</p>}
+                    {entry.reason && <p>{reasonLabel(entry.reason)}</p>}
                   </li>
                 ))}
               </ol>
@@ -435,9 +448,9 @@ export function FiDetailDialog({
                 <ol>
                   {data.audit.map((entry) => (
                     <li key={entry.id}>
-                      <strong>{actionNames[entry.action] ?? entry.action}</strong>
+                      <strong>{auditLabel(entry.action)}</strong>
                       <span>
-                        {asDate(entry.created_at)} · {entry.actor_name || entry.actor}
+                        {asDate(entry.created_at)} · {entry.actor_name || (entry.actor && entry.actor !== "system" ? entry.actor : "Hệ thống")}
                       </span>
                     </li>
                   ))}

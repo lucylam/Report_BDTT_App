@@ -152,7 +152,7 @@ Production đã tiếp nhận `fi_sk`, `fi_sk_images`, `fi_sk_code_sequences`, `
 
 Nhánh FI bổ sung trang `/xuong/fi`, API `/api/xuong/fi`, khóa kỳ, hàng đợi dọn ảnh và các hàm SQL ghi sáng kiến, cấp mã và phân bổ tháng. Ngày 16/12/2026 đã áp 3 migration phần B lên production và bật module FI để thử trên preview; giao diện chưa vào `main`.
 
-Giao diện FI đã chuẩn hoá theo v10 (16/12): tab Sáng kiến của tôi · Duyệt sáng kiến (chỉ `fi_admin`, `fi_coordinator`) · Tất cả sáng kiến · FI Dashboard, tab và năm nằm trên URL (`?tab=`, `?nam=`); nút Đăng ký sáng kiến mở pop-up; danh sách có chip trạng thái kèm số, bảng v10 trên máy tính và thẻ trên điện thoại; Dashboard có 4 KPI và ma trận tô màu theo phân bổ; pop-up chi tiết 2 cột, ảnh dạng lưới.
+Giao diện FI đã chuẩn hoá theo v10 (16/12): tab Sáng kiến của tôi · Duyệt sáng kiến (chỉ `fi_admin`, `fi_coordinator`) · Tất cả sáng kiến · FI Dashboard, tab và năm nằm trên URL (`?tab=`, `?nam=`); nút Đăng ký sáng kiến mở pop-up; danh sách có chip trạng thái kèm số, bảng v10 trên máy tính và thẻ trên điện thoại; Dashboard có 4 KPI và ma trận tô màu theo phân bổ; pop-up chi tiết 2 cột, ảnh dạng lưới. Tác giả sửa/hủy được khi sáng kiến còn ở Bản nháp, Chờ xét duyệt, Cần bổ sung (chưa qua thẩm định). Form đăng ký có ảnh (tối đa 10, tự thu nhỏ cạnh dài 1600 px) và nút Lưu và gửi xét duyệt. Nhật ký và lịch sử hiện tiếng Việt.
 
 ---
 

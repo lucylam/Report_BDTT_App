@@ -149,7 +149,7 @@ export default function FiPage() {
             <Dialog
               className="fi sm:!max-w-xl"
               title="Đăng ký sáng kiến"
-              description="Lưu bản nháp, sau đó tải ảnh và gửi xét duyệt trong chi tiết."
+              description="Lưu bản nháp để sửa tiếp, hoặc gửi xét duyệt ngay."
               onClose={() => setRegistering(false)}
             >
               <FiEditor

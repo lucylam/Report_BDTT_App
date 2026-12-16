@@ -130,3 +130,45 @@ export const pendingStatuses = ["submitted", "reviewed", "need_more_info"];
 export const isPending = (item: Pick<FiSummary, "status">): boolean => pendingStatuses.includes(item.status);
 export const isMine = (item: Pick<FiSummary, "author_employee_id" | "created_by">, employeeId: string): boolean =>
   item.author_employee_id === employeeId || item.created_by === employeeId;
+
+const auditNames: Record<string, string> = {
+  ...actionNames,
+  create: "Tạo sáng kiến",
+  update: "Sửa nội dung",
+  edit: "Sửa nội dung",
+  delete: "Xóa bản nháp",
+  upload_image: "Tải ảnh lên",
+  image_add: "Tải ảnh lên",
+  delete_image: "Xóa ảnh",
+  image_delete: "Xóa ảnh",
+  assign_khmt: "Gán tháng KHMT",
+  clear_khmt: "Bỏ gán tháng KHMT",
+  unassign_khmt: "Bỏ gán tháng KHMT",
+  update_execution: "Cập nhật tiến độ",
+  execution: "Cập nhật tiến độ",
+  update_completion_plan: "Cập nhật kế hoạch hoàn thành",
+  completion_auto_done: "Tự động chuyển Hoàn thành",
+  completion_auto_done_reverted: "Hoàn tác tự động Hoàn thành",
+  completion_auto_planned: "Hẹn tự động hoàn thành",
+  normalize_text_whitespace_unicode: "Chuẩn hoá chữ (hệ thống)",
+  rename_sk_code_workshop_staff_to_xql: "Đổi mã đơn vị sang XQL (hệ thống)"
+};
+/** Tên thao tác trong nhật ký, kể cả dạng cũ "transition:approve". */
+export const auditLabel = (action: string): string => {
+  const key = action.startsWith("transition:") ? action.slice("transition:".length) : action;
+  return auditNames[key] ?? key.replace(/_/g, " ");
+};
+const reasonNames: Record<string, string> = {
+  web_registration: "Đăng ký trên web",
+  completion_auto_done: "Tự động hoàn thành theo kế hoạch",
+  completion_auto_done_reverted: "Hoàn tác tự động hoàn thành",
+  completion_auto_planned: "Hẹn tự động hoàn thành",
+  khmt_assignment: "Gán tháng KHMT",
+  khmt_unassignment: "Bỏ gán tháng KHMT",
+  khmt_legacy_note: "Ghi nhận KHMT từ dữ liệu cũ",
+  execution_update: "Cập nhật tiến độ",
+  completion_plan_update: "Cập nhật kế hoạch hoàn thành",
+  resubmitted_after_edit: "Gửi lại sau khi sửa"
+};
+/** Lý do hệ thống ghi bằng mã thì đổi sang tiếng Việt, lời người viết giữ nguyên. */
+export const reasonLabel = (reason: string): string => reasonNames[reason.trim()] ?? reason;

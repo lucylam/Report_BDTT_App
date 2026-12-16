@@ -1,6 +1,9 @@
-import { useRef, useState } from "react";
-import { Alert, Button, Field, Input, Select, Textarea } from "@/components/ui";
+import { useEffect, useRef, useState } from "react";
+import { Alert, Button, Field, Icon, Input, Select, Textarea } from "@/components/ui";
+import { FI_IMAGE_ACCEPT, uploadFiImages } from "./image";
 import { fiRequest, jsonBody, type FiDetail } from "./model";
+
+const MAX_NEW_IMAGES = 10;
 
 export function FiEditor({
   item,
@@ -19,13 +22,25 @@ export function FiEditor({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [progress, setProgress] = useState("");
+  const [images, setImages] = useState<{ file: File; url: string }[]>([]);
   const requestKey = useRef("");
+  // Lưu dở (đã tạo, ảnh lỗi giữa chừng): bấm lại chỉ tải phần còn thiếu.
+  const created = useRef<{ id: string; revision: number; uploaded: number } | null>(null);
+  const [uploaded, setUploaded] = useState(0);
+  const imagesRef = useRef(images);
+  useEffect(() => {
+    imagesRef.current = images;
+  }, [images]);
+  useEffect(() => () => imagesRef.current.forEach((img) => URL.revokeObjectURL(img.url)), []);
   return (
     <form
       className="mt-4 grid gap-3.5"
       onSubmit={async (e) => {
         e.preventDefault();
         if (busy) return;
+        const submitNow =
+          (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "submit" && !item;
         setBusy(true);
         setError("");
         const fields = new FormData(e.currentTarget);
@@ -45,12 +60,40 @@ export function FiEditor({
             requestKey.current ||= crypto.randomUUID();
             init.headers = { ...init.headers, "Idempotency-Key": requestKey.current };
           }
-          const result = await fiRequest<{ id: string }>(path, init);
-          onSaved(item?.id ?? result.id);
+          if (item) {
+            await fiRequest<{ id: string }>(path, init);
+            onSaved(item.id);
+            return;
+          }
+          if (!created.current) {
+            setProgress("Đang lưu sáng kiến…");
+            const result = await fiRequest<{ id: string; revision: number }>(path, init);
+            created.current = { id: result.id, revision: result.revision, uploaded: 0 };
+          }
+          const done = created.current;
+          const rest = images.slice(done.uploaded);
+          for (const img of rest) {
+            setProgress(`Đang tải ảnh ${done.uploaded + 1}/${images.length}…`);
+            done.revision = await uploadFiImages(done.id, [img.file], "registration", done.revision);
+            done.uploaded += 1;
+            setUploaded(done.uploaded);
+          }
+          if (submitNow) {
+            setProgress("Đang gửi xét duyệt…");
+            await fiRequest(
+              `/items/${encodeURIComponent(done.id)}/actions`,
+              jsonBody("POST", { action: "submit", revision: done.revision, reason: "" })
+            );
+          }
+          onSaved(done.id);
         } catch (err) {
-          setError(err instanceof Error ? err.message : "Chưa lưu được sáng kiến.");
+          setError(
+            (err instanceof Error ? err.message : "Chưa lưu được sáng kiến.") +
+              (created.current ? " Sáng kiến đã lưu nháp, bấm lưu lại để tải tiếp phần còn thiếu." : "")
+          );
         } finally {
           setBusy(false);
+          setProgress("");
         }
       }}
     >
@@ -84,14 +127,80 @@ export function FiEditor({
           <Input name="period" type="month" required defaultValue={period} readOnly={Boolean(item)} />
         </Field>
       </div>
+      {!item && (
+        <div className="grid gap-1.5">
+          <span className="text-[13px] font-medium text-[var(--text-muted)]">Ảnh minh chứng</span>
+          <ul className="fi-gallery">
+            {images.map((img, i) => (
+              <li key={img.url}>
+                {/* Ảnh xem trước cục bộ (blob:), không qua bộ tối ưu ảnh của Next. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={img.url} alt={img.file.name} />
+                <button
+                  type="button"
+                  className="fi-gallery-del focus-ring"
+                  aria-label={`Bỏ ảnh ${img.file.name}`}
+                  disabled={busy || uploaded > i}
+                  onClick={() => {
+                    URL.revokeObjectURL(img.url);
+                    setImages(images.filter((_, j) => j !== i));
+                  }}
+                >
+                  <Icon className="h-3.5 w-3.5" name="close" strokeWidth={2.2} />
+                </button>
+              </li>
+            ))}
+            {images.length < MAX_NEW_IMAGES && (
+              <li className="fi-gallery-add">
+                <label className="focus-within:ring-2">
+                  <Icon className="h-5 w-5" name="camera" />
+                  <span>Thêm ảnh</span>
+                  <input
+                    aria-label="Thêm ảnh minh chứng"
+                    className="sr-only"
+                    type="file"
+                    multiple
+                    accept={FI_IMAGE_ACCEPT}
+                    disabled={busy}
+                    onChange={(e) => {
+                      const picked = Array.from(e.target.files ?? []).slice(0, MAX_NEW_IMAGES - images.length);
+                      setImages([...images, ...picked.map((file) => ({ file, url: URL.createObjectURL(file) }))]);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </li>
+            )}
+          </ul>
+          <p className="text-[12px] text-[var(--text-soft)]">
+            Tối đa {MAX_NEW_IMAGES} ảnh. Ảnh tự thu nhỏ về cạnh dài 1600 px trước khi tải lên.
+          </p>
+        </div>
+      )}
+      {progress && (
+        <p role="status" className="text-[13px] text-[var(--text-muted)]">
+          {progress}
+        </p>
+      )}
       {error && <Alert tone="danger">{error}</Alert>}
       <div className="flex flex-wrap justify-end gap-2 pt-1">
         <Button disabled={busy} variant="secondary" onClick={onCancel}>
           {item ? "Quay lại" : "Hủy"}
         </Button>
-        <Button disabled={busy} type="submit">
-          {busy ? "Đang lưu…" : item ? "Lưu thay đổi" : "Lưu bản nháp"}
-        </Button>
+        {item ? (
+          <Button disabled={busy} type="submit">
+            {busy ? "Đang lưu…" : "Lưu thay đổi"}
+          </Button>
+        ) : (
+          <>
+            <Button disabled={busy} type="submit" variant="secondary" value="draft">
+              Lưu bản nháp
+            </Button>
+            <Button disabled={busy} type="submit" value="submit">
+              Lưu và gửi xét duyệt
+            </Button>
+          </>
+        )}
       </div>
     </form>
   );
