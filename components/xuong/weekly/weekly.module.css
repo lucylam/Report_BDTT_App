@@ -893,3 +893,48 @@
   background: var(--v10-emerald-strong);
   box-shadow: 0 0 0 2px var(--v10-emerald-soft);
 }
+
+.sheetScroll,
+.chartScroll {
+  max-width: 100%;
+  min-width: 0;
+  overflow: auto;
+  border-radius: 0.875rem;
+}
+
+.sheetScroll > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.sheetScroll[data-zoom="true"] > svg {
+  width: max(1280px, 145%);
+  max-width: none;
+}
+
+.chartScroll > svg {
+  margin: 0.75rem auto;
+  display: block;
+  max-width: none;
+  height: auto;
+}
+
+.reportProject {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0;
+  overflow-wrap: anywhere;
+}
+
+.reportProject + .reportProject {
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 640px) {
+  .reportProject {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

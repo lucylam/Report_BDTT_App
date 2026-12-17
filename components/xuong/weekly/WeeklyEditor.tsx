@@ -48,6 +48,7 @@ const initialDraft = (d: WeeklyTeamResponse): WeeklyNumbersDraft => ({
   cmPassed: d.data?.info.cmPassed === null || d.data?.info.cmPassed === undefined ? "" : String(d.data.info.cmPassed),
   cmFailed: d.data?.info.cmFailed === null || d.data?.info.cmFailed === undefined ? "" : String(d.data.info.cmFailed),
   cmMonitoring: d.data?.info.cmMonitoring === null || d.data?.info.cmMonitoring === undefined ? "" : String(d.data.info.cmMonitoring),
+  cmCarry: String(d.data?.info.cmCarry ?? 0),
   comment: d.data?.info.comment ?? "",
   proposal: d.data?.info.proposal ?? "",
   proposalToWorkshop: Boolean(d.data?.info.proposalToWorkshop)
@@ -108,6 +109,7 @@ export const WeeklyEditor = ({
         cmPassed: next.cmPassed === "" ? null : Number(next.cmPassed),
         cmFailed: next.cmFailed === "" ? null : Number(next.cmFailed),
         cmMonitoring: next.cmMonitoring === "" ? null : Number(next.cmMonitoring),
+        cmCarry: Math.max(0, Math.round(Number(next.cmCarry) || 0)),
         comment: next.comment,
         proposal: next.proposal,
         proposalToWorkshop: next.proposalToWorkshop,

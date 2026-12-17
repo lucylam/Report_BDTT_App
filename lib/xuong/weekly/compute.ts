@@ -4,7 +4,8 @@
  * Không lưu kết quả vào DB (quy tắc "không nhập tay, không lưu số còn lại").
  */
 import { SCDX_RESULT_NOT_OK, SCDX_RESULTS_FOLLOW, type WeeklySectionKey } from "@/lib/xuong/weekly/template";
-import type { WeeklyData, WeeklyIssue, WeeklyRow, WeeklyStatus } from "@/lib/xuong/weekly/types";
+import type { WeeklyBddkGroupRow, WeeklyData, WeeklyInfo, WeeklyIssue, WeeklyRow, WeeklyStatus, WeeklyStored } from "@/lib/xuong/weekly/types";
+import type { WeeklyTeamRef, XuongTeamCard } from "@/lib/xuong/weekly/view";
 import {
   addDays,
   daysInMonthOf,
@@ -143,6 +144,18 @@ const isNotOk = (row: WeeklyRow): boolean => row.v.result === SCDX_RESULT_NOT_OK
 const isFollow = (row: WeeklyRow): boolean =>
   (SCDX_RESULTS_FOLLOW as readonly string[]).includes(row.v.result ?? "") && (row.pct ?? 0) < 100;
 
+/** Ưu tiên chênh lệch lũy kế cùng tháng. Nếu thiếu báo cáo tuần trước, dùng cột TH tuần của các tổ. */
+const performedInWeek = (
+  week: IsoWeek,
+  cumulative: number,
+  previous: number | null | undefined,
+  groups?: readonly WeeklyBddkGroupRow[]
+): number => {
+  if (weekMonth(shiftWeek(week, -1)) !== weekMonth(week)) return cumulative;
+  if (previous != null) return cumulative - previous;
+  return groups?.length ? groups.reduce((n, g) => n + g.thTuan, 0) : cumulative;
+};
+
 /** Tồn lâu: tháng tồn đọng < tháng trước tháng báo cáo. */
 export const isOldBacklog = (row: WeeklyRow, month: string): boolean => {
   const thang = row.v.month ?? "";
@@ -167,8 +180,7 @@ export const computeTeamWeek = (input: TeamWeekInput): TeamWeekView => {
   const pace = paceOf(pct, expected);
   const prevWeek = shiftWeek(week, -1);
   const prev = history.find((h) => h.week === prevWeek) ?? null;
-  const prevSameMonth = prev && weekMonth(prev.week) === month ? prev : null;
-  const weekDone = info.pmDone === null ? null : th - (prevSameMonth?.data.info.pmDone ?? 0);
+  const weekDone = info.pmDone === null ? null : performedInWeek(week, th, prev?.data.info.pmDone, data.bddkGroups);
 
   const s = data.sections;
   const notOk = s.corrective.filter(isNotOk);
@@ -225,9 +237,10 @@ export const computeTeamWeek = (input: TeamWeekInput): TeamWeekView => {
     if (weekMonth(w) !== month) continue;
     const item = series.find((h) => h.week === w);
     if (!item || item.data.info.pmDone === null) continue;
-    const before = series.find((h) => h.week === shiftWeek(w, -1) && weekMonth(h.week) === month);
+    const before = series.find((h) => h.week === shiftWeek(w, -1));
     const cum = item.data.info.pmDone;
-    weeksInMonth.push({ week: w, done: cum - (before?.data.info.pmDone ?? 0), cum, pct: pctOf(cum, kh) });
+    const done = performedInWeek(w, cum, before?.data.info.pmDone, item.data.bddkGroups);
+    weeksInMonth.push({ week: w, done, cum, pct: pctOf(cum, kh) });
   }
   const scdxTrend: { week: IsoWeek; total: number; dat: number; chuaDat: number; theoDoi: number }[] = [];
   for (let k = -5; k <= 0; k++) {
@@ -293,7 +306,7 @@ export const computeTeamWeek = (input: TeamWeekInput): TeamWeekView => {
           ? `BDĐK tháng ${m} đạt ${fmtVn(pct)}%, đúng nhịp (${fmtVn(expected)}%)`
           : `BDĐK tháng ${m} đạt ${fmtVn(pct)}%, chậm ${fmtVn(Math.round((expected - pct) * 10) / 10)} điểm so với nhịp đều (${fmtVn(expected)}%)`;
   const subline = [
-    notOk.length ? `${notOk.length} SCĐX chưa đạt` : "Không có SCĐX chưa đạt",
+    info.cmFailed ? `${info.cmFailed} SCĐX chưa đạt` : "Không có SCĐX chưa đạt",
     `${open.length} mục tồn đọng BDĐK${old.length ? ` (${old.length} quá 1 tháng)` : ""}`,
     specialtyOld.length ? `${specialtyOld.length} tồn đọng chuyên ngành ≥ 1 năm` : ""
   ]
@@ -354,16 +367,40 @@ export interface XuongTeamInput {
   readonly data: WeeklyData | null;
 }
 
+export interface ScdxYear {
+  readonly months: readonly { readonly thang: string; readonly total: number; readonly dat: number; readonly pct: number | null }[];
+  readonly total: number;
+  readonly dat: number;
+  readonly pct: number | null;
+  /** Tổng lượt chưa đạt/chưa hoàn tất theo báo cáo tuần, không cộng số chuyển tiếp lần nữa. */
+  readonly outstanding: number;
+  readonly reportedWeeks: number;
+}
+
 export interface XuongWeekView {
+  /** Có từ bản báo cáo gửi GĐNM. Các bản chốt cũ giữ nguyên dữ liệu đã duyệt. */
+  readonly workDaysLeft?: number | null;
+  readonly scdxYear?: ScdxYear;
+  readonly nextWeek?: readonly { readonly unitId: string; readonly row: WeeklyRow }[];
   readonly week: IsoWeek;
   readonly month: string;
   readonly counted: readonly string[];
   readonly missing: readonly string[];
   readonly bddk: { readonly kh: number; readonly th: number; readonly pct: number; readonly expected: number | null; readonly pace: Pace; readonly notDone: number; readonly cutoffs: readonly { readonly unitId: string; readonly cutoff: string | null }[] };
-  readonly scdx: { readonly total: number; readonly dat: number; readonly chuaDat: number; readonly theoDoi: number; readonly pct: number | null };
+  readonly scdx: { readonly carry?: number; readonly total: number; readonly dat: number; readonly chuaDat: number; readonly theoDoi: number; readonly pct: number | null };
   readonly backlog: { readonly total: number; readonly old: number; readonly byReason: readonly (readonly [string, number])[]; readonly sentence: string };
   readonly notOk: readonly { readonly unitId: string; readonly row: WeeklyRow }[];
-  readonly toXuong: readonly { readonly unitId: string; readonly kind: "project" | "proposal"; readonly title: string; readonly detail: string; readonly pct: number | null; readonly rowId: string | null }[];
+  readonly toXuong: readonly {
+    readonly unitId: string;
+    readonly kind: "project" | "proposal";
+    readonly title: string;
+    readonly detail: string;
+    readonly pct: number | null;
+    readonly rowId: string | null;
+    readonly photoLink?: string;
+    readonly content?: string;
+    readonly milestone?: string;
+  }[];
   readonly weeksInMonth: readonly { readonly week: IsoWeek; readonly done: number; readonly cum: number }[];
   readonly year: { readonly months: readonly { readonly thang: string; readonly kh: number; readonly th: number; readonly pct: number }[]; readonly kh: number; readonly th: number; readonly pct: number };
   readonly scdxTrend: readonly { readonly week: IsoWeek; readonly total: number; readonly dat: number }[];
@@ -371,6 +408,77 @@ export interface XuongWeekView {
   readonly headline: string;
   readonly subline: string;
 }
+
+/** Lưu cả thẻ trạng thái đội để lần xem lại không lấy số mới từ sổ đang sửa. */
+export interface XuongSnapshot {
+  readonly view: XuongWeekView;
+  readonly teams?: readonly XuongTeamCard[];
+}
+
+export interface WorkshopSource {
+  readonly unitId: string;
+  readonly status: WeeklyStatus;
+  readonly sentAt: string | null;
+  readonly lateMinutes: number | null;
+  readonly stored: WeeklyStored | null;
+}
+
+export const composeXuongSnapshot = (
+  week: IsoWeek,
+  teams: readonly WeeklyTeamRef[],
+  reports: readonly WorkshopSource[],
+  history: readonly SentWeekNumbers[],
+  holidays: ReadonlySet<string>
+): XuongSnapshot => {
+  const inputs = teams.map((team) => {
+    const report = reports.find((r) => r.unitId === team.id && COUNTED.includes(r.status));
+    const stored = report?.stored;
+    const view = report && stored
+      ? computeTeamWeek({ week, data: stored.data, issues: stored.issues, status: report.status, history: [], holidays })
+      : null;
+    return {
+      unitId: team.id,
+      name: team.name,
+      status: report?.status ?? null,
+      sentAt: report?.sentAt ?? null,
+      lateMinutes: report?.lateMinutes ?? null,
+      view,
+      data: stored?.data ?? null
+    };
+  });
+  const cards = inputs.map((t) => ({
+    unitId: t.unitId,
+    name: t.name,
+    status: t.status,
+    sentAt: t.sentAt,
+    lateMinutes: t.lateMinutes,
+    bddkPct: t.view && t.data?.info.pmPlanned !== null ? t.view.bddk.pct : null,
+    paceLabel: t.view?.bddk.pace.label ?? null,
+    paceTone: t.view?.bddk.pace.tone ?? null,
+    scdxPct: t.view?.scdx.pct ?? null,
+    notOk: t.view?.scdx.chuaDat ?? 0,
+    backlog: t.view?.backlog.open.length ?? 0,
+    cutoff: t.view?.bddk.cutoff ?? null
+  }));
+  return { view: computeXuongWeek(week, inputs, history), teams: cards };
+};
+
+/** Bản chốt cũ chỉ lưu view. Không ghép số liệu đội hiện tại vào báo cáo đã duyệt. */
+export const snapshotTeams = (snapshot: XuongSnapshot, teams: readonly WeeklyTeamRef[]): readonly XuongTeamCard[] =>
+  snapshot.teams ?? teams.map((team) => ({
+    unitId: team.id,
+    name: team.name,
+    status: snapshot.view.counted.includes(team.id) ? "pending" : null,
+    sentAt: null,
+    lateMinutes: null,
+    bddkPct: null,
+    paceLabel: null,
+    paceTone: null,
+    scdxPct: null,
+    notOk: snapshot.view.notOk.filter((x) => x.unitId === team.id).length,
+    backlog: 0,
+    cutoff: snapshot.view.bddk.cutoffs.find((x) => x.unitId === team.id)?.cutoff ?? null
+  }));
 
 const COUNTED: readonly (WeeklyStatus | null)[] = ["pending", "approved"];
 
@@ -380,7 +488,43 @@ export const backlogSentence = (total: number, byReason: readonly (readonly [str
     ? "Không còn mục BDĐK tồn đọng."
     : `Còn ${total} mục BDĐK tồn đọng, trong đó: ${byReason.map(([r, n]) => `${n} mục ${r.charAt(0).toLowerCase()}${r.slice(1)}`).join("; ")}.`;
 
-export const computeXuongWeek = (week: IsoWeek, teams: readonly XuongTeamInput[]): XuongWeekView => {
+/** Lịch sử chỉ cần phần số liệu. Không tải lại ảnh, thông tin nhân sự hoặc nhật ký cả năm. */
+export interface SentWeekNumbers {
+  readonly unitId: string;
+  readonly week: IsoWeek;
+  readonly info: Pick<WeeklyInfo, "pmDone" | "cmTotal" | "cmPassed">;
+  readonly groups?: readonly WeeklyBddkGroupRow[];
+}
+
+const scdxYearOf = (year: string, trend: XuongWeekView["scdxTrend"]): ScdxYear => {
+  const monthly = new Map<string, { total: number; dat: number }>();
+  let reportedWeeks = 0;
+  let total = 0;
+  let dat = 0;
+  for (const w of trend) {
+    const thang = weekMonth(w.week);
+    if (!thang.startsWith(year)) continue;
+    const prev = monthly.get(thang);
+    monthly.set(thang, { total: (prev?.total ?? 0) + w.total, dat: (prev?.dat ?? 0) + w.dat });
+    reportedWeeks++;
+    total += w.total;
+    dat += w.dat;
+  }
+  return {
+    months: [...monthly].map(([thang, x]) => ({ thang, ...x, pct: x.total ? pctOf(x.dat, x.total) : null })),
+    total,
+    dat,
+    pct: total ? pctOf(dat, total) : null,
+    outstanding: total - dat,
+    reportedWeeks
+  };
+};
+
+export const computeXuongWeek = (
+  week: IsoWeek,
+  teams: readonly XuongTeamInput[],
+  history?: readonly SentWeekNumbers[]
+): XuongWeekView => {
   const month = weekMonth(week);
   const counted = teams.filter((t) => COUNTED.includes(t.status) && t.view && t.data);
   const missing = teams.filter((t) => !counted.includes(t)).map((t) => t.name);
@@ -394,6 +538,8 @@ export const computeXuongWeek = (week: IsoWeek, teams: readonly XuongTeamInput[]
   const expected = expectedPace(known[0] ?? null);
   const scTotal = sum((t) => t.view!.scdx.total ?? 0);
   const scDat = sum((t) => t.view!.scdx.dat);
+  const scFailed = sum((t) => t.view!.scdx.chuaDat);
+  const daysLeft = counted.find((t) => t.view!.bddk.cutoff === known[0])?.view?.bddk.workDaysLeft ?? null;
 
   const reasons = new Map<string, number>();
   for (const t of counted) for (const [r, n] of t.view!.backlog.byReason) reasons.set(r, (reasons.get(r) ?? 0) + n);
@@ -404,19 +550,23 @@ export const computeXuongWeek = (week: IsoWeek, teams: readonly XuongTeamInput[]
   const toXuong = counted.flatMap((t) => [
     ...t.data!.sections.projects
       .filter((row) => row.v.to_workshop === "x")
-      .map((row) => ({ unitId: t.unitId, kind: "project" as const, title: row.v.title, detail: row.v.status_note ?? "", pct: row.pct, rowId: row.id })),
+      .map((row) => ({
+        unitId: t.unitId,
+        kind: "project" as const,
+        title: row.v.title,
+        detail: row.v.status_note ?? "",
+        content: row.v.content ?? "",
+        milestone: row.v.milestone ?? "",
+        photoLink: row.v.photo_link ?? "",
+        pct: row.pct,
+        rowId: row.id
+      })),
     ...(t.data!.info.proposalToWorkshop && t.data!.info.proposal
       ? [{ unitId: t.unitId, kind: "proposal" as const, title: t.data!.info.proposal, detail: "Đề xuất của đội", pct: null, rowId: null }]
       : [])
   ]);
 
-  const weekMap = new Map<IsoWeek, { done: number; cum: number }>();
-  for (const t of counted) {
-    for (const w of t.view!.weeksInMonth) {
-      const cur = weekMap.get(w.week) ?? { done: 0, cum: 0 };
-      weekMap.set(w.week, { done: cur.done + w.done, cum: cur.cum + w.cum });
-    }
-  }
+  const nextWeek = counted.flatMap((t) => t.data!.sections.next_week.map((row) => ({ unitId: t.unitId, row })));
   const monthMap = new Map<string, { kh: number; th: number }>();
   for (const t of counted) {
     for (const m of t.view!.year.months) {
@@ -425,13 +575,39 @@ export const computeXuongWeek = (week: IsoWeek, teams: readonly XuongTeamInput[]
     }
   }
   const months = [...monthMap.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([thang, v]) => ({ thang, ...v, pct: pctOf(v.th, v.kh) }));
+  const weekMap = new Map<IsoWeek, { done: number; cum: number }>();
   const trendMap = new Map<IsoWeek, { total: number; dat: number }>();
-  for (const t of counted) {
-    for (const w of t.view!.scdxTrend) {
-      const cur = trendMap.get(w.week) ?? { total: 0, dat: 0 };
-      trendMap.set(w.week, { total: cur.total + w.total, dat: cur.dat + w.dat });
+  const addBddk = (w: IsoWeek, done: number, cum: number) => {
+    const cur = weekMap.get(w);
+    weekMap.set(w, { done: (cur?.done ?? 0) + done, cum: (cur?.cum ?? 0) + cum });
+  };
+  const addScdx = (w: IsoWeek, total: number, dat: number) => {
+    const cur = trendMap.get(w);
+    trendMap.set(w, { total: (cur?.total ?? 0) + total, dat: (cur?.dat ?? 0) + dat });
+  };
+  if (history) {
+    // Lũy kế gồm cả tuần đã gửi của đội chưa nộp kỳ hiện tại. Không loại mất các tuần đó.
+    const entries = [
+      ...history.filter((h) => h.week < week),
+      ...counted.map((t) => ({ unitId: t.unitId, week, info: t.data!.info, groups: t.data!.bddkGroups }))
+    ];
+    const cumByTeamWeek = new Map(entries.map((x) => [x.unitId + x.week, x.info.pmDone]));
+    for (const x of entries) {
+      const { pmDone, cmTotal, cmPassed } = x.info;
+      if (cmTotal != null) addScdx(x.week, cmTotal, cmPassed ?? 0);
+      if (pmDone == null || weekMonth(x.week) !== month) continue;
+      const prev = shiftWeek(x.week, -1);
+      const done = performedInWeek(x.week, pmDone, cumByTeamWeek.get(x.unitId + prev), x.groups);
+      addBddk(x.week, done, pmDone);
+    }
+  } else {
+    for (const t of counted) {
+      for (const w of t.view!.weeksInMonth) addBddk(w.week, w.done, w.cum);
+      for (const w of t.view!.scdxTrend) if (w.week <= week) addScdx(w.week, w.total, w.dat);
     }
   }
+  const trend = [...trendMap].sort(([a], [b]) => a.localeCompare(b)).map(([w, v]) => ({ week: w, ...v }));
+  const trendStart = shiftWeek(week, -5);
 
   const attention: (AttentionItem & { unitId: string | null })[] = [];
   for (const t of teams.filter((x) => !counted.includes(x))) {
@@ -459,7 +635,7 @@ export const computeXuongWeek = (week: IsoWeek, teams: readonly XuongTeamInput[]
       : `BDĐK Xưởng tháng ${m} đạt ${fmtVn(pct)}%, ${pct >= expected ? "đúng nhịp" : `chậm ${fmtVn(Math.round((expected - pct) * 10) / 10)} điểm so với nhịp đều`} (${fmtVn(expected)}%)`;
   const subline = [
     `${counted.length}/${teams.length} đội đã gửi`,
-    notOk.length ? `${notOk.length} SCĐX chưa đạt` : "Không có SCĐX chưa đạt",
+    scFailed ? `${scFailed} SCĐX chưa đạt` : "Không có SCĐX chưa đạt",
     `${backlogTotal} mục tồn đọng${oldRows.length ? ` (${oldRows.length} quá 1 tháng)` : ""}`
   ].join(" · ");
 
@@ -469,13 +645,23 @@ export const computeXuongWeek = (week: IsoWeek, teams: readonly XuongTeamInput[]
     counted: counted.map((t) => t.unitId),
     missing,
     bddk: { kh, th, pct, expected, pace: paceOf(pct, expected), notDone: Math.max(0, kh - th), cutoffs },
-    scdx: { total: scTotal, dat: scDat, chuaDat: sum((t) => t.view!.scdx.chuaDat), theoDoi: sum((t) => t.view!.scdx.theoDoi), pct: scTotal ? pctOf(scDat, scTotal) : null },
+    workDaysLeft: daysLeft,
+    scdx: {
+      total: scTotal,
+      dat: scDat,
+      chuaDat: scFailed,
+      theoDoi: sum((t) => t.view!.scdx.theoDoi),
+      carry: sum((t) => t.data!.info.cmCarry ?? 0),
+      pct: scTotal ? pctOf(scDat, scTotal) : null
+    },
+    scdxYear: scdxYearOf(month.slice(0, 4), trend),
+    nextWeek,
     backlog: { total: backlogTotal, old: oldRows.length, byReason, sentence: backlogSentence(backlogTotal, byReason) },
     notOk,
     toXuong,
     weeksInMonth: [...weekMap.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([w, v]) => ({ week: w, ...v })),
     year: { months, kh: months.reduce((a, x) => a + x.kh, 0), th: months.reduce((a, x) => a + x.th, 0), pct: pctOf(months.reduce((a, x) => a + x.th, 0), months.reduce((a, x) => a + x.kh, 0)) },
-    scdxTrend: [...trendMap.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([w, v]) => ({ week: w, ...v })),
+    scdxTrend: trend.filter((w) => w.week >= trendStart),
     attention,
     headline,
     subline

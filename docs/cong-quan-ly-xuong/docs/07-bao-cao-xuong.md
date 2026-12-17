@@ -1,54 +1,41 @@
 # 07 · Báo cáo tuần Xưởng gửi GĐNM
 
-> **Ghi chú 15/12/2026 (anh Vinh chốt):** bảng thật là `pr_reports` (migration `20261214000200`), không phải `wr_workshop_reports`. Trạng thái: `nhap` (Đang tổng hợp) → `cho_qd` (Chờ Quản đốc) → `da_gui` (Đã duyệt chốt). Xem `13-quy-uoc-du-lieu.md` mục 4a.
+Cập nhật ngày 17/12/2026 trên nhánh `xuong/bao-cao-gdnm-png` từ PR #26. Mở **Cổng Xưởng → Báo cáo tuần**. Hai tab **Tổng quan Xưởng** và **Báo cáo gửi GĐNM** dùng chung số liệu của tuần đang chọn.
 
-Báo cáo Xưởng **tự gộp** từ báo cáo đội đã gửi. Người tổng hợp rà, chỉnh câu chữ; QĐ nhận xét, duyệt; hệ thống gửi GĐNM.
-Lợi ích chính của cả phần báo cáo tuần: **người tổng hợp không còn gõ/copy lại số của đội**.
+## 1. Đội trưởng chuẩn bị báo cáo
 
-Hành vi chuẩn: mockup → **Báo cáo tuần** → tab **Báo cáo Xưởng** (đăng nhập thử như Quách Kía hoặc người tổng hợp).
+1. Trong **Nhập tuần**, kiểm tra ngày chốt và số BDĐK tháng ở mục 1, lũy kế các tháng trước ở mục 2 và công việc tồn đọng ở mục 3.
+2. Ở mục 4, nhập tổng SCĐX tuần, đạt, chưa đạt và theo dõi trong tuần. Ghi riêng số còn theo dõi từ kỳ trước. Với từng việc chưa đạt, ghi mã thiết bị, tình trạng sự cố, nguyên nhân, cách xử lý và kết quả. Kiểm tra số dòng chi tiết với số chưa đạt.
+3. Ở mục 7, mở **Dự án, cải tiến**, điền nội dung, tình hình thực hiện, mốc hoàn thành và phần trăm tiến độ. Dùng **Chọn ảnh từ thiết bị**, đợi ảnh sẵn sàng, đánh dấu **Đưa hạng mục này lên Báo cáo Xưởng** rồi lưu. Mỗi dự án có một ảnh.
+4. Ở mục 9, nhập kế hoạch tuần tới, người phụ trách và thời gian hoàn thành. Thời gian bỏ trống hiển thị là `N/A`. Đánh dấu đề xuất cần đưa lên Xưởng ở mục 10 nếu có.
+5. Chọn **Gửi Quản đốc**. Khi cần sửa báo cáo đội đã gửi, chọn **Cập nhật**, sửa rồi **Gửi lại**.
 
-> **Chờ đầu vào:** form Excel báo cáo tuần Xưởng hiện tại + 1 tuần có số liệu, và tên người tổng hợp. Bảng mục 1 dưới đây theo đặc tả v1; khi có form phải đối chiếu từng chỉ tiêu và bổ sung chỉ tiêu còn thiếu vào mẫu đội (`06-…`).
+## 2. Rà soát, chốt và tải ảnh
 
-## 1. Cấu trúc và cách gộp
+- **Tổng hợp** mở **Tổng quan Xưởng**, chọn tuần, kiểm tra đội chưa gửi, các số cần đối chiếu, ảnh, tiến độ và kế hoạch. Có thể sửa câu tóm tắt tồn đọng BDĐK và điểm nổi bật, **Lưu nháp** rồi **Chuyển Quản đốc**.
+- **Quản đốc hoặc Phó Quản đốc có quyền duyệt** nhập nhận xét, kiểm tra bản gửi và chọn **Duyệt & chốt Xưởng**. Khi cần điều chỉnh bản chốt, người có quyền chọn **Mở lại**, rà soát và duyệt lại.
+- **CBCNV chỉ có quyền xem bản đã duyệt** chỉ thấy các tuần Xưởng đã chốt. Mọi vai cùng đọc bản chốt của tuần đó, kể cả khi một đội mở lại báo cáo riêng.
+- Chọn **Báo cáo gửi GĐNM** hoặc **Xem bản gửi & xuất ảnh**, kiểm tra tuần và trạng thái ở đầu trang. Có thể **Phóng to** để đọc trên màn hình nhỏ. Chọn **Xuất ảnh PNG** để tải một ảnh rộng 2.560 px. Chiều dài ảnh thay đổi theo nội dung và không phụ thuộc độ phóng to.
+- Khi chưa có đội gửi, nút xuất bị khóa. Khi thiếu một số đội, bản gửi nêu tên đội chưa tính. Bản nháp có nhãn trạng thái. Kiểm tra đã chốt trước khi gửi ảnh cho GĐNM. Thao tác tải ảnh không tự gửi email.
 
-| # | Mục | Cách lấy |
-|---|---|---|
-| 1 | BDĐK trong tháng: theo tuần, KH, TH, %, chưa thực hiện, ngày làm việc còn lại | Cộng mục 1 của 3 đội; % tính lại từ tổng (không lấy trung bình %) |
-| 2 | Lũy kế năm BDĐK | Cộng 3 đội theo tháng |
-| 3 | Tồn đọng BDĐK: "Còn N mục BDĐK tồn đọng, trong đó: …" | Gom mục 3 của đội theo lý do; câu tự sinh, người tổng hợp sửa được |
-| 4 | SCĐX trong tuần: tổng, Đạt / Chưa đạt / Theo dõi, %, xu hướng 4–6 tuần | Cộng số SCĐX tuần của 3 đội |
-| 5 | Lũy kế năm SCĐX, tồn đọng | Cộng theo tháng |
-| 6 | Hạng mục xử lý chưa đạt: nguyên nhân, nội dung xử lý, kết quả | Công việc `scdx` có kết quả "Chưa đạt" của 3 đội |
-| 7 | Cải tiến / cải tạo / dịch vụ / dự án | Công việc `du_an` có "đưa lên Xưởng"; đề xuất của đội có "Lên Xưởng" |
-| 8 | Nhận xét của QĐ | QĐ nhập |
+## 3. Các chỉ tiêu và biểu đồ
 
-## 2. Dashboard Xưởng
-
-1. Dải tiêu đề + câu kết luận ("BDĐK Xưởng tháng 12 đạt …%, …") + dòng phụ (số đội đã gửi, SCĐX chưa đạt, tồn đọng).
-2. Thẻ số: BDĐK Xưởng (bullet, nhịp đều) · SCĐX đạt tuần · Chưa đạt · Tồn đọng (mục, quá 1 tháng) · Đội đã gửi x/3.
-3. Dải 3 đội: mỗi đội một thẻ nhỏ (BDĐK %, trạng thái gửi, giờ gửi/trễ), bấm → báo cáo đội.
-4. Cần chú ý (bấm → dòng trong báo cáo đội): đội chưa gửi, SCĐX chưa đạt, tồn lâu (tối đa 3 + 1 dòng gộp), đề xuất lên Xưởng.
-5. BDĐK theo tuần (cột) · tồn đọng theo lý do · lũy kế năm · SCĐX năm.
-6. Bảng hạng mục chưa đạt · danh sách việc lên Xưởng.
-
-## 3. Trạng thái và quy trình
-
-| Trạng thái (`wr_workshop_reports.status`) | Ý nghĩa |
+| Nội dung | Cách tổng hợp |
 |---|---|
-| `draft` | Tự tạo khi có đội đầu tiên gửi; cập nhật khi đội gửi/gửi lại |
-| `pending` | Người tổng hợp đã rà, chờ QĐ |
-| `approved` | QĐ duyệt → **snapshot**, gửi email GĐNM |
+| BDĐK tháng | Cộng kế hoạch và thực hiện của các đội đã gửi, tính tỷ lệ từ tổng. Hiển thị số chưa thực hiện, ngày lịch và ngày làm việc còn lại theo ngày chốt sớm nhất. Cuối báo cáo có ngày chốt từng đội. |
+| BDĐK tuần và năm | Cột thực hiện từng tuần trong tháng. Biểu đồ 12 tháng có cột kế hoạch, thực hiện và đường tỷ lệ. Lũy kế năm dùng dữ liệu tháng trước trong báo cáo đội và số lũy kế tháng đang chọn. |
+| Tồn đọng BDĐK | Đếm các việc còn mở, nhóm theo lý do. Câu tổng hợp do người soạn chỉnh được ưu tiên khi hiển thị. |
+| SCĐX tuần | Biểu đồ tròn gồm đạt, chưa đạt và theo dõi trong tuần. Tổng ba nhóm bằng tổng tuần. Số còn xử lý gồm chưa đạt, theo dõi trong tuần và chuyển tiếp từ kỳ trước. Biểu đồ theo tuần có hai cột tổng, đạt và đường tỷ lệ. |
+| SCĐX năm | Cộng số của các tuần đã gửi đến tuần được chọn, xếp tháng theo thứ Sáu. Biểu đồ 12 tháng có hai cột tổng, đạt và đường tỷ lệ. Tồn đọng năm tính theo lượt bằng tổng trừ đạt. Không cộng thêm số chuyển tiếp. Chỉ tiêu này không đếm WO duy nhất. |
+| Sự cố chưa đạt | Giữ danh sách chi tiết theo đội. Cảnh báo nếu số dòng khác số chưa đạt đã khai. |
+| Cải tiến, cải tạo, dịch vụ | Hiện những dự án đã đánh dấu đưa lên Xưởng, kèm ảnh, diễn giải nhiều dòng, mốc và tiến độ. |
+| Kế hoạch và chỉ đạo | Gộp kế hoạch tuần tới từng đội. Bổ sung đề xuất được đánh dấu và nhận xét Quản đốc khi có. |
 
-| Bước | Ai | Thời điểm (đề xuất, cần chốt) |
-|---|---|---|
-| 1. Đủ 3 đội gửi → báo người tổng hợp | Hệ thống | T6 16:00 |
-| 2. Rà số, sửa câu mục 3, 6, 7 → chuyển QĐ | Người tổng hợp | Trước T2 08:00 |
-| 3. Nhận xét, duyệt hoặc trả lại người tổng hợp | QĐ | T2 09:00 |
-| 4. Gửi email GĐNM (+cc) kèm link và ảnh PNG; lưu bản | Hệ thống | Ngay sau bước 3 |
+Kỳ thiếu số liệu trên biểu đồ có dấu “—”. Khi đối chiếu lũy kế SCĐX, kiểm tra số tuần có dữ liệu. Thiếu lịch sử sẽ làm tổng năm thấp hơn thực tế.
 
-Kiểm tra trước khi gửi:
-- Thiếu đội: vẫn gửi được, báo cáo ghi "Đội X chưa nộp".
-- **Tổng Xưởng = tổng 3 đội** (tính từ cùng dữ liệu nên luôn khớp; kiểm lại khi tạo snapshot).
-- In ngày chốt số của từng đội.
+## 4. Ảnh và dữ liệu lưu trữ
 
-Báo cáo đã gửi là bản lưu trữ: đội sửa số sau đó không làm đổi bản đã gửi.
+- Dùng JPG, PNG hoặc WebP tối đa 25 MB. Trình duyệt thu nhỏ và nén thành JPEG trước khi lưu trong `photo_link` của công việc. Ảnh tải trực tiếp được lưu cùng nội dung báo cáo.
+- Với liên kết HTTPS, bản chốt lưu địa chỉ. Nội dung ảnh có thể thay đổi theo nguồn. Máy chủ ảnh phải cho phép trình duyệt tải ảnh để nhúng (CORS). Nếu gặp lỗi, quá trình xuất dừng và báo tên hạng mục. Hãy chọn ảnh từ thiết bị rồi gửi lại và chốt lại khi cần.
+- Nguồn tuần là các bản `wr_reports` ở trạng thái `pending` hoặc `approved`. Bản Xưởng dùng `pr_reports` với luồng `nhap` → `cho_qd` → `da_gui`. Bản chốt lưu `snapshot.view` và `snapshot.teams`. Bản cũ thiếu trường mới có cảnh báo và không tự ghép thêm dữ liệu hiện tại.
+- Bản gửi dùng chung biểu đồ SVG với Tổng quan Xưởng. Trình duyệt tạo một PNG, xử lý từng dải khi ảnh dài. Chức năng Excel có sẵn của báo cáo đội vẫn được giữ nguyên.

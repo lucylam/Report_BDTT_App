@@ -1,7 +1,7 @@
 # PROJECT STATUS · WebApp_BDTT & Cổng quản lý Xưởng Điều khiển
 
 > **Tài liệu sống (Living Document):** Tổng hợp toàn bộ lịch sử, mục tiêu, công nghệ, cấu trúc mã nguồn, lược đồ dữ liệu, hiện trạng và hướng dẫn nhập môn cho bất kỳ thành viên hoặc AI agent mới nào tiếp nhận dự án.  
-> **Cập nhật lần cuối:** 17/12/2026 (Báo cáo tuần: Tổng quan và Nhập tuần đi đúng thứ tự mục 1 → 10, dải nhóm, mục lục, thanh tiêu đề tô màu)
+> **Cập nhật lần cuối:** 17/12/2026 (nhánh từ PR #26, bổ sung Báo cáo gửi GĐNM và xuất ảnh PNG)
 > **Quy tắc bắt buộc:** Mọi agent trước khi bắt đầu việc phải đọc file này, và sau khi hoàn tất bất kỳ thay đổi nào (tính năng, sửa lỗi lớn, migration, đổi cấu trúc/UI) **bắt buộc cập nhật lại file này** trước khi tạo PR.
 
 ---
@@ -65,7 +65,7 @@ BDTT_Webapp/
 │   │   ├── page.tsx                   # /xuong — Tổng quan Xưởng (KPI 2x2 trên mobile)
 │   │   ├── cong-cu/page.tsx           # /xuong/cong-cu — App Launcher lưới khối icon toàn bộ module + Tài khoản
 │   │   ├── cai-dat/page.tsx           # /xuong/cai-dat — Cài đặt giao diện (sáng/tối/theo máy, cỡ chữ, chuyển động, menu, trang mở đầu)
-│   │   ├── bao-cao-tuan/page.tsx      # /xuong/bao-cao-tuan — Báo cáo đội · Tổng quan Xưởng · Nguồn Sheet
+│   │   ├── bao-cao-tuan/page.tsx      # /xuong/bao-cao-tuan — Báo cáo đội · Tổng quan Xưởng · Báo cáo gửi GĐNM · Nguồn Sheet
 │   │   ├── nghi-phep/page.tsx         # /xuong/nghi-phep — Kế hoạch làm việc: Bảng tháng · Duyệt · Phụ lục · Quỹ phép
 │   │   ├── nhan-su/page.tsx           # /xuong/nhan-su — Danh sách 55 nhân sự & trạng thái tài khoản
 │   │   ├── quan-tri/vai-tro/page.tsx  # /xuong/quan-tri/vai-tro — Phân quyền vai trò & khóa/reset MK
@@ -89,7 +89,7 @@ BDTT_Webapp/
 │       ├── XuongModuleIcon.tsx        # Bộ icon phân hệ SVG V10: Bộ A (Trắng sứ 3D sáng) & Bộ B (Kính xanh ngọc tối)
 │       ├── XuongTestBar.tsx           # Thanh chuyển vai test dạng dropdown 55 CBCNV theo 5 đơn vị (Desktop & Mobile)
 │       ├── leave/                     # LeavePlanTab, LeaveGrid, LeaveMobileCalendar, LeaveApprovalTab, LeaveLookupTab, LeaveAnnexTab, LeaveConfigTab
-│       └── weekly/                    # WeeklyTeamTab, WeeklyXuongTab, WeeklySourcesTab, WeeklyNumbersCard, WeeklyTaskSection, WeeklyEditor, WeeklyHistoryLedger
+│       └── weekly/                    # WeeklyTeamTab, WeeklyXuongTab, WeeklySourcesTab, WeeklyNumbersCard, WeeklyTaskSection, WeeklyEditor, WeeklyHistoryLedger, DirectorReport, DirectorSheet, ReportCharts, ProjectPhoto
 ├── hooks/                             # useAppData.ts, useAmData.ts, usePortalModules.ts, useXuongMe.ts, useUiPrefs.ts
 ├── lib/
 │   ├── api/, supabase/, google/, excel/
@@ -98,8 +98,8 @@ BDTT_Webapp/
 │       ├── actor.ts, permissions.ts, navigation.ts, approvals.ts, audit.ts, personnel.ts, types.ts
 │       ├── testPersonas.ts, testStore.ts, testLeaveStore.ts, testAdminStore.ts, testWeeklySeed.json
 │       ├── leave/                     # annex.ts, balancePaste.ts, calendar.ts, checks.ts, codes.ts, http.ts, server.ts, sums.ts, vnHolidays.ts, workflow.ts
-│       └── weekly/                    # access.ts, bookServer.ts, compute.ts, export.ts, leaves.ts, parse.ts, prServer.ts, server.ts, tasks.ts, template.ts, view.ts, week.ts, xlsx.ts
-└── tests/                             # 57 file unit/API test (Vitest)
+│       └── weekly/                    # access.ts, bookServer.ts, compute.ts, export.ts, leaves.ts, parse.ts, photo.ts, prServer.ts, reportPng.ts, server.ts, tasks.ts, template.ts, view.ts, week.ts, xlsx.ts
+└── tests/                             # 65 file unit/API test (Vitest)
 ```
 
 ---
@@ -146,6 +146,7 @@ Toàn bộ schema nằm trong `supabase/migrations/` (43 file, chuẩn hóa quy 
 - `wr_gsheet_sources`: Cấu hình nguồn Google Sheet dự phòng cho đội.
 - `cv_tasks`, `cv_task_updates`: Sổ công việc sống (8 loại việc Mục 3–9: SCĐX, tồn đọng BDĐK, mua sắm, dự án, cải tiến...), cập nhật tiến độ `%`, lịch sử hoàn thành năm.
 - `pr_reports`: Báo cáo tuần cấp Xưởng tổng hợp từ các đội (`nhap` Đang tổng hợp → `cho_qd` Chờ Quản đốc → `da_gui` Đã duyệt chốt).
+- Trên nhánh PNG, dùng JSON hiện có cho `info.cmCarry`, `cause`, `outcome`, `photo_link` và bản chốt `pr_reports.snapshot` gồm số liệu, ảnh, kế hoạch và thẻ đội. Không cần migration.
 - **Ngoại lệ đặt tên (anh Vinh chốt 15/12/2026):** `cv_*`, `pr_*` giữ tên và giá trị đang chạy, không đổi sang `task_items`/`wr_workshop_reports`. Chi tiết ở `docs/cong-quan-ly-xuong/docs/13-quy-uoc-du-lieu.md` mục 4a; docs 05–08 đã ghi chú tên thật.
 
 ### 4.7. Sáng kiến cải tiến FI
@@ -158,7 +159,7 @@ Giao diện FI đã chuẩn hoá theo v10 (16/12): tab Sáng kiến của tôi �
 
 ---
 
-## 5. Tình trạng hiện tại (cập nhật 16/12/2026)
+## 5. Tình trạng hiện tại (cập nhật 17/12/2026)
 
 | Phân hệ / Giai đoạn | Trạng thái | Chi tiết thực tế đã triển khai | Phần chưa làm / Tiếp theo |
 |---|---|---|---|
@@ -166,7 +167,7 @@ Giao diện FI đã chuẩn hoá theo v10 (16/12): tab Sáng kiến của tôi �
 | **GĐ 0: Nền tảng & Phân quyền** | Hoàn thiện lõi + UI Quản trị | 55 CBCNV, 5 đơn vị, `core_role_assignments`, tách `admin` kỹ thuật khỏi quyền duyệt; đã có 2 trang `/xuong/quan-tri/vai-tro` & `/xuong/quan-tri/nhat-ky`; khóa reset MK chỉ cho `admin` | Checklist backup & nghiệm thu go-live Production chính thức cho phần Xưởng |
 | **GĐ 1: Nghỉ phép** | Xong đầy đủ code, sẵn sàng thí điểm | Bảng tháng giống Excel (17 mã, mã ghép, kiểm tra lỗi, lịch sử), duyệt 2 cấp (`NVX` 4 bước, Đội 5 bước), phụ lục A4 PDF chuẩn tờ trình, tra cứu khi duyệt, tự điền lễ VN 2026–2028, chế độ **Lịch của tôi** 7 cột trên Mobile | Thí điểm chạy thật tháng tiếp theo cùng các đội |
 | **GĐ 1T & GĐ 2: Báo cáo tuần + Sổ sống** | Đã merge lõi lên `main` | Sổ công việc sống `cv_tasks`, bảng BDĐK theo Tổ chuyên môn, đồng bộ 3 tab Tổng quan/Nhập tuần/Chi tiết, tự kéo người nghỉ phép tuần tới từ `lv_*`, lịch sử năm + xuất Excel | Tự động nhắc hạn T5 17:00 (cron/email/PNG), mở biểu mẫu riêng Tổ Trực ca (`tructa`), chuẩn hóa quyền Tổ trưởng qua `core_role_assignments` |
-| **GĐ 3: Báo cáo Xưởng tự gộp** | Đã làm phần lõi (`pr_reports`) | Tự gộp báo cáo từ các đội đã gửi, Tổng hợp rà soát & trình QĐ, QĐ nhận xét & duyệt chốt, xuất Excel | Kết nối email gửi GĐNM & chốt mẫu Excel chính thức của Xưởng |
+| **GĐ 3: Báo cáo Xưởng tự gộp** | Hoàn thiện trên nhánh từ PR #26 | Tổng hợp, duyệt chốt, biểu đồ tuần và năm, chi tiết chưa đạt, ảnh dự án, kế hoạch tuần tới, xem trước và xuất một PNG rộng 2.560 px | Đối chiếu lũy kế với dữ liệu lịch sử khi thí điểm |
 | **Sáng kiến FI** | Đã chuyển dữ liệu production, phần B trên nhánh FI | 192 sáng kiến, 95 ảnh, 55 quyền. Giao diện có đăng ký, xét duyệt, lịch sử, theo dõi tiến độ và ma trận KHMT | 3 migration phần B đã lên production, module đã bật (16/12). Lịch tự hoàn thành đã khai báo trong `vercel.json`, cần đặt `CRON_SECRET` trên Vercel. Còn: nghiệm thu, merge PR #18 |
 | **Cài đặt giao diện** | Đợt 1 trên PR #20 | `/xuong/cai-dat`: Sáng · Tối · Theo máy (áp cả BDTT như nút cũ); Cỡ chữ Vừa/Lớn/Rất lớn (112,5%/125%), Giảm chuyển động, Thu gọn menu bên (máy tính), Trang mở đầu — chỉ áp trang `/xuong/*`, BDTT giữ nguyên. Lưu trên từng máy (localStorage), đọc trước khi vẽ trang | Đợt 2: Tăng tương phản, Mật độ hiển thị; lưu theo tài khoản (bảng `core_user_settings`) khi anh Vinh cần |
 | **GĐ 4: KHMT** | Chưa làm | Đã khóa mục trên điều hướng | Thiết kế bảng & giao diện mục tiêu năm |
@@ -200,6 +201,7 @@ Giao diện FI đã chuẩn hoá theo v10 (16/12): tab Sáng kiến của tôi �
 | 17/12/2026 | `claude/project-thread-n0dl7b` | Kế hoạch làm việc, bảng tháng: chép dòng người khác (chỉ đọc) sang dòng mình. Bấm tên = chọn cả dòng (kéo/Shift+bấm chọn nhiều dòng, Shift+Space), Ctrl+C chép được mọi dòng, Ctrl+V dán vào dòng có quyền (vẫn kiểm quyền ở client + server như cũ, dòng người khác "Bỏ qua N ô"); chép 1 dòng rồi chọn nhiều dòng → dán lặp như Excel; giữ bản chép trong bảng khi trình duyệt không đưa clipboard. Helper `lib/xuong/leave/clipboard.ts`. Sửa e2e điện thoại (mở "Bảng đơn vị" trước khi tìm bảng). Không đổi bảng |
 | 17/12/2026 | `claude/project-thread-k4tvmw` | Quyền xem báo cáo tuần (anh Vinh chốt, docs/02 mục 4): mọi CBCNV thấy tab **Tổng quan Xưởng** chỉ đọc, chỉ tuần QĐ đã *Duyệt & chốt* (`pr_reports.status = da_gui`, số liệu từ `snapshot.view`); CBCNV xem báo cáo đội mình chỉ các tuần Đội trưởng đã gửi (`pending`/`approved`). Helper `canReadApprovedXuongWeekly`, `weeklySentOnly`; Chế độ Test cùng luật. Không đổi bảng, không migration |
 | 17/12/2026 | `claude/project-thread-tok9hl` | Báo cáo tuần đội theo góp ý Đội/Tổ trưởng (docs/06 mục 3): **Tổng quan** xếp đúng mục 1 → 10, chia 4 nhóm có dải tô xanh đậm (Ⅰ BDĐK 1–3 · Ⅱ Sửa chữa & phát sinh 4–5b · Ⅲ KHMT, dự án, chuyên ngành 6–8 · Ⅳ Tuần tới & nhận xét 9–10), mục lục 1–10 dính đầu trang, mục 4 gộp biểu đồ + danh sách. Thanh tiêu đề thẻ (`Box`) nền nhạt + vạch trái, số mục ô đặc, thẻ cảnh báo đổi dải đỏ/vàng kèm nhãn chữ (áp cả Tổng quan Xưởng). **Nhập tuần** đi từng mục 1 → 10 với nút Trước/Sau: cột trái (≥ 1536 px), thanh mục ngang (1024–1535 px), ô chọn + thanh 10 vạch (điện thoại); mục 2 Lũy kế năm thành mục riêng, số liệu SCĐX nằm trong mục 4. Chỉ sửa giao diện `components/xuong/weekly/*`, không đổi bảng/API/quyền |
+| 17/12/2026 | `xuong/bao-cao-gdnm-png` từ PR #26 (`6e10287`) | Bổ sung [Báo cáo gửi GĐNM](docs/cong-quan-ly-xuong/docs/07-bao-cao-xuong.md), xuất ảnh theo chiều dài nội dung và giữ bản đã duyệt cho mọi vai. Báo cáo đội mới ghi rõ `draft` khi nhập web hoặc đồng bộ. Chưa triển khai production. |
 
 ---
 
@@ -207,13 +209,13 @@ Giao diện FI đã chuẩn hoá theo v10 (16/12): tab Sáng kiến của tôi �
 
 Tham chiếu chi tiết thêm ở [11-cac-diem-can-chot.md](docs/cong-quan-ly-xuong/docs/11-cac-diem-can-chot.md):
 1. **Kiểm thử thực tế Mobile:** Test thực tế trên điện thoại iOS/Android của CBCNV; kích hoạt lại `Việc của tôi`, `BDTT`, `AM` khi hoàn thiện tích hợp.
-2. **Các điểm nghiệp vụ cần chốt (#1, #14, #16, #17):** Chốt người tổng hợp chính + form Excel Xưởng, danh sách email CC khi gửi báo cáo, biểu mẫu báo cáo tuần cho **Tổ Trực ca (`tructa`)**, và luồng đồng bộ Work Order.
+2. **Các điểm nghiệp vụ cần chốt (#1, #14, #16, #17):** Chốt người tổng hợp chính, danh sách email CC khi gửi báo cáo, biểu mẫu báo cáo tuần cho **Tổ Trực ca (`tructa`)**, và luồng đồng bộ Work Order.
 3. **Nợ kỹ thuật nhỏ cần dọn dần:**
    - Chuyển kiểm tra quyền `Tổ trưởng` từ so khớp chuỗi `title === "Tổ trưởng"` sang bản ghi trong `core_role_assignments`.
    - `cv_*`/`pr_*` giữ tên đang chạy (đã chốt, `13-…` mục 4a). Dọn bảng cũ `wr_month_numbers` và cột tương thích của `wr_reports` khi anh Vinh đồng ý (cần backup).
-   - **Lỗi tiềm ẩn cần sửa:** migration `20261214082653` đặt mặc định `wr_reports.status = 'nhap'`, nhưng code chỉ hiểu `draft/pending/approved/returned` và không gửi `status` khi tạo dòng mới (`lib/xuong/weekly/bookServer.ts`, `server.ts`). Dòng báo cáo tuần đầu tiên trên production sẽ mang `nhap`. Cần migration mới đặt lại mặc định `draft` (hoặc code gửi `status: "draft"` khi tạo).
+   - Nhánh PNG đã gửi rõ trạng thái `draft` khi tạo báo cáo đội. Khi thí điểm cần rà các dòng cũ có thể mang mặc định `nhap` trong `wr_reports` do migration `20261214082653`.
    - Tên 55 CBCNV của Chế độ Test (`lib/xuong/testPersonas.ts`) vẫn nằm trong bundle JS phía trình duyệt dù đã khóa đăng nhập `test`.
-   - Bổ sung cron/email tự động nhắc hạn báo cáo tuần & xuất ảnh snapshot.
+   - Bổ sung cron/email tự động nhắc hạn báo cáo tuần.
 4. **Lộ trình tiếp theo:** Thí điểm Nghỉ phép & Báo cáo tuần GĐ2 trên Production → Triển khai GĐ4 (KHMT) → GĐ5 (nối BDTT & bất thường).
 
 ---
@@ -228,8 +230,8 @@ Tham chiếu chi tiết thêm ở [11-cac-diem-can-chot.md](docs/cong-quan-ly-xu
 3. **Bộ lệnh kiểm định chuẩn (phải pass 100% trước khi push PR):**
    - `npm run typecheck` (kỳ vọng 0 lỗi)
    - `npm run lint` (kỳ vọng 0 lỗi / 0 cảnh báo)
-   - `npm test` / `npx vitest run` (hiện **62 file / 475 tests pass**)
-   - `npm run build` (hiện **47/47 route**; trên Windows phải dừng `npm run dev` trước khi chạy `npm run build` để tránh khóa `.next`; cần mạng để Next.js tải Google Font `Plus Jakarta Sans`)
+   - `npm test` / `npx vitest run` (hiện **65 file / 492 tests pass**)
+   - `npm run build` (hiện **50/50 trang được tạo khi build**; trên Windows phải dừng `npm run dev` trước khi chạy `npm run build` để tránh khóa `.next`; cần mạng để Next.js tải Google Font `Plus Jakarta Sans`)
 4. **Cạm bẫy CSS/UI V10 cần tránh:**
    - **`overflow: hidden` làm hỏng `position: sticky`:** `.xuong-workspace` và `.app-shell` phải dùng `overflow: clip`.
    - **Rule bảo vệ tràn chữ trong `app/globals.css`:** `:where(.truncate, .line-clamp-2, .line-clamp-3)` và `:where(.whitespace-nowrap)` bị ép `overflow: visible; white-space: normal;` để bảo vệ chữ trên mobile zoom. Nếu thực sự cần 1 dòng không xuống hàng (vd nút, chip mã), dùng `.v10-nowrap`; nếu cần cắt 2 dòng (vd thông báo), dùng `.v10-notif-clamp` (`components/v10/v10.css`).

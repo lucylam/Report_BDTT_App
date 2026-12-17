@@ -209,6 +209,7 @@ export const compileLiveBookForWeek = async (params: {
     cmPassed: savedInfo?.cmPassed ?? null,
     cmFailed: savedInfo?.cmFailed ?? null,
     cmMonitoring: savedInfo?.cmMonitoring ?? null,
+    cmCarry: savedInfo?.cmCarry ?? 0,
     comment: savedInfo?.comment ?? "",
     proposal: savedInfo?.proposal ?? "",
     proposalToWorkshop: Boolean(savedInfo?.proposalToWorkshop)
@@ -232,6 +233,7 @@ export interface SaveNumbersPayload {
   readonly cmPassed: number | null;
   readonly cmFailed: number | null;
   readonly cmMonitoring: number | null;
+  readonly cmCarry?: number;
   readonly comment: string;
   readonly proposal: string;
   readonly proposalToWorkshop: boolean;
@@ -250,7 +252,7 @@ export const saveWeeklyNumbers = async (
     null
   );
   if (existing && isWeeklyLocked(existing.status)) {
-    throw new WeeklyUserError("Báo cáo tuần này đã gửi nên đã khóa. Muốn sửa: Quản đốc trả lại.", 409);
+    throw new WeeklyUserError("Báo cáo tuần này đã gửi nên đã khóa. Bấm Cập nhật để sửa rồi gửi lại.", 409);
   }
   const defs = await loadBddkGroupDefs(supabase, unitId);
   const groups = mergeBddkGroups(defs, payload.bddkGroups);
@@ -267,6 +269,7 @@ export const saveWeeklyNumbers = async (
     cmPassed: payload.cmPassed,
     cmFailed: payload.cmFailed,
     cmMonitoring: payload.cmMonitoring,
+    cmCarry: payload.cmCarry ?? existing?.data?.data.info.cmCarry ?? 0,
     comment: payload.comment,
     proposal: payload.proposal,
     proposalToWorkshop: payload.proposalToWorkshop
@@ -299,7 +302,7 @@ export const saveWeeklyNumbers = async (
     error_count: blocking,
     source: "web" as const,
     updated_by: actor.employeeId,
-    ...(existing ? {} : { created_by: actor.employeeId })
+    ...(existing ? {} : { created_by: actor.employeeId, status: "draft" })
   };
   const saved = must<{ id: string } | null>(
     await supabase.from("wr_reports").upsert(values, { onConflict: "org_unit_id,iso_week" }).select("id").single(),

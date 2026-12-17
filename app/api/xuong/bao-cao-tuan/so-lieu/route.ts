@@ -29,6 +29,7 @@ export const PUT = (request: Request): Promise<NextResponse> =>
       cmPassed?: unknown;
       cmFailed?: unknown;
       cmMonitoring?: unknown;
+      cmCarry?: unknown;
       comment?: unknown;
       proposal?: unknown;
       proposalToWorkshop?: unknown;
@@ -75,6 +76,7 @@ export const PUT = (request: Request): Promise<NextResponse> =>
       cmPassed: asNullableInt(body?.cmPassed),
       cmFailed: asNullableInt(body?.cmFailed),
       cmMonitoring: asNullableInt(body?.cmMonitoring),
+      cmCarry: asNullableInt(body?.cmCarry) ?? undefined,
       comment: asText(body?.comment, 3000),
       proposal: asText(body?.proposal, 3000),
       proposalToWorkshop: Boolean(body?.proposalToWorkshop),

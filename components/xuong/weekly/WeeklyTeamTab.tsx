@@ -31,6 +31,7 @@ import {
 } from "./parts";
 import { WeeklyEditor } from "./WeeklyEditor";
 import { WeeklyHistoryLedger } from "./WeeklyHistoryLedger";
+import { ProjectPhoto } from "./ProjectPhoto";
 import s from "./weekly.module.css";
 
 type Mode = "dash" | "edit" | "detail" | "ledger";
@@ -56,17 +57,17 @@ const rowAnchor = (section: string, id: string): string => `wr-${section}-${id}`
 const DETAIL_COLUMNS: Readonly<Record<WeeklySectionKey, readonly (readonly [string, string])[]>> = {
   pm_monthly: [["month", "Tháng"], ["work_group", "Hạng mục"], ["crew", "Tổ"], ["planned", "KH"], ["done", "TH"], ["week_done", "Tuần"], ["reason", "Lý do chưa thực hiện"]],
   pm_backlog: [["month", "Tháng"], ["wo_tag", "WO / tagname"], ["reason", "Lý do"], ["action_plan", "Hướng xử lý"], ["owner", "Phụ trách"], ["resolved", "Đã xử lý"]],
-  corrective: [["item_tag", "Hạng mục / tag"], ["wo", "WO"], ["content", "Nội dung"], ["area", "Khu vực"], ["start_date", "Bắt đầu"], ["end_date", "Kết thúc"], ["result", "Kết quả"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"], ["note", "Ghi chú"]],
+  corrective: [["item_tag", "Hạng mục / tag"], ["wo", "WO"], ["content", "Sự cố / yêu cầu"], ["cause", "Nguyên nhân"], ["status_note", "Xử lý"], ["outcome", "Kết quả xử lý"], ["area", "Khu vực"], ["start_date", "Bắt đầu"], ["end_date", "Kết thúc"], ["result", "Phân loại"], ["progress", "%"], ["owner", "Phụ trách"], ["note", "Ghi chú"]],
   adhoc: [["item", "Hạng mục"], ["wo", "WO"], ["content", "Nội dung"], ["start_date", "Bắt đầu"], ["end_date", "Kết thúc"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"], ["note", "Ghi chú"]],
   other: [["category", "Loại"], ["content", "Nội dung"], ["start_date", "Bắt đầu"], ["end_date", "Kết thúc"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"]],
   targets: [["item", "Hạng mục"], ["requirement", "Yêu cầu"], ["planned", "KH"], ["accumulated", "Tích lũy"], ["unit", "Đơn vị"], ["end_date", "Thời hạn"], ["pct", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"]],
-  projects: [["category", "Loại"], ["title", "Tên công việc"], ["content", "Nội dung"], ["milestone", "Mốc"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"], ["to_workshop", "Lên Xưởng"]],
+  projects: [["category", "Loại"], ["title", "Tên công việc"], ["photo_link", "Ảnh"], ["content", "Nội dung"], ["milestone", "Mốc"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"], ["to_workshop", "Lên Xưởng"]],
   specialty: [["system", "Hệ thống"], ["origin", "Loại"], ["equipment", "Thiết bị"], ["wo", "WO"], ["condition", "Tình trạng"], ["date", "Từ ngày"], ["current_action", "Xử lý hiện tại"], ["solution", "Giải pháp"], ["expected", "Dự kiến"], ["procurement", "Mua sắm"], ["progress", "%"], ["owner", "Phụ trách"]],
   next_week: [["content", "Nội dung"], ["owner", "Phụ trách"], ["timing", "Thời gian"], ["repeat", "Lặp lại"]]
 };
 
 const DATE_COLS = new Set(["start_date", "end_date", "date"]);
-const LONG_COLS = new Set(["content", "status_note", "reason", "action_plan", "requirement", "condition", "current_action", "solution", "note"]);
+const LONG_COLS = new Set(["content", "cause", "outcome", "status_note", "reason", "action_plan", "requirement", "condition", "current_action", "solution", "note"]);
 
 export const WeeklyTeamTab = ({
   unitId,
@@ -555,13 +556,14 @@ const TeamDashboard = ({
   const scdxDat = view.scdx.dat ?? 0;
   const scdxChuaDat = view.scdx.chuaDat ?? 0;
   const scdxTheoDoi = view.scdx.theoDoi ?? 0;
+  const scdxCarry = data.info.cmCarry ?? 0;
   const scdxOther = Math.max(0, scdxTotal - scdxDat - scdxChuaDat - scdxTheoDoi);
   const specialtyOld = sec.specialty.filter((r) => (ageLabel(r.v.date ?? "", view.week)?.days ?? 0) >= 365).length;
   const navItems: readonly SectionNavItem[] = [
     { no: "1", label: "BDĐK", target: "muc-1" },
     { no: "2", label: "Lũy kế năm", target: "muc-2" },
     { no: "3", label: "Tồn đọng", target: "muc-3" },
-    { no: "4", label: "SCĐX", target: "muc-4", crit: view.notOk.length > 0 },
+    { no: "4", label: "SCĐX", target: "muc-4", crit: scdxChuaDat > 0 || view.notOk.length > 0 },
     { no: "5", label: "Phát sinh", target: "muc-5" },
     { no: "5b", label: "Khác", target: "muc-5b" },
     { no: "6", label: "KHMT", target: "muc-6" },
@@ -595,13 +597,13 @@ const TeamDashboard = ({
           value={view.scdx.pct === null ? "—" : `${vn(view.scdx.pct)}%`}
         />
         <V10KpiCard
-          deltaLabel={view.notOk.length ? "Cần xử lý" : "Không có K.Đạt"}
-          deltaTone={view.notOk.length ? "danger" : "positive"}
+          deltaLabel={data.info.cmFailed === null ? "Chưa nhập số" : scdxChuaDat ? "Cần xử lý" : "Không có mục chưa đạt"}
+          deltaTone={scdxChuaDat ? "danger" : "positive"}
           icon="workorder"
           index={2}
           label="SCĐX chưa đạt"
-          sparkline={[2, 1, 3, 1, view.notOk.length]}
-          value={`${view.notOk.length}`}
+          sparkline={view.scdxTrend.map((w) => w.chuaDat)}
+          value={data.info.cmFailed === null ? "—" : String(scdxChuaDat)}
         />
         <V10KpiCard
           deltaLabel={view.backlog.old.length ? `${view.backlog.old.length} mục > 1 tháng` : "Kiểm soát tốt"}
@@ -609,7 +611,7 @@ const TeamDashboard = ({
           icon="list"
           index={3}
           label="Tồn đọng BDĐK"
-          sparkline={[10, 9, 8, 7, view.backlog.open.length]}
+          sparkline={[]}
           value={`${view.backlog.open.length} mục`}
         />
       </div>
@@ -631,8 +633,9 @@ const TeamDashboard = ({
           className="xl:col-span-5"
           slices={[
             { name: "Đạt", value: scdxDat, color: "#10b981" },
-            { name: "Theo dõi / đang xử lý", value: scdxTheoDoi + scdxOther, color: "#f59e0b" },
-            { name: "Chưa đạt", value: scdxChuaDat, color: "#ef4444" }
+            { name: "Theo dõi / đang xử lý", value: scdxTheoDoi, color: "#f59e0b" },
+            { name: "Chưa đạt", value: scdxChuaDat, color: "#ef4444" },
+            ...(scdxOther ? [{ name: "Chưa phân loại", value: scdxOther, color: "#87939f" }] : [])
           ]}
           subtitle="Tỷ lệ xử lý sự cố đột xuất trong tuần"
           title="Phân bổ kết quả SCĐX"
@@ -776,13 +779,18 @@ const TeamDashboard = ({
 
       <GroupBand id="nhom-2" label="Ⅱ · Sửa chữa & phát sinh" range="Mục 4 – 5b" />
       <Box
-        aside={`${view.follow.length} theo dõi / xử lý`}
-        flag={view.notOk.length ? `${view.notOk.length} chưa đạt` : undefined}
+        aside={`${scdxTheoDoi} theo dõi tuần này · ${scdxCarry} từ kỳ trước · ${scdxChuaDat + scdxTheoDoi + scdxCarry} còn xử lý`}
+        flag={scdxChuaDat ? `${scdxChuaDat} chưa đạt` : undefined}
         id="muc-4"
         no={4}
         title="Sửa chữa đột xuất"
-        tone={view.notOk.length ? "crit" : null}
+        tone={scdxChuaDat ? "crit" : null}
       >
+        {view.notOk.length !== scdxChuaDat ? (
+          <Alert tone="warning">
+            Số liệu tuần ghi {scdxChuaDat} hạng mục chưa đạt, danh sách chi tiết có {view.notOk.length} mục chưa đạt. Hãy đối chiếu trước khi gửi.
+          </Alert>
+        ) : null}
         <div className={s.split}>
           <div>
             <div className={`${s.mut} ${s.sm} mb-1 font-semibold`}>Số hạng mục theo tuần (tuần đang xem tô xanh)</div>
@@ -869,15 +877,13 @@ const TeamDashboard = ({
           <div className={s.projects}>
             {sec.projects.map((r) => (
               <article className={s.proj} key={r.id}>
-                {/^https:\/\//.test(r.v.photo_link ?? "") ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- ảnh ngoài do đội dán link (Drive), không qua next/image
-                  <img alt={`Ảnh: ${r.v.title}`} loading="lazy" referrerPolicy="no-referrer" src={r.v.photo_link} />
-                ) : null}
+                {r.v.photo_link ? <ProjectPhoto src={r.v.photo_link} title={r.v.title} /> : null}
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone="neutral">{r.v.category || "Khác"}</Badge>
                   {r.v.to_workshop === "x" ? <Badge tone="info">Lên Xưởng</Badge> : null}
                 </div>
                 <b>{r.v.title}</b>
+                {r.v.content && r.v.content !== r.v.title ? <span className={`${s.sm} ${s.pre}`}>{r.v.content}</span> : null}
                 <div className="flex items-center gap-3">
                   <span className={s.big}>{r.pct === null ? "—" : `${vn(r.pct, 0)}%`}</span>
                   <div className="flex-1">
@@ -885,6 +891,7 @@ const TeamDashboard = ({
                   </div>
                 </div>
                 <span className={`${s.sm} ${s.pre}`}>{r.v.status_note}</span>
+                {r.v.milestone ? <span className={s.sm}>Mốc hoàn thành · {r.v.milestone}</span> : null}
                 <span className={`${s.mut} ${s.sm}`}>{personText(r.v.owner ?? "", names)}</span>
               </article>
             ))}
@@ -1000,7 +1007,9 @@ const RowList = ({
                 <PctCell value={r.pct} />
               </span>
             </div>
-            {r.v.status_note ? <div className={`${s.sm} ${s.pre}`}>{r.v.status_note}</div> : null}
+            {r.v.cause ? <div className={`${s.sm} ${s.pre}`}><b>Nguyên nhân</b> · {r.v.cause}</div> : null}
+            {r.v.status_note ? <div className={`${s.sm} ${s.pre}`}>{section === "corrective" ? <b>Xử lý · </b> : null}{r.v.status_note}</div> : null}
+            {r.v.outcome ? <div className={`${s.sm} ${s.pre}`}><b>Kết quả xử lý</b> · {r.v.outcome}</div> : null}
             {r.v.owner ? <div className={`${s.mut} ${s.sm}`}>{personText(r.v.owner, names)}</div> : null}
           </li>
         );
@@ -1052,6 +1061,7 @@ const TeamDetail = ({
                 <th>Đạt / Chưa đạt / Theo dõi</th>
                 <td className={s.r}>
                   {i.cmPassed ?? "—"} / {i.cmFailed ?? "—"} / {i.cmMonitoring ?? "—"}
+                  <div>Theo dõi từ kỳ trước · {i.cmCarry ?? 0}</div>
                 </td>
                 <th>Ngày làm việc còn lại</th>
                 <td className={s.r}>{view.bddk.workDaysLeft ?? "—"}</td>
@@ -1116,6 +1126,8 @@ const TeamDetail = ({
                                 <PctCell value={r.pct} />
                               ) : key === "owner" ? (
                                 personText(r.v.owner ?? "", names)
+                              ) : key === "photo_link" ? (
+                                r.v.photo_link ? <ProjectPhoto className="h-24 w-32" src={r.v.photo_link} title={r.v.title} /> : "—"
                               ) : DATE_COLS.has(key) ? (
                                 fmtDate(r.v[key])
                               ) : key === "month" && r.v.month ? (

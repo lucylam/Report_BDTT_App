@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { asText, readJson } from "@/lib/xuong/leave/http";
 import { getXuongToday } from "@/lib/xuong/permissions";
@@ -9,25 +10,40 @@ import {
   weeklyPermissions,
   type XuongWeeklyAction
 } from "@/lib/xuong/weekly/access";
-import { computeXuongWeek, type XuongWeekView } from "@/lib/xuong/weekly/compute";
+import { composeXuongSnapshot, snapshotTeams } from "@/lib/xuong/weekly/compute";
 import { currentIsoWeek, jsonError, weekFromQuery, withWeekly } from "@/lib/xuong/weekly/http";
-import { applyPrAction, loadApprovedPrWeeks, loadPrReport, loadPrSnapshotView, savePrDraft } from "@/lib/xuong/weekly/prServer";
+import { applyPrAction, loadApprovedPrWeeks, loadPrReport, savePrDraft } from "@/lib/xuong/weekly/prServer";
 import {
-  buildTeamView,
   loadEmployeeNameMap,
-  loadHistoryReports,
   loadHolidaySet,
   loadReportsForWeek,
+  loadSentWeekNumbers,
   loadWeekList,
   loadWeeklyTeams,
   storedOf
 } from "@/lib/xuong/weekly/server";
 import { WEEKLY_TEAM_IDS } from "@/lib/xuong/weekly/template";
-import type { WeeklyXuongResponse, XuongTeamCard } from "@/lib/xuong/weekly/view";
-import { isIsoWeek } from "@/lib/xuong/weekly/week";
+import type { WeeklyTeamRef, WeeklyXuongResponse } from "@/lib/xuong/weekly/view";
+import { isIsoWeek, type IsoWeek } from "@/lib/xuong/weekly/week";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+/** Dùng cùng cách tổng hợp cho xem trước và chốt, kể cả khi thiếu đội. */
+const currentSnapshot = async (supabase: SupabaseClient, teams: readonly WeeklyTeamRef[], week: IsoWeek) => {
+  const [reports, history, holidays] = await Promise.all([
+    loadReportsForWeek(supabase, week),
+    loadSentWeekNumbers(supabase, week),
+    loadHolidaySet(supabase)
+  ]);
+  return composeXuongSnapshot(week, teams, reports.map((r) => ({
+    unitId: r.org_unit_id,
+    status: r.status,
+    sentAt: r.sent_at,
+    lateMinutes: r.late_minutes,
+    stored: storedOf(r)
+  })), history, holidays);
+};
 
 /** Tổng quan Xưởng (docs/07 mục 2): tự cộng từ báo cáo các đội ĐÃ GỬI của tuần + bản soạn pr_reports. */
 export const GET = (request: Request): Promise<NextResponse> =>
@@ -39,56 +55,29 @@ export const GET = (request: Request): Promise<NextResponse> =>
     const weekParam = weekFromQuery(new URL(request.url).searchParams.get("tuan"));
     if (weekParam === "invalid") return jsonError(400, "Tuần không hợp lệ (yyyy-Www).");
     const currentWeek = currentIsoWeek();
-    const [teams, weekList, names, holidays] = await Promise.all([
+    const [teams, weekList, names] = await Promise.all([
       loadWeeklyTeams(supabase),
       approvedOnly ? loadApprovedPrWeeks(supabase) : loadWeekList(supabase, WEEKLY_TEAM_IDS),
-      loadEmployeeNameMap(supabase),
-      loadHolidaySet(supabase)
+      loadEmployeeNameMap(supabase)
     ]);
     if (approvedOnly && !weekList.length) return jsonError(403, "Chưa có báo cáo Xưởng nào được Quản đốc duyệt.");
     const week = weekParam ?? weekList.find((w) => w <= currentWeek) ?? (approvedOnly ? weekList[0] : currentWeek);
     if (approvedOnly && !weekList.includes(week)) return jsonError(403, "Báo cáo Xưởng tuần này chưa được Quản đốc duyệt.");
-    const [reports, history, prReport, snapshotView] = await Promise.all([
-      loadReportsForWeek(supabase, week),
-      loadHistoryReports(supabase, WEEKLY_TEAM_IDS, week),
-      loadPrReport(supabase, week, names),
-      approvedOnly ? loadPrSnapshotView(supabase, week) : Promise.resolve<XuongWeekView | null>(null)
-    ]);
-    const inputs = teams.map((team) => {
-      const report = reports.find((r) => r.org_unit_id === team.id) ?? null;
-      const view = buildTeamView(week, report, history, holidays);
-      return {
-        unitId: team.id,
-        name: team.name,
-        status: report?.status ?? null,
-        sentAt: report?.sent_at ?? null,
-        lateMinutes: report?.late_minutes ?? null,
-        view,
-        data: storedOf(report)?.data ?? null
-      };
-    });
-    const cards: XuongTeamCard[] = inputs.map((t) => ({
-      unitId: t.unitId,
-      name: t.name,
-      status: t.status,
-      sentAt: t.sentAt,
-      lateMinutes: t.lateMinutes,
-      bddkPct: t.view && t.data?.info.pmPlanned !== null ? t.view.bddk.pct : null,
-      paceLabel: t.view?.bddk.pace.label ?? null,
-      paceTone: t.view?.bddk.pace.tone ?? null,
-      scdxPct: t.view?.scdx.pct ?? null,
-      notOk: t.view?.notOk.length ?? 0,
-      backlog: t.view?.backlog.open.length ?? 0,
-      cutoff: t.view?.bddk.cutoff ?? null
-    }));
+    const record = await loadPrReport(supabase, week, names);
+    const prReport = record?.report ?? null;
+    if (approvedOnly && prReport?.status !== "da_gui") return jsonError(403, "Báo cáo Xưởng tuần này chưa được Quản đốc duyệt.");
+    if (prReport?.status === "da_gui" && !record?.snapshot) {
+      return jsonError(409, "Không tìm thấy bản chốt. Liên hệ người tổng hợp để kiểm tra.");
+    }
+    const snapshot = record?.snapshot ?? (await currentSnapshot(supabase, teams, week));
     const body: WeeklyXuongResponse = {
       ok: true,
       week,
       currentWeek,
       weeks: approvedOnly ? weekList : [...new Set([currentWeek, week, ...weekList])].sort().reverse(),
       permissions: weeklyPermissions(actor, actor.unitId ?? "", today),
-      teams: cards,
-      view: snapshotView ?? computeXuongWeek(week, inputs),
+      teams: snapshotTeams(snapshot, teams),
+      view: snapshot.view,
       prReport,
       names
     };
@@ -128,25 +117,8 @@ export const POST = (request: Request): Promise<NextResponse> =>
     }
     let snapshotPayload: Record<string, unknown> = {};
     if (action === "duyet") {
-      const [teams, reports, history, holidays] = await Promise.all([
-        loadWeeklyTeams(supabase),
-        loadReportsForWeek(supabase, week),
-        loadHistoryReports(supabase, WEEKLY_TEAM_IDS, week),
-        loadHolidaySet(supabase)
-      ]);
-      const inputs = teams.map((team) => {
-        const report = reports.find((r) => r.org_unit_id === team.id) ?? null;
-        return {
-          unitId: team.id,
-          name: team.name,
-          status: report?.status ?? null,
-          sentAt: report?.sent_at ?? null,
-          lateMinutes: report?.late_minutes ?? null,
-          view: buildTeamView(week, report, history, holidays),
-          data: storedOf(report)?.data ?? null
-        };
-      });
-      snapshotPayload = { week, view: computeXuongWeek(week, inputs) };
+      const teams = await loadWeeklyTeams(supabase);
+      snapshotPayload = { week, ...(await currentSnapshot(supabase, teams, week)) };
     }
     await applyPrAction(supabase, actor, week, action, snapshotPayload);
     return NextResponse.json({ ok: true });

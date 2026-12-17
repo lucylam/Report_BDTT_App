@@ -194,8 +194,8 @@ export const validateBookInfo = (info: WeeklyInfo): WeeklyIssue[] => {
     err("bddk_thuc_hien", "Thực hiện BDĐK lớn hơn kế hoạch tháng");
   }
   const { cmTotal: t, cmPassed: d, cmFailed: cd, cmMonitoring: td } = info;
-  if (t !== null && d !== null && cd !== null && td !== null && d + cd + td !== t) {
-    err("scdx_tong", `SCĐX: đạt ${d} + chưa đạt ${cd} + theo dõi ${td} ≠ tổng ${t}`);
+  if (t !== null && (d ?? 0) + (cd ?? 0) + (td ?? 0) !== t) {
+    err("scdx_tong", `SCĐX: đạt ${d ?? 0} + chưa đạt ${cd ?? 0} + theo dõi ${td ?? 0} ≠ tổng ${t}`);
   }
   return issues;
 };

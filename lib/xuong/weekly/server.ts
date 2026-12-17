@@ -7,7 +7,7 @@ import { lastApproval, loadApprovals, recordApproval, type ApprovalRecord } from
 import { writeXuongAudit } from "@/lib/xuong/audit";
 import type { WeeklyAction } from "@/lib/xuong/weekly/access";
 import type { XuongActor } from "@/lib/xuong/types";
-import { computeTeamWeek, pctOf, type TeamWeekView } from "@/lib/xuong/weekly/compute";
+import { computeTeamWeek, pctOf, type SentWeekNumbers, type TeamWeekView } from "@/lib/xuong/weekly/compute";
 import { countBlocking, parseWeeklyTabs } from "@/lib/xuong/weekly/parse";
 import { WEEKLY_TEAM_IDS, type WeeklyTeamId } from "@/lib/xuong/weekly/template";
 import type {
@@ -22,7 +22,7 @@ import type {
 } from "@/lib/xuong/weekly/types";
 import { isWeeklyLocked } from "@/lib/xuong/weekly/types";
 import type { WeeklyAuditItem, WeeklyHistoryItem, WeeklyReportMeta, WeeklySourceInfo, WeeklyTeamRef } from "@/lib/xuong/weekly/view";
-import { lateMinutes, shiftWeek, WEEKLY_DEADLINE_DEFAULT, weekDeadline, weekMonday, weekMonth, type IsoWeek } from "@/lib/xuong/weekly/week";
+import { isoWeekOf, lateMinutes, shiftWeek, WEEKLY_DEADLINE_DEFAULT, weekDeadline, weekMonday, weekMonth, type IsoWeek } from "@/lib/xuong/weekly/week";
 
 export class WeeklyDbError extends Error {}
 export class WeeklyUserError extends Error {
@@ -160,7 +160,37 @@ export const loadReport = async (supabase: SupabaseClient, unitId: string, week:
 };
 
 export const loadReportsForWeek = async (supabase: SupabaseClient, week: IsoWeek): Promise<DbReport[]> =>
-  attachApprovals(supabase, must<DbReportRow[]>(await supabase.from("wr_reports").select(REPORT_COLUMNS).eq("iso_week", week), []));
+  attachApprovals(supabase, must<DbReportRow[]>(
+    await supabase.from("wr_reports").select(REPORT_COLUMNS)
+      .eq("iso_week", week).in("org_unit_id", [...WEEKLY_TEAM_IDS]).in("status", ["pending", "approved"]),
+    []
+  ));
+
+/** Từ đầu năm báo cáo (tháng của thứ Sáu), cộng thêm các tuần cuối năm trước cho đồ thị 6 tuần. */
+export const loadSentWeekNumbers = async (supabase: SupabaseClient, week: IsoWeek): Promise<SentWeekNumbers[]> => {
+  const first = isoWeekOf(weekMonth(week).slice(0, 4) + "-01-01");
+  const trendStart = shiftWeek(week, -5);
+  const result = await supabase.from("wr_reports")
+    .select("org_unit_id, iso_week, sent:snapshot->data->info, synced:data->data->info, sent_groups:snapshot->data->bddkGroups, bddk_groups")
+    .in("org_unit_id", [...WEEKLY_TEAM_IDS])
+    .in("status", ["pending", "approved"])
+    .gte("iso_week", first < trendStart ? first : trendStart)
+    .lt("iso_week", week);
+  interface Row {
+    org_unit_id: string;
+    iso_week: string;
+    sent: SentWeekNumbers["info"] | null;
+    synced: SentWeekNumbers["info"] | null;
+    sent_groups: WeeklyBddkGroupRow[] | null;
+    bddk_groups: WeeklyBddkGroupRow[] | null;
+  }
+  const rows = must<Row[]>(result as Result<Row[]>, []);
+  return rows.flatMap((row) => {
+    const info = row.sent ?? row.synced;
+    const groups = row.sent_groups ?? row.bddk_groups ?? undefined;
+    return info ? [{ unitId: row.org_unit_id, week: row.iso_week, info, groups }] : [];
+  });
+};
 
 /** Báo cáo các tuần trước (tối đa `count` tuần), mới nhất trước. */
 export const loadHistoryReports = async (
@@ -366,7 +396,7 @@ export interface WeeklySyncOutcome {
 
 /**
  * Nhận dữ liệu đã đọc (Google Sheet hoặc .xlsx) cho một đội: kiểm lỗi, ghi wr_reports.data (chưa gửi),
- * cập nhật wr_pm_monthly, ghi nhật ký. Báo cáo tuần đó đã gửi → từ chối (muốn sửa: QĐ trả lại).
+ * cập nhật wr_pm_monthly, ghi nhật ký. Báo cáo tuần đó đã gửi → từ chối (muốn sửa: Đội trưởng bấm Cập nhật).
  */
 export const ingestWeeklyTabs = async (
   supabase: SupabaseClient,
@@ -396,7 +426,7 @@ export const ingestWeeklyTabs = async (
   const week = parsed.data.info.week;
   const existing = await loadReport(supabase, unitId, week);
   if (existing && isWeeklyLocked(existing.status)) {
-    throw new WeeklyUserError(`Báo cáo ${week} đã gửi nên đã khóa. Muốn sửa: Quản đốc trả lại.`, 409);
+    throw new WeeklyUserError(`Báo cáo ${week} đã gửi nên đã khóa. Bấm Cập nhật để sửa rồi gửi lại.`, 409);
   }
   const info = parsed.data.info;
   const blocking = countBlocking(parsed.issues);
@@ -413,7 +443,7 @@ export const ingestWeeklyTabs = async (
     synced_at: now,
     synced_by: actor.employeeId,
     updated_by: actor.employeeId,
-    ...(existing ? {} : { created_by: actor.employeeId })
+    ...(existing ? {} : { created_by: actor.employeeId, status: "draft" })
   };
   const saved = must<{ id: string } | null>(
     await supabase.from("wr_reports").upsert(values, { onConflict: "org_unit_id,iso_week" }).select("id").single(),

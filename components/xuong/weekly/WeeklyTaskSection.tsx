@@ -4,10 +4,12 @@ import { useState } from "react";
 import { Badge, Button, Dialog } from "@/components/ui";
 import { V10PillTabs } from "@/components/v10/V10Visuals";
 import { khmtPercent } from "@/lib/xuong/weekly/parse";
+import { isProjectJpeg, isProjectPhotoUrl } from "@/lib/xuong/weekly/photo";
 import { parseQuickPasteRows, SECTION_TO_KIND, type WeeklyBookSectionKey } from "@/lib/xuong/weekly/tasks";
 import type { WeeklyLeaveSummaryItem, WeeklyTaskRecord } from "@/lib/xuong/weekly/types";
 import type { WeeklyMemberRef } from "@/lib/xuong/weekly/view";
 import type { IsoWeek } from "@/lib/xuong/weekly/week";
+import { ProjectPhotoField } from "./ProjectPhoto";
 import s from "./weekly.module.css";
 
 const QUICK_PCTS = [0, 25, 50, 75, 100] as const;
@@ -89,9 +91,8 @@ const SECTION_FIELDS: Readonly<Record<WeeklyBookSectionKey, SectionFieldSpec>> =
     primary: ["title", "Tên dự án / cải tiến", "text"],
     secondary: ["content", "Nội dung chi tiết", "textarea"],
     extras: [
-      ["category", "Loại (Dự án / Cải tiến / Cải tạo)", "text"],
+      ["category", "Loại (Dự án / Cải tiến / Cải tạo / Dịch vụ)", "text"],
       ["milestone", "Mốc hoàn thành", "text"],
-      ["photo_link", "Link ảnh (https://...)", "text"],
       ["note", "Ghi chú", "text"]
     ]
   },
@@ -298,10 +299,16 @@ export const WeeklyTaskSection = ({
                           {sText}
                         </div>
                       ) : null}
+                      {section === "corrective" && task.detail.cause ? (
+                        <p className="mt-1 whitespace-pre-wrap text-xs"><b>Nguyên nhân</b> · {task.detail.cause}</p>
+                      ) : null}
                       {task.statusText && section !== "next_week" ? (
                         <div className="v10-subcard mt-1.5 whitespace-pre-wrap px-2.5 py-1.5 text-[0.7812rem] leading-relaxed text-[var(--foreground)]">
                           {task.statusText}
                         </div>
+                      ) : null}
+                      {section === "corrective" && task.detail.outcome ? (
+                        <p className="mt-1 whitespace-pre-wrap text-xs"><b>Kết quả xử lý</b> · {task.detail.outcome}</p>
                       ) : null}
                       {metaBits.length || task.reportToXuong || task.repeatWeekly || task.closed ? (
                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -477,6 +484,9 @@ const TaskEditModal = ({
   const [closed, setClosed] = useState(task.closed || task.state === "xong");
   const [reportToXuong, setReportToXuong] = useState(task.reportToXuong);
   const [repeatWeekly, setRepeatWeekly] = useState(task.repeatWeekly);
+  const [uploading, setUploading] = useState(false);
+  const photo = detail.photo_link ?? "";
+  const invalidPhoto = section === "projects" && Boolean(photo) && !isProjectPhotoUrl(photo) && !isProjectJpeg(photo);
 
   const setField = (key: string, val: string): void => setDetail((prev) => ({ ...prev, [key]: val }));
 
@@ -506,6 +516,7 @@ const TaskEditModal = ({
           {spec.primary[2] === "textarea" ? (
             <textarea
               className={areaCls}
+              maxLength={2000}
               onChange={(e) => setField(spec.primary[0], e.target.value)}
               rows={3}
               value={detail[spec.primary[0]] ?? ""}
@@ -513,6 +524,7 @@ const TaskEditModal = ({
           ) : (
             <input
               className={fieldCls}
+              maxLength={2000}
               onChange={(e) => setField(spec.primary[0], e.target.value)}
               type="text"
               value={detail[spec.primary[0]] ?? ""}
@@ -527,6 +539,7 @@ const TaskEditModal = ({
             {spec.secondary[2] === "textarea" ? (
               <textarea
                 className={areaCls}
+                maxLength={2000}
                 onChange={(e) => setField(spec.secondary![0], e.target.value)}
                 rows={3}
                 value={detail[spec.secondary[0]] ?? ""}
@@ -534,11 +547,19 @@ const TaskEditModal = ({
             ) : (
               <input
                 className={fieldCls}
+                maxLength={2000}
                 onChange={(e) => setField(spec.secondary![0], e.target.value)}
                 type="text"
                 value={detail[spec.secondary[0]] ?? ""}
               />
             )}
+          </label>
+        ) : null}
+
+        {section === "corrective" ? (
+          <label className="block text-xs font-semibold text-[var(--text-muted)]">
+            Nguyên nhân
+            <textarea className={areaCls} maxLength={2000} onChange={(e) => setField("cause", e.target.value)} rows={2} value={detail.cause ?? ""} />
           </label>
         ) : null}
 
@@ -548,11 +569,19 @@ const TaskEditModal = ({
             Tình hình thực hiện / Hướng xử lý
             <textarea
               className={areaCls}
+              maxLength={3000}
               onChange={(e) => setStatusText(e.target.value)}
               placeholder="Ghi ngắn gọn tình hình hiện tại, vướng mắc hoặc bước tiếp theo…"
               rows={3}
               value={statusText}
             />
+          </label>
+        ) : null}
+
+        {section === "corrective" ? (
+          <label className="block text-xs font-semibold text-[var(--text-muted)]">
+            Kết quả xử lý
+            <textarea className={areaCls} maxLength={2000} onChange={(e) => setField("outcome", e.target.value)} rows={2} value={detail.outcome ?? ""} />
           </label>
         ) : null}
 
@@ -585,7 +614,19 @@ const TaskEditModal = ({
             </label>
           ) : null}
 
-          {showPct ? (
+          {section === "projects" ? (
+            <label className="block text-xs font-semibold text-[var(--text-muted)]">
+              Tiến độ hoàn thành (%)
+              <input
+                className={fieldCls}
+                max={100}
+                min={0}
+                onChange={(e) => setProgress(Math.max(0, Math.min(100, Math.round(Number(e.target.value)))))}
+                type="number"
+                value={progress}
+              />
+            </label>
+          ) : showPct ? (
             <label className="block text-xs font-semibold text-[var(--text-muted)]">
               Tiến độ hoàn thành ({progress}%)
               <div className="mt-1 flex flex-wrap gap-1">
@@ -630,6 +671,10 @@ const TaskEditModal = ({
           ) : null}
         </div>
 
+        {section === "projects" ? (
+          <ProjectPhotoField onChange={(src) => setField("photo_link", src)} onUploading={setUploading} uploading={uploading} value={photo} />
+        ) : null}
+
         {/* Các trường chi tiết phụ */}
         {spec.extras.length ? (
           <div className="grid gap-3 border-t border-[var(--line)] pt-3 sm:grid-cols-2">
@@ -642,6 +687,7 @@ const TaskEditModal = ({
                 {kind === "textarea" ? (
                   <textarea
                     className={areaCls}
+                    maxLength={2000}
                     onChange={(e) => setField(key, e.target.value)}
                     rows={2}
                     value={detail[key] ?? ""}
@@ -649,6 +695,7 @@ const TaskEditModal = ({
                 ) : (
                   <input
                     className={fieldCls}
+                    maxLength={2000}
                     onChange={(e) => setField(key, e.target.value)}
                     type={kind}
                     value={detail[key] ?? ""}
@@ -664,7 +711,7 @@ const TaskEditModal = ({
         <Button disabled={busy} onClick={onClose} variant="secondary">
           Đóng
         </Button>
-        <Button disabled={busy} onClick={submit}>
+        <Button disabled={busy || uploading || invalidPhoto} onClick={submit}>
           Lưu thay đổi
         </Button>
       </div>

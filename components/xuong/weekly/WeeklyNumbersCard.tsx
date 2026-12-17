@@ -15,6 +15,7 @@ export interface WeeklyNumbersDraft {
   readonly cmPassed: string;
   readonly cmFailed: string;
   readonly cmMonitoring: string;
+  readonly cmCarry: string;
   readonly comment: string;
   readonly proposal: string;
   readonly proposalToWorkshop: boolean;
@@ -264,7 +265,8 @@ export const WeeklyNumbersCard = ({
               ["cmTotal", "Tổng tuần"],
               ["cmPassed", "Đạt"],
               ["cmFailed", "Chưa đạt"],
-              ["cmMonitoring", "Theo dõi / đang xử lý"]
+              ["cmMonitoring", "Theo dõi / đang xử lý"],
+              ["cmCarry", "Theo dõi từ kỳ trước"]
             ] as const
           ).map(([key, label]) => (
             <label className="text-[0.7812rem] font-medium text-[var(--text-muted)]" key={key}>
@@ -279,6 +281,10 @@ export const WeeklyNumbersCard = ({
               />
             </label>
           ))}
+          <p className="w-full text-[0.8125rem] text-[var(--text-muted)]">
+            Tổng tuần chỉ gồm việc phát sinh tuần này. Nhập riêng số việc từ kỳ trước còn theo dõi, tránh tính trùng.
+            {" "}Còn xử lý: <b>{Number(draft.cmFailed) + Number(draft.cmMonitoring) + Number(draft.cmCarry)}</b> mục.
+          </p>
           {scdxMismatch ? <Badge tone="danger">Đạt + Chưa đạt + Theo dõi ≠ Tổng</Badge> : null}
         </div>
     </div>
