@@ -1,7 +1,7 @@
 -- Quỹ phép năm 2026 THẬT của 55 CBCNV Xưởng Điều khiển (bảng anh Vinh gửi 17/12/2026).
 -- Mốc bắt đầu dùng web: 12/2026. opening_days/opening_comp_hours = còn lại đến hết tháng 11/2026.
 -- Số "còn lại" sau đó do web tính từ bảng tháng đã duyệt (không lưu).
--- CHỈ CHẠY TRÊN PRODUCTION KHI anh Vinh đồng ý và đã có backup thử khôi phục. Chạy lại được (ghi đè).
+-- ĐÃ NẠP PRODUCTION 17/12/2026 (anh Vinh đồng ý; bảng trước đó trống). Chạy lại được (ghi đè).
 -- Dữ liệu này khớp lib/xuong/leave/balances2026.ts (tests/xuong-leave-balances-seed.test.ts).
 
 begin;
