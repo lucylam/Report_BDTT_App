@@ -13,6 +13,7 @@ import type {
   LeaveApprovalUnitView,
   LeaveBalanceRowView,
   LeaveConfigResponse,
+  LeaveHolidayView,
   LeavePlanResponse,
   LeaveRowSaved,
   LeaveRowView
@@ -23,7 +24,8 @@ import { canXuong, getViewableUnitIds, getXuongToday, isXuongManager, isXuongVie
 import { SEED_PERSONNEL_ROWS } from "@/lib/xuong/testPersonas";
 import type { XuongActor } from "@/lib/xuong/types";
 
-export const TEST_LEAVE_DB_KEY = "xuong_test_leave_v1";
+// v2: bản v1 lưu bảng điền sẵn chưa có ngày lễ (01/01 vẫn NM) → đổi khóa để bỏ bản cũ.
+export const TEST_LEAVE_DB_KEY = "xuong_test_leave_v2";
 
 type LeaveCache = Record<string, LeavePlanResponse>;
 
@@ -102,7 +104,13 @@ const ALL_SEED_UNITS = SEED_PERSONNEL_ROWS.units.map((u) => ({
   shortName: u.short_name
 }));
 
-const buildLocalSeedLeavePlan = (unitId: string, month: string, actor: XuongActor, today: string): LeavePlanResponse => {
+/** Ngày lễ chính thức trong 1 tháng (yyyy-mm), tính bằng code như bảng thật (loadHolidays). */
+export const testHolidaysForMonth = (month: string): LeaveHolidayView[] =>
+  officialVnHolidaysForYear(Number(month.slice(0, 4))).filter((item) => item.day.startsWith(`${month}-`));
+
+export const buildLocalSeedLeavePlan = (unitId: string, month: string, actor: XuongActor, today: string): LeavePlanResponse => {
+  const holidays = testHolidaysForMonth(month);
+  const holidaySet = new Set(holidays.map((item) => item.day));
   const unitMeta = SEED_PERSONNEL_ROWS.units.find((u) => u.id === unitId) ?? SEED_PERSONNEL_ROWS.units[0];
   const empById = new Map(SEED_PERSONNEL_ROWS.employees.map((e) => [e.id, e]));
   const rows: LeaveRowView[] = SEED_PERSONNEL_ROWS.assignments
@@ -117,7 +125,7 @@ const buildLocalSeedLeavePlan = (unitId: string, month: string, actor: XuongActo
         workMode: emp.work_mode,
         crew: a.crew
       };
-      const defaults = defaultLeaveRow(person, month, new Set(), TEST_SHIFT_PATTERN);
+      const defaults = defaultLeaveRow(person, month, holidaySet, TEST_SHIFT_PATTERN);
       return [
         {
           person,
@@ -161,7 +169,7 @@ const buildLocalSeedLeavePlan = (unitId: string, month: string, actor: XuongActo
     canCreate: true,
     rows,
     codes: DEFAULT_LEAVE_CODES,
-    holidays: [],
+    holidays,
     shiftPattern: TEST_SHIFT_PATTERN,
     me: { employeeId: actor.employeeId, fullName: actor.fullName },
     permissions: {
