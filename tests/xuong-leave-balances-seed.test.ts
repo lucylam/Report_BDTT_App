@@ -19,7 +19,7 @@ describe("Quỹ phép 2026 thật (55 CBCNV)", () => {
     const rows = byUnit("tructa");
     expect(sum(rows.map((r) => r.entitledDays))).toBe(439.5);
     expect(sum(rows.map((r) => r.openingDays))).toBe(197);
-    expect(sum(rows.map((r) => r.openingCompHours))).toBe(121 + 824);
+    expect(sum(rows.map((r) => r.openingCompHours))).toBe(121); // chỉ NBNB, không gồm giờ off ca
   });
 
   it("file SQL nạp production khớp dữ liệu trong code", () => {
