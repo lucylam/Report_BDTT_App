@@ -19,13 +19,15 @@ import type {
   LeaveRowView
 } from "@/lib/xuong/leave/view";
 import { officialVnHolidaysForYear } from "@/lib/xuong/leave/vnHolidays";
+import { BALANCE_SEED_START_MONTH, BALANCE_SEED_YEAR, LEAVE_BALANCES_2026 } from "@/lib/xuong/leave/balances2026";
+import type { LeaveBalanceBase } from "@/lib/xuong/leave/sums";
 import { applyCellChanges, canEditLeaveRow, needsLeaveConfirm, canRequestLeaveChange, checkPlanAction, NVX_UNIT, type LeavePlanAction } from "@/lib/xuong/leave/workflow";
 import { canXuong, getViewableUnitIds, getXuongToday, isXuongManager, isXuongViewer } from "@/lib/xuong/permissions";
 import { SEED_PERSONNEL_ROWS } from "@/lib/xuong/testPersonas";
 import type { XuongActor } from "@/lib/xuong/types";
 
-// v2: bản v1 lưu bảng điền sẵn chưa có ngày lễ (01/01 vẫn NM) → đổi khóa để bỏ bản cũ.
-export const TEST_LEAVE_DB_KEY = "xuong_test_leave_v2";
+// v2: bản v1 lưu bảng điền sẵn chưa có ngày lễ (01/01 vẫn NM). v3: có quỹ phép thật 2026 → đổi khóa để bỏ bản cũ.
+export const TEST_LEAVE_DB_KEY = "xuong_test_leave_v3";
 
 type LeaveCache = Record<string, LeavePlanResponse>;
 
@@ -108,6 +110,39 @@ const ALL_SEED_UNITS = SEED_PERSONNEL_ROWS.units.map((u) => ({
 export const testHolidaysForMonth = (month: string): LeaveHolidayView[] =>
   officialVnHolidaysForYear(Number(month.slice(0, 4))).filter((item) => item.day.startsWith(`${month}-`));
 
+const SEED_BALANCE_BY_ID = new Map(LEAVE_BALANCES_2026.map((row) => [row.employeeId, row]));
+const SEED_START = BALANCE_SEED_START_MONTH.slice(0, 7);
+
+/**
+ * Quỹ phép trong Chế độ Test = số thật năm 2026 (mốc 12/2026). Test không có bảng đã duyệt trước mốc,
+ * nên phần cố định của tháng mốc = số dư mở đầu. Tháng/năm khác: chưa có quỹ (như bảng thật).
+ */
+export const testBalanceBase = (employeeId: string, month: string): LeaveBalanceBase | null => {
+  const row = SEED_BALANCE_BY_ID.get(employeeId);
+  if (!row || month !== SEED_START) return null;
+  return { phepDuocNghi: row.entitledDays, phepConTruoc: row.openingDays, gioNbConTruoc: row.openingCompHours };
+};
+
+const testBalanceView = (
+  employeeId: string,
+  month: string
+): Pick<LeaveBalanceRowView, "phepDuocNghi" | "startMonth" | "tonPhepDau" | "tonGioNbDau" | "note" | "phepConTruoc" | "gioNbConTruoc"> => {
+  const row = Number(month.slice(0, 4)) === BALANCE_SEED_YEAR ? SEED_BALANCE_BY_ID.get(employeeId) : undefined;
+  if (!row) {
+    return { phepDuocNghi: null, startMonth: null, tonPhepDau: null, tonGioNbDau: null, note: null, phepConTruoc: null, gioNbConTruoc: null };
+  }
+  const base = testBalanceBase(employeeId, month);
+  return {
+    phepDuocNghi: row.entitledDays,
+    startMonth: SEED_START,
+    tonPhepDau: row.openingDays,
+    tonGioNbDau: row.openingCompHours,
+    note: row.note,
+    phepConTruoc: base?.phepConTruoc ?? null,
+    gioNbConTruoc: base?.gioNbConTruoc ?? null
+  };
+};
+
 export const buildLocalSeedLeavePlan = (unitId: string, month: string, actor: XuongActor, today: string): LeavePlanResponse => {
   const holidays = testHolidaysForMonth(month);
   const holidaySet = new Set(holidays.map((item) => item.day));
@@ -134,7 +169,7 @@ export const buildLocalSeedLeavePlan = (unitId: string, month: string, actor: Xu
           note: "",
           confirmedAt: null,
           adjustedDays: [],
-          balanceBase: null,
+          balanceBase: testBalanceBase(emp.id, month),
           canEdit: false,
           canRequestChange: false,
           updatedAt: null
@@ -219,9 +254,6 @@ const loadOrBuildCachedPlan = async (
   return cached;
 };
 
-/** Quỹ phép mẫu cho Chế độ Test: mỗi người 12 ngày phép năm, chưa dùng (chỉ xem, không ghi DB). */
-const TEST_ENTITLED_DAYS = 12;
-
 const buildTestLeaveConfig = (month: string, actor: XuongActor, today: string): LeaveConfigResponse => {
   const year = Number(month.slice(0, 4));
   const seeAll = canXuong(actor, "balance.edit", { today }) || isXuongViewer(actor, today);
@@ -245,13 +277,7 @@ const buildTestLeaveConfig = (month: string, actor: XuongActor, today: string): 
             unitId: unit.id,
             unitName: unit.name,
             year,
-            phepDuocNghi: TEST_ENTITLED_DAYS,
-            startMonth: `${year}-01`,
-            tonPhepDau: TEST_ENTITLED_DAYS,
-            tonGioNbDau: 0,
-            note: null,
-            phepConTruoc: TEST_ENTITLED_DAYS,
-            gioNbConTruoc: 0
+            ...testBalanceView(emp.id, month)
           }
         ];
       })
