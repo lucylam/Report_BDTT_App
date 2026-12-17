@@ -1,5 +1,5 @@
 import { wrapLines } from "@/components/xuong/weekly/DirectorSheet";
-import { chartPoints } from "@/components/xuong/weekly/ReportCharts";
+import { chartPoints, columnOptions, plottedPoints } from "@/components/xuong/weekly/chartOptions";
 import { validateBookInfo } from "@/lib/xuong/weekly/tasks";
 import { createClient } from "@supabase/supabase-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -56,6 +56,21 @@ describe("Gộp số liệu tuần Xưởng gửi GĐNM", () => {
     expect(chartPoints(view, "scdxYear")[11].a).toBe(0);
     expect(chartPoints({ ...view, week: "2026-W53", month: "2027-01" }, "bddkMonth").map(p => p.label))
       .toEqual(["Tuần 53", "Tuần 1", "Tuần 2", "Tuần 3", "Tuần 4"]);
+  });
+
+  it("thu gọn hai đầu đồ thị, không nối qua kỳ thiếu và không làm mất kỳ báo 0", () => {
+    const points = plottedPoints([
+      { label: "T1" }, { label: "T2", a: 0, b: 0 }, { label: "T3" },
+      { label: "T4", a: 31, b: 27, pct: 87.1 }, { label: "T5" }
+    ]);
+    expect(points.map(p => p.label)).toEqual(["T2", "T3", "T4"]);
+    expect(plottedPoints([{ label: "T1" }])).toEqual([]);
+    expect(columnOptions(points, "scdxYear").series).toMatchObject([
+      { type: "bar", data: [0, null, 31] },
+      { type: "bar", data: [0, null, 27] },
+      { type: "line", data: [null, null, 87.1], yAxisIndex: 1, connectNulls: false }
+    ]);
+    expect(columnOptions(points, "bddkMonth").series).toHaveLength(1);
   });
 
   it("không mất dòng, ký tự cuối hoặc mã thiết bị dài khi xuống dòng trong PNG", () => {

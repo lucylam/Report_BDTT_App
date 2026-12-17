@@ -31,11 +31,11 @@ Cập nhật ngày 17/12/2026 trên nhánh `xuong/bao-cao-gdnm-png` từ PR #26.
 | Cải tiến, cải tạo, dịch vụ | Hiện những dự án đã đánh dấu đưa lên Xưởng, kèm ảnh, diễn giải nhiều dòng, mốc và tiến độ. |
 | Kế hoạch và chỉ đạo | Gộp kế hoạch tuần tới từng đội. Bổ sung đề xuất được đánh dấu và nhận xét Quản đốc khi có. |
 
-Kỳ thiếu số liệu trên biểu đồ có dấu “—”. Khi đối chiếu lũy kế SCĐX, kiểm tra số tuần có dữ liệu. Thiếu lịch sử sẽ làm tổng năm thấp hơn thực tế.
+Biểu đồ chỉ trải từ kỳ đầu tiên đến kỳ cuối cùng có dữ liệu. Kỳ có số 0 vẫn hiện. Khi chỉ có một kỳ, tỷ lệ hiển thị bằng một điểm. Đường tỷ lệ ngắt tại kỳ thiếu số liệu, bảng dùng dấu “—” ở ô trống. Trên web, rê chuột hoặc chạm vào biểu đồ để đọc giá trị từng kỳ. Chọn **Xem dạng bảng** trong thanh tiêu đề để đối chiếu, rồi **Xem biểu đồ** để trở lại. Khi đối chiếu lũy kế SCĐX, kiểm tra số tuần có dữ liệu. Thiếu lịch sử sẽ làm tổng năm thấp hơn thực tế.
 
 ## 4. Ảnh và dữ liệu lưu trữ
 
 - Dùng JPG, PNG hoặc WebP tối đa 25 MB. Trình duyệt thu nhỏ và nén thành JPEG trước khi lưu trong `photo_link` của công việc. Ảnh tải trực tiếp được lưu cùng nội dung báo cáo.
 - Với liên kết HTTPS, bản chốt lưu địa chỉ. Nội dung ảnh có thể thay đổi theo nguồn. Máy chủ ảnh phải cho phép trình duyệt tải ảnh để nhúng (CORS). Nếu gặp lỗi, quá trình xuất dừng và báo tên hạng mục. Hãy chọn ảnh từ thiết bị rồi gửi lại và chốt lại khi cần.
 - Nguồn tuần là các bản `wr_reports` ở trạng thái `pending` hoặc `approved`. Bản Xưởng dùng `pr_reports` với luồng `nhap` → `cho_qd` → `da_gui`. Bản chốt lưu `snapshot.view` và `snapshot.teams`. Bản cũ thiếu trường mới có cảnh báo và không tự ghép thêm dữ liệu hiện tại.
-- Bản gửi dùng chung biểu đồ SVG với Tổng quan Xưởng. Trình duyệt tạo một PNG, xử lý từng dải khi ảnh dài. Chức năng Excel có sẵn của báo cáo đội vẫn được giữ nguyên.
+- Bản gửi dùng chung cấu hình Apache ECharts với Tổng quan Xưởng và nhúng đồ thị SVG trực tiếp vào bản xem trước. Trình duyệt tạo một PNG, xử lý từng dải khi ảnh dài. Chức năng Excel có sẵn của báo cáo đội vẫn được giữ nguyên.

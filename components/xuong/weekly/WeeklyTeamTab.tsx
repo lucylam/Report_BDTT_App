@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Badge, Button, EmptyState } from "@/components/ui";
-import { V10DonutCard, V10KpiCard, V10PageMotion, V10PillTabs, V10RoundedBarChart, V10WorkflowStepper, type V10WorkflowStep } from "@/components/v10/V10Visuals";
+import { V10KpiCard, V10PageMotion, V10PillTabs, V10RoundedBarChart, V10WorkflowStepper, type V10WorkflowStep } from "@/components/v10/V10Visuals";
 import { fetchJson, PromptDialog, Toast, useToast, type PromptRequest } from "@/components/xuong/leave/shared";
 import { exportTeamWeeklyXlsx } from "@/lib/xuong/weekly/export";
 import { pctOf, rowChangeOf, type AttentionItem, type RowChange, type TeamWeekView } from "@/lib/xuong/weekly/compute";
@@ -13,13 +13,11 @@ import { weekLabel } from "@/lib/xuong/weekly/week";
 import { ageLabel } from "@/lib/xuong/weekly/compute";
 import {
   Box,
-  Columns,
   Loading,
   fmtDate,
   fmtDateTime,
   GroupBand,
   HBars,
-  LineMini,
   Meter,
   SectionNav,
   type SectionNavItem,
@@ -29,6 +27,8 @@ import {
   weekShort,
   WeeklyStatusBadge
 } from "./parts";
+import { InteractivePlot, PeriodChart, RepairPie } from "./ReportCharts";
+import { chartPoints, percentText, plottedPoints, teamRepairPoints } from "./chartOptions";
 import { WeeklyEditor } from "./WeeklyEditor";
 import { WeeklyHistoryLedger } from "./WeeklyHistoryLedger";
 import { ProjectPhoto } from "./ProjectPhoto";
@@ -557,7 +557,7 @@ const TeamDashboard = ({
   const scdxChuaDat = view.scdx.chuaDat ?? 0;
   const scdxTheoDoi = view.scdx.theoDoi ?? 0;
   const scdxCarry = data.info.cmCarry ?? 0;
-  const scdxOther = Math.max(0, scdxTotal - scdxDat - scdxChuaDat - scdxTheoDoi);
+  const byWeek = plottedPoints(chartPoints(view, "bddkMonth"));
   const specialtyOld = sec.specialty.filter((r) => (ageLabel(r.v.date ?? "", view.week)?.days ?? 0) >= 365).length;
   const navItems: readonly SectionNavItem[] = [
     { no: "1", label: "BDĐK", target: "muc-1" },
@@ -629,19 +629,9 @@ const TeamDashboard = ({
           subtitle={barGroups.length ? "So sánh Kế hoạch và Thực hiện tháng theo từng Tổ chuyên môn" : "Thực hiện vs Kế hoạch theo tháng"}
           title={barGroups.length ? "BDĐK theo Tổ chuyên môn" : "BDĐK theo tháng"}
         />
-        <V10DonutCard
-          className="xl:col-span-5"
-          slices={[
-            { name: "Đạt", value: scdxDat, color: "#10b981" },
-            { name: "Theo dõi / đang xử lý", value: scdxTheoDoi, color: "#f59e0b" },
-            { name: "Chưa đạt", value: scdxChuaDat, color: "#ef4444" },
-            ...(scdxOther ? [{ name: "Chưa phân loại", value: scdxOther, color: "#87939f" }] : [])
-          ]}
-          subtitle="Tỷ lệ xử lý sự cố đột xuất trong tuần"
-          title="Phân bổ kết quả SCĐX"
-          totalLabel="Tổng SCĐX"
-          totalValue={scdxTotal}
-        />
+        <div className="min-w-0 xl:col-span-5">
+          <RepairPie title="Phân bổ kết quả SCĐX" scdx={{ ...view.scdx, total: scdxTotal }} />
+        </div>
       </div>
 
       <div className="v10-card flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 text-xs text-[var(--text-muted)]">
@@ -681,6 +671,7 @@ const TeamDashboard = ({
             <Meter label={`Lũy kế ${vn(b.pct)}%`} marker={b.expected} pct={b.pct} />
             <span className={s.mv}>{vn(b.pct)}%</span>
           </div>
+          {byWeek.length > 0 && <InteractivePlot points={byWeek} series="bddkMonth" />}
           <table className={s.t}>
             <thead>
               <tr>
@@ -731,37 +722,7 @@ const TeamDashboard = ({
             </div>
           ) : null}
         </Box>
-        <Box aside={`${vn(view.year.pct)}% · ${vn(view.year.th, 0)}/${vn(view.year.kh, 0)} WO`} no={2} title="Lũy kế năm BDĐK" id="muc-2">
-          <LineMini
-            label="Đường % hoàn thành BDĐK theo tháng đã chốt"
-            points={view.year.months.filter((x) => x.thang < view.month).map((x) => ({ x: x.thang.slice(5), y: x.pct }))}
-          />
-          <p className={`${s.mut} ${s.sm}`} style={{ margin: "4px 0 0" }}>
-            Tháng {m} đang thực hiện ({vn(b.pct)}%), chưa vẽ vào đường.
-          </p>
-          <TableView>
-            <table className={s.t}>
-              <thead>
-                <tr>
-                  <th>Tháng</th>
-                  <th className={s.r}>KH</th>
-                  <th className={s.r}>TH</th>
-                  <th className={s.r}>%</th>
-                </tr>
-              </thead>
-              <tbody>
-                {view.year.months.map((x) => (
-                  <tr key={x.thang}>
-                    <td>{`${x.thang.slice(5)}/${x.thang.slice(0, 4)}`}</td>
-                    <td className={s.r}>{vn(x.kh, 0)}</td>
-                    <td className={s.r}>{vn(x.th, 0)}</td>
-                    <td className={s.r}>{vn(x.pct)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableView>
-        </Box>
+        <PeriodChart view={view} series="bddkYear" id="muc-2" closedRatesOnly />
       </div>
       <Box aside={`${view.backlog.open.length} mục`} no={3} title="Tồn đọng BDĐK" flag={view.backlog.old.length ? `${view.backlog.old.length} quá 1 tháng` : undefined} id="muc-3" tone={view.backlog.old.length ? "warn" : null}>
         {view.backlog.byReason.length ? <HBars rows={view.backlog.byReason} unit="mục" /> : <ToneBadge tone="good">Không còn mục tồn đọng</ToneBadge>}
@@ -793,19 +754,14 @@ const TeamDashboard = ({
         ) : null}
         <div className={s.split}>
           <div>
-            <div className={`${s.mut} ${s.sm} mb-1 font-semibold`}>Số hạng mục theo tuần (tuần đang xem tô xanh)</div>
+            <div className={s.teamLegend}>
+              <span><i data-swatch="blue" />Hạng mục</span>
+              <span><i data-swatch="green" />Đạt</span>
+              <span><i data-swatch="line" />Tỷ lệ đạt</span>
+            </div>
             {view.scdxTrend.length ? (
               <>
-                <Columns
-                  items={view.scdxTrend.map((w) => ({
-                    key: w.week,
-                    label: weekShort(w.week),
-                    value: w.total,
-                    current: w.week === view.week,
-                    title: `Tuần ${w.week.slice(6)}: ${w.total} hạng mục · đạt ${w.dat} · chưa đạt ${w.chuaDat} · theo dõi ${w.theoDoi}`
-                  }))}
-                  label={`SCĐX ${view.scdxTrend.length} tuần`}
-                />
+                <InteractivePlot series="scdxMonth" points={teamRepairPoints(view)} />
                 <TableView>
                   <table className={s.t}>
                     <thead>
@@ -815,6 +771,7 @@ const TeamDashboard = ({
                         <th className={s.r}>Đạt</th>
                         <th className={s.r}>Chưa đạt</th>
                         <th className={s.r}>Theo dõi</th>
+                        <th className={s.r}>Tỷ lệ đạt</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -825,6 +782,7 @@ const TeamDashboard = ({
                           <td className={s.r}>{w.dat}</td>
                           <td className={s.r}>{w.chuaDat}</td>
                           <td className={s.r}>{w.theoDoi}</td>
+                          <td className={s.r}>{percentText(w.total ? pctOf(w.dat, w.total) : null)}</td>
                         </tr>
                       ))}
                     </tbody>

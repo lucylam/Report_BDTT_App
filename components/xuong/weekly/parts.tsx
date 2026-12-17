@@ -100,63 +100,6 @@ export const HBars = ({ rows, unit }: { readonly rows: readonly (readonly [strin
   );
 };
 
-export interface ColumnItem {
-  readonly key: string;
-  readonly label: string;
-  readonly value: number;
-  readonly current?: boolean;
-  readonly title: string;
-}
-
-export const Columns = ({ items, label }: { readonly items: readonly ColumnItem[]; readonly label: string }): React.ReactElement => {
-  const max = Math.max(1, ...items.map((i) => i.value));
-  return (
-    <div aria-label={label} role="group">
-      <div className={s.cols}>
-        {items.map((item) => (
-          <div className={s.col} key={item.key} title={item.title}>
-            <span className={s.colVal}>{item.value}</span>
-            <div className={`${s.colBar} ${item.current ? s.colCur : ""}`} style={{ height: `${(item.value / max) * 85}%` }} />
-          </div>
-        ))}
-      </div>
-      <div className={s.colX}>
-        {items.map((item) => (
-          <span key={item.key}>{item.label}</span>
-        ))}
-      </div>
-    </div>
-  );
-};
-
-/** Đường % theo tháng (SVG nhỏ, không thêm thư viện). */
-export const LineMini = ({ points, label }: { readonly points: readonly { readonly x: string; readonly y: number }[]; readonly label: string }): React.ReactElement => {
-  if (points.length === 0) return <p className={`${s.mut} ${s.sm}`}>Chưa có số tháng.</p>;
-  const w = 320;
-  const h = 110;
-  const min = Math.min(80, ...points.map((p) => p.y));
-  const max = Math.max(100, ...points.map((p) => p.y));
-  const xOf = (i: number): number => (points.length === 1 ? w / 2 : 14 + (i * (w - 28)) / (points.length - 1));
-  const yOf = (v: number): number => 10 + (1 - (v - min) / Math.max(1, max - min)) * (h - 30);
-  const path = points.map((p, i) => `${i ? "L" : "M"}${xOf(i).toFixed(1)},${yOf(p.y).toFixed(1)}`).join(" ");
-  return (
-    <svg aria-label={label} role="img" viewBox={`0 0 ${w} ${h}`} width="100%">
-      <line stroke="var(--v10-card-outer-ring)" x1="0" x2={w} y1={yOf(100)} y2={yOf(100)} />
-      <path d={path} fill="none" stroke="var(--v10-emerald)" strokeWidth="2.5" />
-      {points.map((p, i) => (
-        <g key={p.x}>
-          <circle cx={xOf(i)} cy={yOf(p.y)} fill="var(--v10-emerald)" r="3.5">
-            <title>{`Tháng ${p.x}: ${vn(p.y)}%`}</title>
-          </circle>
-          <text fill="var(--text-muted)" fontSize="11" textAnchor="middle" x={xOf(i)} y={h - 4}>
-            {p.x}
-          </text>
-        </g>
-      ))}
-    </svg>
-  );
-};
-
 export type BoxTone = "crit" | "warn";
 
 /**

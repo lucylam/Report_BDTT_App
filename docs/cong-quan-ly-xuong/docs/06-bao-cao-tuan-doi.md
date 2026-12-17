@@ -11,7 +11,7 @@ Nội dung thật tuần 49/2026 của 3 đội đã nạp sẵn trong mockup.
 | # | Mục | Nguồn | Hiển thị chính |
 |---|---|---|---|
 | 1 | BDĐK trong tháng | `wr_reports`: kế hoạch, thực hiện (lũy kế tháng), ngày chốt | %, nhịp đều theo ngày, chưa thực hiện, **ngày làm việc còn lại**, thực hiện từng tuần |
-| 2 | Lũy kế năm BDĐK | `wr_pm_monthly` (`planned`/`done` 12 tháng); tháng hiện tại lấy từ mục 1 | Đường % theo tháng, bảng KH/TH |
+| 2 | Lũy kế năm BDĐK | `wr_pm_monthly` (`planned`/`done` 12 tháng); tháng hiện tại lấy từ mục 1 | Cột kế hoạch và thực hiện, đường % theo tháng đã chốt, bảng KH/TH |
 | 3 | Tồn đọng BDĐK | `task_items.kind='pm_backlog'` (GĐ chuyển tiếp: `wr_reports.data.sections.pm_backlog`) | Số mục, số mục quá 1 tháng, theo lý do |
 | 4 | Sửa chữa đột xuất | `kind='corrective'` + số tuần (tổng, đạt, chưa đạt, theo dõi) | % đạt tuần, biểu đồ 6 tuần, danh sách chưa đạt; Đo lường: SCĐX lũy kế năm theo khu vực |
 | 5 | Công việc phát sinh | `kind='phat_sinh'` | Danh sách, % |
@@ -48,7 +48,7 @@ Thứ tự từ trên xuống. Chuẩn hình ảnh: `09-giao-dien.md`.
 
 **Trang Nhập tuần** (chế độ Chỉnh sửa) cũng đi đúng 1 → 10, mỗi lần một mục, có nút **‹ Trước / Sau ›**: 1 BDĐK theo Tổ · 2 Lũy kế năm (trước đây ẩn sau nút "Lũy kế 12 tháng") · 3–9 danh sách Sổ sống · mục 4 gồm số liệu SCĐX tuần + danh sách SCĐX · 10 Nhận xét. Chọn mục: cột trái (≥ 1536 px), thanh mục ngang (1024–1535 px, vì bảng nhập cần ~920 px), ô chọn "4 / 10 · …" + thanh 10 vạch (điện thoại). Dữ liệu không đổi: mục 1, 2, số SCĐX vẫn lưu `wr_reports`; 3–9 vẫn là `cv_tasks`.
 
-Mọi biểu đồ có tooltip và "Xem dạng bảng". Nút **Xuất ảnh** (PNG ×2) thay cho bản in.
+Mục 1 dùng cột thực hiện theo tuần và bảng số bên dưới. Mục 2 và 4 dùng biểu đồ cột ghép với đường tỷ lệ trên trục phải. Có thể rê chuột, chạm vào từng kỳ hoặc chọn **Xem dạng bảng**. Vào **Báo cáo gửi GĐNM** để xuất ảnh PNG toàn Xưởng.
 
 ## 4. Trạng thái và quy trình
 
@@ -136,4 +136,4 @@ Quy tắc đọc:
 | Lũy kế năm | Tháng đã chốt từ tab `2_LuyKeNam`; tháng hiện tại lấy từ mục 1. Đường % chỉ vẽ tháng đã chốt |
 | Tổng quan Xưởng | Chỉ cộng đội **đã gửi** (đã gửi / QĐ đã nhận); % tính lại từ tổng; nhịp đều theo ngày chốt sớm nhất, in ngày chốt từng đội |
 | Hạn gửi | `core_settings` khóa `weekly.deadline` = T5 17:00 (anh Vinh chọn 14/12/2026, khớp ngày ký báo cáo thật; `11-…` #13); trễ ghi số phút |
-| Chưa làm | Tự đồng bộ T6 14:00 (cần lịch chạy trên Vercel), email khi gửi (#14 Mở), Xuất ảnh PNG (đang dùng nút In), Tổ trực ca (#16 Mở) |
+| Chưa làm | Tự đồng bộ T6 14:00 (cần lịch chạy trên Vercel), email khi gửi (#14 Mở), Xuất ảnh PNG riêng từng đội, Tổ trực ca (#16 Mở) |

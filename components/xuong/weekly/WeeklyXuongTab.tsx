@@ -2,17 +2,20 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Badge, Button } from "@/components/ui";
-import { V10DonutCard, V10KpiCard, V10RoundedBarChart, V10WorkflowStepper, type V10WorkflowStep } from "@/components/v10/V10Visuals";
+import { V10KpiCard, V10RoundedBarChart, V10WorkflowStepper, type V10WorkflowStep } from "@/components/v10/V10Visuals";
 import { fetchJson, Toast, useToast } from "@/components/xuong/leave/shared";
 import type { Tone } from "@/lib/xuong/weekly/compute";
-import { DirectorReport } from "./DirectorReport";
+import dynamic from "next/dynamic";
 import { ProjectPhoto } from "./ProjectPhoto";
-import { ReportChart, percentText } from "./ReportCharts";
+import { percentText } from "./chartOptions";
+import { PeriodChart, RepairPie } from "./ReportCharts";
 import { PR_STATUS_LABELS, type PrReportStatus } from "@/lib/xuong/weekly/types";
 import type { WeeklyXuongResponse } from "@/lib/xuong/weekly/view";
 import { weekLabel } from "@/lib/xuong/weekly/week";
-import { Box, Columns, fmtDate, fmtDateTime, HBars, Loading, TableView, ToneBadge, vn, weekShort, WeeklyStatusBadge } from "./parts";
+import { Box, fmtDate, fmtDateTime, HBars, Loading, ToneBadge, vn, WeeklyStatusBadge } from "./parts";
 import s from "./weekly.module.css";
+
+const DirectorReport = dynamic(() => import("./DirectorReport").then(m => m.DirectorReport), { ssr: false, loading: () => <Loading /> });
 
 const PR_TONE: Readonly<Record<PrReportStatus, "neutral" | "info" | "success">> = {
   nhap: "neutral",
@@ -232,18 +235,7 @@ export const WeeklyXuongTab = ({
           subtitle="Tỷ lệ hoàn thành BDĐK tháng của từng đội"
           title="So sánh tiến độ các đội"
         />
-        <V10DonutCard
-          className="xl:col-span-5"
-          slices={[
-            { name: "Đạt", value: v.scdx.dat, color: "#10b981" },
-            { name: "Theo dõi", value: v.scdx.theoDoi, color: "#f59e0b" },
-            { name: "Chưa đạt", value: v.scdx.chuaDat, color: "#ef4444" }
-          ]}
-          subtitle="Tổng hợp sự cố đột xuất toàn Xưởng"
-          title="Cơ cấu xử lý SCĐX tuần"
-          totalLabel="Tổng SCĐX"
-          totalValue={v.scdx.total}
-        />
+        <div className="min-w-0 xl:col-span-5"><RepairPie scdx={v.scdx} /></div>
       </div>
 
       <div className="v10-card flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 text-xs text-[var(--text-muted)]">
@@ -290,6 +282,11 @@ export const WeeklyXuongTab = ({
         ))}
       </div>
 
+      <div className={s.chartPair}>
+        <PeriodChart view={v} series="bddkMonth" />
+        <PeriodChart view={v} series="bddkYear" />
+      </div>
+
       <div className={s.row2}>
         <Box aside={`${v.attention.length} việc · bấm để mở báo cáo đội`} title="Cần chú ý">
           {v.attention.length ? (
@@ -316,96 +313,16 @@ export const WeeklyXuongTab = ({
             <ToneBadge tone="good">Không có việc cần chú ý</ToneBadge>
           )}
         </Box>
-        <div className={s.stack}>
-          <Box aside={`${counted}/${totalTeams} đội`} no={1} title="BDĐK theo tuần trong tháng">
-            {v.weeksInMonth.length ? (
-              <>
-                <Columns
-                  items={v.weeksInMonth.map((w) => ({ key: w.week, label: weekShort(w.week), value: w.done, current: w.week === d.week, title: `${weekLabel(w.week)}: thực hiện ${w.done}, lũy kế ${w.cum}` }))}
-                  label="BDĐK Xưởng thực hiện theo tuần"
-                />
-                <TableView>
-                  <table className={s.t}>
-                    <thead>
-                      <tr>
-                        <th>Tuần</th>
-                        <th className={s.r}>Thực hiện</th>
-                        <th className={s.r}>Lũy kế</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {v.weeksInMonth.map((w) => (
-                        <tr key={w.week}>
-                          <td>{weekLabel(w.week)}</td>
-                          <td className={s.r}>{w.done}</td>
-                          <td className={s.r}>{w.cum}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </TableView>
-              </>
-            ) : (
-              <p className={`${s.mut} ${s.sm}`}>Chưa có số.</p>
-            )}
-          </Box>
-          <Box no={4} title="SCĐX theo tuần (Xưởng)">
-            <div className={s.chartScroll}>
-              <svg role="img" aria-label="SCĐX tháng theo tuần" viewBox="0 0 450 338" width="450">
-                <ReportChart view={v} series="scdxMonth" width={450}/>
-              </svg>
-            </div>
-          </Box>
-        </div>
-      </div>
-
-      <Box aside={`${v.backlog.total} mục`} no={3} title="Tồn đọng BDĐK theo lý do">
-          <p className={s.sm} style={{ marginTop: 0 }}>
-            {v.backlog.sentence}
-          </p>
+        <Box aside={`${v.backlog.total} mục`} no={3} title="Tồn đọng BDĐK theo lý do">
+          <p className={s.sm}>{v.backlog.sentence}</p>
           <HBars rows={v.backlog.byReason} unit="mục" />
         </Box>
-        <Box aside={`${vn(v.year.pct)}% · ${vn(v.year.th, 0)}/${vn(v.year.kh, 0)} WO`} no={2} title="Lũy kế năm BDĐK">
-          <div className={s.chartScroll}>
-            <svg role="img" aria-label="Kế hoạch, thực hiện và tỷ lệ BDĐK" viewBox="0 0 820 338" width="820">
-              <ReportChart view={v} series="bddkYear" width={820}/>
-            </svg>
-          </div>
-          <TableView>
-            <table className={s.t}>
-              <thead>
-                <tr>
-                  <th>Tháng</th>
-                  <th className={s.r}>KH</th>
-                  <th className={s.r}>TH</th>
-                  <th className={s.r}>%</th>
-                </tr>
-              </thead>
-              <tbody>
-                {v.year.months.map((x) => (
-                  <tr key={x.thang}>
-                    <td>{`${x.thang.slice(5)}/${x.thang.slice(0, 4)}`}</td>
-                    <td className={s.r}>{vn(x.kh, 0)}</td>
-                    <td className={s.r}>{vn(x.th, 0)}</td>
-                    <td className={s.r}>{vn(x.pct)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableView>
-        </Box>
-      <Box no={5} title="Lũy kế năm SCĐX" aside={v.scdxYear ? `${v.scdxYear.reportedWeeks} tuần có số liệu` : "Bản chốt cũ"}>
-        {v.scdxYear?.reportedWeeks ? <>
-          <p className={s.sm}>
-            Tổng <b>{vn(v.scdxYear.total, 0)}</b> · Đạt <b>{vn(v.scdxYear.dat, 0)} ({percentText(v.scdxYear.pct)})</b> · Tồn đọng <b>{vn(v.scdxYear.outstanding, 0)} lượt</b>
-          </p>
-          <div className={s.chartScroll}>
-            <svg role="img" aria-label="Hạng mục, đạt và tỷ lệ SCĐX" viewBox="0 0 820 338" width="820">
-              <ReportChart view={v} series="scdxYear" width={820}/>
-            </svg>
-          </div>
-        </> : <p>{v.scdxYear ? "Chưa có tuần nào báo số liệu SCĐX trong năm." : "Bản chốt này chưa lưu số liệu SCĐX theo tháng."}</p>}
-      </Box>
+      </div>
+
+      <div className={s.chartPair}>
+        <PeriodChart view={v} series="scdxMonth" />
+        <PeriodChart view={v} series="scdxYear" />
+      </div>
       {v.notOk.length !== v.scdx.chuaDat && <Alert tone="warning">
         SCĐX chưa đạt: số liệu tuần ghi {v.scdx.chuaDat}, có {v.notOk.length} dòng chi tiết. Cần đối chiếu trước khi chốt.
       </Alert>}

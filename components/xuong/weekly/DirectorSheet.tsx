@@ -3,12 +3,13 @@ import { isProjectJpeg, isProjectPhotoUrl } from "@/lib/xuong/weekly/photo";
 import { PR_STATUS_LABELS } from "@/lib/xuong/weekly/types";
 import type { WeeklyXuongResponse } from "@/lib/xuong/weekly/view";
 import { daysInMonthOf, formatDmy, shiftWeek, weekLabel, weekNumber } from "@/lib/xuong/weekly/week";
-import { ReportChart, RepairDonut, numberText, percentText } from "./ReportCharts";
+import { numberText, percentText } from "./chartOptions";
+import { PrintPair, PrintPie } from "./PrintCharts";
 
 export const REPORT_WIDTH = 1280;
 const width = REPORT_WIDTH - 64;
-const navy = "#103549", blue = "#08689f", teal = "#06755e", red = "#ab3542";
-const muted = "#496274", border = "#d3e0e6", paper = "#f2f6f8";
+const navy = "#103429", blue = "#116a87", teal = "#117a56", red = "#aa3641";
+const muted = "#465950", border = "#d3e2db", paper = "#f3f6f4";
 const font = "Arial, sans-serif";
 const lineHeight = 26;
 type Block = { height: number; body: ReactNode };
@@ -187,10 +188,7 @@ export function DirectorSheet({ data }: { data: WeeklyXuongResponse }) {
       ["Hoàn thành",percentText(b.kh ? b.pct : null),teal], ["Chưa thực hiện",numberText(b.notDone),red],
       ["Ngày còn lại",numberText(calendarLeft)], ["Ngày làm việc còn",numberText(v.workDaysLeft)]
     ]),
-    {height:338,body:<>
-      <ReportChart view={v} series="bddkMonth" width={416}/>
-      <g transform="translate(428 0)"><ReportChart view={v} series="bddkYear" width={788}/></g>
-    </>},
+    { height: 338, body: <PrintPair view={v} /> },
     metrics([
       ["Kế hoạch lũy kế năm",numberText(v.year.kh)],["Thực hiện lũy kế năm",numberText(v.year.th),blue],
       ["Hoàn thành lũy kế",percentText(v.year.kh ? v.year.pct : null),teal],["Số mục tồn đọng",numberText(v.backlog.total),red]
@@ -199,7 +197,7 @@ export function DirectorSheet({ data }: { data: WeeklyXuongResponse }) {
     heading("02","SỬA CHỮA ĐỘT XUẤT", "Tuần " + weekNumber(week) + "   /   " + month,red),
     {height:180,body:<>
       <rect width={width} height="180" fill="white" stroke={border} rx="12"/>
-      <RepairDonut scdx={sc}/>
+      <PrintPie scdx={sc}/>
       {[
         ["Tỷ lệ đạt tuần",percentText(sc.pct),teal],
         ["Từ kỳ trước",numberText(carry),navy],
@@ -212,10 +210,7 @@ export function DirectorSheet({ data }: { data: WeeklyXuongResponse }) {
         </g>)}
       <text x="860" y="146" textAnchor="middle" fontSize="16" fill={muted}>Còn xử lý = chưa đạt + theo dõi trong tuần + chuyển tiếp từ kỳ trước</text>
     </>},
-    {height:338,body:<>
-      <ReportChart view={v} series="scdxMonth" width={416}/>
-      <g transform="translate(428 0)"><ReportChart view={v} series="scdxYear" width={788}/></g>
-    </>},
+    { height: 338, body: <PrintPair view={v} repair /> },
     metrics([
       ["Tổng SCĐX năm",numberText(annual?.total)],["Đạt lũy kế",numberText(annual?.dat),teal],
       ["Tỷ lệ đạt năm",percentText(annual?.pct),teal], ["Lượt tồn đọng năm",numberText(annual?.outstanding),red]

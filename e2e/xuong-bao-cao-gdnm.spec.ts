@@ -68,12 +68,15 @@ const checkPng = async (page: Page) => {
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
     const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
     let matches = 0;
+    let blueBars = 0;
     for (let i = 0; i < data.length; i += 4) {
+      if (data[i] === 2 && data[i + 1] === 132 && data[i + 2] === 199) blueBars++;
       if (data[i] > 220 && data[i + 1] < 25 && data[i + 2] > 220) matches++;
     }
-    return matches;
+    return { matches, blueBars };
   });
-  expect(pixels).toBeGreaterThan(100);
+  expect(pixels.matches).toBeGreaterThan(100);
+  expect(pixels.blueBars).toBeGreaterThan(100);
 };
 
 test("GĐNM: báo cáo từ sổ đội giữ ảnh, nội dung dài và kế hoạch khi xuất PNG và chốt", async ({ page }) => {
@@ -148,6 +151,14 @@ test("GĐNM: báo cáo từ sổ đội giữ ảnh, nội dung dài và kế ho
   await expect(page.getByText("Chưa có báo cáo Xưởng nào được Quản đốc duyệt.")).toBeVisible();
   await expect(preview).toHaveCount(0);
   await openAs(page, "qd", "xuong");
+  const annual = page.getByRole("img", { name: "SCĐX lũy kế theo tháng" });
+  await expect(annual.locator("svg path").first()).toBeAttached();
+  await expect(annual.locator("svg")).toContainText("T12");
+  expect(await annual.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await button(page, "Xem dạng bảng · Lũy kế năm SCĐX").click();
+  await expect(page.getByRole("table", { name: "SCĐX lũy kế theo tháng" })).toContainText("T12");
+  await button(page, "Xem biểu đồ · Lũy kế năm SCĐX").click();
+  await expect(annual.locator("svg path").first()).toBeAttached();
   await button(page, "Duyệt & chốt Xưởng").click();
   await expect(button(page, "Mở lại")).toBeVisible();
   await openAs(page, "dt_tbdl");

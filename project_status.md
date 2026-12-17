@@ -1,7 +1,7 @@
 # PROJECT STATUS · WebApp_BDTT & Cổng quản lý Xưởng Điều khiển
 
 > **Tài liệu sống (Living Document):** Tổng hợp toàn bộ lịch sử, mục tiêu, công nghệ, cấu trúc mã nguồn, lược đồ dữ liệu, hiện trạng và hướng dẫn nhập môn cho bất kỳ thành viên hoặc AI agent mới nào tiếp nhận dự án.  
-> **Cập nhật lần cuối:** 17/12/2026 (Báo cáo tuần: thứ tự mục 1 → 10, Báo cáo gửi GĐNM, xuất ảnh PNG; gộp main: ủy quyền Đội/Tổ trưởng, quỹ phép 2026)
+> **Cập nhật lần cuối:** 17/12/2026 (Báo cáo tuần đội, Tổng quan Xưởng và ảnh PNG gửi GĐNM dùng biểu đồ Apache ECharts)
 > **Quy tắc bắt buộc:** Mọi agent trước khi bắt đầu việc phải đọc file này, và sau khi hoàn tất bất kỳ thay đổi nào (tính năng, sửa lỗi lớn, migration, đổi cấu trúc/UI) **bắt buộc cập nhật lại file này** trước khi tạo PR.
 
 ---
@@ -89,7 +89,7 @@ BDTT_Webapp/
 │       ├── XuongModuleIcon.tsx        # Bộ icon phân hệ SVG V10: Bộ A (Trắng sứ 3D sáng) & Bộ B (Kính xanh ngọc tối)
 │       ├── XuongTestBar.tsx           # Thanh chuyển vai test dạng dropdown 55 CBCNV theo 5 đơn vị (Desktop & Mobile)
 │       ├── leave/                     # LeavePlanTab, LeaveGrid, LeaveMobileCalendar, LeaveApprovalTab, LeaveLookupTab, LeaveAnnexTab, LeaveConfigTab
-│       └── weekly/                    # WeeklyTeamTab, WeeklyXuongTab, WeeklySourcesTab, WeeklyNumbersCard, WeeklyTaskSection, WeeklyEditor, WeeklyHistoryLedger, DirectorReport, DirectorSheet, ReportCharts, ProjectPhoto
+│       └── weekly/                    # WeeklyTeamTab, WeeklyXuongTab, WeeklySourcesTab, WeeklyNumbersCard, WeeklyTaskSection, WeeklyEditor, WeeklyHistoryLedger, DirectorReport, DirectorSheet, ReportCharts, PrintCharts, chartOptions, ProjectPhoto
 ├── hooks/                             # useAppData.ts, useAmData.ts, usePortalModules.ts, useXuongMe.ts, useUiPrefs.ts
 ├── lib/
 │   ├── api/, supabase/, google/, excel/
@@ -99,7 +99,7 @@ BDTT_Webapp/
 │       ├── testPersonas.ts, testStore.ts, testLeaveStore.ts, testAdminStore.ts, testWeeklySeed.json
 │       ├── leave/                     # annex.ts, balancePaste.ts, calendar.ts, checks.ts, codes.ts, http.ts, server.ts, sums.ts, vnHolidays.ts, workflow.ts
 │       └── weekly/                    # access.ts, bookServer.ts, compute.ts, export.ts, leaves.ts, parse.ts, photo.ts, prServer.ts, reportPng.ts, server.ts, tasks.ts, template.ts, view.ts, week.ts, xlsx.ts
-└── tests/                             # 65 file unit/API test (Vitest)
+└── tests/                             # 68 file unit/API test (Vitest)
 ```
 
 ---
@@ -168,7 +168,7 @@ Giao diện FI đã chuẩn hoá theo v10 (16/12): tab Sáng kiến của tôi �
 | **GĐ 0: Nền tảng & Phân quyền** | Hoàn thiện lõi + UI Quản trị | 55 CBCNV, 5 đơn vị, `core_role_assignments`, tách `admin` kỹ thuật khỏi quyền duyệt; đã có 2 trang `/xuong/quan-tri/vai-tro` & `/xuong/quan-tri/nhat-ky`; khóa reset MK chỉ cho `admin` | Checklist backup & nghiệm thu go-live Production chính thức cho phần Xưởng |
 | **GĐ 1: Nghỉ phép** | Xong đầy đủ code, sẵn sàng thí điểm | Bảng tháng giống Excel (17 mã, mã ghép, kiểm tra lỗi, lịch sử), duyệt 2 cấp (`NVX` 4 bước, Đội 5 bước), phụ lục A4 PDF chuẩn tờ trình, tra cứu khi duyệt, tự điền lễ VN 2026–2028, chế độ **Lịch của tôi** 7 cột trên Mobile | Thí điểm chạy thật tháng tiếp theo cùng các đội |
 | **GĐ 1T & GĐ 2: Báo cáo tuần + Sổ sống** | Đã merge lõi lên `main` | Sổ công việc sống `cv_tasks`, bảng BDĐK theo Tổ chuyên môn, đồng bộ 3 tab Tổng quan/Nhập tuần/Chi tiết, tự kéo người nghỉ phép tuần tới từ `lv_*`, lịch sử năm + xuất Excel | Tự động nhắc hạn T5 17:00 (cron/email/PNG), mở biểu mẫu riêng Tổ Trực ca (`tructa`), chuẩn hóa quyền Tổ trưởng qua `core_role_assignments` |
-| **GĐ 3: Báo cáo Xưởng tự gộp** | Hoàn thiện trên nhánh từ PR #26 | Tổng hợp, duyệt chốt, biểu đồ tuần và năm, chi tiết chưa đạt, ảnh dự án, kế hoạch tuần tới, xem trước và xuất một PNG rộng 2.560 px | Đối chiếu lũy kế với dữ liệu lịch sử khi thí điểm |
+| **GĐ 3: Báo cáo Xưởng tự gộp** | Hoàn thiện trên nhánh từ PR #26 | Tổng hợp, duyệt chốt, biểu đồ cột, đường tỷ lệ và biểu đồ tròn bằng ECharts, chi tiết chưa đạt, ảnh dự án, kế hoạch tuần tới, xem trước và xuất một PNG rộng 2.560 px | Đối chiếu lũy kế với dữ liệu lịch sử khi thí điểm |
 | **Sáng kiến FI** | Đã chuyển dữ liệu production, phần B trên nhánh FI | 192 sáng kiến, 95 ảnh, 55 quyền. Giao diện có đăng ký, xét duyệt, lịch sử, theo dõi tiến độ và ma trận KHMT | 3 migration phần B đã lên production, module đã bật (16/12). Lịch tự hoàn thành đã khai báo trong `vercel.json`, cần đặt `CRON_SECRET` trên Vercel. Còn: nghiệm thu, merge PR #18 |
 | **Cài đặt giao diện** | Đợt 1 trên PR #20 | `/xuong/cai-dat`: Sáng · Tối · Theo máy (áp cả BDTT như nút cũ); Cỡ chữ Vừa/Lớn/Rất lớn (112,5%/125%), Giảm chuyển động, Thu gọn menu bên (máy tính), Trang mở đầu — chỉ áp trang `/xuong/*`, BDTT giữ nguyên. Lưu trên từng máy (localStorage), đọc trước khi vẽ trang | Đợt 2: Tăng tương phản, Mật độ hiển thị; lưu theo tài khoản (bảng `core_user_settings`) khi anh Vinh cần |
 | **GĐ 4: KHMT** | Chưa làm | Đã khóa mục trên điều hướng | Thiết kế bảng & giao diện mục tiêu năm |
@@ -206,6 +206,7 @@ Giao diện FI đã chuẩn hoá theo v10 (16/12): tab Sáng kiến của tôi �
 | 17/12/2026 | `xuong/gd1-ngay-le` (PR #25) | **Quỹ phép 2026 thật 55 CBCNV** (bảng anh Vinh gửi): `lib/xuong/leave/balances2026.ts` + file SQL `docs/cong-quan-ly-xuong/supabase/seed/03_quy_phep_2026.sql` (upsert `lv_balances`, năm 2026, mốc 12/2026, số dư = còn lại hết T11; ghi `core_audit_log`) — **đã nạp production 17/12/2026 09:52** (bảng trước đó trống; khôi phục = xóa 55 dòng năm 2026). Chế độ Test dùng số thật (khóa `xuong_test_leave_v3`). Anh Vinh chốt: số liệu gửi cuối T11 đã trừ KH T12 (TBĐL: số dư hết T11 = Còn lại + nghỉ T12); giờ off ca của Tổ trực ca không phải phép, chưa đưa vào (chỉ nạp giờ NBNB); quỹ 2027 anh cập nhật sau; Nguyễn Văn Vũ = 000172 |
 | 17/12/2026 | `claude/project-thread-tok9hl` | Báo cáo tuần đội theo góp ý Đội/Tổ trưởng (docs/06 mục 3): **Tổng quan** xếp đúng mục 1 → 10, chia 4 nhóm có dải tô xanh đậm (Ⅰ BDĐK 1–3 · Ⅱ Sửa chữa & phát sinh 4–5b · Ⅲ KHMT, dự án, chuyên ngành 6–8 · Ⅳ Tuần tới & nhận xét 9–10), mục lục 1–10 dính đầu trang, mục 4 gộp biểu đồ + danh sách. Thanh tiêu đề thẻ (`Box`) nền nhạt + vạch trái, số mục ô đặc, thẻ cảnh báo đổi dải đỏ/vàng kèm nhãn chữ (áp cả Tổng quan Xưởng). **Nhập tuần** đi từng mục 1 → 10 với nút Trước/Sau: cột trái (≥ 1536 px), thanh mục ngang (1024–1535 px), ô chọn + thanh 10 vạch (điện thoại); mục 2 Lũy kế năm thành mục riêng, số liệu SCĐX nằm trong mục 4. Chỉ sửa giao diện `components/xuong/weekly/*`, không đổi bảng/API/quyền |
 | 17/12/2026 | `xuong/bao-cao-gdnm-png` từ PR #26 (`6e10287`) | Bổ sung [Báo cáo gửi GĐNM](docs/cong-quan-ly-xuong/docs/07-bao-cao-xuong.md), xuất ảnh theo chiều dài nội dung và giữ bản đã duyệt cho mọi vai. Báo cáo đội mới ghi rõ `draft` khi nhập web hoặc đồng bộ. Chưa triển khai production. |
+| 17/12/2026 | PR #26 · ECharts | Báo cáo đội và Xưởng dùng thư viện ECharts 6.1.0 có sẵn. Tổng quan ghép biểu đồ tuần và năm, tự thu gọn kỳ trống ở hai đầu, hỗ trợ sáng/tối và đổi sang bảng. Bản gửi GĐNM nhúng đồ thị SVG vào PNG. Không đổi API hay bảng dữ liệu. |
 
 ---
 
@@ -236,8 +237,8 @@ Tham chiếu chi tiết thêm ở [11-cac-diem-can-chot.md](docs/cong-quan-ly-xu
 3. **Bộ lệnh kiểm định chuẩn (phải pass 100% trước khi push PR):**
    - `npm run typecheck` (kỳ vọng 0 lỗi)
    - `npm run lint` (kỳ vọng 0 lỗi / 0 cảnh báo)
-   - `npm test` / `npx vitest run` (hiện **68 file / 517 tests pass**)
-   - `npm run build` (hiện **50/50 trang được tạo khi build**; trên Windows phải dừng `npm run dev` trước khi chạy `npm run build` để tránh khóa `.next`; cần mạng để Next.js tải Google Font `Plus Jakarta Sans`)
+   - `npm test` / `npx vitest run` (hiện **68 file / 518 tests pass**)
+   - `npm run build` (hiện **51/51 trang được tạo khi build**; trên Windows phải dừng `npm run dev` trước khi chạy `npm run build` để tránh khóa `.next`; cần mạng để Next.js tải Google Font `Plus Jakarta Sans`)
 4. **Cạm bẫy CSS/UI V10 cần tránh:**
    - **`overflow: hidden` làm hỏng `position: sticky`:** `.xuong-workspace` và `.app-shell` phải dùng `overflow: clip`.
    - **Rule bảo vệ tràn chữ trong `app/globals.css`:** `:where(.truncate, .line-clamp-2, .line-clamp-3)` và `:where(.whitespace-nowrap)` bị ép `overflow: visible; white-space: normal;` để bảo vệ chữ trên mobile zoom. Nếu thực sự cần 1 dòng không xuống hàng (vd nút, chip mã), dùng `.v10-nowrap`; nếu cần cắt 2 dòng (vd thông báo), dùng `.v10-notif-clamp` (`components/v10/v10.css`).
