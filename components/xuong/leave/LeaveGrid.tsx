@@ -23,6 +23,7 @@ import {
 } from "react";
 import { dayKey, dayOfWeek, isWeekend, WEEKDAY_SHORT, type MonthKey } from "@/lib/xuong/leave/calendar";
 import { LEAVE_SUM_SHORT, leaveBaseCode, matchLeaveCodes, normalizeCompound, parseLeaveInput } from "@/lib/xuong/leave/codes";
+import { pasteGrid, tilesSelection } from "@/lib/xuong/leave/clipboard";
 import { leaveRowSums } from "@/lib/xuong/leave/sums";
 import type { LeaveBalance, LeaveCode, LeavePerson, LeaveSumColumn } from "@/lib/xuong/leave/types";
 import { CodeChip, codeChipClass } from "./CodeChip";
@@ -153,7 +154,7 @@ const GridRow = memo(function GridRow({
   const { person } = row;
   return (
     <tr className={isMe ? styles.me : undefined} data-row={person.id}>
-      <td className={styles.name}>
+      <td className={styles.name} data-rh={index} title="Bấm để chọn cả dòng (chép bằng Ctrl+C)">
         <b>
           <span className="v10-nowrap overflow-hidden text-ellipsis">{person.fullName}</span>
           {row.confirmed ? (
@@ -232,12 +233,16 @@ export const LeaveGrid = forwardRef<LeaveGridHandle, LeaveGridProps>(function Le
   const selRef = useRef<Anchor | null>(null);
   const lastNotifiedSelRef = useRef<string>("");
   const painted = useRef<Element[]>([]);
-  const dragRef = useRef<"select" | "fill" | null>(null);
+  const dragRef = useRef<"select" | "rows" | "fill" | null>(null);
+  // Bản chép gần nhất trong bảng: dùng khi trình duyệt không đưa được dữ liệu qua clipboard.
+  const copiedRef = useRef<string | null>(null);
   const fillTarget = useRef<Selection | null>(null);
   const lastTouch = useRef(0);
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [editorPos, setEditorPos] = useState<{ left: number; top: number } | null>(null);
   const totalDays = rows[0]?.cells.length ?? 0;
+  const totalDaysRef = useRef(totalDays);
+  totalDaysRef.current = totalDays;
   const codeMap = useMemo(() => new Map(codes.map((code) => [code.code, code])), [codes]);
   const rowsRef = useRef(rows);
   useLayoutEffect(() => {
@@ -298,6 +303,15 @@ export const LeaveGrid = forwardRef<LeaveGridHandle, LeaveGridProps>(function Le
         if (el) {
           el.setAttribute("data-sel", "");
           painted.current.push(el);
+        }
+      }
+    }
+    if (R.c0 === 0 && R.c1 === totalDaysRef.current - 1) {
+      for (let r = R.r0; r <= R.r1; r += 1) {
+        const head = wrapRef.current?.querySelector(`td[data-rh="${r}"]`);
+        if (head) {
+          head.setAttribute("data-sel", "");
+          painted.current.push(head);
         }
       }
     }
@@ -575,6 +589,14 @@ export const LeaveGrid = forwardRef<LeaveGridHandle, LeaveGridProps>(function Le
       );
       return;
     }
+    if (key === " " && event.shiftKey && !ctrl) {
+      event.preventDefault();
+      const R = range();
+      if (!R) return;
+      selRef.current = { ar: R.r0, ac: totalDays - 1, fr: R.r1, fc: 0 };
+      paint();
+      return;
+    }
     if (ctrl && (key === "a" || key === "A")) {
       event.preventDefault();
       selRef.current = { ar: 0, ac: 0, fr: rowsRef.current.length - 1, fc: totalDays - 1 };
@@ -600,19 +622,28 @@ export const LeaveGrid = forwardRef<LeaveGridHandle, LeaveGridProps>(function Le
     for (let r = R.r0; r <= R.r1; r += 1) {
       lines.push(rowsRef.current[r].cells.slice(R.c0, R.c1 + 1).join("\t"));
     }
-    event.clipboardData.setData("text/plain", lines.join("\n"));
+    const text = lines.join("\n");
+    copiedRef.current = text;
+    event.clipboardData.setData("text/plain", text);
     event.preventDefault();
-    onToast(`Đã chép ${(R.r1 - R.r0 + 1) * (R.c1 - R.c0 + 1)} ô`);
+    const fullRow = R.c0 === 0 && R.c1 === totalDays - 1;
+    const who = R.r0 === R.r1 ? ` của ${rowsRef.current[R.r0].person.fullName}` : "";
+    onToast(
+      fullRow
+        ? `Đã chép ${R.r1 - R.r0 + 1} dòng${who}. Chọn dòng của bạn rồi Ctrl+V để dán.`
+        : `Đã chép ${(R.r1 - R.r0 + 1) * (R.c1 - R.c0 + 1)} ô${who}`
+    );
   };
 
   const onPaste = (event: ClipboardEvent<HTMLDivElement>): void => {
     if (event.target !== wrapRef.current) return;
     event.preventDefault();
-    const text = (event.clipboardData.getData("text/plain") || "").replace(/\r/g, "").replace(/\n$/, "");
+    const raw = event.clipboardData.getData("text/plain") || copiedRef.current || "";
+    const text = raw.replace(/\r/g, "").replace(/\n$/, "");
     if (!text) return;
     const R = range();
     if (!R) return;
-    const grid = text.split("\n").map((line) => line.split("\t"));
+    const grid = pasteGrid(text);
     let bad = 0;
     const convert = (raw: string): string | undefined => {
       const value = parseLeaveInput(raw, codes);
@@ -630,6 +661,16 @@ export const LeaveGrid = forwardRef<LeaveGridHandle, LeaveGridProps>(function Le
           for (let c = R.c0; c <= R.c1; c += 1) changes.push({ employeeId: rowsRef.current[r].person.id, day: c, value });
         }
       }
+    } else if (tilesSelection(grid, R)) {
+      // Vùng chọn là bội số của bản chép (vd. chép 1 dòng, chọn 3 dòng) → lặp lại như Excel.
+      const h = grid.length;
+      const w = grid[0].length;
+      for (let r = R.r0; r <= R.r1; r += 1) {
+        for (let c = R.c0; c <= R.c1; c += 1) {
+          const value = convert(grid[(r - R.r0) % h][(c - R.c0) % w] ?? "");
+          if (value !== undefined) changes.push({ employeeId: rowsRef.current[r].person.id, day: c, value });
+        }
+      }
     } else {
       grid.forEach((line, i) =>
         line.forEach((raw, j) => {
@@ -642,6 +683,12 @@ export const LeaveGrid = forwardRef<LeaveGridHandle, LeaveGridProps>(function Le
       );
     }
     onChange(changes, `Đã dán ${changes.length} ô${bad ? `, bỏ ${bad} giá trị không phải mã` : ""}`);
+  };
+
+  const rowHeadFromEvent = (target: EventTarget | null): number | null => {
+    const td = (target as HTMLElement | null)?.closest?.("td[data-rh]") as HTMLElement | null;
+    if (!td || !wrapRef.current?.contains(td)) return null;
+    return Number(td.dataset.rh);
   };
 
   const cellFromEvent = (target: EventTarget | null): { r: number; c: number } | null => {
@@ -658,6 +705,18 @@ export const LeaveGrid = forwardRef<LeaveGridHandle, LeaveGridProps>(function Le
       fillTarget.current = null;
       return;
     }
+    const head = rowHeadFromEvent(event.target);
+    if (head !== null) {
+      event.preventDefault();
+      wrapRef.current?.focus({ preventScroll: true });
+      if (editor) closeEditor();
+      const sel = selRef.current;
+      const anchor = event.shiftKey && sel ? sel.ar : head;
+      selRef.current = { ar: anchor, ac: totalDays - 1, fr: head, fc: 0 };
+      dragRef.current = "rows";
+      paint();
+      return;
+    }
     const cell = cellFromEvent(event.target);
     if (!cell) return;
     event.preventDefault();
@@ -671,6 +730,7 @@ export const LeaveGrid = forwardRef<LeaveGridHandle, LeaveGridProps>(function Le
   };
 
   const onDoubleClick = (event: ReactMouseEvent<HTMLDivElement>): void => {
+    if (rowHeadFromEvent(event.target) !== null) return;
     if (cellFromEvent(event.target)) openEditor("");
   };
 
@@ -678,6 +738,15 @@ export const LeaveGrid = forwardRef<LeaveGridHandle, LeaveGridProps>(function Le
     const onMove = (event: MouseEvent): void => {
       if (!dragRef.current) return;
       const el = document.elementFromPoint(event.clientX, event.clientY);
+      if (dragRef.current === "rows") {
+        const sel = selRef.current;
+        const r = rowHeadFromEvent(el) ?? cellFromEvent(el)?.r;
+        if (sel && r !== undefined && r !== sel.fr) {
+          selRef.current = { ...sel, fr: r };
+          paint();
+        }
+        return;
+      }
       const cell = cellFromEvent(el);
       if (!cell) return;
       const sel = selRef.current;
@@ -731,6 +800,13 @@ export const LeaveGrid = forwardRef<LeaveGridHandle, LeaveGridProps>(function Le
 
   // Cảm ứng: chạm chọn ô, chạm ô thứ hai cùng dòng để chọn đoạn.
   const onTouchStart = (event: ReactTouchEvent<HTMLDivElement>): void => {
+    const head = rowHeadFromEvent(event.target);
+    if (head !== null) {
+      lastTouch.current = Date.now();
+      selRef.current = { ar: head, ac: totalDays - 1, fr: head, fc: 0 };
+      paint();
+      return;
+    }
     const cell = cellFromEvent(event.target);
     if (!cell) return;
     lastTouch.current = Date.now();

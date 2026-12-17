@@ -140,6 +140,13 @@
 .day[data-sel] {
   background: color-mix(in srgb, var(--v10-emerald) 18%, var(--surface));
 }
+.grid td.name[data-rh] {
+  cursor: pointer;
+}
+.grid td.name[data-sel] {
+  box-shadow: inset 3px 0 0 var(--v10-emerald);
+  background: color-mix(in srgb, var(--v10-emerald-soft) 70%, var(--v10-card-solid));
+}
 .day[data-foc] {
   box-shadow: inset 0 0 0 2px var(--v10-emerald);
 }

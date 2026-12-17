@@ -127,7 +127,56 @@ test("KTV không thấy màn Duyệt; bảng tháng không tràn ngang trang tr�
   await expect(tabs.getByRole("button", { name: "Bảng tháng" })).toBeVisible();
   await expect(tabs.getByRole("button", { name: "Duyệt" })).toHaveCount(0);
   await expect(tabs.getByRole("button", { name: "Tra cứu khi duyệt" })).toHaveCount(0);
+  // Điện thoại mở sẵn "Lịch của tôi"; bảng nằm ở "Bảng đơn vị".
+  if (info.project.name === "mobile-390") await page.getByRole("button", { name: /Bảng đơn vị/ }).click();
   await expect(page.getByRole("grid")).toBeVisible();
   if (info.project.name === "mobile-390") await expectNoHorizontalScroll(page);
   await page.screenshot({ fullPage: true, path: `e2e/.results/nghi-phep-bang-ktv-${info.project.name}.png` });
+});
+
+test("Chép dòng người khác (chỉ đọc) rồi dán vào dòng của mình", async ({ page, context }, info) => {
+  test.skip(info.project.name !== "desktop", "Ctrl+C/Ctrl+V trên máy tính");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const state = createLeaveState();
+  const other = state.rows.get("000901");
+  if (!other) throw new Error("thiếu dòng mẫu");
+  other.cells[14] = "P";
+  other.cells[15] = "P";
+  other.cells[16] = "CT";
+  await mockLeaveApi(page, "ktv", state);
+  await page.goto(URL_BANG);
+  await expect(cell(page, "000901", 15)).toHaveText("P");
+  await expect(cell(page, "000329", 15)).toHaveText("NM");
+  const otherBefore = await page.locator('tr[data-row="000901"] td[data-c]').allInnerTexts();
+
+  // 1. Bấm tên người khác → chọn cả dòng; Ctrl+C chép được dù dòng chỉ đọc.
+  await page.locator('tr[data-row="000901"] td[data-rh]').click();
+  await page.keyboard.press("Control+c");
+  await expect(page.getByText(/Đã chép 1 dòng của Trần Văn An/)).toBeVisible();
+  // 2. Bấm tên mình → Ctrl+V → cả dòng giống dòng đã chép.
+  await page.locator('tr[data-row="000329"] td[data-rh]').click();
+  await page.keyboard.press("Control+v");
+  await expect(cell(page, "000329", 15)).toHaveText("P");
+  await expect(cell(page, "000329", 17)).toHaveText("CT");
+  expect(await page.locator('tr[data-row="000329"] td[data-c]').allInnerTexts()).toEqual(otherBefore);
+  // Dòng người khác không đổi; Ctrl+Z hoàn tác cả lần dán.
+  expect(await page.locator('tr[data-row="000901"] td[data-c]').allInnerTexts()).toEqual(otherBefore);
+  await page.keyboard.press("Control+z");
+  await expect(cell(page, "000329", 15)).toHaveText("NM");
+
+  // 3. Chép một đoạn ô của người khác, dán từ một ô của mình.
+  await cell(page, "000901", 15).hover();
+  await page.mouse.down();
+  await cell(page, "000901", 17).hover();
+  await page.mouse.up();
+  await page.keyboard.press("Control+c");
+  await cell(page, "000329", 20).click();
+  await page.keyboard.press("Control+v");
+  await expect(cell(page, "000329", 20)).toHaveText("P");
+  await expect(cell(page, "000329", 22)).toHaveText("CT");
+  // Dán vào dòng người khác vẫn bị chặn.
+  await cell(page, "000901", 20).click();
+  await page.keyboard.press("Control+v");
+  await expect(page.getByText(/Bỏ qua 3 ô không có quyền sửa/)).toBeVisible();
+  await expect(cell(page, "000901", 20)).not.toHaveText("P");
 });
