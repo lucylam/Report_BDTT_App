@@ -126,6 +126,7 @@ const resultTone = (result: string | undefined): "success" | "danger" | "warning
 export const WeeklyTaskSection = ({
   section,
   title,
+  heading,
   week,
   tasks,
   members,
@@ -138,6 +139,8 @@ export const WeeklyTaskSection = ({
 }: {
   readonly section: WeeklyBookSectionKey;
   readonly title: string;
+  /** Chữ đầu thanh lọc; mặc định là tên mục. Thẻ mục bên ngoài đã có tên thì truyền chữ ngắn hơn. */
+  readonly heading?: string;
   readonly week: IsoWeek;
   readonly tasks: readonly WeeklyTaskRecord[];
   readonly members: readonly WeeklyMemberRef[];
@@ -186,7 +189,7 @@ export const WeeklyTaskSection = ({
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-bold">{title}</span>
+          <span className="text-sm font-bold">{heading ?? title}</span>
           <Badge tone="neutral">{tasks.length} dòng</Badge>
           {tasks.length > 0 ? (
             <V10PillTabs

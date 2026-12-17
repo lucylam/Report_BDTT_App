@@ -110,6 +110,16 @@ test("Điện thoại 390 px: KTV xem dashboard đội, không cuộn ngang, kh�
   await page.goto("/xuong/bao-cao-tuan?tuan=2026-W49");
   await page.getByTestId("weekly-file").setInputFiles(fixturePath("tbdl-2026-W49"));
   await expect(page.getByRole("heading", { name: /BDĐK tháng 12/ })).toBeVisible();
+  // 17/12 (góp ý Đội trưởng): Tổng quan có mục lục 1–10 + dải nhóm; Nhập tuần đi đúng thứ tự 1 → 10.
+  await expect(page.getByRole("navigation", { name: "Mục lục báo cáo tuần" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Sửa chữa & phát sinh/ })).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await page.getByRole("button", { name: "Nhập tuần" }).first().click();
+  await expect(page.getByLabel("Chọn mục báo cáo")).toHaveValue("bddk");
+  await page.getByRole("button", { name: /^2\. Lũy kế năm/ }).click();
+  await expect(page.getByLabel("Chọn mục báo cáo")).toHaveValue("year");
+  await expect(page.getByRole("heading", { name: "Lũy kế năm BDĐK" })).toBeVisible();
+  await expectNoHorizontalScroll(page);
   await page.unrouteAll({ behavior: "ignoreErrors" });
   // 17/12: KTV chưa thấy bản Đội trưởng đang soạn.
   await mockWeeklyApi(page, "ktv", state);

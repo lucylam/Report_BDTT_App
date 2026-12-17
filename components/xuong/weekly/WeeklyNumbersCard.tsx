@@ -25,7 +25,14 @@ const numInputCls =
 const textInputCls =
   "v10-input min-h-9 w-full px-2.5 text-[0.8438rem]";
 
+/**
+ * Số tổng Đội trưởng nhập mỗi tuần, tách theo mục để trang Nhập tuần đi đúng thứ tự 1 → 10 (góp ý 17/12):
+ * `bddk` = mục 1, `year` = mục 2, `scdx` = khối số liệu đầu mục 4 (nằm chung thẻ với danh sách SCĐX).
+ */
+export type WeeklyNumbersPart = "bddk" | "year" | "scdx";
+
 export const WeeklyNumbersCard = ({
+  part,
   monthNumber,
   draft,
   yearMonths,
@@ -33,6 +40,7 @@ export const WeeklyNumbersCard = ({
   onCountFromScdx,
   onSaveMonthRow
 }: {
+  readonly part: WeeklyNumbersPart;
   readonly monthNumber: number;
   readonly draft: WeeklyNumbersDraft;
   readonly yearMonths: readonly WeeklyMonthRow[];
@@ -40,7 +48,6 @@ export const WeeklyNumbersCard = ({
   readonly onCountFromScdx: () => void;
   readonly onSaveMonthRow: (row: { readonly month: string; readonly planned: number; readonly done: number }) => void;
 }): React.ReactElement => {
-  const [showYear, setShowYear] = useState(false);
   const [mMonth, setMMonth] = useState("");
   const [mKh, setMKh] = useState("");
   const [mTh, setMTh] = useState("");
@@ -62,8 +69,8 @@ export const WeeklyNumbersCard = ({
     return Number.isFinite(t) && d + cd + td !== t;
   })();
 
-  return (
-    <div className={s.stack}>
+  if (part === "bddk") {
+    return (
       <Box
         aside={
           <div className="flex flex-wrap items-center gap-2">
@@ -76,9 +83,6 @@ export const WeeklyNumbersCard = ({
                 value={draft.cutoffDate}
               />
             </label>
-            <Button onClick={() => setShowYear((v) => !v)} size="sm" variant="secondary">
-              {showYear ? "Ẩn lũy kế năm" : "Lũy kế 12 tháng"}
-            </Button>
           </div>
         }
         no={1}
@@ -170,9 +174,15 @@ export const WeeklyNumbersCard = ({
           </table>
         </div>
 
-        {showYear ? (
-          <div className="v10-subcard mt-3 p-3.5">
-            <div className="mb-2 text-[0.7812rem] font-semibold">Chỉnh / bổ sung số chốt các tháng trước (lũy kế năm)</div>
+      </Box>
+    );
+  }
+
+  if (part === "year") {
+    return (
+      <Box aside="Tháng hiện tại lấy từ mục 1" no={2} title="Lũy kế năm BDĐK">
+          <div>
+            <div className="mb-2 text-[0.8125rem] font-semibold">Chỉnh / bổ sung số chốt các tháng trước (bấm một tháng bên dưới để sửa)</div>
             <div className="flex flex-wrap items-end gap-2">
               <label className="text-[0.75rem] font-medium text-[var(--text-muted)]">
                 Tháng (yyyy-mm)
@@ -236,18 +246,18 @@ export const WeeklyNumbersCard = ({
               </div>
             ) : null}
           </div>
-        ) : null}
       </Box>
+    );
+  }
 
-      <Box
-        aside={
-          <Button onClick={onCountFromScdx} size="sm" variant="secondary">
-            Đếm từ danh sách SCĐX
-          </Button>
-        }
-        no={4}
-        title="Số liệu SCĐX trong tuần"
-      >
+  return (
+    <div className="v10-subcard p-3.5">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[0.875rem] font-bold">Số liệu SCĐX trong tuần</span>
+        <Button onClick={onCountFromScdx} size="sm" variant="secondary">
+          Đếm từ danh sách SCĐX
+        </Button>
+      </div>
         <div className="flex flex-wrap items-end gap-3">
           {(
             [
@@ -271,7 +281,6 @@ export const WeeklyNumbersCard = ({
           ))}
           {scdxMismatch ? <Badge tone="danger">Đạt + Chưa đạt + Theo dõi ≠ Tổng</Badge> : null}
         </div>
-      </Box>
     </div>
   );
 };

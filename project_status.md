@@ -1,7 +1,7 @@
 # PROJECT STATUS · WebApp_BDTT & Cổng quản lý Xưởng Điều khiển
 
 > **Tài liệu sống (Living Document):** Tổng hợp toàn bộ lịch sử, mục tiêu, công nghệ, cấu trúc mã nguồn, lược đồ dữ liệu, hiện trạng và hướng dẫn nhập môn cho bất kỳ thành viên hoặc AI agent mới nào tiếp nhận dự án.  
-> **Cập nhật lần cuối:** 17/12/2026 (Báo cáo tuần: mọi CBCNV xem Tổng quan Xưởng sau khi QĐ duyệt; CBCNV xem báo cáo đội mình sau khi Đội trưởng gửi)
+> **Cập nhật lần cuối:** 17/12/2026 (Báo cáo tuần: Tổng quan và Nhập tuần đi đúng thứ tự mục 1 → 10, dải nhóm, mục lục, thanh tiêu đề tô màu)
 > **Quy tắc bắt buộc:** Mọi agent trước khi bắt đầu việc phải đọc file này, và sau khi hoàn tất bất kỳ thay đổi nào (tính năng, sửa lỗi lớn, migration, đổi cấu trúc/UI) **bắt buộc cập nhật lại file này** trước khi tạo PR.
 
 ---
@@ -199,6 +199,7 @@ Giao diện FI đã chuẩn hoá theo v10 (16/12): tab Sáng kiến của tôi �
 | 16/12/2026 | `claude/bao-cao-tuan-chon-doi-*` (PR #21) | Báo cáo tuần đội bỏ bước QĐ duyệt / trả lại (anh Vinh chốt): Gửi → chuông QĐ, PQĐ; QĐ mở xem lần đầu → ghi "đã xem" (core_approvals approve, không đổi status) + chuông Đội trưởng; Đội trưởng bấm **Cập nhật** → về `draft`, bản đã gửi lưu nhật ký, **Gửi lại** → chuông "đã cập nhật". Kế hoạch làm việc: Đội trưởng duyệt cấp 1 → chuông QĐ. Helper `lib/xuong/notify.ts`; Chế độ Test có chuông giả lập (`lib/xuong/testNotifyStore.ts`). Không đổi bảng |
 | 17/12/2026 | `claude/project-thread-n0dl7b` | Kế hoạch làm việc, bảng tháng: chép dòng người khác (chỉ đọc) sang dòng mình. Bấm tên = chọn cả dòng (kéo/Shift+bấm chọn nhiều dòng, Shift+Space), Ctrl+C chép được mọi dòng, Ctrl+V dán vào dòng có quyền (vẫn kiểm quyền ở client + server như cũ, dòng người khác "Bỏ qua N ô"); chép 1 dòng rồi chọn nhiều dòng → dán lặp như Excel; giữ bản chép trong bảng khi trình duyệt không đưa clipboard. Helper `lib/xuong/leave/clipboard.ts`. Sửa e2e điện thoại (mở "Bảng đơn vị" trước khi tìm bảng). Không đổi bảng |
 | 17/12/2026 | `claude/project-thread-k4tvmw` | Quyền xem báo cáo tuần (anh Vinh chốt, docs/02 mục 4): mọi CBCNV thấy tab **Tổng quan Xưởng** chỉ đọc, chỉ tuần QĐ đã *Duyệt & chốt* (`pr_reports.status = da_gui`, số liệu từ `snapshot.view`); CBCNV xem báo cáo đội mình chỉ các tuần Đội trưởng đã gửi (`pending`/`approved`). Helper `canReadApprovedXuongWeekly`, `weeklySentOnly`; Chế độ Test cùng luật. Không đổi bảng, không migration |
+| 17/12/2026 | `claude/project-thread-tok9hl` | Báo cáo tuần đội theo góp ý Đội/Tổ trưởng (docs/06 mục 3): **Tổng quan** xếp đúng mục 1 → 10, chia 4 nhóm có dải tô xanh đậm (Ⅰ BDĐK 1–3 · Ⅱ Sửa chữa & phát sinh 4–5b · Ⅲ KHMT, dự án, chuyên ngành 6–8 · Ⅳ Tuần tới & nhận xét 9–10), mục lục 1–10 dính đầu trang, mục 4 gộp biểu đồ + danh sách. Thanh tiêu đề thẻ (`Box`) nền nhạt + vạch trái, số mục ô đặc, thẻ cảnh báo đổi dải đỏ/vàng kèm nhãn chữ (áp cả Tổng quan Xưởng). **Nhập tuần** đi từng mục 1 → 10 với nút Trước/Sau: cột trái (≥ 1536 px), thanh mục ngang (1024–1535 px), ô chọn + thanh 10 vạch (điện thoại); mục 2 Lũy kế năm thành mục riêng, số liệu SCĐX nằm trong mục 4. Chỉ sửa giao diện `components/xuong/weekly/*`, không đổi bảng/API/quyền |
 
 ---
 

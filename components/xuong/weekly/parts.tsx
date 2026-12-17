@@ -157,21 +157,33 @@ export const LineMini = ({ points, label }: { readonly points: readonly { readon
   );
 };
 
+export type BoxTone = "crit" | "warn";
+
+/**
+ * Thẻ một mục báo cáo. Thanh tiêu đề tô nền nhạt + vạch trái; `tone` đổi dải sang đỏ/vàng khi mục có cảnh báo,
+ * luôn kèm `flag` bằng chữ (không chỉ dùng màu, docs/09 mục 2).
+ */
 export const Box = ({
   title,
   no,
   aside,
   children,
-  id
+  id,
+  tone,
+  flag,
+  className
 }: {
   readonly title: ReactNode;
   readonly no?: string | number;
   readonly aside?: ReactNode;
   readonly children: ReactNode;
   readonly id?: string;
+  readonly tone?: BoxTone | null;
+  readonly flag?: ReactNode;
+  readonly className?: string;
 }): React.ReactElement => (
-  <section className={s.card} id={id}>
-    <div className={s.ch}>
+  <section className={`${s.card} ${id ? s.anchor : ""} ${className ?? ""}`} id={id}>
+    <div className={`${s.ch} ${tone === "crit" ? s.chCrit : tone === "warn" ? s.chWarn : ""}`}>
       <h3>
         {no !== undefined ? (
           <span className={s.no}>
@@ -180,10 +192,62 @@ export const Box = ({
         ) : null}
         {title}
       </h3>
-      {aside ? <span className={`${s.mut} ${s.sm}`}>{aside}</span> : null}
+      {aside || flag ? (
+        <span className="flex flex-wrap items-center gap-2">
+          {aside ? <span className={`${s.mut} ${s.sm}`}>{aside}</span> : null}
+          {flag ? (
+            <span className={`${s.flag} ${tone === "crit" ? s.flagCrit : tone === "warn" ? s.flagWarn : ""}`}>
+              <span aria-hidden="true">{tone === "crit" ? "✕" : "!"}</span>
+              {flag}
+            </span>
+          ) : null}
+        </span>
+      ) : null}
     </div>
     {children}
   </section>
+);
+
+/** Dải nhóm mục (Ⅰ–Ⅳ) trên trang Tổng quan. */
+export const GroupBand = ({ label, range, id }: { readonly label: string; readonly range: string; readonly id?: string }): React.ReactElement => (
+  <h2 className={s.grp} id={id}>
+    {label}
+    <small>{range}</small>
+  </h2>
+);
+
+export interface SectionNavItem {
+  readonly no: string;
+  readonly label: string;
+  readonly target: string;
+  readonly crit?: boolean;
+}
+
+/** Cuộn tới phần tử theo id; tôn trọng "giảm chuyển động" của máy. */
+export const scrollToId = (id: string): void => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ block: "start", behavior: reduced ? "instant" : "smooth" });
+};
+
+/** Mục lục 1–10 dính đầu trang; bấm để cuộn tới mục. */
+export const SectionNav = ({ items, label }: { readonly items: readonly SectionNavItem[]; readonly label: string }): React.ReactElement => (
+  <nav aria-label={label} className={`${s.toc} ${s.noPrint}`}>
+    {items.map((it) => (
+      <button
+        aria-label={`Mục ${it.no}: ${it.label}${it.crit ? " (có cảnh báo)" : ""}`}
+        className={it.crit ? s.tocCrit : undefined}
+        key={it.no}
+        onClick={() => scrollToId(it.target)}
+        type="button"
+      >
+        <b>{it.no}</b>
+        {it.label}
+        {it.crit ? <span aria-hidden="true">!</span> : null}
+      </button>
+    ))}
+  </nav>
 );
 
 export const TableView = ({ children }: { readonly children: ReactNode }): React.ReactElement => (
