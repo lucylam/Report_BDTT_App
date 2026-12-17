@@ -34,7 +34,9 @@ const visibleTabs = (me: XuongMe, today: string): readonly TabDef[] => {
   const xuong = roles.some((r) => r === "manager" || r === "deputy_manager" || r === "coordinator" || r === "unit_head");
   const admin = roles.includes("admin");
   const team = xuong || ["tbch", "tbhtdk", "tbdl"].includes(me.actor.unitId ?? "");
-  return TABS.filter((tab) => (tab.key === "doi" ? team : tab.key === "xuong" ? xuong : xuong || admin));
+  // 17/12/2026: mọi CBCNV xem Tổng quan Xưởng (chỉ tuần Quản đốc đã duyệt, chỉ đọc).
+  const staff = xuong || Boolean(me.actor.unitId);
+  return TABS.filter((tab) => (tab.key === "doi" ? team : tab.key === "xuong" ? staff : xuong || admin));
 };
 
 const XuongWeeklyPage = (): React.ReactElement => {

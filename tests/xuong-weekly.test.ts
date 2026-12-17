@@ -351,8 +351,17 @@ describe("dashboard đội và Tổng quan Xưởng", () => {
 });
 
 describe("quyền báo cáo tuần (docs/02 mục 4)", async () => {
-  const { weeklyVisibleTeams, canSyncWeekly, canSendWeekly, canReceiveWeekly, canViewXuongWeekly, canEditWeeklySources, weeklyTransitionError } =
-    await import("@/lib/xuong/weekly/access");
+  const {
+    weeklyVisibleTeams,
+    canSyncWeekly,
+    canSendWeekly,
+    canReceiveWeekly,
+    canViewXuongWeekly,
+    canReadApprovedXuongWeekly,
+    weeklySentOnly,
+    canEditWeeklySources,
+    weeklyTransitionError
+  } = await import("@/lib/xuong/weekly/access");
   const role = (r: "manager" | "deputy_manager" | "unit_head" | "coordinator" | "admin", scopeUnitId: string | null = null) =>
     ({ role: r, scopeUnitId, validFrom: "2026-01-01", validTo: null });
   const actor = (employeeId: string, unitId: string, roles: ReturnType<typeof role>[] = []) =>
@@ -387,6 +396,22 @@ describe("quyền báo cáo tuần (docs/02 mục 4)", async () => {
     expect(canViewXuongWeekly(admin, T)).toBe(false);
     expect(canEditWeeklySources(admin, T)).toBe(true);
     expect(canEditWeeklySources(qd, T)).toBe(false);
+  });
+  it("17/12: mọi CBCNV xem báo cáo Xưởng đã duyệt; admin thuần không", () => {
+    expect(canReadApprovedXuongWeekly(ktv, T)).toBe(true);
+    expect(canReadApprovedXuongWeekly(tructa, T)).toBe(true);
+    expect(canReadApprovedXuongWeekly(qd, T)).toBe(true);
+    expect(canReadApprovedXuongWeekly(tongHop, T)).toBe(true);
+    expect(canReadApprovedXuongWeekly(admin, T)).toBe(false);
+    expect(canReadApprovedXuongWeekly(null, T)).toBe(false);
+  });
+  it("17/12: CBCNV chỉ xem báo cáo đội mình đã gửi; Đội trưởng, Tổ trưởng, QĐ, Tổng hợp xem cả bản soạn", () => {
+    const toTruong = { ...actor("000330", "tbdl"), title: "Tổ trưởng" };
+    expect(weeklySentOnly(ktv, "tbdl", T)).toBe(true);
+    expect(weeklySentOnly(lead, "tbdl", T)).toBe(false);
+    expect(weeklySentOnly(toTruong, "tbdl", T)).toBe(false);
+    expect(weeklySentOnly(qd, "tbdl", T)).toBe(false);
+    expect(weeklySentOnly(tongHop, "tbdl", T)).toBe(false);
   });
   it("chuyển trạng thái: chặn gửi khi còn lỗi; đã gửi thì Cập nhật rồi gửi lại; Đã xem không phải bước", () => {
     expect(weeklyTransitionError("submit", "draft", { blocking: 2 })).toMatch(/2 lỗi chặn/);

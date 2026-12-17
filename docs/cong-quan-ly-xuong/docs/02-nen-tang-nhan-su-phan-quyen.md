@@ -60,10 +60,14 @@ Mọi người đều là **CBCNV** (không cần gán). Vai trò khác gán tro
 | Công việc: cập nhật %, tình hình, ảnh | Việc được giao | Mọi việc của đơn vị | — | — | — |
 | Báo cáo tuần Đội: gửi, cập nhật sau khi gửi | — | Đơn vị mình | — | — | — |
 | Báo cáo tuần Đội: xem (tự báo "đã xem"; bỏ nhận / trả lại 16/12) | — | — | — | Có | — |
+| Báo cáo tuần Đội: xem bản đã gửi của đơn vị mình (17/12) | Đơn vị mình, sau khi Đội trưởng gửi | Đơn vị mình, cả bản đang soạn | Toàn Xưởng | Toàn Xưởng | — |
+| Báo cáo Xưởng: xem (chỉ đọc) (17/12) | Tuần đã được QĐ duyệt & chốt | Mọi tuần | Mọi tuần | Mọi tuần | — |
 | Báo cáo Xưởng: soạn, rà | — | — | Có | Có | — |
 | Báo cáo Xưởng: duyệt gửi GĐNM | — | — | — | Có | — |
 | Danh mục mã, ngày lễ, lịch ca, mẫu báo cáo, người nhận email | — | — | Một phần (lễ, quỹ) | — | Có |
 | Nhật ký thay đổi | — | Đơn vị mình | — | Toàn Xưởng | Có |
+
+> **17/12/2026 (anh Vinh):** mọi CBCNV xem được Tổng quan Xưởng của tuần sau khi Quản đốc *Duyệt & chốt* (chỉ đọc, số liệu từ bản chốt; tuần chưa duyệt vẫn ẩn). CBCNV xem báo cáo tuần đội mình sau khi Đội trưởng gửi; bản đang soạn chỉ Đội trưởng, Tổ trưởng, Tổng hợp, QĐ/PQĐ thấy. Tài khoản chỉ có vai trò admin không xem. Code: `canReadApprovedXuongWeekly`, `weeklySentOnly` trong `lib/xuong/weekly/access.ts`.
 
 > **16/12/2026 (anh Vinh):** trên menu, mục *Vai trò & tài khoản* và *Nhật ký thay đổi* chỉ hiện cho Quản trị viên (vai trò `admin`). Quyền API theo ma trận trên chưa đổi. Tab Tra cứu khi duyệt đã bỏ khỏi giao diện (xem docs/03 mục 7).
 
