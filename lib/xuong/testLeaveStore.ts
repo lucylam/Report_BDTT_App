@@ -84,7 +84,7 @@ const applyActorToPlanResponse = (base: LeavePlanResponse, actor: XuongActor, to
     },
     rows: base.rows.map((r) => ({
       ...r,
-      canEdit: planRef ? canEditLeaveRow(actor, planRef, r.person.id, today) : false,
+      canEdit: planRef ? canEditLeaveRow(actor, planRef, r.person.id, today, r.person.crew) : false,
       canRequestChange: planRef ? canRequestLeaveChange(actor, planRef, r.person.id, today) : false
     }))
   };
@@ -367,7 +367,7 @@ export const handleTestLeaveRequest = async (
       const changes = byEmp.get(row.person.id) ?? [];
       const newNote = noteByEmp.get(row.person.id);
       if (!changes.length && newNote === undefined) return row;
-      if (!canEditLeaveRow(actor, planRef, row.person.id, today)) {
+      if (!canEditLeaveRow(actor, planRef, row.person.id, today, row.person.crew)) {
         skipped += changes.length + (newNote !== undefined ? 1 : 0);
         return row;
       }

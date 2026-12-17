@@ -25,6 +25,23 @@ interface XuongShellProps {
   readonly children: (me: XuongMe, modules: readonly AccessiblePortalModule[]) => ReactNode;
 }
 
+/** Người đang được ủy quyền: dải báo "Đang thay ..." trên mọi trang Xưởng. */
+const DelegationBanner = ({ me }: { readonly me: XuongMe }): React.ReactElement | null => {
+  const acting = me.actor.roles.filter((role) => role.role === "unit_head" && role.delegatedBy);
+  if (!acting.length) return null;
+  const fmt = (iso: string | null): string => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : "");
+  return (
+    <Alert tone="info">
+      {acting.map((role) => (
+        <span className="block" key={`${role.scopeUnitId}-${role.delegatedBy}`}>
+          Bạn đang được ủy quyền {role.label} thay {role.delegatedByName ?? role.delegatedBy}
+          {role.validTo ? ` đến hết ${fmt(role.validTo)}` : ""}. Mọi thao tác được ghi nhật ký.
+        </span>
+      ))}
+    </Alert>
+  );
+};
+
 export const XuongShell = ({
   eyebrow,
   title,
@@ -90,6 +107,7 @@ export const XuongShell = ({
             <PageHeader className="min-w-0" description={description} eyebrow={eyebrow} title={title} />
           ) : null}
           <div className={hideDefaultHeader ? "flex min-w-0 flex-col gap-4 lg:gap-5" : "mt-3.5 flex min-w-0 flex-col gap-4 lg:mt-5 lg:gap-5"}>
+            <DelegationBanner me={me} />
             {children(me, modules)}
           </div>
         </V10PageMotion>

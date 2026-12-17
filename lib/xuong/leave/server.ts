@@ -5,6 +5,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { activeApproval, lastApproval, loadApprovals, type ApprovalRecord } from "@/lib/xuong/approvals";
 import { writeXuongAudit } from "@/lib/xuong/audit";
+import { auditActorLabel, readDelegationTag } from "@/lib/xuong/delegation";
 import { canXuong, getViewableUnitIds, getXuongToday, isXuongManager } from "@/lib/xuong/permissions";
 import type { XuongActor } from "@/lib/xuong/types";
 import {
@@ -615,10 +616,15 @@ export const loadPlanAudit = async (
       .limit(80),
     []
   );
-  const names = await loadEmployeeNames(supabase, rows.map((row) => row.created_by));
+  const names = await loadEmployeeNames(supabase, [
+    ...rows.map((row) => row.created_by),
+    ...rows.map((row) => readDelegationTag(row.new_value)?.thay ?? null)
+  ]);
   const personName = new Map(people.map((person) => [person.id, person.fullName]));
   return rows.map((row) => {
-    const actorName = row.created_by ? names.get(row.created_by) ?? row.created_by : "Hệ thống";
+    const actorName = row.created_by
+      ? auditActorLabel(names.get(row.created_by) ?? row.created_by, row.new_value, (id) => names.get(id))
+      : "Hệ thống";
     let text: string;
     if (row.entity === "lv_plan_rows") {
       const owner = row.entity_id.split(":")[1] ?? "";

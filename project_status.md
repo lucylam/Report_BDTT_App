@@ -1,7 +1,7 @@
 # PROJECT STATUS · WebApp_BDTT & Cổng quản lý Xưởng Điều khiển
 
 > **Tài liệu sống (Living Document):** Tổng hợp toàn bộ lịch sử, mục tiêu, công nghệ, cấu trúc mã nguồn, lược đồ dữ liệu, hiện trạng và hướng dẫn nhập môn cho bất kỳ thành viên hoặc AI agent mới nào tiếp nhận dự án.  
-> **Cập nhật lần cuối:** 17/12/2026 (Báo cáo tuần: mọi CBCNV xem Tổng quan Xưởng sau khi QĐ duyệt; CBCNV xem báo cáo đội mình sau khi Đội trưởng gửi)
+> **Cập nhật lần cuối:** 17/12/2026 (Ủy quyền Đội trưởng / Tổ trưởng TC có thời hạn; Tổ trưởng kíp sửa kế hoạch kíp mình; phân kíp thật Tổ trực ca)
 > **Quy tắc bắt buộc:** Mọi agent trước khi bắt đầu việc phải đọc file này, và sau khi hoàn tất bất kỳ thay đổi nào (tính năng, sửa lỗi lớn, migration, đổi cấu trúc/UI) **bắt buộc cập nhật lại file này** trước khi tạo PR.
 
 ---
@@ -128,7 +128,8 @@ Toàn bộ schema nằm trong `supabase/migrations/` (43 file, chuẩn hóa quy 
 - `core_employees`: Hồ sơ chuẩn 55 CBCNV (liên kết tài khoản `profiles` qua migration `20261209000300`).
 - `core_employee_assignments`: Lịch sử điều động / kíp / chế độ làm việc (`office` / `shift`, `crew` 1–4).
 - `core_role_assignments`: Gán vai trò có hiệu lực & ủy quyền có thời hạn (`valid_from`, `valid_to`, `scope_unit_id`, `delegated_by`). Các vai trò chuẩn:
-  - `manager` (Quản đốc), `deputy_manager` (Phó Quản đốc), `unit_head` (Trưởng đơn vị/Đội trưởng), `coordinator` (Người tổng hợp), `admin` (Admin kỹ thuật).
+  - `manager` (Quản đốc), `deputy_manager` (Phó Quản đốc), `unit_head` (Trưởng đơn vị/Đội trưởng), `coordinator` (Người tổng hợp), `admin` (Admin kỹ thuật), `crew_head` (Tổ trưởng kíp trực ca, cột `scope_crew` 1–4; migration `20261217020000_xuong_crew_head`, **chưa áp production**).
+  - **Ủy quyền (17/12/2026):** dòng `unit_head` có `delegated_by` + hạn = toàn quyền Đội/Tổ trưởng trong hạn. Trang `/xuong/uy-quyen`, API `/api/xuong/uy-quyen`, luật ở `lib/xuong/delegation.ts` (docs/02 mục 3a). Thao tác của người được ủy quyền ghi `core_audit_log.new_value.uyQuyen`.
 - `core_settings`: Cấu hình động (vd: lịch mở bảng phép, nhóm BDĐK, đơn vị kích hoạt báo cáo tuần).
 - `core_approvals`, `core_audit_log`, `core_files`, `core_notifications`: Lịch sử duyệt dùng chung, nhật ký kiểm toán không sửa/xóa, đính kèm, thông báo nội bộ Xưởng.
 
@@ -199,6 +200,7 @@ Giao diện FI đã chuẩn hoá theo v10 (16/12): tab Sáng kiến của tôi �
 | 16/12/2026 | `claude/bao-cao-tuan-chon-doi-*` (PR #21) | Báo cáo tuần đội bỏ bước QĐ duyệt / trả lại (anh Vinh chốt): Gửi → chuông QĐ, PQĐ; QĐ mở xem lần đầu → ghi "đã xem" (core_approvals approve, không đổi status) + chuông Đội trưởng; Đội trưởng bấm **Cập nhật** → về `draft`, bản đã gửi lưu nhật ký, **Gửi lại** → chuông "đã cập nhật". Kế hoạch làm việc: Đội trưởng duyệt cấp 1 → chuông QĐ. Helper `lib/xuong/notify.ts`; Chế độ Test có chuông giả lập (`lib/xuong/testNotifyStore.ts`). Không đổi bảng |
 | 17/12/2026 | `claude/project-thread-n0dl7b` | Kế hoạch làm việc, bảng tháng: chép dòng người khác (chỉ đọc) sang dòng mình. Bấm tên = chọn cả dòng (kéo/Shift+bấm chọn nhiều dòng, Shift+Space), Ctrl+C chép được mọi dòng, Ctrl+V dán vào dòng có quyền (vẫn kiểm quyền ở client + server như cũ, dòng người khác "Bỏ qua N ô"); chép 1 dòng rồi chọn nhiều dòng → dán lặp như Excel; giữ bản chép trong bảng khi trình duyệt không đưa clipboard. Helper `lib/xuong/leave/clipboard.ts`. Sửa e2e điện thoại (mở "Bảng đơn vị" trước khi tìm bảng). Không đổi bảng |
 | 17/12/2026 | `claude/project-thread-k4tvmw` | Quyền xem báo cáo tuần (anh Vinh chốt, docs/02 mục 4): mọi CBCNV thấy tab **Tổng quan Xưởng** chỉ đọc, chỉ tuần QĐ đã *Duyệt & chốt* (`pr_reports.status = da_gui`, số liệu từ `snapshot.view`); CBCNV xem báo cáo đội mình chỉ các tuần Đội trưởng đã gửi (`pending`/`approved`). Helper `canReadApprovedXuongWeekly`, `weeklySentOnly`; Chế độ Test cùng luật. Không đổi bảng, không migration |
+| 17/12/2026 | `claude/project-thread-lgc1jv` | **Ủy quyền Đội trưởng / Tổ trưởng TC** (anh Vinh chốt, docs/02 mục 3a): Đội/Tổ trưởng chính thức, QĐ, admin ủy quyền 1 thành viên cùng đơn vị, ≤ 30 ngày, 1 người/đơn vị cùng lúc; người ủy quyền vẫn giữ quyền; thu hồi → hết quyền từ hôm sau. Dùng dòng `unit_head` có `delegated_by` (không thêm bảng). Trang `/xuong/uy-quyen` (menu Nhân sự), dải báo "Bạn đang được ủy quyền …", chuông cho người được ủy quyền + QĐ. Nhật ký ghi `uyQuyen` và hiện "Tên (thay …)" ở nhật ký kế hoạch tháng, báo cáo tuần, trang Nhật ký. Bổ sung `core_audit_log` cho tạo/sửa việc trong sổ việc (`cv_tasks`, trước đây chỉ có `cv_task_updates`). **Tổ trưởng kíp** (`crew_head`): sửa dòng kế hoạch tháng thành viên kíp mình khi bảng đang nhập/bị trả lại; Lợi giữ `unit_head` tructa (sửa cả tổ, duyệt cấp 1). Migration `20261217020000_xuong_crew_head` (thêm vai trò + cột `scope_crew`, phân kíp thật, gán 4 Tổ trưởng kíp; chạy lại được) — **chưa áp production**. Code đọc được DB chưa có cột `scope_crew`. Chế độ Test có ủy quyền (`lib/xuong/testDelegationStore.ts`) và phân kíp thật |
 
 ---
 
@@ -208,7 +210,8 @@ Tham chiếu chi tiết thêm ở [11-cac-diem-can-chot.md](docs/cong-quan-ly-xu
 1. **Kiểm thử thực tế Mobile:** Test thực tế trên điện thoại iOS/Android của CBCNV; kích hoạt lại `Việc của tôi`, `BDTT`, `AM` khi hoàn thiện tích hợp.
 2. **Các điểm nghiệp vụ cần chốt (#1, #14, #16, #17):** Chốt người tổng hợp chính + form Excel Xưởng, danh sách email CC khi gửi báo cáo, biểu mẫu báo cáo tuần cho **Tổ Trực ca (`tructa`)**, và luồng đồng bộ Work Order.
 3. **Nợ kỹ thuật nhỏ cần dọn dần:**
-   - Chuyển kiểm tra quyền `Tổ trưởng` từ so khớp chuỗi `title === "Tổ trưởng"` sang bản ghi trong `core_role_assignments`.
+   - Chuyển kiểm tra quyền `Tổ trưởng` từ so khớp chuỗi `title === "Tổ trưởng"` sang bản ghi trong `core_role_assignments` (Tổ trực ca đã có `crew_head` từ 17/12).
+   - Migration `20261217020000_xuong_crew_head` chờ anh Vinh đồng ý + backup đã thử khôi phục rồi mới áp production. Trước khi áp: bảng tháng Tổ trực ca đã tạo theo kíp giả định giữ nguyên ô đã điền; chỉ dòng mới/điền sẵn tháng sau theo kíp thật.
    - `cv_*`/`pr_*` giữ tên đang chạy (đã chốt, `13-…` mục 4a). Dọn bảng cũ `wr_month_numbers` và cột tương thích của `wr_reports` khi anh Vinh đồng ý (cần backup).
    - **Lỗi tiềm ẩn cần sửa:** migration `20261214082653` đặt mặc định `wr_reports.status = 'nhap'`, nhưng code chỉ hiểu `draft/pending/approved/returned` và không gửi `status` khi tạo dòng mới (`lib/xuong/weekly/bookServer.ts`, `server.ts`). Dòng báo cáo tuần đầu tiên trên production sẽ mang `nhap`. Cần migration mới đặt lại mặc định `draft` (hoặc code gửi `status: "draft"` khi tạo).
    - Tên 55 CBCNV của Chế độ Test (`lib/xuong/testPersonas.ts`) vẫn nằm trong bundle JS phía trình duyệt dù đã khóa đăng nhập `test`.
@@ -227,7 +230,7 @@ Tham chiếu chi tiết thêm ở [11-cac-diem-can-chot.md](docs/cong-quan-ly-xu
 3. **Bộ lệnh kiểm định chuẩn (phải pass 100% trước khi push PR):**
    - `npm run typecheck` (kỳ vọng 0 lỗi)
    - `npm run lint` (kỳ vọng 0 lỗi / 0 cảnh báo)
-   - `npm test` / `npx vitest run` (hiện **62 file / 475 tests pass**)
+   - `npm test` / `npx vitest run` (hiện **64 file / 499 tests pass**)
    - `npm run build` (hiện **47/47 route**; trên Windows phải dừng `npm run dev` trước khi chạy `npm run build` để tránh khóa `.next`; cần mạng để Next.js tải Google Font `Plus Jakarta Sans`)
 4. **Cạm bẫy CSS/UI V10 cần tránh:**
    - **`overflow: hidden` làm hỏng `position: sticky`:** `.xuong-workspace` và `.app-shell` phải dùng `overflow: clip`.

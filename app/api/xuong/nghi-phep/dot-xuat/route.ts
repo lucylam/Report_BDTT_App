@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { writeXuongAudit } from "@/lib/xuong/audit";
+import { onBehalfOf } from "@/lib/xuong/delegation";
 import { dateToMonth } from "@/lib/xuong/leave/calendar";
 import { asText, isIsoDate, jsonError, readJson, withXuong } from "@/lib/xuong/leave/http";
 import { loadPeopleByUnit } from "@/lib/xuong/leave/server";
@@ -33,6 +34,7 @@ export const POST = (request: Request): Promise<NextResponse> =>
       entity: "lv_adhoc_logs",
       entityId: id,
       action: "insert",
+      onBehalf: onBehalfOf(actor, unitId),
       newValue: { employee_id: body.employeeId, day }
     });
     return NextResponse.json({ ok: true, id });

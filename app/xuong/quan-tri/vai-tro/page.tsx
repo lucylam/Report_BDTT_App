@@ -73,7 +73,8 @@ const ROLE_TONE: Readonly<Record<XuongRole, "info" | "success" | "warning" | "ne
   deputy_manager: "info",
   unit_head: "info",
   coordinator: "warning",
-  admin: "neutral"
+  admin: "neutral",
+  crew_head: "info"
 };
 
 const normalize = (value: string): string =>
