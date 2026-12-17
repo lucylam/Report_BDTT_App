@@ -40,6 +40,8 @@ export interface DbPersonnelRows {
     readonly scope_unit_id: string | null;
     readonly valid_from: string;
     readonly valid_to: string | null;
+    readonly scope_crew?: number | null;
+    readonly delegated_by?: string | null;
   }[];
 }
 
@@ -91,7 +93,14 @@ export const buildPersonnelView = (
     if (!isActiveOn(row, today)) continue;
     if (!showRoles && row.employee_id !== actor.employeeId) continue;
     const list = rolesByEmployee.get(row.employee_id) ?? [];
-    list.push({ role: row.role, scopeUnitId: row.scope_unit_id, validFrom: row.valid_from, validTo: row.valid_to });
+    list.push({
+      role: row.role,
+      scopeUnitId: row.scope_unit_id,
+      validFrom: row.valid_from,
+      validTo: row.valid_to,
+      scopeCrew: row.scope_crew ?? null,
+      delegatedBy: row.delegated_by ?? null
+    });
     rolesByEmployee.set(row.employee_id, list);
   }
 

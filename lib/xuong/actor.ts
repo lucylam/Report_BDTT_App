@@ -20,11 +20,30 @@ interface DbAssignment {
 }
 
 interface DbRole {
+  readonly id?: string;
   readonly role: XuongRole;
   readonly scope_unit_id: string | null;
+  readonly scope_crew?: number | null;
   readonly valid_from: string;
   readonly valid_to: string | null;
+  readonly delegated_by?: string | null;
 }
+
+const ROLE_COLUMNS = "id, role, scope_unit_id, scope_crew, valid_from, valid_to, delegated_by";
+/** Trước migration Tổ trưởng kíp (cột scope_crew chưa có) vẫn chạy được. */
+const ROLE_COLUMNS_LEGACY = "id, role, scope_unit_id, valid_from, valid_to, delegated_by";
+
+/** Đọc vai trò của một người; DB chưa có cột scope_crew thì đọc lại không có cột đó. */
+export const loadRoleRows = async (
+  supabase: SupabaseClient,
+  employeeId: string
+): Promise<{ readonly data: DbRole[]; readonly error: string | null }> => {
+  const first = await supabase.from("core_role_assignments").select(ROLE_COLUMNS).eq("employee_id", employeeId);
+  if (!first.error) return { data: (first.data ?? []) as DbRole[], error: null };
+  if (!/scope_crew/i.test(first.error.message)) return { data: [], error: first.error.message };
+  const legacy = await supabase.from("core_role_assignments").select(ROLE_COLUMNS_LEGACY).eq("employee_id", employeeId);
+  return { data: (legacy.data ?? []) as DbRole[], error: legacy.error?.message ?? null };
+};
 
 export type XuongContextResult =
   | {
@@ -42,7 +61,10 @@ export const toRoleAssignments = (rows: readonly DbRole[]): XuongRoleAssignment[
     role: row.role,
     scopeUnitId: row.scope_unit_id,
     validFrom: row.valid_from,
-    validTo: row.valid_to
+    validTo: row.valid_to,
+    ...(row.id ? { id: String(row.id) } : {}),
+    scopeCrew: row.scope_crew ?? null,
+    delegatedBy: row.delegated_by ?? null
   }));
 
 /** Đơn vị hiện tại: phân công còn hiệu lực, mới nhất. */
@@ -93,13 +115,10 @@ export const getXuongContext = async (request: Request): Promise<XuongContextRes
       .from("core_employee_assignments")
       .select("org_unit_id, valid_from, valid_to, core_org_units(name)")
       .eq("employee_id", employee.id),
-    supabase
-      .from("core_role_assignments")
-      .select("role, scope_unit_id, valid_from, valid_to")
-      .eq("employee_id", employee.id)
+    loadRoleRows(supabase, employee.id)
   ]);
   if (assignmentResult.error) return { ok: false, status: 500, error: assignmentResult.error.message };
-  if (roleResult.error) return { ok: false, status: 500, error: roleResult.error.message };
+  if (roleResult.error) return { ok: false, status: 500, error: roleResult.error };
 
   const assignment = pickCurrentAssignment(
     (assignmentResult.data ?? []) as unknown as DbAssignment[],
@@ -117,7 +136,7 @@ export const getXuongContext = async (request: Request): Promise<XuongContextRes
       workMode: employee.work_mode,
       unitId: assignment?.org_unit_id ?? null,
       unitName: assignment?.core_org_units?.name ?? null,
-      roles: toRoleAssignments((roleResult.data ?? []) as DbRole[])
+      roles: toRoleAssignments(roleResult.data)
     }
   };
 };

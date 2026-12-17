@@ -29,7 +29,8 @@ export const GET = async (request: Request): Promise<NextResponse> => {
       .select("employee_id, org_unit_id, crew, valid_from, valid_to"),
     supabase
       .from("core_role_assignments")
-      .select("employee_id, role, scope_unit_id, valid_from, valid_to")
+      // "*": có scope_crew khi DB đã chạy migration Tổ trưởng kíp, chưa có thì vẫn đọc được.
+      .select("*")
   ]);
   const failed = [units, employees, assignments, roles].find((result) => result.error);
   if (failed?.error) {

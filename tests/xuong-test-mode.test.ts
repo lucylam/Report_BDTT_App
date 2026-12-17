@@ -77,7 +77,7 @@ describe("Danh sách 55 CBCNV và giả lập Chế độ Test", () => {
 
     const toan = getTestPersona("000327");
     expect(toan.actor.fullName).toBe("Nguyễn Quốc Toản");
-    expect(formatTestPersonaOption(toan)).toContain("Kíp 4");
+    expect(formatTestPersonaOption(toan)).toContain("Kíp 1");
   });
 
   it("handleTestApiRequest xử lý cục bộ /api/modules, /api/notifications, /api/xuong/me, /api/xuong/nghi-phep/bang và /api/auth/logout", async () => {

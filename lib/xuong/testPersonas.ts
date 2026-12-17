@@ -15,11 +15,12 @@ export interface TestPersona {
   readonly actor: XuongActor;
 }
 
-const role = (r: XuongRole, scopeUnitId: string | null = null) => ({
+const role = (r: XuongRole, scopeUnitId: string | null = null, scopeCrew: number | null = null) => ({
   role: r,
   scopeUnitId,
   validFrom: "2026-01-01",
-  validTo: null
+  validTo: null,
+  ...(scopeCrew ? { scopeCrew } : {})
 });
 
 export const TEST_PERSONAS: readonly TestPersona[] = [
@@ -121,9 +122,9 @@ export const TEST_PERSONAS: readonly TestPersona[] = [
   },
   {
     id: "tt_tructa",
-    label: "Tổ trưởng Trực ca ĐK",
+    label: "Tổ trưởng TC (Trực ca ĐK)",
     shortLabel: "TT Trực ca",
-    summary: "Tổ Trực ca điều khiển (tạm chưa bật báo cáo tuần; xem nhân sự tổ mình).",
+    summary: "Tổ trưởng TC: sửa kế hoạch cả tổ, duyệt cấp 1 gửi Quản đốc, ủy quyền. Kiêm Tổ trưởng kíp 4.",
     actor: {
       employeeId: "000103",
       profileId: "test-tt-tructa",
@@ -132,7 +133,7 @@ export const TEST_PERSONAS: readonly TestPersona[] = [
       workMode: "shift",
       unitId: "tructa",
       unitName: "Tổ Trực ca điều khiển",
-      roles: [role("unit_head", "tructa")]
+      roles: [role("unit_head", "tructa"), role("crew_head", "tructa", 4)]
     }
   },
   {
@@ -158,12 +159,19 @@ export const getTestPersona = (id: string | null | undefined): TestPersona =>
 
 export const toTestXuongMe = (persona: TestPersona) => {
   const { actor } = persona;
-  const roles = actor.roles.map((r) => ({
-    role: r.role,
-    label: xuongRoleLabel(r.role, r.scopeUnitId),
-    scopeUnitId: r.scopeUnitId,
-    validTo: r.validTo
-  }));
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
+  const nameOf = (id: string): string => ALL_TEST_PERSONAS.find((p) => p.actor.employeeId === id)?.actor.fullName ?? id;
+  const roles = actor.roles
+    .filter((r) => r.validFrom <= today && (r.validTo === null || r.validTo >= today))
+    .map((r) => ({
+      role: r.role,
+      label: xuongRoleLabel(r.role, r.scopeUnitId, r.scopeCrew),
+      scopeUnitId: r.scopeUnitId,
+      scopeCrew: r.scopeCrew ?? null,
+      validTo: r.validTo,
+      delegatedBy: r.delegatedBy ?? null,
+      delegatedByName: r.delegatedBy ? nameOf(r.delegatedBy) : null
+    }));
   const viewAllUnits = actor.roles.some((r) => r.role === "manager" || r.role === "deputy_manager" || r.role === "coordinator");
   return {
     ok: true as const,
@@ -222,20 +230,20 @@ const RAW_EMPLOYEES: readonly [string, string, string, "office" | "shift", strin
   ["001260", "Trần Trương Kiên", "Kỹ thuật viên", "office", "tbdl", null],
   ["001261", "Nguyễn Văn Ngà", "Kỹ thuật viên", "office", "tbdl", null],
   ["001382", "Trịnh Phước Tùng", "Kỹ thuật viên", "office", "tbdl", null],
-  ["000097", "Dương Quốc Thạnh", "Tổ trưởng", "shift", "tructa", 4],
+  ["000097", "Dương Quốc Thạnh", "Tổ trưởng", "shift", "tructa", 3],
   ["000099", "Nguyễn Tấn Đời", "Tổ trưởng", "shift", "tructa", 1],
   ["000100", "Phạm Quyết Chiến", "Tổ trưởng", "shift", "tructa", 2],
-  ["000103", "Trịnh Thạnh Lợi", "Tổ trưởng", "shift", "tructa", 3],
-  ["000327", "Nguyễn Quốc Toản", "Kỹ thuật viên", "shift", "tructa", 4],
-  ["000328", "Đinh Văn Triển", "Kỹ thuật viên", "shift", "tructa", 1],
-  ["000467", "Dương Chí Chiến", "Kỹ thuật viên", "shift", "tructa", 2],
-  ["000471", "Nguyễn Mạnh Trung", "Kỹ thuật viên", "shift", "tructa", 3],
-  ["000472", "Nguyễn Văn Hiếu", "Kỹ thuật viên", "shift", "tructa", 4],
-  ["000473", "Trịnh Tấn Hưng", "Kỹ thuật viên", "shift", "tructa", 1],
-  ["000935", "Trần Trung Hiếu", "Kỹ thuật viên", "shift", "tructa", 2],
+  ["000103", "Trịnh Thạnh Lợi", "Tổ trưởng", "shift", "tructa", 4],
+  ["000327", "Nguyễn Quốc Toản", "Kỹ thuật viên", "shift", "tructa", 1],
+  ["000328", "Đinh Văn Triển", "Kỹ thuật viên", "shift", "tructa", 2],
+  ["000467", "Dương Chí Chiến", "Kỹ thuật viên", "shift", "tructa", 1],
+  ["000471", "Nguyễn Mạnh Trung", "Kỹ thuật viên", "shift", "tructa", 4],
+  ["000472", "Nguyễn Văn Hiếu", "Kỹ thuật viên", "shift", "tructa", 3],
+  ["000473", "Trịnh Tấn Hưng", "Kỹ thuật viên", "shift", "tructa", 4],
+  ["000935", "Trần Trung Hiếu", "Kỹ thuật viên", "shift", "tructa", 1],
   ["000952", "Đặng Trung Hậu", "Kỹ thuật viên", "shift", "tructa", 3],
-  ["001083", "Đào Văn Thành", "Kỹ thuật viên", "shift", "tructa", 1],
-  ["001303", "Trần Khánh Hòa", "Kỹ thuật viên", "shift", "tructa", 2],
+  ["001083", "Đào Văn Thành", "Kỹ thuật viên", "shift", "tructa", 2],
+  ["001303", "Trần Khánh Hòa", "Kỹ thuật viên", "shift", "tructa", 4],
   ["000101", "Quách Kía", "Quản đốc", "office", "nvx", null],
   ["000326", "Trần Tuyết Quyên", "Cán sự", "office", "nvx", null],
   ["000685", "Nguyễn Hoàng Mai", "Kỹ thuật viên", "office", "nvx", null],
@@ -272,7 +280,12 @@ export const SEED_PERSONNEL_ROWS: DbPersonnelRows = {
     { employee_id: "000332", role: "unit_head", scope_unit_id: "tbdl", valid_from: "2026-01-01", valid_to: null },
     { employee_id: "000126", role: "unit_head", scope_unit_id: "tbch", valid_from: "2026-01-01", valid_to: null },
     { employee_id: "000125", role: "unit_head", scope_unit_id: "tbhtdk", valid_from: "2026-01-01", valid_to: null },
-    { employee_id: "000103", role: "unit_head", scope_unit_id: "tructa", valid_from: "2026-01-01", valid_to: null }
+    { employee_id: "000103", role: "unit_head", scope_unit_id: "tructa", valid_from: "2026-01-01", valid_to: null },
+    // Tổ trưởng kíp (phân kíp thật 17/12/2026)
+    { employee_id: "000099", role: "crew_head", scope_unit_id: "tructa", scope_crew: 1, valid_from: "2026-01-01", valid_to: null },
+    { employee_id: "000100", role: "crew_head", scope_unit_id: "tructa", scope_crew: 2, valid_from: "2026-01-01", valid_to: null },
+    { employee_id: "000097", role: "crew_head", scope_unit_id: "tructa", scope_crew: 3, valid_from: "2026-01-01", valid_to: null },
+    { employee_id: "000103", role: "crew_head", scope_unit_id: "tructa", scope_crew: 4, valid_from: "2026-01-01", valid_to: null }
   ]
 };
 
@@ -289,7 +302,7 @@ const ROLES_BY_EMPLOYEE_ID = new Map<string, XuongActor["roles"][number][]>();
 
 for (const row of SEED_PERSONNEL_ROWS.roles) {
   const list = ROLES_BY_EMPLOYEE_ID.get(row.employee_id) ?? [];
-  list.push(role(row.role as XuongRole, row.scope_unit_id));
+  list.push(role(row.role as XuongRole, row.scope_unit_id, row.scope_crew ?? null));
   ROLES_BY_EMPLOYEE_ID.set(row.employee_id, list);
 }
 
@@ -313,6 +326,9 @@ const buildSummaryForEmployee = (
   roles: readonly XuongActor["roles"][number][]
 ): string => {
   if (unitId === "tructa") {
+    if (roles.some((r) => r.role === "crew_head")) {
+      return `Tổ trưởng kíp ${crew ?? ""} · Sửa kế hoạch làm việc các thành viên kíp mình khi bảng đang nhập.`;
+    }
     return `Tổ Trực ca điều khiển${crew ? ` (Kíp ${crew})` : ""} · Xem nhân sự và kế hoạch nghỉ phép ca kíp.`;
   }
   const headRole = roles.find((r) => r.role === "unit_head");
@@ -362,14 +378,16 @@ const SHORT_ROLE_LABELS: Readonly<Record<XuongRole, string>> = {
   deputy_manager: "Phó QĐ",
   coordinator: "Tổng hợp",
   unit_head: "Đội/Tổ trưởng",
-  admin: "Quản trị"
+  admin: "Quản trị",
+  crew_head: "Tổ trưởng kíp"
 };
 
 /** Nhãn hiển thị gọn rõ trong dropdown chọn 55 CBCNV. */
 export const formatTestPersonaOption = (persona: TestPersona, crew?: number | null): string => {
   const { actor } = persona;
   const resolvedCrew = crew === undefined ? (CREW_BY_EMPLOYEE_ID.get(actor.employeeId) ?? null) : crew;
-  const roleNotes = actor.roles.map((r) => SHORT_ROLE_LABELS[r.role] ?? XUONG_ROLE_LABELS[r.role]);
+  const roleNotes = actor.roles.filter((r) => r.role !== "crew_head").map((r) => SHORT_ROLE_LABELS[r.role] ?? XUONG_ROLE_LABELS[r.role]);
+  if (actor.roles.some((r) => r.role === "crew_head")) roleNotes.push("Tổ trưởng kíp");
   if (resolvedCrew) roleNotes.push(`Kíp ${resolvedCrew}`);
   const suffix = roleNotes.length > 0 ? ` (${roleNotes.join(" · ")})` : "";
   return `${actor.fullName} · ${actor.employeeId} — ${actor.title}${suffix}`;

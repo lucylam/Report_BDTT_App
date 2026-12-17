@@ -5,6 +5,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { lastApproval, loadApprovals, recordApproval, type ApprovalRecord } from "@/lib/xuong/approvals";
 import { writeXuongAudit } from "@/lib/xuong/audit";
+import { auditActorLabel, onBehalfOf } from "@/lib/xuong/delegation";
 import type { WeeklyAction } from "@/lib/xuong/weekly/access";
 import type { XuongActor } from "@/lib/xuong/types";
 import { computeTeamWeek, pctOf, type SentWeekNumbers, type TeamWeekView } from "@/lib/xuong/weekly/compute";
@@ -326,7 +327,10 @@ export const loadReportAudit = async (
     if (row.action === "sync" || row.action === "upload") text += ` · ${value.rows ?? 0} dòng, ${value.errors ?? 0} lỗi chặn`;
     if (row.action === "submit" && value.lateMinutes) text += ` · trễ ${value.lateMinutes} phút`;
     if (row.reason) text += `: ${row.reason}`;
-    return { at: row.created_at, actorName: row.created_by ? names[row.created_by] ?? row.created_by : "Hệ thống", text };
+    const actorName = row.created_by
+      ? auditActorLabel(names[row.created_by] ?? row.created_by, row.new_value, (id) => names[id])
+      : "Hệ thống";
+    return { at: row.created_at, actorName, text };
   });
 };
 
@@ -380,6 +384,7 @@ export const saveSource = async (
     entity: "wr_gsheet_sources",
     entityId: unitId,
     action: sheetId ? "update" : "delete",
+    onBehalf: onBehalfOf(actor, unitId),
     oldValue: old ? { sheet_id: old.sheet_id, active: old.active } : null,
     newValue: sheetId ? { sheet_id: sheetId, active: enabled } : null
   });
@@ -462,6 +467,7 @@ export const ingestWeeklyTabs = async (
     entity: "wr_reports",
     entityId: saved.id,
     action: source === "gsheet" ? "sync" : "upload",
+    onBehalf: onBehalfOf(actor, unitId),
     newValue: { week, rows: rowCount, errors: blocking, warnings: parsed.issues.length - blocking }
   });
   if (error) throw new WeeklyDbError(error);
@@ -565,6 +571,7 @@ export const applyWeeklyAction = async (
     entity: "wr_reports",
     entityId: report.id,
     action: resubmit ? "resubmit" : action,
+    onBehalf: onBehalfOf(actor, report.org_unit_id),
     oldValue,
     newValue,
     reason: action === "reopen" ? reopenReason : reason.trim() || null

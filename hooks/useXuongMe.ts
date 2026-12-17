@@ -16,6 +16,11 @@ export interface XuongMe {
       readonly label: string;
       readonly scopeUnitId: string | null;
       readonly validTo: string | null;
+      /** Kíp phụ trách (Tổ trưởng kíp). */
+      readonly scopeCrew?: number | null;
+      /** Có = vai trò do ủy quyền (người ủy quyền). */
+      readonly delegatedBy?: string | null;
+      readonly delegatedByName?: string | null;
     }[];
   };
   readonly scopeLabel: string;

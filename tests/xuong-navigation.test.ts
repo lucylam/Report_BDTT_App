@@ -25,7 +25,8 @@ describe("getActiveNavKey", () => {
       ["weekly", "/xuong/bao-cao-tuan"],
       ["module-bdtt", "/admin"],
       ["people", "/xuong/nhan-su"],
-      ["leave", "/xuong/nghi-phep"]
+      ["leave", "/xuong/nghi-phep"],
+      ["delegate", "/xuong/uy-quyen"]
     ]);
   });
 
