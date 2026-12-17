@@ -7,7 +7,17 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page, Route } from "@playwright/test";
 import type { XuongActor } from "@/lib/xuong/types";
-import { canReceiveWeekly, canSendWeekly, canSyncWeekly, canViewXuongWeekly, weeklyPermissions, weeklyTransitionError, weeklyVisibleTeams } from "@/lib/xuong/weekly/access";
+import {
+  canReadApprovedXuongWeekly,
+  canReceiveWeekly,
+  canSendWeekly,
+  canSyncWeekly,
+  canViewXuongWeekly,
+  weeklyPermissions,
+  weeklySentOnly,
+  weeklyTransitionError,
+  weeklyVisibleTeams
+} from "@/lib/xuong/weekly/access";
 import { computeTeamWeek, computeXuongWeek, pctOf } from "@/lib/xuong/weekly/compute";
 import { countBlocking, parseWeeklyTabs } from "@/lib/xuong/weekly/parse";
 import { SPECIALTY_TITLES, type WeeklyTeamId } from "@/lib/xuong/weekly/template";
@@ -63,6 +73,8 @@ interface MockReport {
 export interface WeeklyMockState {
   reports: Map<string, MockReport>;
   actions: string[];
+  /** Tuần báo cáo Xưởng đã được Quản đốc duyệt & chốt (pr_reports.status = da_gui). */
+  prApproved: Set<string>;
 }
 
 const parseFile = (bytes: Uint8Array, unitId: string) => parseWeeklyTabs(readWeeklyXlsx(bytes), { unitId, employeeIds: IDS });
@@ -75,7 +87,7 @@ export const createWeeklyState = (): WeeklyMockState => {
     const stored = { data: parsed.data, issues: parsed.issues };
     reports.set(`${unit}|2026-W49`, { status: "pending", stored, snapshot: stored, sentAt: "2026-12-04T06:20:00Z", returnReason: null, log: [] });
   }
-  return { reports, actions: [] };
+  return { reports, actions: [], prApproved: new Set() };
 };
 
 const json = (route: Route, body: unknown, status = 200): Promise<void> => route.fulfill({ status, json: body });
@@ -122,7 +134,15 @@ export const mockWeeklyApi = async (page: Page, user: WeeklyMockUser, state: Wee
     const visible = weeklyVisibleTeams(actor, "2026-12-09");
     if (!visible.length) return json(route, { ok: false, error: "Đơn vị của bạn không lập báo cáo tuần." }, 403);
     const unit = (url.searchParams.get("donVi") ?? (visible.includes(actor.unitId as WeeklyTeamId) ? actor.unitId : visible[0])) as WeeklyTeamId;
-    const week = url.searchParams.get("tuan") ?? CURRENT_WEEK;
+    const sentOnly = weeklySentOnly(actor, unit, "2026-12-09");
+    const sentWeeks = [...state.reports.entries()]
+      .filter(([k, r]) => k.startsWith(`${unit}|`) && (r.status === "pending" || r.status === "approved"))
+      .map(([k]) => k.split("|")[1])
+      .sort()
+      .reverse();
+    if (sentOnly && !sentWeeks.length) return json(route, { ok: false, error: "Đội trưởng chưa gửi báo cáo tuần nào." }, 403);
+    const week = url.searchParams.get("tuan") ?? (sentOnly ? sentWeeks[0] : CURRENT_WEEK);
+    if (sentOnly && !sentWeeks.includes(week)) return json(route, { ok: false, error: "Đội trưởng chưa gửi báo cáo tuần này." }, 403);
     const rep = state.reports.get(`${unit}|${week}`) ?? null;
     const history = historyFor(state, unit, week);
     const stored = rep ? storedOf(rep) : null;
@@ -132,7 +152,7 @@ export const mockWeeklyApi = async (page: Page, user: WeeklyMockUser, state: Wee
       unitId: unit,
       week,
       currentWeek: CURRENT_WEEK,
-      weeks: weeksOf(state),
+      weeks: sentOnly ? sentWeeks : weeksOf(state),
       deadline: weekDeadline(week),
       permissions: weeklyPermissions(actor, unit, "2026-12-09"),
       specialtyTitle: SPECIALTY_TITLES[unit],
@@ -158,8 +178,12 @@ export const mockWeeklyApi = async (page: Page, user: WeeklyMockUser, state: Wee
   });
 
   await page.route(/\/api\/xuong\/bao-cao-tuan\/xuong(\?.*)?$/, (route) => {
-    if (!canViewXuongWeekly(actor, "2026-12-09")) return json(route, { ok: false, error: "Không có quyền" }, 403);
-    const week = new URL(route.request().url()).searchParams.get("tuan") ?? "2026-W49";
+    if (!canReadApprovedXuongWeekly(actor, "2026-12-09")) return json(route, { ok: false, error: "Không có quyền" }, 403);
+    const approvedOnly = !canViewXuongWeekly(actor, "2026-12-09");
+    const approvedWeeks = [...state.prApproved].sort().reverse();
+    if (approvedOnly && !approvedWeeks.length) return json(route, { ok: false, error: "Chưa có báo cáo Xưởng nào được Quản đốc duyệt." }, 403);
+    const week = new URL(route.request().url()).searchParams.get("tuan") ?? (approvedOnly ? approvedWeeks[0] : "2026-W49");
+    if (approvedOnly && !approvedWeeks.includes(week)) return json(route, { ok: false, error: "Báo cáo Xưởng tuần này chưa được Quản đốc duyệt." }, 403);
     const inputs = TEAMS.map((t) => {
       const rep = state.reports.get(`${t.id}|${week}`) ?? null;
       const stored = rep ? storedOf(rep) : null;
@@ -170,7 +194,7 @@ export const mockWeeklyApi = async (page: Page, user: WeeklyMockUser, state: Wee
       ok: true,
       week,
       currentWeek: CURRENT_WEEK,
-      weeks: weeksOf(state),
+      weeks: approvedOnly ? approvedWeeks : weeksOf(state),
       permissions: weeklyPermissions(actor, actor.unitId ?? "", "2026-12-09"),
       teams: inputs.map((t) => ({
         unitId: t.unitId,

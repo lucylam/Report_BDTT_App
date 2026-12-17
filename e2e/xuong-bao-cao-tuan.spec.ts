@@ -111,11 +111,40 @@ test("Điện thoại 390 px: KTV xem dashboard đội, không cuộn ngang, kh�
   await page.getByTestId("weekly-file").setInputFiles(fixturePath("tbdl-2026-W49"));
   await expect(page.getByRole("heading", { name: /BDĐK tháng 12/ })).toBeVisible();
   await page.unrouteAll({ behavior: "ignoreErrors" });
+  // 17/12: KTV chưa thấy bản Đội trưởng đang soạn.
   await mockWeeklyApi(page, "ktv", state);
   await page.goto("/xuong/bao-cao-tuan?tuan=2026-W49");
+  await expect(page.getByText("Đội trưởng chưa gửi báo cáo tuần")).toBeVisible();
+  // Đội trưởng gửi → KTV xem được.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await mockWeeklyApi(page, "lead", state);
+  await page.goto("/xuong/bao-cao-tuan?tuan=2026-W49");
+  await page.getByRole("button", { name: "Gửi Quản đốc" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Gửi", exact: true }).click();
+  await expect.poll(() => state.reports.get("tbdl|2026-W49")?.status).toBe("pending");
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await mockWeeklyApi(page, "ktv", state);
+  await page.goto("/xuong/bao-cao-tuan");
   await expect(page.getByRole("heading", { name: /BDĐK tháng 12 đạt 20,6%/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Gửi Quản đốc" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Đồng bộ" })).toHaveCount(0);
   await expectNoHorizontalScroll(page);
   await page.screenshot({ fullPage: true, path: "e2e/.results/bao-cao-tuan-390.png" });
+});
+
+test("CBCNV xem Tổng quan Xưởng chỉ khi Quản đốc đã duyệt, chỉ đọc", async ({ page }) => {
+  const state = createWeeklyState();
+  await mockWeeklyApi(page, "ktv", state);
+  await page.goto("/xuong/bao-cao-tuan?tab=xuong");
+  await expect(page.getByText("Chưa có báo cáo Xưởng nào được Quản đốc duyệt.")).toBeVisible();
+
+  state.prApproved.add("2026-W49");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /BDĐK Xưởng tháng 12/ })).toBeVisible();
+  for (const name of ["Lưu nháp", "Chuyển Quản đốc", "Duyệt & chốt Xưởng", "Mở lại"]) {
+    await expect(page.getByRole("button", { name })).toHaveCount(0);
+  }
+  await expect(page.getByRole("button", { name: /Đội TB Chấp hành/ }).first()).toBeDisabled();
+  await expectNoHorizontalScroll(page);
+  await page.screenshot({ fullPage: true, path: `e2e/.results/bao-cao-tuan-xuong-cbcnv-${test.info().project.name}.png` });
 });

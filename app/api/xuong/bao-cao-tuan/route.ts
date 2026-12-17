@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getXuongToday } from "@/lib/xuong/permissions";
-import { weeklyPermissions, weeklyVisibleTeams } from "@/lib/xuong/weekly/access";
+import { weeklyPermissions, weeklySentOnly, weeklyVisibleTeams } from "@/lib/xuong/weekly/access";
 import { compileLiveBookForWeek, loadUnitMembers } from "@/lib/xuong/weekly/bookServer";
 import { computeTeamWeek } from "@/lib/xuong/weekly/compute";
 import { currentIsoWeek, jsonError, weekFromQuery, withWeekly } from "@/lib/xuong/weekly/http";
@@ -13,6 +13,7 @@ import {
   loadHolidaySet,
   loadReport,
   loadReportAudit,
+  loadSentWeekList,
   loadSources,
   loadWeekList,
   loadWeeklyTeams,
@@ -46,16 +47,20 @@ export const GET = (request: Request): Promise<NextResponse> =>
     if (weekParam === "invalid") return jsonError(400, "Tuần không hợp lệ (yyyy-Www).");
 
     const currentWeek = currentIsoWeek();
+    /** CBCNV (17/12/2026): chỉ xem tuần Đội trưởng đã gửi; không thấy bản đang soạn. */
+    const sentOnly = weeklySentOnly(actor, unitId, today);
     const [teams, weeksOfUnit, names, holidays, deadline, sources, members] = await Promise.all([
       loadWeeklyTeams(supabase),
-      loadWeekList(supabase, [unitId]),
+      sentOnly ? loadSentWeekList(supabase, unitId) : loadWeekList(supabase, [unitId]),
       loadEmployeeNameMap(supabase),
       loadHolidaySet(supabase),
       loadDeadlineConfig(supabase),
       loadSources(supabase),
       loadUnitMembers(supabase, unitId)
     ]);
-    const week = weekParam ?? currentWeek;
+    if (sentOnly && !weeksOfUnit.length) return jsonError(403, "Đội trưởng chưa gửi báo cáo tuần nào.");
+    const week = weekParam ?? (sentOnly ? (weeksOfUnit.find((w) => w <= currentWeek) ?? weeksOfUnit[0]) : currentWeek);
+    if (sentOnly && !weeksOfUnit.includes(week)) return jsonError(403, "Đội trưởng chưa gửi báo cáo tuần này.");
     const [report, history] = await Promise.all([loadReport(supabase, unitId, week), loadHistoryReports(supabase, [unitId], week)]);
     const prevReport = history.find((h) => h.iso_week === shiftWeek(week, -1)) ?? history[0] ?? null;
 
@@ -86,7 +91,7 @@ export const GET = (request: Request): Promise<NextResponse> =>
       });
     }
 
-    const weeks = [...new Set([currentWeek, week, ...weeksOfUnit])].sort().reverse();
+    const weeks = sentOnly ? weeksOfUnit : [...new Set([currentWeek, week, ...weeksOfUnit])].sort().reverse();
 
     const body: WeeklyTeamResponse = {
       ok: true,
@@ -102,7 +107,7 @@ export const GET = (request: Request): Promise<NextResponse> =>
       data,
       issues,
       view,
-      history: history.map(toHistoryItem),
+      history: (sentOnly ? history.filter((h) => isWeeklyLocked(h.status)) : history).map(toHistoryItem),
       audit: report ? await loadReportAudit(supabase, report.id, names) : [],
       source: toSourceInfo(sources.find((s) => s.org_unit_id === unitId)),
       names,

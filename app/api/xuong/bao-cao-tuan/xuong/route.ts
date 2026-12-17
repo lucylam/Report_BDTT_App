@@ -4,13 +4,14 @@ import { getXuongToday } from "@/lib/xuong/permissions";
 import {
   canApproveXuongWeekly,
   canComposeXuongWeekly,
+  canReadApprovedXuongWeekly,
   canViewXuongWeekly,
   weeklyPermissions,
   type XuongWeeklyAction
 } from "@/lib/xuong/weekly/access";
-import { computeXuongWeek } from "@/lib/xuong/weekly/compute";
+import { computeXuongWeek, type XuongWeekView } from "@/lib/xuong/weekly/compute";
 import { currentIsoWeek, jsonError, weekFromQuery, withWeekly } from "@/lib/xuong/weekly/http";
-import { applyPrAction, loadPrReport, savePrDraft } from "@/lib/xuong/weekly/prServer";
+import { applyPrAction, loadApprovedPrWeeks, loadPrReport, loadPrSnapshotView, savePrDraft } from "@/lib/xuong/weekly/prServer";
 import {
   buildTeamView,
   loadEmployeeNameMap,
@@ -32,21 +33,26 @@ export const dynamic = "force-dynamic";
 export const GET = (request: Request): Promise<NextResponse> =>
   withWeekly(request, async ({ supabase, actor }) => {
     const today = getXuongToday();
-    if (!canViewXuongWeekly(actor, today)) return jsonError(403, "Tổng quan Xưởng dành cho Quản đốc, Tổng hợp và Đội trưởng.");
+    if (!canReadApprovedXuongWeekly(actor, today)) return jsonError(403, "Bạn không có quyền xem báo cáo Xưởng.");
+    /** CBCNV (17/12/2026): chỉ đọc, chỉ tuần Quản đốc đã duyệt & chốt; số liệu lấy từ bản chốt. */
+    const approvedOnly = !canViewXuongWeekly(actor, today);
     const weekParam = weekFromQuery(new URL(request.url).searchParams.get("tuan"));
     if (weekParam === "invalid") return jsonError(400, "Tuần không hợp lệ (yyyy-Www).");
     const currentWeek = currentIsoWeek();
     const [teams, weekList, names, holidays] = await Promise.all([
       loadWeeklyTeams(supabase),
-      loadWeekList(supabase, WEEKLY_TEAM_IDS),
+      approvedOnly ? loadApprovedPrWeeks(supabase) : loadWeekList(supabase, WEEKLY_TEAM_IDS),
       loadEmployeeNameMap(supabase),
       loadHolidaySet(supabase)
     ]);
-    const week = weekParam ?? weekList.find((w) => w <= currentWeek) ?? currentWeek;
-    const [reports, history, prReport] = await Promise.all([
+    if (approvedOnly && !weekList.length) return jsonError(403, "Chưa có báo cáo Xưởng nào được Quản đốc duyệt.");
+    const week = weekParam ?? weekList.find((w) => w <= currentWeek) ?? (approvedOnly ? weekList[0] : currentWeek);
+    if (approvedOnly && !weekList.includes(week)) return jsonError(403, "Báo cáo Xưởng tuần này chưa được Quản đốc duyệt.");
+    const [reports, history, prReport, snapshotView] = await Promise.all([
       loadReportsForWeek(supabase, week),
       loadHistoryReports(supabase, WEEKLY_TEAM_IDS, week),
-      loadPrReport(supabase, week, names)
+      loadPrReport(supabase, week, names),
+      approvedOnly ? loadPrSnapshotView(supabase, week) : Promise.resolve<XuongWeekView | null>(null)
     ]);
     const inputs = teams.map((team) => {
       const report = reports.find((r) => r.org_unit_id === team.id) ?? null;
@@ -79,10 +85,10 @@ export const GET = (request: Request): Promise<NextResponse> =>
       ok: true,
       week,
       currentWeek,
-      weeks: [...new Set([currentWeek, week, ...weekList])].sort().reverse(),
+      weeks: approvedOnly ? weekList : [...new Set([currentWeek, week, ...weekList])].sort().reverse(),
       permissions: weeklyPermissions(actor, actor.unitId ?? "", today),
       teams: cards,
-      view: computeXuongWeek(week, inputs),
+      view: snapshotView ?? computeXuongWeek(week, inputs),
       prReport,
       names
     };

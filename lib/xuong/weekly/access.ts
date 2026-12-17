@@ -33,6 +33,21 @@ export const canReceiveWeekly = (actor: XuongActor | null, today = getXuongToday
 export const canViewXuongWeekly = (actor: XuongActor | null, today = getXuongToday()): boolean =>
   isXuongViewer(actor, today) || WEEKLY_TEAM_IDS.some((id) => hasXuongRole(actor, "unit_head", id, today));
 
+/**
+ * Anh Vinh chốt 17/12/2026: mọi CBCNV được xem báo cáo Xưởng của tuần SAU KHI Quản đốc duyệt & chốt (chỉ đọc).
+ * Tài khoản chỉ có vai trò admin không xem (admin không đọc nội dung nghiệp vụ).
+ */
+export const canReadApprovedXuongWeekly = (actor: XuongActor | null, today = getXuongToday()): boolean =>
+  canViewXuongWeekly(actor, today) ||
+  Boolean(actor?.unitId && !(hasXuongRole(actor, "admin", null, today) && actor.roles.every((r) => r.role === "admin")));
+
+/**
+ * Anh Vinh chốt 17/12/2026: CBCNV xem báo cáo tuần đội mình sau khi Đội trưởng đã gửi.
+ * true = người này chỉ thấy tuần đã gửi (pending/approved); Đội trưởng, Tổ trưởng, Tổng hợp, QĐ/PQĐ thấy cả bản đang soạn.
+ */
+export const weeklySentOnly = (actor: XuongActor | null, unitId: string, today = getXuongToday()): boolean =>
+  !isXuongViewer(actor, today) && !hasXuongRole(actor, "unit_head", unitId, today) && !canEditWeeklyBook(actor, unitId, today);
+
 export const canComposeXuongWeekly = (actor: XuongActor | null, today = getXuongToday()): boolean =>
   canXuong(actor, "xuongReport.compose", { today }) || canXuong(actor, "xuongReport.approve", { today });
 
