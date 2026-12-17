@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { recordApproval, type ApprovalInput } from "@/lib/xuong/approvals";
 import { writeXuongAudit } from "@/lib/xuong/audit";
+import { onBehalfOf } from "@/lib/xuong/delegation";
 import { asText, jsonError, readJson, withXuong } from "@/lib/xuong/leave/http";
 import {
   findPlanById,
@@ -134,6 +135,7 @@ export const POST = (request: Request): Promise<NextResponse> =>
       entity: "lv_plans",
       entityId: plan.id,
       action: auditAction,
+      onBehalf: onBehalfOf(actor, plan.org_unit_id, today),
       oldValue: { status: plan.status, memo_no: plan.memo_no },
       newValue: { status: check.nextStatus, ...(action === "setToTrinh" ? { memo_no: update.memo_no } : {}) },
       reason: reason || null

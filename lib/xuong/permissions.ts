@@ -12,6 +12,7 @@ export type XuongAction =
   | "plan.view"
   | "plan.editOwnRow"
   | "plan.editUnit"
+  | "plan.editCrew"
   | "plan.confirmOwnRow"
   | "plan.approveL1"
   | "plan.approveL2"
@@ -44,6 +45,8 @@ export interface XuongCheckOptions {
   readonly ownerId?: string | null;
   /** Người được giao việc. */
   readonly assigneeId?: string | null;
+  /** Kíp trực ca của chủ dòng (xét quyền Tổ trưởng kíp). */
+  readonly crew?: number | null;
   /** Ngày xét hiệu lực vai trò (yyyy-mm-dd), mặc định hôm nay giờ VN. */
   readonly today?: string;
 }
@@ -83,6 +86,23 @@ export const isXuongViewer = (actor: XuongActor | null, today?: string): boolean
 const isUnitLead = (actor: XuongActor | null, unitId: string | null | undefined, today?: string): boolean =>
   Boolean(unitId) && hasXuongRole(actor, "unit_head", unitId, today);
 
+/** Tổ trưởng kíp (crew_head) của đúng đơn vị và kíp, còn hiệu lực. */
+export const isCrewHeadOf = (
+  actor: XuongActor | null,
+  unitId: string | null | undefined,
+  crew: number | null | undefined,
+  today: string = getXuongToday()
+): boolean =>
+  Boolean(actor && unitId && crew) &&
+  (actor as XuongActor).roles.some(
+    (item) =>
+      item.role === "crew_head" &&
+      item.scopeUnitId === unitId &&
+      item.scopeCrew === crew &&
+      item.validFrom <= today &&
+      (item.validTo === null || item.validTo >= today)
+  );
+
 const isOwnUnit = (actor: XuongActor | null, unitId: string | null | undefined): boolean =>
   Boolean(actor?.unitId && unitId && actor.unitId === unitId);
 
@@ -109,6 +129,8 @@ export const canXuong = (
       return self;
     case "plan.editUnit":
       return lead || manager;
+    case "plan.editCrew":
+      return isCrewHeadOf(actor, unitId, options.crew, today);
     case "plan.approveL1":
       return lead;
     case "plan.approveL2":
@@ -182,7 +204,8 @@ export const XUONG_ROLE_LABELS: Readonly<Record<XuongRole, string>> = {
   deputy_manager: "Phó Quản đốc",
   unit_head: "Đội/Tổ trưởng",
   coordinator: "Tổng hợp",
-  admin: "Quản trị cấu hình"
+  admin: "Quản trị cấu hình",
+  crew_head: "Tổ trưởng kíp"
 };
 
 /** Tên đúng của người đứng đầu đơn vị (anh Vinh chốt 16/12/2026): Tổ Trực ca → "Tổ trưởng TC", các Đội → "Đội trưởng". */
@@ -190,8 +213,12 @@ export const unitHeadTitle = (unitId?: string | null): string =>
   unitId === "tructa" ? "Tổ trưởng TC" : unitId ? "Đội trưởng" : "Đội/Tổ trưởng";
 
 /** Nhãn vai trò; vai trò đứng đầu đơn vị hiện theo đơn vị phụ trách. */
-export const xuongRoleLabel = (role: XuongRole, scopeUnitId?: string | null): string =>
-  role === "unit_head" ? unitHeadTitle(scopeUnitId) : XUONG_ROLE_LABELS[role];
+export const xuongRoleLabel = (role: XuongRole, scopeUnitId?: string | null, scopeCrew?: number | null): string =>
+  role === "unit_head"
+    ? unitHeadTitle(scopeUnitId)
+    : role === "crew_head" && scopeCrew
+      ? `Tổ trưởng kíp ${scopeCrew}`
+      : XUONG_ROLE_LABELS[role];
 
 export const getXuongScopeLabel = (actor: XuongActor | null, today?: string): string => {
   if (!actor) return "Phạm vi: chưa đăng nhập";

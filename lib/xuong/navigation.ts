@@ -1,4 +1,5 @@
 import type { IconName } from "@/components/ui";
+import { activeDelegationsOf, delegationUnitsFor } from "@/lib/xuong/delegation";
 import { hasXuongRole } from "@/lib/xuong/permissions";
 import type { XuongActor } from "@/lib/xuong/types";
 
@@ -94,7 +95,11 @@ export const getXuongNavigation = (
       label: "Nhân sự",
       items: [
         { key: "people", label: "Danh sách nhân sự", shortLabel: "Nhân sự", icon: "people", href: "/xuong/nhan-su" },
-        { key: "leave", label: "Kế hoạch làm việc", shortLabel: "Kế hoạch làm việc", icon: "calendar", href: "/xuong/nghi-phep" }
+        { key: "leave", label: "Kế hoạch làm việc", shortLabel: "Kế hoạch làm việc", icon: "calendar", href: "/xuong/nghi-phep" },
+        // Ủy quyền: Đội/Tổ trưởng chính thức, QĐ, admin; và người đang nhận ủy quyền (xem của mình).
+        ...(delegationUnitsFor(actor).length > 0 || activeDelegationsOf(actor).length > 0
+          ? [{ key: "delegate", label: "Ủy quyền", shortLabel: "Ủy quyền", icon: "account" as const, href: "/xuong/uy-quyen" }]
+          : [])
       ]
     }
   ];

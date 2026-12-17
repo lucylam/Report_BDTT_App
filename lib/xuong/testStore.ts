@@ -8,6 +8,7 @@ import { buildPersonnelView } from "@/lib/xuong/personnel";
 import { getXuongToday } from "@/lib/xuong/permissions";
 import { getTestPersona, SEED_PERSONNEL_ROWS, toTestXuongMe } from "@/lib/xuong/testPersonas";
 import { handleTestAdminRequest, resetTestAdminCache } from "@/lib/xuong/testAdminStore";
+import { handleTestDelegationRequest, resetTestDelegations, withTestDelegations } from "@/lib/xuong/testDelegationStore";
 import { handleTestFiRequest, resetTestFiCache, testFiRole } from "@/lib/xuong/testFiStore";
 import { handleTestLeaveRequest, resetTestLeaveCache } from "@/lib/xuong/testLeaveStore";
 import rawSeed from "@/lib/xuong/testWeeklySeed.json";
@@ -337,6 +338,7 @@ export const resetTestDb = (): void => {
   resetTestAdminCache();
   resetTestFiCache();
   resetTestNotifications();
+  resetTestDelegations();
 };
 
 const jsonRes = (body: unknown, status = 200): Response =>
@@ -404,8 +406,10 @@ export const handleTestApiRequest = async (
   }
 
   const today = getXuongToday();
-  const persona = getTestPersona(window.localStorage.getItem(TEST_ROLE_KEY));
-  const actor = persona.actor;
+  const basePersona = getTestPersona(window.localStorage.getItem(TEST_ROLE_KEY));
+  // Ủy quyền đã tạo trong Chế độ Test: vai đang thử nhận thêm quyền Đội/Tổ trưởng có thời hạn.
+  const actor = withTestDelegations(basePersona.actor);
+  const persona = { ...basePersona, actor };
 
   if (isLogoutApi && method === "POST") {
     if (window.localStorage.getItem(TEST_ACCOUNT_KEY) === "1") {
@@ -441,6 +445,10 @@ export const handleTestApiRequest = async (
       return {} as T;
     }
   };
+
+  if (path === "/api/xuong/uy-quyen") {
+    return handleTestDelegationRequest(method, readBody, actor);
+  }
 
   if (isAdminReset || path.startsWith("/api/xuong/quan-tri/")) {
     return handleTestAdminRequest(path, method, url, readBody, actor);

@@ -162,8 +162,9 @@ const XuongPersonnelPage = (): React.ReactElement => {
                           <td>
                             <div className="flex flex-wrap gap-1">
                               {employee.roles.map((item) => (
-                                <Badge key={`${item.role}-${item.scopeUnitId ?? "all"}`} tone="primary">
-                                  {xuongRoleLabel(item.role, item.scopeUnitId)}
+                                <Badge key={`${item.role}-${item.scopeUnitId ?? "all"}-${item.scopeCrew ?? ""}-${item.validFrom}`} tone="primary">
+                                  {xuongRoleLabel(item.role, item.scopeUnitId, item.scopeCrew)}
+                                  {item.delegatedBy ? ` · ủy quyền${item.validTo ? ` đến ${item.validTo.slice(8, 10)}/${item.validTo.slice(5, 7)}` : ""}` : ""}
                                 </Badge>
                               ))}
                             </div>
@@ -192,8 +193,9 @@ const XuongPersonnelPage = (): React.ReactElement => {
                       {employee.roles.length > 0 || view.showRoles ? (
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {employee.roles.map((item) => (
-                            <Badge key={`${item.role}-${item.scopeUnitId ?? "all"}`} tone="primary">
-                              {xuongRoleLabel(item.role, item.scopeUnitId)}
+                            <Badge key={`${item.role}-${item.scopeUnitId ?? "all"}-${item.scopeCrew ?? ""}-${item.validFrom}`} tone="primary">
+                              {xuongRoleLabel(item.role, item.scopeUnitId, item.scopeCrew)}
+                                  {item.delegatedBy ? ` · ủy quyền${item.validTo ? ` đến ${item.validTo.slice(8, 10)}/${item.validTo.slice(5, 7)}` : ""}` : ""}
                             </Badge>
                           ))}
                           {view.showRoles ? (

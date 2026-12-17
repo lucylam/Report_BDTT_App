@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { writeXuongAudit, type XuongAuditEntry } from "@/lib/xuong/audit";
+import { onBehalfOf } from "@/lib/xuong/delegation";
 import { defaultLeaveRow } from "@/lib/xuong/leave/calendar";
 import { isValidLeaveCell, parseLeaveInput } from "@/lib/xuong/leave/codes";
 import { asText, jsonError, monthFromQuery, readJson, withXuong } from "@/lib/xuong/leave/http";
@@ -105,7 +106,7 @@ export const GET = (request: Request): Promise<NextResponse> =>
               confirmedAt: row.confirmed_at,
               adjustedDays: (row.adjusted_days ?? []).map(Number),
               balanceBase: bases.get(person.id) ?? null,
-              canEdit: planRef ? canEditLeaveRow(actor, planRef, person.id, today) : false,
+              canEdit: planRef ? canEditLeaveRow(actor, planRef, person.id, today, person.crew) : false,
               canRequestChange: planRef ? canRequestLeaveChange(actor, planRef, person.id, today) : false,
               updatedAt: row.updated_at
             };
@@ -189,6 +190,12 @@ export const PATCH = (request: Request): Promise<NextResponse> =>
     }
 
     const targetIds = [...new Set([...byEmployee.keys(), ...noteByEmployee.keys()])];
+    // Kíp của chủ dòng: xét quyền Tổ trưởng kíp (chỉ cần khi người sửa giữ vai trò này).
+    const crewOf = new Map<string, number | null>();
+    if (actor.roles.some((role) => role.role === "crew_head")) {
+      const people = (await loadPeopleByUnit(supabase, month, plan.org_unit_id)).get(plan.org_unit_id) ?? [];
+      for (const person of people) crewOf.set(person.id, person.crew);
+    }
     const rows = (await loadPlanRows(supabase, [plan.id])).filter((row) => targetIds.includes(row.employee_id));
     const planRef = { unitId: plan.org_unit_id, status: plan.status };
     const saved: LeaveRowSaved[] = [];
@@ -198,7 +205,7 @@ export const PATCH = (request: Request): Promise<NextResponse> =>
     for (const row of rows) {
       const cellChanges = byEmployee.get(row.employee_id) ?? [];
       const newNote = noteByEmployee.get(row.employee_id);
-      if (!canEditLeaveRow(actor, planRef, row.employee_id, today)) {
+      if (!canEditLeaveRow(actor, planRef, row.employee_id, today, crewOf.get(row.employee_id))) {
         skipped += cellChanges.length + (newNote !== undefined ? 1 : 0);
         continue;
       }
@@ -226,6 +233,7 @@ export const PATCH = (request: Request): Promise<NextResponse> =>
         entity: "lv_plan_rows",
         entityId: `${plan.id}:${row.employee_id}`,
         action: "update",
+        onBehalf: onBehalfOf(actor, plan.org_unit_id, today),
         oldValue: { cells: oldCells, ...(noteChanged ? { note: row.note } : {}) },
         newValue: { cells: newCells, ...(noteChanged ? { note: newNote } : {}), status: plan.status }
       });

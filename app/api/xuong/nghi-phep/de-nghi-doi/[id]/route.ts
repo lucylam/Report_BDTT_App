@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { recordApproval } from "@/lib/xuong/approvals";
 import { writeXuongAudit } from "@/lib/xuong/audit";
+import { onBehalfOf } from "@/lib/xuong/delegation";
 import { leaveRowIssues } from "@/lib/xuong/leave/checks";
 import { asText, jsonError, readJson, withXuong } from "@/lib/xuong/leave/http";
 import { findPlanById, loadBalanceBases, loadMonthConfig, loadPeopleByUnit, loadPlanRows } from "@/lib/xuong/leave/server";
@@ -80,6 +81,7 @@ export const POST = (request: Request, { params }: { params: Promise<{ id: strin
         entity: "lv_plan_rows",
         entityId: `${plan.id}:${req.employee_id}`,
         action: "change_request",
+        onBehalf: onBehalfOf(actor, plan.org_unit_id, today),
         oldValue: { cells: oldCells },
         newValue: { cells: newCells, request: req.id, status: plan.status },
         reason: req.reason
@@ -107,6 +109,7 @@ export const POST = (request: Request, { params }: { params: Promise<{ id: strin
       entity: "lv_change_requests",
       entityId: req.id,
       action: decision === "approved" ? "approve" : "reject",
+      onBehalf: onBehalfOf(actor, plan.org_unit_id, today),
       oldValue: { status: "pending" },
       newValue: { status: decision },
       reason: note || null

@@ -4,6 +4,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { writeXuongAudit } from "@/lib/xuong/audit";
+import { onBehalfOf } from "@/lib/xuong/delegation";
 import type { XuongActor } from "@/lib/xuong/types";
 import { loadNextWeekLeaves } from "@/lib/xuong/weekly/leaves";
 import { WeeklyDbError, WeeklyUserError, type DbReport } from "@/lib/xuong/weekly/server";
@@ -325,6 +326,7 @@ export const saveWeeklyNumbers = async (
     entity: "wr_reports",
     entityId: saved.id,
     action: "save_numbers",
+    onBehalf: onBehalfOf(actor, unitId),
     newValue: { week, pmPlanned: info.pmPlanned, pmDone: info.pmDone, cmTotal: info.cmTotal }
   });
   return { reportId: saved.id };
@@ -385,6 +387,20 @@ export const createBookTasks = async (
     no_change: false
   }));
   if (updateRows.length) await supabase.from("cv_task_updates").insert(updateRows);
+  if (created.length) {
+    const onBehalf = onBehalfOf(actor, unitId);
+    await writeXuongAudit(
+      supabase,
+      created.map((t) => ({
+        actorId: actor.employeeId,
+        entity: "cv_tasks",
+        entityId: t.id,
+        action: "create_task",
+        onBehalf,
+        newValue: { kind: t.kind, title: t.title, progress: t.progress, state: t.state }
+      }))
+    );
+  }
   return created.map(mapTask);
 };
 
@@ -455,6 +471,23 @@ export const updateBookTask = async (
     state: updated.state,
     no_change: Boolean(patch.noChangeWeek)
   });
+  const changedKeys = (["title", "progress", "status_text", "state", "closed", "assignee_id", "assignee_text", "report_to_xuong", "repeat_weekly"] as const).filter(
+    (key) => JSON.stringify(cur[key as keyof DbTaskRow] ?? null) !== JSON.stringify(updated[key as keyof DbTaskRow] ?? null)
+  );
+  const detailChanged = JSON.stringify(cur.detail ?? {}) !== JSON.stringify(updated.detail ?? {});
+  await writeXuongAudit(supabase, {
+    actorId: actor.employeeId,
+    entity: "cv_tasks",
+    entityId: taskId,
+    action: patch.noChangeWeek && !changedKeys.length && !detailChanged ? "confirm_no_change" : "update_task",
+    onBehalf: onBehalfOf(actor, unitId),
+    oldValue: Object.fromEntries([...changedKeys.map((key) => [key, cur[key as keyof DbTaskRow] ?? null]), ...(detailChanged ? [["detail", cur.detail]] : [])]),
+    newValue: Object.fromEntries([
+      ...changedKeys.map((key) => [key, updated[key as keyof DbTaskRow] ?? null]),
+      ...(detailChanged ? [["detail", updated.detail]] : []),
+      ...(patch.noChangeWeek ? [["noChangeWeek", patch.noChangeWeek]] : [])
+    ])
+  });
   return mapTask(updated);
 };
 
@@ -479,6 +512,7 @@ export const deleteBookTask = async (
     entity: "cv_tasks",
     entityId: taskId,
     action: "delete_task",
+    onBehalf: onBehalfOf(actor, unitId),
     newValue: { state: "huy" }
   });
 };

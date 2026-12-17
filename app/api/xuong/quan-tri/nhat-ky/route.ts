@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { auditActorLabel } from "@/lib/xuong/delegation";
 import { getXuongContext } from "@/lib/xuong/actor";
 import { canXuong, getXuongToday, hasXuongRole, isXuongManager } from "@/lib/xuong/permissions";
 
@@ -81,7 +82,9 @@ export const GET = async (request: Request): Promise<NextResponse> => {
         id: Number(row.id),
         at: String(row.created_at),
         actorId,
-        actorName: actorId ? employeeNameMap.get(actorId) ?? actorId : "Hệ thống",
+        actorName: actorId
+          ? auditActorLabel(employeeNameMap.get(actorId) ?? actorId, row.new_value, (id) => employeeNameMap.get(id))
+          : "Hệ thống",
         entity: String(row.entity),
         entityId: String(row.entity_id),
         action: String(row.action),

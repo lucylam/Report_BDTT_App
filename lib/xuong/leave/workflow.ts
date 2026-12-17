@@ -33,17 +33,24 @@ const isOpen = (status: LeavePlanStatus): boolean => status === "draft" || statu
  * - CBCNV: dòng mình, khi bảng đang nhập/bị trả lại.
  * - Trưởng đơn vị: cả đơn vị, trước khi QĐ duyệt (nhập, trả lại, chờ QĐ).
  * - QĐ/PQĐ: mọi đơn vị, trước khi duyệt.
+ * - Tổ trưởng kíp (Tổ trực ca): dòng các thành viên kíp mình, khi bảng đang nhập/bị trả lại
+ *   (trước khi Tổ trưởng TC duyệt) — anh Vinh chốt 17/12/2026.
  * - Bảng đã duyệt: không ai (chỉ qua đề nghị đổi hoặc QĐ mở lại).
  */
 export const canEditLeaveRow = (
   actor: XuongActor | null,
   plan: PlanRef,
   ownerId: string,
-  today?: string
+  today?: string,
+  ownerCrew?: number | null
 ): boolean => {
   if (!actor || plan.status === "approved") return false;
   if (canXuong(actor, "plan.editUnit", { unitId: plan.unitId, today })) return true;
-  return isOpen(plan.status) && canXuong(actor, "plan.editOwnRow", { ownerId, today });
+  if (!isOpen(plan.status)) return false;
+  return (
+    canXuong(actor, "plan.editOwnRow", { ownerId, today }) ||
+    canXuong(actor, "plan.editCrew", { unitId: plan.unitId, crew: ownerCrew ?? null, today })
+  );
 };
 
 export type LeavePlanAction =
