@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Badge, Button, EmptyState } from "@/components/ui";
-import { V10DonutCard, V10KpiCard, V10PageMotion, V10PillTabs, V10RoundedBarChart, V10WorkflowStepper, type V10WorkflowStep } from "@/components/v10/V10Visuals";
+import { V10KpiCard, V10PageMotion, V10PillTabs, V10RoundedBarChart, V10WorkflowStepper, type V10WorkflowStep } from "@/components/v10/V10Visuals";
 import { fetchJson, PromptDialog, Toast, useToast, type PromptRequest } from "@/components/xuong/leave/shared";
 import { exportTeamWeeklyXlsx } from "@/lib/xuong/weekly/export";
 import { pctOf, rowChangeOf, type AttentionItem, type RowChange, type TeamWeekView } from "@/lib/xuong/weekly/compute";
@@ -13,21 +13,25 @@ import { weekLabel } from "@/lib/xuong/weekly/week";
 import { ageLabel } from "@/lib/xuong/weekly/compute";
 import {
   Box,
-  Columns,
   Loading,
   fmtDate,
   fmtDateTime,
+  GroupBand,
   HBars,
-  LineMini,
   Meter,
+  SectionNav,
+  type SectionNavItem,
   TableView,
   ToneBadge,
   vn,
   weekShort,
   WeeklyStatusBadge
 } from "./parts";
+import { InteractivePlot, PeriodChart, RepairPie } from "./ReportCharts";
+import { chartPoints, percentText, plottedPoints, teamRepairPoints } from "./chartOptions";
 import { WeeklyEditor } from "./WeeklyEditor";
 import { WeeklyHistoryLedger } from "./WeeklyHistoryLedger";
+import { ProjectPhoto } from "./ProjectPhoto";
 import s from "./weekly.module.css";
 
 type Mode = "dash" | "edit" | "detail" | "ledger";
@@ -53,17 +57,17 @@ const rowAnchor = (section: string, id: string): string => `wr-${section}-${id}`
 const DETAIL_COLUMNS: Readonly<Record<WeeklySectionKey, readonly (readonly [string, string])[]>> = {
   pm_monthly: [["month", "Tháng"], ["work_group", "Hạng mục"], ["crew", "Tổ"], ["planned", "KH"], ["done", "TH"], ["week_done", "Tuần"], ["reason", "Lý do chưa thực hiện"]],
   pm_backlog: [["month", "Tháng"], ["wo_tag", "WO / tagname"], ["reason", "Lý do"], ["action_plan", "Hướng xử lý"], ["owner", "Phụ trách"], ["resolved", "Đã xử lý"]],
-  corrective: [["item_tag", "Hạng mục / tag"], ["wo", "WO"], ["content", "Nội dung"], ["area", "Khu vực"], ["start_date", "Bắt đầu"], ["end_date", "Kết thúc"], ["result", "Kết quả"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"], ["note", "Ghi chú"]],
+  corrective: [["item_tag", "Hạng mục / tag"], ["wo", "WO"], ["content", "Sự cố / yêu cầu"], ["cause", "Nguyên nhân"], ["status_note", "Xử lý"], ["outcome", "Kết quả xử lý"], ["area", "Khu vực"], ["start_date", "Bắt đầu"], ["end_date", "Kết thúc"], ["result", "Phân loại"], ["progress", "%"], ["owner", "Phụ trách"], ["note", "Ghi chú"]],
   adhoc: [["item", "Hạng mục"], ["wo", "WO"], ["content", "Nội dung"], ["start_date", "Bắt đầu"], ["end_date", "Kết thúc"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"], ["note", "Ghi chú"]],
   other: [["category", "Loại"], ["content", "Nội dung"], ["start_date", "Bắt đầu"], ["end_date", "Kết thúc"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"]],
   targets: [["item", "Hạng mục"], ["requirement", "Yêu cầu"], ["planned", "KH"], ["accumulated", "Tích lũy"], ["unit", "Đơn vị"], ["end_date", "Thời hạn"], ["pct", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"]],
-  projects: [["category", "Loại"], ["title", "Tên công việc"], ["content", "Nội dung"], ["milestone", "Mốc"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"], ["to_workshop", "Lên Xưởng"]],
+  projects: [["category", "Loại"], ["title", "Tên công việc"], ["photo_link", "Ảnh"], ["content", "Nội dung"], ["milestone", "Mốc"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"], ["to_workshop", "Lên Xưởng"]],
   specialty: [["system", "Hệ thống"], ["origin", "Loại"], ["equipment", "Thiết bị"], ["wo", "WO"], ["condition", "Tình trạng"], ["date", "Từ ngày"], ["current_action", "Xử lý hiện tại"], ["solution", "Giải pháp"], ["expected", "Dự kiến"], ["procurement", "Mua sắm"], ["progress", "%"], ["owner", "Phụ trách"]],
   next_week: [["content", "Nội dung"], ["owner", "Phụ trách"], ["timing", "Thời gian"], ["repeat", "Lặp lại"]]
 };
 
 const DATE_COLS = new Set(["start_date", "end_date", "date"]);
-const LONG_COLS = new Set(["content", "status_note", "reason", "action_plan", "requirement", "condition", "current_action", "solution", "note"]);
+const LONG_COLS = new Set(["content", "cause", "outcome", "status_note", "reason", "action_plan", "requirement", "condition", "current_action", "solution", "note"]);
 
 export const WeeklyTeamTab = ({
   unitId,
@@ -552,7 +556,22 @@ const TeamDashboard = ({
   const scdxDat = view.scdx.dat ?? 0;
   const scdxChuaDat = view.scdx.chuaDat ?? 0;
   const scdxTheoDoi = view.scdx.theoDoi ?? 0;
-  const scdxOther = Math.max(0, scdxTotal - scdxDat - scdxChuaDat - scdxTheoDoi);
+  const scdxCarry = data.info.cmCarry ?? 0;
+  const byWeek = plottedPoints(chartPoints(view, "bddkMonth"));
+  const specialtyOld = sec.specialty.filter((r) => (ageLabel(r.v.date ?? "", view.week)?.days ?? 0) >= 365).length;
+  const navItems: readonly SectionNavItem[] = [
+    { no: "1", label: "BDĐK", target: "muc-1" },
+    { no: "2", label: "Lũy kế năm", target: "muc-2" },
+    { no: "3", label: "Tồn đọng", target: "muc-3" },
+    { no: "4", label: "SCĐX", target: "muc-4", crit: scdxChuaDat > 0 || view.notOk.length > 0 },
+    { no: "5", label: "Phát sinh", target: "muc-5" },
+    { no: "5b", label: "Khác", target: "muc-5b" },
+    { no: "6", label: "KHMT", target: "muc-6" },
+    { no: "7", label: "Dự án", target: "muc-7" },
+    { no: "8", label: "Chuyên ngành", target: "muc-8" },
+    { no: "9", label: "Tuần tới", target: "muc-9" },
+    { no: "10", label: "Nhận xét", target: "muc-10" }
+  ];
 
   return (
     <>
@@ -578,13 +597,13 @@ const TeamDashboard = ({
           value={view.scdx.pct === null ? "—" : `${vn(view.scdx.pct)}%`}
         />
         <V10KpiCard
-          deltaLabel={view.notOk.length ? "Cần xử lý" : "Không có K.Đạt"}
-          deltaTone={view.notOk.length ? "danger" : "positive"}
+          deltaLabel={data.info.cmFailed === null ? "Chưa nhập số" : scdxChuaDat ? "Cần xử lý" : "Không có mục chưa đạt"}
+          deltaTone={scdxChuaDat ? "danger" : "positive"}
           icon="workorder"
           index={2}
           label="SCĐX chưa đạt"
-          sparkline={[2, 1, 3, 1, view.notOk.length]}
-          value={`${view.notOk.length}`}
+          sparkline={view.scdxTrend.map((w) => w.chuaDat)}
+          value={data.info.cmFailed === null ? "—" : String(scdxChuaDat)}
         />
         <V10KpiCard
           deltaLabel={view.backlog.old.length ? `${view.backlog.old.length} mục > 1 tháng` : "Kiểm soát tốt"}
@@ -592,7 +611,7 @@ const TeamDashboard = ({
           icon="list"
           index={3}
           label="Tồn đọng BDĐK"
-          sparkline={[10, 9, 8, 7, view.backlog.open.length]}
+          sparkline={[]}
           value={`${view.backlog.open.length} mục`}
         />
       </div>
@@ -610,18 +629,9 @@ const TeamDashboard = ({
           subtitle={barGroups.length ? "So sánh Kế hoạch và Thực hiện tháng theo từng Tổ chuyên môn" : "Thực hiện vs Kế hoạch theo tháng"}
           title={barGroups.length ? "BDĐK theo Tổ chuyên môn" : "BDĐK theo tháng"}
         />
-        <V10DonutCard
-          className="xl:col-span-5"
-          slices={[
-            { name: "Đạt", value: scdxDat, color: "#10b981" },
-            { name: "Theo dõi / đang xử lý", value: scdxTheoDoi + scdxOther, color: "#f59e0b" },
-            { name: "Chưa đạt", value: scdxChuaDat, color: "#ef4444" }
-          ]}
-          subtitle="Tỷ lệ xử lý sự cố đột xuất trong tuần"
-          title="Phân bổ kết quả SCĐX"
-          totalLabel="Tổng SCĐX"
-          totalValue={scdxTotal}
-        />
+        <div className="min-w-0 xl:col-span-5">
+          <RepairPie title="Phân bổ kết quả SCĐX" scdx={{ ...view.scdx, total: scdxTotal }} />
+        </div>
       </div>
 
       <div className="v10-card flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 text-xs text-[var(--text-muted)]">
@@ -647,80 +657,111 @@ const TeamDashboard = ({
         </span>
       </div>
 
+      <Box aside={`${view.attention.length} việc · bấm để mở dòng`} title="Cần chú ý">
+        <AttentionList goto={goto} items={view.attention} />
+      </Box>
+
+      <SectionNav items={navItems} label="Mục lục báo cáo tuần" />
+
+      <GroupBand id="nhom-1" label="Ⅰ · Bảo dưỡng định kỳ" range="Mục 1 – 3" />
       <div className={s.row2}>
-        <Box aside={`${view.attention.length} việc · bấm để mở dòng`} title="Cần chú ý">
-          <AttentionList goto={goto} items={view.attention} />
-        </Box>
-        <div className={s.stack}>
-          <Box aside="vạch đen: nhịp đều" no={1} title="BDĐK theo tuần trong tháng">
-            <div className={s.mrow}>
-              <span>Lũy kế tháng {m}</span>
-              <Meter label={`Lũy kế ${vn(b.pct)}%`} marker={b.expected} pct={b.pct} />
-              <span className={s.mv}>{vn(b.pct)}%</span>
-            </div>
-            <table className={s.t}>
-              <thead>
-                <tr>
-                  <th>Tuần</th>
-                  <th className={s.r}>Thực hiện</th>
-                  <th className={s.r}>Lũy kế</th>
-                  <th className={s.r}>% KH</th>
+        <Box aside="vạch đen: nhịp đều" no={1} title="BDĐK theo tuần trong tháng" id="muc-1">
+          <div className={s.mrow}>
+            <span>Lũy kế tháng {m}</span>
+            <Meter label={`Lũy kế ${vn(b.pct)}%`} marker={b.expected} pct={b.pct} />
+            <span className={s.mv}>{vn(b.pct)}%</span>
+          </div>
+          {byWeek.length > 0 && <InteractivePlot points={byWeek} series="bddkMonth" />}
+          <table className={s.t}>
+            <thead>
+              <tr>
+                <th>Tuần</th>
+                <th className={s.r}>Thực hiện</th>
+                <th className={s.r}>Lũy kế</th>
+                <th className={s.r}>% KH</th>
+              </tr>
+            </thead>
+            <tbody>
+              {view.weeksInMonth.map((w) => (
+                <tr key={w.week}>
+                  <td>{weekLabel(w.week)}</td>
+                  <td className={s.r}>{w.done}</td>
+                  <td className={s.r}>{w.cum}</td>
+                  <td className={s.r}>{vn(w.pct)}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {view.weeksInMonth.map((w) => (
-                  <tr key={w.week}>
-                    <td>{weekLabel(w.week)}</td>
-                    <td className={s.r}>{w.done}</td>
-                    <td className={s.r}>{w.cum}</td>
-                    <td className={s.r}>{vn(w.pct)}</td>
+              ))}
+            </tbody>
+          </table>
+          {data.bddkGroups?.length ? (
+            <div className="mt-3">
+              <div className={`${s.mut} ${s.sm} mb-1 font-semibold`}>Chi tiết theo Tổ chuyên môn</div>
+              <table className={s.t}>
+                <thead>
+                  <tr>
+                    <th>Tổ</th>
+                    <th className={s.r}>Tuần</th>
+                    <th className={s.r}>TH / KH</th>
+                    <th className={s.r}>%</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-            {data.bddkGroups?.length ? (
-              <div className="mt-3">
-                <div className={`${s.mut} ${s.sm} mb-1 font-semibold`}>Chi tiết theo Tổ chuyên môn</div>
-                <table className={s.t}>
-                  <thead>
-                    <tr>
-                      <th>Tổ</th>
-                      <th className={s.r}>Tuần</th>
-                      <th className={s.r}>TH / KH</th>
-                      <th className={s.r}>%</th>
+                </thead>
+                <tbody>
+                  {data.bddkGroups.map((g) => (
+                    <tr key={g.code}>
+                      <td>
+                        <b>{g.code}</b>
+                      </td>
+                      <td className={s.r}>{g.thTuan}</td>
+                      <td className={s.r}>
+                        {g.thThang}/{g.kh}
+                      </td>
+                      <td className={s.r}>{g.kh > 0 ? `${vn(pctOf(g.thThang, g.kh))}%` : "—"}</td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {data.bddkGroups.map((g) => (
-                      <tr key={g.code}>
-                        <td>
-                          <b>{g.code}</b>
-                        </td>
-                        <td className={s.r}>{g.thTuan}</td>
-                        <td className={s.r}>
-                          {g.thThang}/{g.kh}
-                        </td>
-                        <td className={s.r}>{g.kh > 0 ? `${vn(pctOf(g.thThang, g.kh))}%` : "—"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : null}
-          </Box>
-          <Box aside="tuần đang xem tô xanh" no={4} title="SCĐX theo tuần">
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </Box>
+        <PeriodChart view={view} series="bddkYear" id="muc-2" closedRatesOnly />
+      </div>
+      <Box aside={`${view.backlog.open.length} mục`} no={3} title="Tồn đọng BDĐK" flag={view.backlog.old.length ? `${view.backlog.old.length} quá 1 tháng` : undefined} id="muc-3" tone={view.backlog.old.length ? "warn" : null}>
+        {view.backlog.byReason.length ? <HBars rows={view.backlog.byReason} unit="mục" /> : <ToneBadge tone="good">Không còn mục tồn đọng</ToneBadge>}
+        <ul className={`${s.issues} ${s.scrollBox}`}>
+          {view.backlog.open.map((r) => (
+            <li key={r.id}>
+              <button className={s.linkBtn} onClick={() => goto("pm_backlog", r.id)} type="button">
+                {r.v.month ? `${r.v.month.slice(5)}/${r.v.month.slice(0, 4)}` : ""} · {r.v.wo_tag}
+              </button>{" "}
+              <span className={s.mut}>{r.v.reason}</span>
+            </li>
+          ))}
+        </ul>
+      </Box>
+
+      <GroupBand id="nhom-2" label="Ⅱ · Sửa chữa & phát sinh" range="Mục 4 – 5b" />
+      <Box
+        aside={`${scdxTheoDoi} theo dõi tuần này · ${scdxCarry} từ kỳ trước · ${scdxChuaDat + scdxTheoDoi + scdxCarry} còn xử lý`}
+        flag={scdxChuaDat ? `${scdxChuaDat} chưa đạt` : undefined}
+        id="muc-4"
+        no={4}
+        title="Sửa chữa đột xuất"
+        tone={scdxChuaDat ? "crit" : null}
+      >
+        {view.notOk.length !== scdxChuaDat ? (
+          <Alert tone="warning">
+            Số liệu tuần ghi {scdxChuaDat} hạng mục chưa đạt, danh sách chi tiết có {view.notOk.length} mục chưa đạt. Hãy đối chiếu trước khi gửi.
+          </Alert>
+        ) : null}
+        <div className={s.split}>
+          <div>
+            <div className={s.teamLegend}>
+              <span><i data-swatch="blue" />Hạng mục</span>
+              <span><i data-swatch="green" />Đạt</span>
+              <span><i data-swatch="line" />Tỷ lệ đạt</span>
+            </div>
             {view.scdxTrend.length ? (
               <>
-                <Columns
-                  items={view.scdxTrend.map((w) => ({
-                    key: w.week,
-                    label: weekShort(w.week),
-                    value: w.total,
-                    current: w.week === view.week,
-                    title: `Tuần ${w.week.slice(6)}: ${w.total} hạng mục · đạt ${w.dat} · chưa đạt ${w.chuaDat} · theo dõi ${w.theoDoi}`
-                  }))}
-                  label={`SCĐX ${view.scdxTrend.length} tuần`}
-                />
+                <InteractivePlot series="scdxMonth" points={teamRepairPoints(view)} />
                 <TableView>
                   <table className={s.t}>
                     <thead>
@@ -730,6 +771,7 @@ const TeamDashboard = ({
                         <th className={s.r}>Đạt</th>
                         <th className={s.r}>Chưa đạt</th>
                         <th className={s.r}>Theo dõi</th>
+                        <th className={s.r}>Tỷ lệ đạt</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -740,6 +782,7 @@ const TeamDashboard = ({
                           <td className={s.r}>{w.dat}</td>
                           <td className={s.r}>{w.chuaDat}</td>
                           <td className={s.r}>{w.theoDoi}</td>
+                          <td className={s.r}>{percentText(w.total ? pctOf(w.dat, w.total) : null)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -749,107 +792,56 @@ const TeamDashboard = ({
             ) : (
               <p className={`${s.mut} ${s.sm}`}>Chưa có số SCĐX.</p>
             )}
-          </Box>
+          </div>
+          <div>
+            <RowList names={names} rows={sec.corrective} section="corrective" title={(r) => [r.v.item_tag, r.v.content].filter(Boolean).join(" · ")} view={view} />
+          </div>
         </div>
-      </div>
-
-      <div className={s.row3}>
-        <Box aside={`${vn(view.year.pct)}% · ${vn(view.year.th, 0)}/${vn(view.year.kh, 0)} WO`} no={2} title="Lũy kế năm BDĐK">
-          <LineMini
-            label="Đường % hoàn thành BDĐK theo tháng đã chốt"
-            points={view.year.months.filter((x) => x.thang < view.month).map((x) => ({ x: x.thang.slice(5), y: x.pct }))}
-          />
-          <p className={`${s.mut} ${s.sm}`} style={{ margin: "4px 0 0" }}>
-            Tháng {m} đang thực hiện ({vn(b.pct)}%), chưa vẽ vào đường.
-          </p>
-          <TableView>
-            <table className={s.t}>
-              <thead>
-                <tr>
-                  <th>Tháng</th>
-                  <th className={s.r}>KH</th>
-                  <th className={s.r}>TH</th>
-                  <th className={s.r}>%</th>
-                </tr>
-              </thead>
-              <tbody>
-                {view.year.months.map((x) => (
-                  <tr key={x.thang}>
-                    <td>{`${x.thang.slice(5)}/${x.thang.slice(0, 4)}`}</td>
-                    <td className={s.r}>{vn(x.kh, 0)}</td>
-                    <td className={s.r}>{vn(x.th, 0)}</td>
-                    <td className={s.r}>{vn(x.pct)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableView>
-        </Box>
-        <Box aside={`${view.backlog.open.length} mục`} no={3} title="Tồn đọng BDĐK">
-          {view.backlog.byReason.length ? <HBars rows={view.backlog.byReason} unit="mục" /> : <ToneBadge tone="good">Không còn mục tồn đọng</ToneBadge>}
-          <ul className={`${s.issues} ${s.scrollBox}`}>
-            {view.backlog.open.map((r) => (
-              <li key={r.id}>
-                <button className={s.linkBtn} onClick={() => goto("pm_backlog", r.id)} type="button">
-                  {r.v.month ? `${r.v.month.slice(5)}/${r.v.month.slice(0, 4)}` : ""} · {r.v.wo_tag}
-                </button>{" "}
-                <span className={s.mut}>{r.v.reason}</span>
-              </li>
-            ))}
-          </ul>
-        </Box>
-        <Box aside={`${sec.targets.length} mục`} no={6} title="Công việc theo KHMT">
-          {sec.targets.map((r) => (
-            <div className={s.mrow} key={r.id}>
-              <span title={r.v.requirement}>{r.v.item}</span>
-              {r.pct === null ? <span className={s.mut}>Thường xuyên</span> : <Meter label={`${r.v.item} ${r.pct}%`} pct={r.pct} />}
-              <span className={s.mv}>
-                {r.pct === null ? "TX" : `${r.pct}%${r.pct > 100 ? " ▲" : ""}`}
-              </span>
-            </div>
-          ))}
-          {!sec.targets.length ? <p className={`${s.mut} ${s.sm}`}>Không có.</p> : null}
-        </Box>
-      </div>
-
+      </Box>
       <div className={s.row2}>
-        <Box aside={`${view.notOk.length} chưa đạt · ${view.follow.length} theo dõi / xử lý`} no={4} title="Sửa chữa đột xuất">
-          <RowList names={names} rows={sec.corrective} section="corrective" title={(r) => [r.v.item_tag, r.v.content].filter(Boolean).join(" · ")} view={view} />
+        <Box no={5} title="Công việc phát sinh" id="muc-5">
+          <RowList names={names} rows={sec.adhoc} section="adhoc" title={(r) => r.v.item} view={view} />
         </Box>
-        <div className={s.stack}>
-          <Box no={5} title="Công việc phát sinh">
-            <RowList names={names} rows={sec.adhoc} section="adhoc" title={(r) => r.v.item} view={view} />
-          </Box>
-          <Box no="5b" title="Công việc khác (họp, học tập, hội nghị)">
-            {sec.other.length ? (
-              <ul className={s.issues}>
-                {sec.other.map((r) => (
-                  <li key={r.id}>
-                    <b>{r.v.category}</b> · {r.v.content} <span className={s.mut}>{[fmtDate(r.v.start_date), fmtDate(r.v.end_date)].filter(Boolean).join(" → ")}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className={`${s.mut} ${s.sm}`}>Không có.</p>
-            )}
-          </Box>
-        </div>
+        <Box no="5b" title="Công việc khác (họp, học tập, hội nghị)" id="muc-5b">
+          {sec.other.length ? (
+            <ul className={s.issues}>
+              {sec.other.map((r) => (
+                <li key={r.id}>
+                  <b>{r.v.category}</b> · {r.v.content} <span className={s.mut}>{[fmtDate(r.v.start_date), fmtDate(r.v.end_date)].filter(Boolean).join(" → ")}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className={`${s.mut} ${s.sm}`}>Không có.</p>
+          )}
+        </Box>
       </div>
 
-      <Box aside={`${sec.projects.length} việc`} no={7} title="Dự án dài hạn, cải tiến, cải tạo, BDTT">
+      <GroupBand id="nhom-3" label="Ⅲ · KHMT, dự án, chuyên ngành" range="Mục 6 – 8" />
+      <Box aside={`${sec.targets.length} mục`} no={6} title="Công việc theo KHMT" id="muc-6">
+        {sec.targets.map((r) => (
+          <div className={s.mrow} key={r.id}>
+            <span title={r.v.requirement}>{r.v.item}</span>
+            {r.pct === null ? <span className={s.mut}>Thường xuyên</span> : <Meter label={`${r.v.item} ${r.pct}%`} pct={r.pct} />}
+            <span className={s.mv}>
+              {r.pct === null ? "TX" : `${r.pct}%${r.pct > 100 ? " ▲" : ""}`}
+            </span>
+          </div>
+        ))}
+        {!sec.targets.length ? <p className={`${s.mut} ${s.sm}`}>Không có.</p> : null}
+      </Box>
+      <Box aside={`${sec.projects.length} việc`} no={7} title="Dự án dài hạn, cải tiến, cải tạo, BDTT" id="muc-7">
         {sec.projects.length ? (
           <div className={s.projects}>
             {sec.projects.map((r) => (
               <article className={s.proj} key={r.id}>
-                {/^https:\/\//.test(r.v.photo_link ?? "") ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- ảnh ngoài do đội dán link (Drive), không qua next/image
-                  <img alt={`Ảnh: ${r.v.title}`} loading="lazy" referrerPolicy="no-referrer" src={r.v.photo_link} />
-                ) : null}
+                {r.v.photo_link ? <ProjectPhoto src={r.v.photo_link} title={r.v.title} /> : null}
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone="neutral">{r.v.category || "Khác"}</Badge>
                   {r.v.to_workshop === "x" ? <Badge tone="info">Lên Xưởng</Badge> : null}
                 </div>
                 <b>{r.v.title}</b>
+                {r.v.content && r.v.content !== r.v.title ? <span className={`${s.sm} ${s.pre}`}>{r.v.content}</span> : null}
                 <div className="flex items-center gap-3">
                   <span className={s.big}>{r.pct === null ? "—" : `${vn(r.pct, 0)}%`}</span>
                   <div className="flex-1">
@@ -857,6 +849,7 @@ const TeamDashboard = ({
                   </div>
                 </div>
                 <span className={`${s.sm} ${s.pre}`}>{r.v.status_note}</span>
+                {r.v.milestone ? <span className={s.sm}>Mốc hoàn thành · {r.v.milestone}</span> : null}
                 <span className={`${s.mut} ${s.sm}`}>{personText(r.v.owner ?? "", names)}</span>
               </article>
             ))}
@@ -865,8 +858,7 @@ const TeamDashboard = ({
           <p className={`${s.mut} ${s.sm}`}>Không có.</p>
         )}
       </Box>
-
-      <Box aside={`${sec.specialty.length} mục`} no={8} title={specialtyTitle}>
+      <Box aside={`${sec.specialty.length} mục`} no={8} title={specialtyTitle} flag={specialtyOld ? `${specialtyOld} tồn ≥ 1 năm` : undefined} id="muc-8" tone={specialtyOld ? "warn" : null}>
         {sec.specialty.length ? (
           <div className={s.scroll}>
             <table className={s.t}>
@@ -900,8 +892,9 @@ const TeamDashboard = ({
         )}
       </Box>
 
+      <GroupBand id="nhom-4" label="Ⅳ · Tuần tới & nhận xét" range="Mục 9 – 10" />
       <div className={s.row2}>
-        <Box aside={`${sec.next_week.length} việc`} no={9} title="Kế hoạch tuần tới">
+        <Box aside={`${sec.next_week.length} việc`} no={9} title="Kế hoạch tuần tới" id="muc-9">
           {sec.next_week.length ? (
             <ul className={s.issues}>
               {sec.next_week.map((r) => (
@@ -929,7 +922,7 @@ const TeamDashboard = ({
             </div>
           ) : null}
         </Box>
-        <Box no={10} title="Nhận xét, đề xuất của Đội trưởng">
+        <Box no={10} title="Nhận xét, đề xuất của Đội trưởng" id="muc-10">
           <p className={s.pre} style={{ margin: "0 0 8px" }}>
             {data.info.comment || <span className={s.mut}>Chưa có nhận xét.</span>}
           </p>
@@ -972,7 +965,9 @@ const RowList = ({
                 <PctCell value={r.pct} />
               </span>
             </div>
-            {r.v.status_note ? <div className={`${s.sm} ${s.pre}`}>{r.v.status_note}</div> : null}
+            {r.v.cause ? <div className={`${s.sm} ${s.pre}`}><b>Nguyên nhân</b> · {r.v.cause}</div> : null}
+            {r.v.status_note ? <div className={`${s.sm} ${s.pre}`}>{section === "corrective" ? <b>Xử lý · </b> : null}{r.v.status_note}</div> : null}
+            {r.v.outcome ? <div className={`${s.sm} ${s.pre}`}><b>Kết quả xử lý</b> · {r.v.outcome}</div> : null}
             {r.v.owner ? <div className={`${s.mut} ${s.sm}`}>{personText(r.v.owner, names)}</div> : null}
           </li>
         );
@@ -1024,6 +1019,7 @@ const TeamDetail = ({
                 <th>Đạt / Chưa đạt / Theo dõi</th>
                 <td className={s.r}>
                   {i.cmPassed ?? "—"} / {i.cmFailed ?? "—"} / {i.cmMonitoring ?? "—"}
+                  <div>Theo dõi từ kỳ trước · {i.cmCarry ?? 0}</div>
                 </td>
                 <th>Ngày làm việc còn lại</th>
                 <td className={s.r}>{view.bddk.workDaysLeft ?? "—"}</td>
@@ -1088,6 +1084,8 @@ const TeamDetail = ({
                                 <PctCell value={r.pct} />
                               ) : key === "owner" ? (
                                 personText(r.v.owner ?? "", names)
+                              ) : key === "photo_link" ? (
+                                r.v.photo_link ? <ProjectPhoto className="h-24 w-32" src={r.v.photo_link} title={r.v.title} /> : "—"
                               ) : DATE_COLS.has(key) ? (
                                 fmtDate(r.v[key])
                               ) : key === "month" && r.v.month ? (

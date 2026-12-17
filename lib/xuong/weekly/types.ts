@@ -20,6 +20,8 @@ export interface WeeklyInfo {
   readonly cmPassed: number | null;
   readonly cmFailed: number | null;
   readonly cmMonitoring: number | null;
+  /** Hạng mục chuyển tiếp còn theo dõi, nằm ngoài tổng phát sinh của tuần. */
+  readonly cmCarry?: number;
   readonly comment: string;
   readonly proposal: string;
   readonly proposalToWorkshop: boolean;

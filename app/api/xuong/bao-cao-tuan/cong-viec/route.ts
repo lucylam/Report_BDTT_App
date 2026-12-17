@@ -10,6 +10,8 @@ import {
   type CreateTaskInput
 } from "@/lib/xuong/weekly/bookServer";
 import { jsonError, withWeekly } from "@/lib/xuong/weekly/http";
+import { isProjectJpeg, isProjectPhotoUrl } from "@/lib/xuong/weekly/photo";
+import { WeeklyUserError } from "@/lib/xuong/weekly/server";
 import { isWeeklyTeam, type WeeklyTeamId } from "@/lib/xuong/weekly/template";
 import type { WeeklyTaskKind, WeeklyTaskState } from "@/lib/xuong/weekly/types";
 import type { WeeklyLedgerResponse } from "@/lib/xuong/weekly/view";
@@ -33,7 +35,14 @@ const sanitizeDetail = (raw: unknown): Record<string, string> => {
   if (!raw || typeof raw !== "object") return {};
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-    if (typeof k === "string" && k.length <= 40) out[k] = asText(v, 2000);
+    if (k === "photo_link") {
+      if (typeof v !== "string" || (v && !isProjectPhotoUrl(v) && !isProjectJpeg(v))) {
+        throw new WeeklyUserError("Ảnh dự án không hợp lệ. Chọn lại ảnh hoặc nhập liên kết HTTPS.");
+      }
+      out[k] = v;
+    } else if (k.length <= 40) {
+      out[k] = asText(v, 2000);
+    }
   }
   return out;
 };

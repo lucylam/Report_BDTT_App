@@ -12,7 +12,7 @@ import type { XuongMe } from "@/hooks/useXuongMe";
 import { getXuongToday } from "@/lib/xuong/permissions";
 import { isIsoWeek } from "@/lib/xuong/weekly/week";
 
-type TabKey = "doi" | "xuong" | "nguon";
+type TabKey = "doi" | "xuong" | "gdnm" | "nguon";
 
 interface TabDef {
   readonly key: TabKey;
@@ -23,6 +23,7 @@ interface TabDef {
 const TABS: readonly TabDef[] = [
   { key: "doi", label: "Báo cáo đội", description: "Sổ công việc sống hàng tuần của đội chuyên môn." },
   { key: "xuong", label: "Tổng quan Xưởng", description: "Tổng hợp tự động từ báo cáo các đội đã gửi trong tuần." },
+  { key: "gdnm", label: "Báo cáo gửi GĐNM", description: "Xem toàn bộ báo cáo của Xưởng và tải ảnh PNG để gửi Ban Giám đốc Nhà máy." },
   { key: "nguon", label: "Nguồn Sheet (dự phòng)", description: "Cấu hình Google Sheet dự phòng cho đội (nếu dùng)." }
 ];
 
@@ -36,7 +37,7 @@ const visibleTabs = (me: XuongMe, today: string): readonly TabDef[] => {
   const team = xuong || ["tbch", "tbhtdk", "tbdl"].includes(me.actor.unitId ?? "");
   // 17/12/2026: mọi CBCNV xem Tổng quan Xưởng (chỉ tuần Quản đốc đã duyệt, chỉ đọc).
   const staff = xuong || Boolean(me.actor.unitId);
-  return TABS.filter((tab) => (tab.key === "doi" ? team : tab.key === "xuong" ? staff : xuong || admin));
+  return TABS.filter((tab) => (tab.key === "doi" ? team : tab.key === "xuong" || tab.key === "gdnm" ? staff : xuong || admin));
 };
 
 const XuongWeeklyPage = (): React.ReactElement => {
@@ -92,8 +93,11 @@ const XuongWeeklyPage = (): React.ReactElement => {
                 unitId={unitId}
                 week={week}
               />
-            ) : tab.key === "xuong" ? (
+            ) : tab.key === "xuong" || tab.key === "gdnm" ? (
               <WeeklyXuongTab
+                key={week ?? "latest"}
+                forDirector={tab.key === "gdnm"}
+                onOpenReport={() => navigate({ tab: "gdnm" })}
                 onOpenTeam={(id, w) => navigate({ tab: tabs[0].key === "doi" ? null : "doi", donVi: id, tuan: w })}
                 onWeek={(w) => navigate({ tuan: w })}
                 week={week}

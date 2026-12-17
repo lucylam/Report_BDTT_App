@@ -28,7 +28,8 @@ import {
   type WeeklyAction,
   type XuongWeeklyAction
 } from "@/lib/xuong/weekly/access";
-import { computeTeamWeek, computeXuongWeek, pctOf } from "@/lib/xuong/weekly/compute";
+import { officialVnHolidaysForYear } from "@/lib/xuong/leave/vnHolidays";
+import { computeTeamWeek, composeXuongSnapshot, pctOf, snapshotTeams, type XuongSnapshot } from "@/lib/xuong/weekly/compute";
 import {
   buildWeeklyDataFromBook,
   DEFAULT_BDDK_GROUPS,
@@ -53,7 +54,7 @@ import type {
 } from "@/lib/xuong/weekly/types";
 import { isWeeklyLocked } from "@/lib/xuong/weekly/types";
 import type { WeeklyAuditItem, WeeklyHistoryItem, WeeklyTeamRef, WeeklyTeamResponse, WeeklyXuongResponse } from "@/lib/xuong/weekly/view";
-import { isoWeekOf, weekDeadline, weekFriday, type IsoWeek } from "@/lib/xuong/weekly/week";
+import { isIsoWeek, isoWeekOf, weekDeadline, weekFriday, weekMonth, type IsoWeek } from "@/lib/xuong/weekly/week";
 import type { XuongActor } from "@/lib/xuong/types";
 import { listTestNotifications, markTestNotificationsRead, pushTestNotification, resetTestNotifications, testRoleHolders } from "@/lib/xuong/testNotifyStore";
 import { weeklyNotice } from "@/lib/xuong/weekly/notify";
@@ -110,6 +111,7 @@ interface LocalReport {
   cmPassed: number | null;
   cmFailed: number | null;
   cmMonitoring: number | null;
+  cmCarry?: number;
   comment: string;
   proposal: string;
   proposalToWorkshop: boolean;
@@ -131,6 +133,7 @@ interface LocalTestDb {
   tasks: WeeklyTaskRecord[];
   months: Record<string, WeeklyMonthRow[]>;
   prReports: Record<string, PrReportRecord>;
+  prSnapshots?: Record<string, XuongSnapshot>;
 }
 
 const TEAMS: readonly WeeklyTeamRef[] = [
@@ -276,6 +279,7 @@ const createSeedDb = (): LocalTestDb => {
       cmPassed: info.cmPassed,
       cmFailed: info.cmFailed,
       cmMonitoring: info.cmMonitoring,
+      cmCarry: info.cmCarry ?? 0,
       comment: info.comment,
       proposal: info.proposal,
       proposalToWorkshop: info.proposalToWorkshop,
@@ -323,14 +327,20 @@ export const loadTestDb = (): LocalTestDb => {
   return fresh;
 };
 
-export const saveTestDb = (db: LocalTestDb): void => {
-  if (typeof window === "undefined") return;
+export const saveTestDb = (db: LocalTestDb): boolean => {
+  if (typeof window === "undefined") return false;
   try {
     window.localStorage.setItem(TEST_DB_KEY, JSON.stringify(db));
+    return true;
   } catch {
-    // ignore quota error
+    return false;
   }
 };
+
+const testStorageError = (): Response => jsonRes({
+  ok: false,
+  error: "Bộ nhớ Test trên máy đã đầy hoặc bị chặn. Chưa lưu thay đổi. Hãy giảm số ảnh hoặc đặt lại dữ liệu mẫu nếu không cần giữ bản cũ."
+}, 507);
 
 export const resetTestDb = (): void => {
   saveTestDb(createSeedDb());
@@ -367,6 +377,7 @@ const compileReport = (db: LocalTestDb, unitId: WeeklyTeamId, week: IsoWeek) => 
     cmPassed: rep?.cmPassed ?? null,
     cmFailed: rep?.cmFailed ?? null,
     cmMonitoring: rep?.cmMonitoring ?? null,
+    cmCarry: rep?.cmCarry ?? 0,
     comment: rep?.comment ?? "",
     proposal: rep?.proposal ?? "",
     proposalToWorkshop: Boolean(rep?.proposalToWorkshop)
@@ -387,6 +398,25 @@ const historyReportsFor = (db: LocalTestDb, unitId: WeeklyTeamId, week: IsoWeek)
   Object.values(db.reports)
     .filter((r) => r.unitId === unitId && r.week < week)
     .sort((a, b) => b.week.localeCompare(a.week));
+
+const holidaysForWeek = (week: IsoWeek) =>
+  new Set(officialVnHolidaysForYear(Number(weekMonth(week).slice(0, 4))).map((item) => item.day));
+
+const compileWorkshop = (db: LocalTestDb, week: IsoWeek): XuongSnapshot => {
+  const sent = Object.values(db.reports).filter((r) => isWeeklyLocked(r.status) && r.snapshot);
+  const reports = sent.filter((r) => r.week === week).map((r) => ({
+    unitId: r.unitId,
+    status: r.status,
+    sentAt: r.sentAt,
+    lateMinutes: 0,
+    stored: r.snapshot
+  }));
+  const history = sent.flatMap((r) => r.week < week && r.snapshot
+    ? [{ unitId: r.unitId, week: r.week, info: r.snapshot.data.info, groups: r.snapshot.data.bddkGroups }]
+    : []
+  );
+  return composeXuongSnapshot(week, TEAMS, reports, history, holidaysForWeek(week));
+};
 
 /** Xử lý mọi request /api/xuong/* trong Chế độ Test. Trả null nếu để đi qua mạng thật. */
 export const handleTestApiRequest = async (
@@ -485,7 +515,7 @@ export const handleTestApiRequest = async (
     const week = url.searchParams.get("tuan") ?? (sentOnly ? (sentWeeks.find((w) => w <= currentWeek) ?? sentWeeks[0]) : currentWeek);
     if (sentOnly && !sentWeeks.includes(week)) return jsonRes({ ok: false, error: "Đội trưởng chưa gửi báo cáo tuần này." }, 403);
     const compiled = compileReport(db, unitId, week);
-    const histReps = historyReportsFor(db, unitId, week);
+    const histReps = historyReportsFor(db, unitId, week).filter((r) => !sentOnly || isWeeklyLocked(r.status));
     const histInputs = histReps.map((r) => ({ week: r.week, data: (r.snapshot ?? compileReport(db, unitId, r.week)).data }));
     const view = computeTeamWeek({
       week,
@@ -493,9 +523,9 @@ export const handleTestApiRequest = async (
       issues: compiled.issues,
       status: compiled.rep?.status ?? "draft",
       history: histInputs,
-      holidays: new Set()
+      holidays: holidaysForWeek(week)
     });
-    const historyItems: WeeklyHistoryItem[] = (sentOnly ? histReps.filter((r) => isWeeklyLocked(r.status)) : histReps).map((r) => {
+    const historyItems: WeeklyHistoryItem[] = histReps.map((r) => {
       const info = (r.snapshot?.data ?? compileReport(db, unitId, r.week).data).info;
       return {
         week: r.week,
@@ -549,7 +579,7 @@ export const handleTestApiRequest = async (
       source: { configured: false, enabled: false, lastSyncAt: null, lastStatus: null },
       names: NAMES,
       bddkGroups: compiled.data.bddkGroups,
-      tasks: compiled.tasks,
+      tasks: sentOnly ? undefined : compiled.tasks,
       nextWeekLeaves: compiled.data.nextWeekLeaves,
       members
     };
@@ -566,6 +596,7 @@ export const handleTestApiRequest = async (
       cmPassed?: number | null;
       cmFailed?: number | null;
       cmMonitoring?: number | null;
+      cmCarry?: number;
       comment?: string;
       proposal?: string;
       proposalToWorkshop?: boolean;
@@ -587,6 +618,7 @@ export const handleTestApiRequest = async (
       cmPassed: b.cmPassed ?? null,
       cmFailed: b.cmFailed ?? null,
       cmMonitoring: b.cmMonitoring ?? null,
+      cmCarry: Number.isSafeInteger(b.cmCarry) ? Math.max(0, b.cmCarry ?? 0) : cur?.cmCarry ?? 0,
       comment: b.comment ?? "",
       proposal: b.proposal ?? "",
       proposalToWorkshop: Boolean(b.proposalToWorkshop),
@@ -597,6 +629,8 @@ export const handleTestApiRequest = async (
       receivedByName: cur?.receivedByName ?? null,
       returnedAt: cur?.returnedAt ?? null,
       returnReason: cur?.returnReason ?? null,
+      revisions: cur?.revisions,
+      reopenNote: cur?.reopenNote,
       audit: [{ at: now, actorName: actor.fullName, text: "Lưu số liệu tuần (Test)" }, ...(cur?.audit ?? [])]
     };
     if (b.monthUpdates?.length) {
@@ -608,7 +642,7 @@ export const handleTestApiRequest = async (
       }
       db.months[b.donVi] = list;
     }
-    saveTestDb(db);
+    if (!saveTestDb(db)) return testStorageError();
     return jsonRes({ ok: true, reportId: db.reports[key].id });
   }
 
@@ -656,7 +690,7 @@ export const handleTestApiRequest = async (
         };
       });
       db.tasks.push(...added);
-      saveTestDb(db);
+      if (!saveTestDb(db)) return testStorageError();
       return jsonRes({ ok: true, tasks: added });
     }
     if (method === "PATCH") {
@@ -696,7 +730,7 @@ export const handleTestApiRequest = async (
         lastConfirmedWeek: b.noChangeWeek ?? cur.lastConfirmedWeek,
         updatedAt: now
       };
-      saveTestDb(db);
+      if (!saveTestDb(db)) return testStorageError();
       return jsonRes({ ok: true, task: db.tasks[idx] });
     }
     if (method === "DELETE") {
@@ -704,7 +738,7 @@ export const handleTestApiRequest = async (
       const id = url.searchParams.get("id") ?? "";
       if (!canEditWeeklyBook(actor, unitId, today)) return jsonRes({ ok: false, error: "Không có quyền xóa." }, 403);
       db.tasks = db.tasks.map((t) => (t.id === id && t.orgUnitId === unitId ? { ...t, state: "huy" } : t));
-      saveTestDb(db);
+      if (!saveTestDb(db)) return testStorageError();
       return jsonRes({ ok: true });
     }
   }
@@ -739,6 +773,7 @@ export const handleTestApiRequest = async (
       cmPassed: null,
       cmFailed: null,
       cmMonitoring: null,
+      cmCarry: 0,
       comment: "",
       proposal: "",
       proposalToWorkshop: false,
@@ -751,6 +786,7 @@ export const handleTestApiRequest = async (
       returnReason: null,
       audit: []
     };
+    let notification: Parameters<typeof pushTestNotification>[0] | undefined;
     if (b.action === "submit") {
       const resubmit = Boolean(base.sentAt);
       base.status = "pending";
@@ -761,11 +797,11 @@ export const handleTestApiRequest = async (
       base.receivedAt = null;
       base.receivedByName = null;
       base.audit.unshift({ at: now, actorName: actor.fullName, text: resubmit ? "Đội trưởng gửi lại bản cập nhật" : "Đội trưởng gửi Quản đốc" });
-      pushTestNotification({
+      notification = {
         roles: [{ role: "manager" }, { role: "deputy_manager" }],
         excludeId: actor.employeeId,
         notice: weeklyNotice({ kind: resubmit ? "resubmitted" : "submitted", unitId: b.donVi, teamName, week: b.tuan, actorName: actor.fullName, note: resubmit ? base.reopenNote ?? null : null })
-      });
+      };
       base.reopenNote = null;
     } else if (b.action === "reopen") {
       // Cập nhật sau khi gửi: bản đã gửi giữ lại trong lịch sử.
@@ -779,14 +815,15 @@ export const handleTestApiRequest = async (
       base.receivedByName = actor.fullName;
       base.audit.unshift({ at: now, actorName: actor.fullName, text: "Quản đốc đã xem" });
       const head = testRoleHolders([{ role: "unit_head", scopeUnitId: b.donVi }]);
-      pushTestNotification({
+      notification = {
         employeeIds: head,
         excludeId: actor.employeeId,
         notice: weeklyNotice({ kind: "seen", unitId: b.donVi, teamName, week: b.tuan, actorName: actor.fullName })
-      });
+      };
     }
     db.reports[key] = base;
-    saveTestDb(db);
+    if (!saveTestDb(db)) return testStorageError();
+    if (notification) pushTestNotification(notification);
     return jsonRes({ ok: true });
   }
 
@@ -803,24 +840,9 @@ export const handleTestApiRequest = async (
       if (approvedOnly && !approvedWeeks.length) return jsonRes({ ok: false, error: "Chưa có báo cáo Xưởng nào được Quản đốc duyệt." }, 403);
       const week = url.searchParams.get("tuan") ?? (approvedOnly ? (approvedWeeks.find((w) => w <= currentWeek) ?? approvedWeeks[0]) : currentWeek);
       if (approvedOnly && !approvedWeeks.includes(week)) return jsonRes({ ok: false, error: "Báo cáo Xưởng tuần này chưa được Quản đốc duyệt." }, 403);
-      const inputs = TEAMS.map((team) => {
-        const compiled = compileReport(db, team.id as WeeklyTeamId, week);
-        const rep = compiled.rep;
-        const histReps = historyReportsFor(db, team.id as WeeklyTeamId, week);
-        const histInputs = histReps.map((r) => ({ week: r.week, data: (r.snapshot ?? compileReport(db, team.id as WeeklyTeamId, r.week)).data }));
-        const view = rep
-          ? computeTeamWeek({ week, data: compiled.data, issues: compiled.issues, status: rep.status, history: histInputs, holidays: new Set() })
-          : null;
-        return {
-          unitId: team.id,
-          name: team.name,
-          status: rep?.status ?? null,
-          sentAt: rep?.sentAt ?? null,
-          lateMinutes: 0,
-          view,
-          data: rep ? compiled.data : null
-        };
-      });
+      if (!isIsoWeek(week)) return jsonRes({ ok: false, error: "Tuần không hợp lệ (yyyy-Www)." }, 400);
+      const frozen = db.prReports[week]?.status === "da_gui" ? db.prSnapshots?.[week] : null;
+      const snapshot = frozen ?? compileWorkshop(db, week);
       const allWeeks = [...new Set([currentWeek, week, ...Object.values(db.reports).map((r) => r.week)])].sort().reverse();
       const body: WeeklyXuongResponse = {
         ok: true,
@@ -828,21 +850,8 @@ export const handleTestApiRequest = async (
         currentWeek,
         weeks: approvedOnly ? approvedWeeks : allWeeks,
         permissions: weeklyPermissions(actor, actor.unitId ?? "", today),
-        teams: inputs.map((t) => ({
-          unitId: t.unitId,
-          name: t.name,
-          status: t.status,
-          sentAt: t.sentAt,
-          lateMinutes: 0,
-          bddkPct: t.view && t.data?.info.pmPlanned !== null ? pctOf(t.view.bddk.th, t.view.bddk.kh) : null,
-          paceLabel: t.view?.bddk.pace.label ?? null,
-          paceTone: t.view?.bddk.pace.tone ?? null,
-          scdxPct: t.view?.scdx.pct ?? null,
-          notOk: t.view?.notOk.length ?? 0,
-          backlog: t.view?.backlog.open.length ?? 0,
-          cutoff: t.view?.bddk.cutoff ?? null
-        })),
-        view: computeXuongWeek(week, inputs),
+        teams: snapshotTeams(snapshot, TEAMS),
+        view: snapshot.view,
         prReport: db.prReports[week] ?? null,
         names: NAMES
       };
@@ -866,7 +875,7 @@ export const handleTestApiRequest = async (
         approvedAt: cur?.approvedAt ?? null,
         frozen: false
       };
-      saveTestDb(db);
+      if (!saveTestDb(db)) return testStorageError();
       return jsonRes({ ok: true });
     }
     if (method === "POST") {
@@ -889,13 +898,19 @@ export const handleTestApiRequest = async (
       const err = xuongTransitionError(b.action, cur.status);
       if (err) return jsonRes({ ok: false, error: err }, 409);
       const now = new Date().toISOString();
+      if (b.action === "duyet") {
+        db.prSnapshots ??= {};
+        db.prSnapshots[b.tuan] = compileWorkshop(db, b.tuan);
+      } else if (b.action === "tra_lai" && db.prSnapshots) {
+        delete db.prSnapshots[b.tuan];
+      }
       db.prReports[b.tuan] =
         b.action === "chuyen_qd"
           ? { ...cur, status: "cho_qd", submittedByName: actor.fullName, submittedAt: now }
           : b.action === "duyet"
             ? { ...cur, status: "da_gui", approvedByName: actor.fullName, approvedAt: now, frozen: true }
             : { ...cur, status: "nhap", frozen: false };
-      saveTestDb(db);
+      if (!saveTestDb(db)) return testStorageError();
       return jsonRes({ ok: true });
     }
   }

@@ -61,7 +61,9 @@ export const GET = (request: Request): Promise<NextResponse> =>
     if (sentOnly && !weeksOfUnit.length) return jsonError(403, "Đội trưởng chưa gửi báo cáo tuần nào.");
     const week = weekParam ?? (sentOnly ? (weeksOfUnit.find((w) => w <= currentWeek) ?? weeksOfUnit[0]) : currentWeek);
     if (sentOnly && !weeksOfUnit.includes(week)) return jsonError(403, "Đội trưởng chưa gửi báo cáo tuần này.");
-    const [report, history] = await Promise.all([loadReport(supabase, unitId, week), loadHistoryReports(supabase, [unitId], week)]);
+    const [report, previous] = await Promise.all([loadReport(supabase, unitId, week), loadHistoryReports(supabase, [unitId], week)]);
+    if (sentOnly && (!report || !isWeeklyLocked(report.status))) return jsonError(403, "Đội trưởng chưa gửi báo cáo tuần này.");
+    const history = sentOnly ? previous.filter((h) => isWeeklyLocked(h.status)) : previous;
     const prevReport = history.find((h) => h.iso_week === shiftWeek(week, -1)) ?? history[0] ?? null;
 
     const locked = Boolean(report && isWeeklyLocked(report.status));
@@ -107,7 +109,7 @@ export const GET = (request: Request): Promise<NextResponse> =>
       data,
       issues,
       view,
-      history: (sentOnly ? history.filter((h) => isWeeklyLocked(h.status)) : history).map(toHistoryItem),
+      history: history.map(toHistoryItem),
       audit: report ? await loadReportAudit(supabase, report.id, names) : [],
       source: toSourceInfo(sources.find((s) => s.org_unit_id === unitId)),
       names,

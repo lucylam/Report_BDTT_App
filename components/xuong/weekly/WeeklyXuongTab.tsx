@@ -2,15 +2,20 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Badge, Button } from "@/components/ui";
-import { V10DonutCard, V10KpiCard, V10RoundedBarChart, V10WorkflowStepper, type V10WorkflowStep } from "@/components/v10/V10Visuals";
+import { V10KpiCard, V10RoundedBarChart, V10WorkflowStepper, type V10WorkflowStep } from "@/components/v10/V10Visuals";
 import { fetchJson, Toast, useToast } from "@/components/xuong/leave/shared";
 import type { Tone } from "@/lib/xuong/weekly/compute";
-import { exportXuongWeeklyXlsx } from "@/lib/xuong/weekly/export";
+import dynamic from "next/dynamic";
+import { ProjectPhoto } from "./ProjectPhoto";
+import { percentText } from "./chartOptions";
+import { PeriodChart, RepairPie } from "./ReportCharts";
 import { PR_STATUS_LABELS, type PrReportStatus } from "@/lib/xuong/weekly/types";
 import type { WeeklyXuongResponse } from "@/lib/xuong/weekly/view";
 import { weekLabel } from "@/lib/xuong/weekly/week";
-import { Box, Columns, fmtDate, fmtDateTime, HBars, LineMini, Loading, TableView, ToneBadge, vn, weekShort, WeeklyStatusBadge } from "./parts";
+import { Box, fmtDate, fmtDateTime, HBars, Loading, ToneBadge, vn, WeeklyStatusBadge } from "./parts";
 import s from "./weekly.module.css";
+
+const DirectorReport = dynamic(() => import("./DirectorReport").then(m => m.DirectorReport), { ssr: false, loading: () => <Loading /> });
 
 const PR_TONE: Readonly<Record<PrReportStatus, "neutral" | "info" | "success">> = {
   nhap: "neutral",
@@ -21,10 +26,14 @@ const PR_TONE: Readonly<Record<PrReportStatus, "neutral" | "info" | "success">> 
 /** Tổng quan Xưởng (docs/07 mục 2): tự cộng từ báo cáo đội đã gửi; người tổng hợp không gõ lại số. */
 export const WeeklyXuongTab = ({
   week,
+  forDirector,
+  onOpenReport,
   onWeek,
   onOpenTeam
 }: {
   readonly week: string | null;
+  readonly forDirector: boolean;
+  readonly onOpenReport: () => void;
   readonly onWeek: (week: string) => void;
   readonly onOpenTeam: (unitId: string, week: string) => void;
 }): React.ReactElement => {
@@ -61,7 +70,12 @@ export const WeeklyXuongTab = ({
   const m = Number(v.month.slice(5));
   const teamName = (id: string | null): string => d.teams.find((t) => t.unitId === id)?.name ?? id ?? "";
 
-  const saveDraft = async (): Promise<void> => {
+  const unsaved = prStatus !== "da_gui" && (
+    backlogText !== (pr?.backlogText || v.backlog.sentence) ||
+    highlights !== (pr?.highlights || "") || qdComment !== (pr?.qdComment || "")
+  );
+
+  const saveDraft = async (): Promise<boolean> => {
     setBusy(true);
     const r = await fetchJson<{ ok: true }>("/api/xuong/bao-cao-tuan/xuong", {
       method: "PUT",
@@ -70,9 +84,11 @@ export const WeeklyXuongTab = ({
     setBusy(false);
     toast.show(r.ok ? "Đã lưu bản soạn Báo cáo Xưởng" : r.error);
     if (r.ok) await load();
+    return r.ok;
   };
 
   const actPr = async (action: "chuyen_qd" | "duyet" | "tra_lai"): Promise<void> => {
+    if (unsaved && !(await saveDraft())) return;
     setBusy(true);
     const r = await fetchJson<{ ok: true }>("/api/xuong/bao-cao-tuan/xuong", {
       method: "POST",
@@ -113,8 +129,7 @@ export const WeeklyXuongTab = ({
     }
   ];
 
-  return (
-    <div className={s.dash}>
+  const toolbar = (
       <div className={`v10-toolbar justify-between ${s.noPrint}`}>
         <div className="flex flex-wrap items-center gap-2.5">
           <label className="flex items-center gap-2 text-[0.7812rem] font-medium">
@@ -130,15 +145,28 @@ export const WeeklyXuongTab = ({
           </label>
           <Badge tone={PR_TONE[prStatus]}>{PR_STATUS_LABELS[prStatus]}</Badge>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Button onClick={() => exportXuongWeeklyXlsx(d.week, d.teams, v, pr, d.names)} size="sm" variant="secondary">
-            Xuất Excel
-          </Button>
-          <Button onClick={() => window.print()} size="sm" variant="secondary">
-            In
-          </Button>
-        </div>
+        {!forDirector && <div className="flex flex-wrap items-center gap-1.5">
+          <Button onClick={onOpenReport} size="sm">Xem bản gửi &amp; xuất ảnh</Button>
+          <Button onClick={() => window.print()} size="sm" variant="secondary">In</Button>
+        </div>}
       </div>
+  );
+
+  if (forDirector) return (
+    <div className={s.dash}>
+      {toolbar}
+      {unsaved ? (
+        <Alert tone="warning">
+          Có nội dung chưa lưu trong Tổng quan Xưởng.{" "}
+          <Button disabled={busy} size="sm" onClick={() => void saveDraft()}>Lưu để xem bản mới</Button>
+        </Alert>
+      ) : <DirectorReport data={d} />}
+      <Toast message={toast.message} />
+    </div>
+  );
+  return (
+    <div className={s.dash}>
+      {toolbar}
       <V10WorkflowStepper steps={xuongWorkflowSteps} />
       <div className={s.band}>
         <div>
@@ -167,7 +195,7 @@ export const WeeklyXuongTab = ({
         />
         <V10KpiCard
           deltaLabel={`${v.scdx.dat}/${v.scdx.total} đạt · ${v.scdx.theoDoi} theo dõi`}
-          deltaTone={v.notOk.length > 0 ? "warning" : "positive"}
+          deltaTone={v.scdx.chuaDat > 0 ? "warning" : "positive"}
           icon="check"
           index={1}
           label="SCĐX đạt tuần"
@@ -180,7 +208,7 @@ export const WeeklyXuongTab = ({
           icon="list"
           index={2}
           label="Tồn đọng BDĐK"
-          sparkline={[12, 10, 9, 8, v.backlog.total]}
+          sparkline={[v.backlog.total]}
           value={`${v.backlog.total} mục`}
         />
         <V10KpiCard
@@ -189,7 +217,7 @@ export const WeeklyXuongTab = ({
           icon="workorder"
           index={3}
           label="Đội đã gửi"
-          sparkline={[1, 2, 2, 3, v.counted.length]}
+          sparkline={[v.counted.length]}
           value={`${v.counted.length}/${d.teams.length}`}
         />
       </div>
@@ -207,24 +235,15 @@ export const WeeklyXuongTab = ({
           subtitle="Tỷ lệ hoàn thành BDĐK tháng của từng đội"
           title="So sánh tiến độ các đội"
         />
-        <V10DonutCard
-          className="xl:col-span-5"
-          slices={[
-            { name: "Đạt", value: v.scdx.dat, color: "#10b981" },
-            { name: "Theo dõi", value: v.scdx.theoDoi, color: "#f59e0b" },
-            { name: "Chưa đạt", value: v.notOk.length, color: "#ef4444" }
-          ]}
-          subtitle="Tổng hợp sự cố đột xuất toàn Xưởng"
-          title="Cơ cấu xử lý SCĐX tuần"
-          totalLabel="Tổng SCĐX"
-          totalValue={v.scdx.total}
-        />
+        <div className="min-w-0 xl:col-span-5"><RepairPie scdx={v.scdx} /></div>
       </div>
 
       <div className="v10-card flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 text-xs text-[var(--text-muted)]">
         <span>
           <b className="text-[var(--foreground)]">Chưa thực hiện:</b> {vn(v.bddk.notDone, 0)} WO
         </span>
+        <span><b>Ngày làm việc còn lại:</b> {v.workDaysLeft ?? "—"}</span>
+        <span><b>SCĐX còn xử lý:</b> {v.scdx.chuaDat + v.scdx.theoDoi + (v.scdx.carry ?? 0)} mục (chuyển tiếp {v.scdx.carry ?? 0})</span>
         {v.bddk.expected !== null ? (
           <span>
             <b className="text-[var(--foreground)]">Nhịp đều kỳ vọng:</b> {vn(v.bddk.expected)}%
@@ -263,6 +282,11 @@ export const WeeklyXuongTab = ({
         ))}
       </div>
 
+      <div className={s.chartPair}>
+        <PeriodChart view={v} series="bddkMonth" />
+        <PeriodChart view={v} series="bddkYear" />
+      </div>
+
       <div className={s.row2}>
         <Box aside={`${v.attention.length} việc · bấm để mở báo cáo đội`} title="Cần chú ý">
           {v.attention.length ? (
@@ -289,104 +313,19 @@ export const WeeklyXuongTab = ({
             <ToneBadge tone="good">Không có việc cần chú ý</ToneBadge>
           )}
         </Box>
-        <div className={s.stack}>
-          <Box aside="cộng 3 đội" no={1} title="BDĐK theo tuần trong tháng">
-            {v.weeksInMonth.length ? (
-              <>
-                <Columns
-                  items={v.weeksInMonth.map((w) => ({ key: w.week, label: weekShort(w.week), value: w.done, current: w.week === d.week, title: `${weekLabel(w.week)}: thực hiện ${w.done}, lũy kế ${w.cum}` }))}
-                  label="BDĐK Xưởng thực hiện theo tuần"
-                />
-                <TableView>
-                  <table className={s.t}>
-                    <thead>
-                      <tr>
-                        <th>Tuần</th>
-                        <th className={s.r}>Thực hiện</th>
-                        <th className={s.r}>Lũy kế</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {v.weeksInMonth.map((w) => (
-                        <tr key={w.week}>
-                          <td>{weekLabel(w.week)}</td>
-                          <td className={s.r}>{w.done}</td>
-                          <td className={s.r}>{w.cum}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </TableView>
-              </>
-            ) : (
-              <p className={`${s.mut} ${s.sm}`}>Chưa có số.</p>
-            )}
-          </Box>
-          <Box no={4} title="SCĐX theo tuần (Xưởng)">
-            {v.scdxTrend.length ? (
-              <Columns
-                items={v.scdxTrend.map((w) => ({ key: w.week, label: weekShort(w.week), value: w.total, current: w.week === d.week, title: `Tuần ${w.week.slice(6)}: ${w.total} hạng mục, đạt ${w.dat}` }))}
-                label="SCĐX Xưởng theo tuần"
-              />
-            ) : (
-              <p className={`${s.mut} ${s.sm}`}>Chưa có số.</p>
-            )}
-          </Box>
-        </div>
-      </div>
-
-      <div className={s.row3}>
         <Box aside={`${v.backlog.total} mục`} no={3} title="Tồn đọng BDĐK theo lý do">
-          <p className={s.sm} style={{ marginTop: 0 }}>
-            {v.backlog.sentence}
-          </p>
+          <p className={s.sm}>{v.backlog.sentence}</p>
           <HBars rows={v.backlog.byReason} unit="mục" />
         </Box>
-        <Box aside={`${vn(v.year.pct)}% · ${vn(v.year.th, 0)}/${vn(v.year.kh, 0)} WO`} no={2} title="Lũy kế năm BDĐK">
-          <LineMini label="Đường % BDĐK Xưởng theo tháng đã chốt" points={v.year.months.filter((x) => x.thang < v.month).map((x) => ({ x: x.thang.slice(5), y: x.pct }))} />
-          <p className={`${s.mut} ${s.sm}`} style={{ margin: "4px 0 0" }}>
-            Tháng {m} đang thực hiện ({vn(v.bddk.pct)}%), chưa vẽ vào đường.
-          </p>
-          <TableView>
-            <table className={s.t}>
-              <thead>
-                <tr>
-                  <th>Tháng</th>
-                  <th className={s.r}>KH</th>
-                  <th className={s.r}>TH</th>
-                  <th className={s.r}>%</th>
-                </tr>
-              </thead>
-              <tbody>
-                {v.year.months.map((x) => (
-                  <tr key={x.thang}>
-                    <td>{`${x.thang.slice(5)}/${x.thang.slice(0, 4)}`}</td>
-                    <td className={s.r}>{vn(x.kh, 0)}</td>
-                    <td className={s.r}>{vn(x.th, 0)}</td>
-                    <td className={s.r}>{vn(x.pct)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableView>
-        </Box>
-        <Box aside={`${v.toXuong.length} mục`} no={7} title="Đưa lên Xưởng">
-          {v.toXuong.length ? (
-            <ul className={s.issues}>
-              {v.toXuong.map((x, i) => (
-                <li key={i}>
-                  <Badge tone={x.kind === "proposal" ? "info" : "neutral"}>{x.kind === "proposal" ? "Đề xuất" : "Dự án"}</Badge> <b>{x.title}</b>
-                  {x.pct !== null ? ` · ${vn(x.pct, 0)}%` : ""}
-                  <div className={`${s.mut} ${s.sm}`}>{teamName(x.unitId)}</div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className={`${s.mut} ${s.sm}`}>Không có.</p>
-          )}
-        </Box>
       </div>
 
+      <div className={s.chartPair}>
+        <PeriodChart view={v} series="scdxMonth" />
+        <PeriodChart view={v} series="scdxYear" />
+      </div>
+      {v.notOk.length !== v.scdx.chuaDat && <Alert tone="warning">
+        SCĐX chưa đạt: số liệu tuần ghi {v.scdx.chuaDat}, có {v.notOk.length} dòng chi tiết. Cần đối chiếu trước khi chốt.
+      </Alert>}
       <Box aside={`${v.notOk.length} hạng mục`} no={6} title="Hạng mục SCĐX chưa đạt">
         {v.notOk.length ? (
           <div className={s.scroll}>
@@ -396,7 +335,9 @@ export const WeeklyXuongTab = ({
                   <th>Đội</th>
                   <th>Hạng mục</th>
                   <th>Nội dung</th>
-                  <th>Tình hình</th>
+                  <th>Nguyên nhân</th>
+                  <th>Nội dung xử lý</th>
+                  <th>Kết quả</th>
                   <th className={s.r}>%</th>
                   <th>Phụ trách</th>
                 </tr>
@@ -407,7 +348,9 @@ export const WeeklyXuongTab = ({
                     <td className={s.nw}>{teamName(unitId)}</td>
                     <td>{row.v.item_tag}</td>
                     <td className={s.pre}>{row.v.content}</td>
+                    <td className={s.pre}>{row.v.cause || "—"}</td>
                     <td className={s.pre}>{row.v.status_note}</td>
+                    <td className={s.pre}>{row.v.outcome || "—"}</td>
                     <td className={s.r}>{row.pct ?? "—"}</td>
                     <td>
                       {(row.v.owner ?? "")
@@ -423,8 +366,40 @@ export const WeeklyXuongTab = ({
             </table>
           </div>
         ) : (
-          <ToneBadge tone="good">Không có hạng mục chưa đạt</ToneBadge>
+          <ToneBadge tone={v.scdx.chuaDat ? "warn" : "good"}>{v.scdx.chuaDat ? "Chưa có dòng chi tiết" : "Không có hạng mục chưa đạt"}</ToneBadge>
         )}
+      </Box>
+      <Box no={7} title="Đưa lên Xưởng" aside={`${v.toXuong.length} mục`}>
+        {v.toXuong.map((item, i) => (
+          <article key={`${item.unitId}:${item.rowId ?? i}`} className={s.reportProject}>
+            {item.photoLink && <ProjectPhoto src={item.photoLink} title={item.title} className="w-full max-w-60 h-40" />}
+            <div className="min-w-0 flex-1">
+              <div className={s.mut}>{teamName(item.unitId)} · {item.kind === "project" ? "Dự án / Cải tiến" : "Đề xuất"}</div>
+              <b>{item.title}</b>
+              {item.content && <p className={s.pre}>{item.content}</p>}
+              {item.detail && item.kind === "project" && <p className={s.pre}>{item.detail}</p>}
+              {item.milestone && <p>Mốc hoàn thành: {item.milestone}</p>}
+            </div>
+            {item.pct !== null && <div className="grid gap-2 text-right">
+              <b>{percentText(item.pct)}</b>
+              <progress aria-label={item.title} max="100" value={item.pct} className="h-2 w-28 accent-emerald-600" />
+            </div>}
+          </article>
+        ))}
+        {!v.toXuong.length && <p className={s.mut}>Chưa có hạng mục được chọn.</p>}
+      </Box>
+      <Box no={9} title="Kế hoạch tuần tới" aside={`${v.nextWeek?.length ?? 0} việc`}>
+        {v.nextWeek?.length ? <div className={s.scroll}>
+          <table className={s.t}>
+            <thead><tr><th>Đội</th><th>Hạng mục công việc</th><th>Phụ trách</th><th>Thời gian hoàn thành</th></tr></thead>
+            <tbody>{v.nextWeek.map(({unitId,row}) => <tr key={unitId+row.id}>
+              <td>{teamName(unitId)}</td>
+              <td className={s.pre}>{[row.v.content,row.v.note].filter(Boolean).join("\n")}</td>
+              <td>{d.names[row.v.owner] ?? row.v.owner}</td>
+              <td>{row.v.timing || "N/A"}</td>
+            </tr>)}</tbody>
+          </table>
+        </div> : <p className={s.mut}>{v.nextWeek ? "Chưa có kế hoạch từ đội đã gửi." : "Bản chốt cũ chưa lưu kế hoạch."}</p>}
       </Box>
       <Box
         aside={
@@ -459,6 +434,7 @@ export const WeeklyXuongTab = ({
             <textarea
               className="v10-textarea mt-1.5 min-h-24 w-full p-2.5 text-[0.8438rem] font-normal"
               disabled={!d.permissions.composeXuong || prStatus === "da_gui"}
+              maxLength={4000}
               onChange={(e) => setBacklogText(e.target.value)}
               value={backlogText}
             />
@@ -468,6 +444,7 @@ export const WeeklyXuongTab = ({
             <textarea
               className="v10-textarea mt-1.5 min-h-24 w-full p-2.5 text-[0.8438rem] font-normal"
               disabled={!d.permissions.composeXuong || prStatus === "da_gui"}
+              maxLength={4000}
               onChange={(e) => setHighlights(e.target.value)}
               placeholder="Ghi ngắn các sự cố lớn, hạng mục nổi bật…"
               value={highlights}
@@ -478,6 +455,7 @@ export const WeeklyXuongTab = ({
             <textarea
               className="v10-textarea mt-1.5 min-h-24 w-full p-2.5 text-[0.8438rem] font-normal"
               disabled={!d.permissions.approveXuong || prStatus === "da_gui"}
+              maxLength={4000}
               onChange={(e) => setQdComment(e.target.value)}
               placeholder="Nhận xét, chỉ đạo chung của Quản đốc…"
               value={qdComment}

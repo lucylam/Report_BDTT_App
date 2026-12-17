@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Textarea } from "@/components/ui";
-import { V10PillTabs } from "@/components/v10/V10Visuals";
 import { fetchJson } from "@/components/xuong/leave/shared";
 import { KIND_TO_SECTION, parseQuickPasteRows, SECTION_TO_KIND, type WeeklyBookSectionKey } from "@/lib/xuong/weekly/tasks";
 import { WEEKLY_SECTIONS } from "@/lib/xuong/weekly/template";
@@ -16,6 +15,32 @@ import s from "./weekly.module.css";
 
 const BOOK_SECTIONS = WEEKLY_SECTIONS.filter((sec): sec is (typeof WEEKLY_SECTIONS)[number] & { readonly key: WeeklyBookSectionKey } => sec.key !== "pm_monthly");
 
+/** Các mục của trang Nhập tuần theo đúng thứ tự báo cáo 1 → 10 (góp ý Đội trưởng 17/12). */
+type EditorStep = "bddk" | "year" | WeeklyBookSectionKey | "comment";
+
+interface StepGroup {
+  readonly label: string;
+  readonly steps: readonly EditorStep[];
+}
+
+const STEP_GROUPS: readonly StepGroup[] = [
+  { label: "Ⅰ · Bảo dưỡng định kỳ", steps: ["bddk", "year", "pm_backlog"] },
+  { label: "Ⅱ · Sửa chữa & phát sinh", steps: ["corrective", "adhoc", "other"] },
+  { label: "Ⅲ · KHMT, dự án, chuyên ngành", steps: ["targets", "projects", "specialty"] },
+  { label: "Ⅳ · Tuần tới & nhận xét", steps: ["next_week", "comment"] }
+];
+const SHORT_TITLES: Partial<Record<WeeklyBookSectionKey, string>> = {
+  pm_backlog: "Tồn đọng BDĐK",
+  corrective: "Sửa chữa đột xuất",
+  adhoc: "Phát sinh",
+  other: "Công việc khác",
+  targets: "KHMT",
+  projects: "Dự án, cải tiến",
+  specialty: "Chuyên ngành",
+  next_week: "Kế hoạch tuần tới"
+};
+const STEP_ORDER: readonly EditorStep[] = STEP_GROUPS.flatMap((g) => g.steps);
+
 const initialDraft = (d: WeeklyTeamResponse): WeeklyNumbersDraft => ({
   cutoffDate: d.data?.info.cutoffDate ?? weekFriday(d.week),
   bddkGroups: d.bddkGroups ?? [],
@@ -23,6 +48,7 @@ const initialDraft = (d: WeeklyTeamResponse): WeeklyNumbersDraft => ({
   cmPassed: d.data?.info.cmPassed === null || d.data?.info.cmPassed === undefined ? "" : String(d.data.info.cmPassed),
   cmFailed: d.data?.info.cmFailed === null || d.data?.info.cmFailed === undefined ? "" : String(d.data.info.cmFailed),
   cmMonitoring: d.data?.info.cmMonitoring === null || d.data?.info.cmMonitoring === undefined ? "" : String(d.data.info.cmMonitoring),
+  cmCarry: String(d.data?.info.cmCarry ?? 0),
   comment: d.data?.info.comment ?? "",
   proposal: d.data?.info.proposal ?? "",
   proposalToWorkshop: Boolean(d.data?.info.proposalToWorkshop)
@@ -40,7 +66,7 @@ export const WeeklyEditor = ({
   readonly onRegisterFlush?: (fn: (() => Promise<void>) | null) => void;
 }): React.ReactElement => {
   const [draft, setDraft] = useState<WeeklyNumbersDraft>(() => initialDraft(data));
-  const [activeSec, setActiveSec] = useState<WeeklyBookSectionKey>("corrective");
+  const [step, setStep] = useState<EditorStep>("bddk");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [busy, setBusy] = useState(false);
   const timerRef = useRef<number | null>(null);
@@ -83,6 +109,7 @@ export const WeeklyEditor = ({
         cmPassed: next.cmPassed === "" ? null : Number(next.cmPassed),
         cmFailed: next.cmFailed === "" ? null : Number(next.cmFailed),
         cmMonitoring: next.cmMonitoring === "" ? null : Number(next.cmMonitoring),
+        cmCarry: Math.max(0, Math.round(Number(next.cmCarry) || 0)),
         comment: next.comment,
         proposal: next.proposal,
         proposalToWorkshop: next.proposalToWorkshop,
@@ -197,7 +224,129 @@ export const WeeklyEditor = ({
     await onReload();
   };
 
-  const activeSpec = BOOK_SECTIONS.find((x) => x.key === activeSec) ?? BOOK_SECTIONS[0];
+  const stepInfo = (key: EditorStep): { readonly no: string; readonly title: string; readonly short: string; readonly count: string; readonly missing: boolean } => {
+    if (key === "bddk") {
+      const filled = draft.bddkGroups.some((g) => g.kh > 0);
+      return { no: "1", title: `BDĐK tháng ${monthNumber} theo Tổ chuyên môn`, short: "BDĐK theo Tổ", count: filled ? `${draft.bddkGroups.length} tổ` : "chưa nhập", missing: !filled };
+    }
+    if (key === "year") {
+      return { no: "2", title: "Lũy kế năm BDĐK", short: "Lũy kế năm", count: `${(data.data?.year ?? []).length} tháng`, missing: false };
+    }
+    if (key === "comment") {
+      const filled = draft.comment.trim() !== "";
+      return { no: "10", title: "Nhận xét & Đề xuất của Đội trưởng", short: "Nhận xét", count: filled ? "đã điền" : "chưa điền", missing: !filled };
+    }
+    const spec = BOOK_SECTIONS.find((x) => x.key === key) ?? BOOK_SECTIONS[0];
+    const title = key === "specialty" ? data.specialtyTitle : spec.title;
+    return { no: spec.no, title, short: SHORT_TITLES[key] ?? title, count: String(tasksBySection[key].length), missing: false };
+  };
+
+  const index = STEP_ORDER.indexOf(step);
+  const prev = index > 0 ? STEP_ORDER[index - 1] : null;
+  const next = index < STEP_ORDER.length - 1 ? STEP_ORDER[index + 1] : null;
+  const cur = stepInfo(step);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+
+  const go = (key: EditorStep): void => {
+    setStep(key);
+    // Đưa đầu mục mới vào tầm nhìn (trên điện thoại nút Sau nằm cuối trang dài).
+    window.requestAnimationFrame(() => {
+      const el = contentRef.current;
+      if (!el) return;
+      if (el.getBoundingClientRect().top < 0) {
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        el.scrollIntoView({ block: "start", behavior: reduced ? "instant" : "smooth" });
+      }
+    });
+  };
+
+  const numbersProps = {
+    draft,
+    monthNumber,
+    onChange: patchDraft,
+    onCountFromScdx: countFromScdx,
+    onSaveMonthRow: (row: { readonly month: string; readonly planned: number; readonly done: number }) => {
+      void persistNumbers(draft, [row]).then(() => {
+        onToast(`Đã lưu số chốt tháng ${row.month}`);
+        void onReload();
+      });
+    },
+    yearMonths: data.data?.year ?? []
+  };
+
+  const taskSection = (key: WeeklyBookSectionKey): React.ReactElement => (
+    <WeeklyTaskSection
+      busy={busy}
+      heading={key === "corrective" ? "Danh sách SCĐX" : "Danh sách việc"}
+      members={data.members ?? []}
+      nextWeekLeaves={data.nextWeekLeaves ?? []}
+      onAdd={(sec) => void handleAdd(sec)}
+      onDelete={(id) => void handleDeleteTask(id)}
+      onPasteBatch={(sec, raw) => void handlePasteBatch(sec, raw)}
+      onUpdate={(id, patch) => void handleUpdateTask(id, patch)}
+      section={key}
+      tasks={tasksBySection[key]}
+      title={stepInfo(key).title}
+      week={data.week}
+    />
+  );
+
+  const body = (): React.ReactElement => {
+    if (step === "bddk") return <WeeklyNumbersCard part="bddk" {...numbersProps} />;
+    if (step === "year") return <WeeklyNumbersCard part="year" {...numbersProps} />;
+    if (step === "comment") {
+      return (
+        <Box flag={cur.missing ? "Chưa điền nhận xét" : undefined} no={10} title={cur.title} tone={cur.missing ? "warn" : null}>
+          <div className="grid gap-3 md:grid-cols-2">
+            <label className="text-[0.8125rem] font-medium text-[var(--text-muted)]">
+              Nhận xét chung trong tuần
+              <Textarea
+                className="mt-1.5 min-h-24"
+                onChange={(e) => patchDraft({ comment: e.target.value })}
+                placeholder="Đánh giá tiến độ, khó khăn nổi bật trong tuần…"
+                value={draft.comment}
+              />
+            </label>
+            <div className="flex flex-col gap-2">
+              <label className="text-[0.8125rem] font-medium text-[var(--text-muted)]">
+                Kiến nghị / Đề xuất
+                <Textarea
+                  className="mt-1.5 min-h-20"
+                  onChange={(e) => patchDraft({ proposal: e.target.value })}
+                  placeholder="Đề xuất vật tư, phối hợp đơn vị ngoài, xử lý tồn đọng…"
+                  value={draft.proposal}
+                />
+              </label>
+              <label className="flex items-center gap-2 text-[0.8438rem] font-medium text-[var(--foreground)]">
+                <input
+                  checked={draft.proposalToWorkshop}
+                  className="h-4 w-4 accent-[var(--v10-emerald)]"
+                  onChange={(e) => patchDraft({ proposalToWorkshop: e.target.checked })}
+                  type="checkbox"
+                />
+                Đưa đề xuất này lên Báo cáo Xưởng
+              </label>
+            </div>
+          </div>
+        </Box>
+      );
+    }
+    if (step === "corrective") {
+      return (
+        <Box aside={`${tasksBySection.corrective.length} dòng`} no={4} title={cur.title}>
+          <div className={s.stack}>
+            <WeeklyNumbersCard part="scdx" {...numbersProps} />
+            {taskSection("corrective")}
+          </div>
+        </Box>
+      );
+    }
+    return (
+      <Box aside={`${tasksBySection[step].length} dòng`} no={cur.no} title={cur.title}>
+        {taskSection(step)}
+      </Box>
+    );
+  };
 
   return (
     <div className={s.stack}>
@@ -224,82 +373,96 @@ export const WeeklyEditor = ({
         </div>
       </div>
 
-      <WeeklyNumbersCard
-        draft={draft}
-        monthNumber={monthNumber}
-        onChange={patchDraft}
-        onCountFromScdx={countFromScdx}
-        onSaveMonthRow={(row) => {
-          void persistNumbers(draft, [row]).then(() => {
-            onToast(`Đã lưu số chốt tháng ${row.month}`);
-            void onReload();
-          });
-        }}
-        yearMonths={data.data?.year ?? []}
-      />
+      <div className={s.editLayout}>
+        <nav aria-label="Các mục báo cáo tuần" className={s.rail}>
+          {STEP_GROUPS.map((g) => (
+            <div key={g.label}>
+              <div className={s.railGroup}>{g.label}</div>
+              {g.steps.map((key) => {
+                const info = stepInfo(key);
+                return (
+                  <button
+                    aria-current={key === step ? "step" : undefined}
+                    className={`${s.railItem} ${key === step ? s.railOn : ""}`}
+                    key={key}
+                    onClick={() => go(key)}
+                    type="button"
+                  >
+                    <span className={s.railNo}>{info.no}</span>
+                    <span className={s.railLabel}>{info.short}</span>
+                    <span className={`${s.railCount} ${info.missing ? s.railMissing : ""}`}>{info.count}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
 
-      <Box title="Danh sách công việc đang mở (Mục 3 – 9)">
-        <div className="mb-3">
-          <V10PillTabs
-            activeKey={activeSec}
-            ariaLabel="Danh sách công việc đang mở"
-            items={BOOK_SECTIONS.map((sec) => {
-              const count = tasksBySection[sec.key].length;
-              const title = sec.key === "specialty" ? data.specialtyTitle : sec.title;
-              return { key: sec.key, label: `${sec.no}. ${title} (${count})` };
+        <div className={s.stack} ref={contentRef}>
+          <nav aria-label="Các mục báo cáo tuần (thanh ngang)" className={`${s.toc} ${s.stepChips}`}>
+            {STEP_ORDER.map((key) => {
+              const info = stepInfo(key);
+              return (
+                <button
+                  aria-current={key === step ? "step" : undefined}
+                  className={key === step ? s.tocOn : info.missing ? s.tocCrit : undefined}
+                  key={key}
+                  onClick={() => go(key)}
+                  type="button"
+                >
+                  <b>{info.no}</b>
+                  {info.short}
+                  <span className={s.tocCount}>{info.count}</span>
+                </button>
+              );
             })}
-            onChange={(key) => setActiveSec(key)}
-            size="sm"
-          />
-        </div>
-        <WeeklyTaskSection
-          busy={busy}
-          members={data.members ?? []}
-          nextWeekLeaves={data.nextWeekLeaves ?? []}
-          onAdd={(sec) => void handleAdd(sec)}
-          onDelete={(id) => void handleDeleteTask(id)}
-          onPasteBatch={(sec, raw) => void handlePasteBatch(sec, raw)}
-          onUpdate={(id, patch) => void handleUpdateTask(id, patch)}
-          section={activeSpec.key}
-          tasks={tasksBySection[activeSpec.key]}
-          title={activeSpec.key === "specialty" ? data.specialtyTitle : activeSpec.title}
-          week={data.week}
-        />
-      </Box>
+          </nav>
 
-      <Box no={10} title="Nhận xét & Đề xuất của Đội trưởng">
-        <div className="grid gap-3 md:grid-cols-2">
-          <label className="text-[0.8125rem] font-medium text-[var(--text-muted)]">
-            Nhận xét chung trong tuần
-            <Textarea
-              className="mt-1.5 min-h-24"
-              onChange={(e) => patchDraft({ comment: e.target.value })}
-              placeholder="Đánh giá tiến độ, khó khăn nổi bật trong tuần…"
-              value={draft.comment}
-            />
-          </label>
-          <div className="flex flex-col gap-2">
-            <label className="text-[0.8125rem] font-medium text-[var(--text-muted)]">
-              Kiến nghị / Đề xuất
-              <Textarea
-                className="mt-1.5 min-h-20"
-                onChange={(e) => patchDraft({ proposal: e.target.value })}
-                placeholder="Đề xuất vật tư, phối hợp đơn vị ngoài, xử lý tồn đọng…"
-                value={draft.proposal}
-              />
+          <div className={s.stepPicker}>
+            <label className="sr-only" htmlFor="weekly-step">
+              Chọn mục báo cáo
             </label>
-            <label className="flex items-center gap-2 text-[0.8438rem] font-medium text-[var(--foreground)]">
-              <input
-                checked={draft.proposalToWorkshop}
-                className="h-4 w-4 accent-[var(--v10-emerald)]"
-                onChange={(e) => patchDraft({ proposalToWorkshop: e.target.checked })}
-                type="checkbox"
-              />
-              Đưa đề xuất này lên Báo cáo Xưởng
-            </label>
+            <select id="weekly-step" onChange={(e) => go(e.target.value as EditorStep)} value={step}>
+              {STEP_GROUPS.map((g) => (
+                <optgroup key={g.label} label={g.label}>
+                  {g.steps.map((key) => {
+                    const info = stepInfo(key);
+                    return (
+                      <option key={key} value={key}>
+                        {`${info.no} / 10 · ${info.short} (${info.count})`}
+                      </option>
+                    );
+                  })}
+                </optgroup>
+              ))}
+            </select>
+            <div aria-hidden="true" className={s.stepBar}>
+              {STEP_ORDER.map((key, i) => (
+                <i className={i < index ? s.stepDone : i === index ? s.stepCur : undefined} key={key} />
+              ))}
+            </div>
+          </div>
+
+          {body()}
+
+          <div className={s.stepFoot}>
+            {prev ? (
+              <Button onClick={() => go(prev)} variant="secondary">
+                ‹ {stepInfo(prev).no}. {stepInfo(prev).short}
+              </Button>
+            ) : (
+              <span />
+            )}
+            {next ? (
+              <Button onClick={() => go(next)} variant="primary">
+                {stepInfo(next).no}. {stepInfo(next).short} ›
+              </Button>
+            ) : (
+              <span className={`${s.mut} ${s.sm}`}>Đã tới mục cuối. Kiểm lại rồi bấm Gửi Quản đốc ở đầu trang.</span>
+            )}
           </div>
         </div>
-      </Box>
+      </div>
     </div>
   );
 };

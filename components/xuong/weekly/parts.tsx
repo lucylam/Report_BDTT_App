@@ -100,78 +100,33 @@ export const HBars = ({ rows, unit }: { readonly rows: readonly (readonly [strin
   );
 };
 
-export interface ColumnItem {
-  readonly key: string;
-  readonly label: string;
-  readonly value: number;
-  readonly current?: boolean;
-  readonly title: string;
-}
+export type BoxTone = "crit" | "warn";
 
-export const Columns = ({ items, label }: { readonly items: readonly ColumnItem[]; readonly label: string }): React.ReactElement => {
-  const max = Math.max(1, ...items.map((i) => i.value));
-  return (
-    <div aria-label={label} role="group">
-      <div className={s.cols}>
-        {items.map((item) => (
-          <div className={s.col} key={item.key} title={item.title}>
-            <span className={s.colVal}>{item.value}</span>
-            <div className={`${s.colBar} ${item.current ? s.colCur : ""}`} style={{ height: `${(item.value / max) * 85}%` }} />
-          </div>
-        ))}
-      </div>
-      <div className={s.colX}>
-        {items.map((item) => (
-          <span key={item.key}>{item.label}</span>
-        ))}
-      </div>
-    </div>
-  );
-};
-
-/** Đường % theo tháng (SVG nhỏ, không thêm thư viện). */
-export const LineMini = ({ points, label }: { readonly points: readonly { readonly x: string; readonly y: number }[]; readonly label: string }): React.ReactElement => {
-  if (points.length === 0) return <p className={`${s.mut} ${s.sm}`}>Chưa có số tháng.</p>;
-  const w = 320;
-  const h = 110;
-  const min = Math.min(80, ...points.map((p) => p.y));
-  const max = Math.max(100, ...points.map((p) => p.y));
-  const xOf = (i: number): number => (points.length === 1 ? w / 2 : 14 + (i * (w - 28)) / (points.length - 1));
-  const yOf = (v: number): number => 10 + (1 - (v - min) / Math.max(1, max - min)) * (h - 30);
-  const path = points.map((p, i) => `${i ? "L" : "M"}${xOf(i).toFixed(1)},${yOf(p.y).toFixed(1)}`).join(" ");
-  return (
-    <svg aria-label={label} role="img" viewBox={`0 0 ${w} ${h}`} width="100%">
-      <line stroke="var(--v10-card-outer-ring)" x1="0" x2={w} y1={yOf(100)} y2={yOf(100)} />
-      <path d={path} fill="none" stroke="var(--v10-emerald)" strokeWidth="2.5" />
-      {points.map((p, i) => (
-        <g key={p.x}>
-          <circle cx={xOf(i)} cy={yOf(p.y)} fill="var(--v10-emerald)" r="3.5">
-            <title>{`Tháng ${p.x}: ${vn(p.y)}%`}</title>
-          </circle>
-          <text fill="var(--text-muted)" fontSize="11" textAnchor="middle" x={xOf(i)} y={h - 4}>
-            {p.x}
-          </text>
-        </g>
-      ))}
-    </svg>
-  );
-};
-
+/**
+ * Thẻ một mục báo cáo. Thanh tiêu đề tô nền nhạt + vạch trái; `tone` đổi dải sang đỏ/vàng khi mục có cảnh báo,
+ * luôn kèm `flag` bằng chữ (không chỉ dùng màu, docs/09 mục 2).
+ */
 export const Box = ({
   title,
   no,
   aside,
   children,
-  id
+  id,
+  tone,
+  flag,
+  className
 }: {
   readonly title: ReactNode;
   readonly no?: string | number;
   readonly aside?: ReactNode;
   readonly children: ReactNode;
   readonly id?: string;
+  readonly tone?: BoxTone | null;
+  readonly flag?: ReactNode;
+  readonly className?: string;
 }): React.ReactElement => (
-  <section className={s.card} id={id}>
-    <div className={s.ch}>
+  <section className={`${s.card} ${id ? s.anchor : ""} ${className ?? ""}`} id={id}>
+    <div className={`${s.ch} ${tone === "crit" ? s.chCrit : tone === "warn" ? s.chWarn : ""}`}>
       <h3>
         {no !== undefined ? (
           <span className={s.no}>
@@ -180,10 +135,62 @@ export const Box = ({
         ) : null}
         {title}
       </h3>
-      {aside ? <span className={`${s.mut} ${s.sm}`}>{aside}</span> : null}
+      {aside || flag ? (
+        <span className="flex flex-wrap items-center gap-2">
+          {aside ? <span className={`${s.mut} ${s.sm}`}>{aside}</span> : null}
+          {flag ? (
+            <span className={`${s.flag} ${tone === "crit" ? s.flagCrit : tone === "warn" ? s.flagWarn : ""}`}>
+              <span aria-hidden="true">{tone === "crit" ? "✕" : "!"}</span>
+              {flag}
+            </span>
+          ) : null}
+        </span>
+      ) : null}
     </div>
     {children}
   </section>
+);
+
+/** Dải nhóm mục (Ⅰ–Ⅳ) trên trang Tổng quan. */
+export const GroupBand = ({ label, range, id }: { readonly label: string; readonly range: string; readonly id?: string }): React.ReactElement => (
+  <h2 className={s.grp} id={id}>
+    {label}
+    <small>{range}</small>
+  </h2>
+);
+
+export interface SectionNavItem {
+  readonly no: string;
+  readonly label: string;
+  readonly target: string;
+  readonly crit?: boolean;
+}
+
+/** Cuộn tới phần tử theo id; tôn trọng "giảm chuyển động" của máy. */
+export const scrollToId = (id: string): void => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ block: "start", behavior: reduced ? "instant" : "smooth" });
+};
+
+/** Mục lục 1–10 dính đầu trang; bấm để cuộn tới mục. */
+export const SectionNav = ({ items, label }: { readonly items: readonly SectionNavItem[]; readonly label: string }): React.ReactElement => (
+  <nav aria-label={label} className={`${s.toc} ${s.noPrint}`}>
+    {items.map((it) => (
+      <button
+        aria-label={`Mục ${it.no}: ${it.label}${it.crit ? " (có cảnh báo)" : ""}`}
+        className={it.crit ? s.tocCrit : undefined}
+        key={it.no}
+        onClick={() => scrollToId(it.target)}
+        type="button"
+      >
+        <b>{it.no}</b>
+        {it.label}
+        {it.crit ? <span aria-hidden="true">!</span> : null}
+      </button>
+    ))}
+  </nav>
 );
 
 export const TableView = ({ children }: { readonly children: ReactNode }): React.ReactElement => (

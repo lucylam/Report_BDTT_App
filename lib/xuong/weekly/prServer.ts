@@ -8,7 +8,7 @@ import type { XuongActor } from "@/lib/xuong/types";
 import { xuongTransitionError, type XuongWeeklyAction } from "@/lib/xuong/weekly/access";
 import { WeeklyDbError, WeeklyUserError } from "@/lib/xuong/weekly/server";
 import type { PrReportRecord, PrReportStatus } from "@/lib/xuong/weekly/types";
-import type { XuongWeekView } from "@/lib/xuong/weekly/compute";
+import type { XuongSnapshot } from "@/lib/xuong/weekly/compute";
 import { weekMonday, type IsoWeek } from "@/lib/xuong/weekly/week";
 
 interface DbPrRow {
@@ -22,7 +22,7 @@ interface DbPrRow {
   readonly submitted_at: string | null;
   readonly approved_by: string | null;
   readonly approved_at: string | null;
-  readonly snapshot: unknown;
+  readonly snapshot: XuongSnapshot | null;
 }
 
 const PR_COLS =
@@ -34,7 +34,7 @@ export const loadPrReport = async (
   supabase: SupabaseClient,
   week: IsoWeek,
   names: Readonly<Record<string, string>>
-): Promise<PrReportRecord | null> => {
+): Promise<{ report: PrReportRecord; snapshot: XuongSnapshot | null } | null> => {
   const res = await supabase.from("pr_reports").select(PR_COLS).eq("iso_week", week).maybeSingle();
   if (res.error) {
     if (isMissingPrSchema(res.error.message)) return null;
@@ -43,7 +43,7 @@ export const loadPrReport = async (
   const row = res.data as DbPrRow | null;
   if (!row) return null;
   const name = (id: string | null): string | null => (id ? (names[id] ?? id) : null);
-  return {
+  const report: PrReportRecord = {
     id: row.id,
     week: row.iso_week,
     status: row.status,
@@ -54,8 +54,9 @@ export const loadPrReport = async (
     submittedAt: row.submitted_at,
     approvedByName: name(row.approved_by),
     approvedAt: row.approved_at,
-    frozen: row.status === "da_gui" && Boolean(row.snapshot)
+    frozen: row.status === "da_gui" && Boolean(row.snapshot?.view)
   };
+  return { report, snapshot: report.frozen ? row.snapshot : null };
 };
 
 /** Tuần có báo cáo Xưởng đã được Quản đốc duyệt & chốt, mới nhất trước. */
@@ -66,17 +67,6 @@ export const loadApprovedPrWeeks = async (supabase: SupabaseClient): Promise<Iso
     throw new WeeklyDbError(res.error.message);
   }
   return [...new Set((res.data as { iso_week: IsoWeek }[]).map((r) => r.iso_week))];
-};
-
-/** Số liệu Xưởng đã chốt lúc Quản đốc duyệt (snapshot.view), null nếu chưa có. */
-export const loadPrSnapshotView = async (supabase: SupabaseClient, week: IsoWeek): Promise<XuongWeekView | null> => {
-  const res = await supabase.from("pr_reports").select("status, snapshot").eq("iso_week", week).maybeSingle();
-  if (res.error) {
-    if (isMissingPrSchema(res.error.message)) return null;
-    throw new WeeklyDbError(res.error.message);
-  }
-  const row = res.data as { status: PrReportStatus; snapshot: { view?: XuongWeekView } | null } | null;
-  return row?.status === "da_gui" && row.snapshot?.view ? row.snapshot.view : null;
 };
 
 export const savePrDraft = async (
