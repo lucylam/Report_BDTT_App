@@ -240,7 +240,13 @@ export const WeeklyXuongTab = ({
 
       <div className={s.teamStrip}>
         {d.teams.map((t) => (
-          <button className={s.teamCard} key={t.unitId} onClick={() => onOpenTeam(t.unitId, d.week)} type="button">
+          <button
+            className={s.teamCard}
+            disabled={!d.permissions.viewXuong}
+            key={t.unitId}
+            onClick={() => onOpenTeam(t.unitId, d.week)}
+            type="button"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <b>{t.name}</b>
               <WeeklyStatusBadge status={t.status} />
@@ -263,7 +269,7 @@ export const WeeklyXuongTab = ({
             <ul className={s.att}>
               {v.attention.map((a, i) => (
                 <li key={`${a.label}-${i}`}>
-                  <button className={s.attBtn} disabled={!a.unitId} onClick={() => a.unitId && onOpenTeam(a.unitId, d.week)} type="button">
+                  <button className={s.attBtn} disabled={!a.unitId || !d.permissions.viewXuong} onClick={() => a.unitId && onOpenTeam(a.unitId, d.week)} type="button">
                     <ToneBadge tone={a.tone}>{a.label}</ToneBadge>
                     <span>
                       <b>{a.title}</b>

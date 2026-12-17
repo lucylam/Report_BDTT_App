@@ -191,6 +191,21 @@ export const loadWeekList = async (supabase: SupabaseClient, unitIds: readonly s
   return [...new Set(rows.map((r) => r.iso_week))];
 };
 
+/** Tuần mà đội đã gửi (pending/approved), mới nhất trước — cho CBCNV chỉ xem bản đã gửi. */
+export const loadSentWeekList = async (supabase: SupabaseClient, unitId: string): Promise<IsoWeek[]> => {
+  const rows = must<{ iso_week: string }[]>(
+    await supabase
+      .from("wr_reports")
+      .select("iso_week")
+      .eq("org_unit_id", unitId)
+      .in("status", ["pending", "approved"])
+      .order("iso_week", { ascending: false })
+      .limit(200),
+    []
+  );
+  return [...new Set(rows.map((r) => r.iso_week as IsoWeek))];
+};
+
 /** Bảng KH/TH theo tháng: dữ liệu tính lũy kế năm khi sheet thiếu tháng. */
 export const historyInputs = (reports: readonly DbReport[]): { week: IsoWeek; data: WeeklyData }[] =>
   reports.flatMap((r) => {

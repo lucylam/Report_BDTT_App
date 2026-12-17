@@ -15,10 +15,12 @@ import {
   canApproveXuongWeekly,
   canComposeXuongWeekly,
   canEditWeeklyBook,
+  canReadApprovedXuongWeekly,
   canReceiveWeekly,
   canSendWeekly,
   canViewXuongWeekly,
   weeklyPermissions,
+  weeklySentOnly,
   weeklyTransitionError,
   weeklyVisibleTeams,
   xuongTransitionError,
@@ -465,7 +467,15 @@ export const handleTestApiRequest = async (
     if (asked && !visible.includes(asked)) return jsonRes({ ok: false, error: "Bạn không xem được báo cáo đội này." }, 403);
     const unitId = asked ?? (visible.includes(actor.unitId as WeeklyTeamId) ? (actor.unitId as WeeklyTeamId) : visible[0]);
     const currentWeek = currentWeekNow();
-    const week = url.searchParams.get("tuan") ?? currentWeek;
+    const sentOnly = weeklySentOnly(actor, unitId, today);
+    const sentWeeks = Object.values(db.reports)
+      .filter((r) => r.unitId === unitId && isWeeklyLocked(r.status))
+      .map((r) => r.week)
+      .sort()
+      .reverse();
+    if (sentOnly && !sentWeeks.length) return jsonRes({ ok: false, error: "Đội trưởng chưa gửi báo cáo tuần nào." }, 403);
+    const week = url.searchParams.get("tuan") ?? (sentOnly ? (sentWeeks.find((w) => w <= currentWeek) ?? sentWeeks[0]) : currentWeek);
+    if (sentOnly && !sentWeeks.includes(week)) return jsonRes({ ok: false, error: "Đội trưởng chưa gửi báo cáo tuần này." }, 403);
     const compiled = compileReport(db, unitId, week);
     const histReps = historyReportsFor(db, unitId, week);
     const histInputs = histReps.map((r) => ({ week: r.week, data: (r.snapshot ?? compileReport(db, unitId, r.week)).data }));
@@ -477,7 +487,7 @@ export const handleTestApiRequest = async (
       history: histInputs,
       holidays: new Set()
     });
-    const historyItems: WeeklyHistoryItem[] = histReps.map((r) => {
+    const historyItems: WeeklyHistoryItem[] = (sentOnly ? histReps.filter((r) => isWeeklyLocked(r.status)) : histReps).map((r) => {
       const info = (r.snapshot?.data ?? compileReport(db, unitId, r.week).data).info;
       return {
         week: r.week,
@@ -502,7 +512,7 @@ export const handleTestApiRequest = async (
       unitId,
       week,
       currentWeek,
-      weeks: allWeeks,
+      weeks: sentOnly ? sentWeeks : allWeeks,
       deadline: weekDeadline(week),
       permissions: weeklyPermissions(actor, unitId, today),
       specialtyTitle: SPECIALTY_TITLES[unitId],
@@ -774,9 +784,17 @@ export const handleTestApiRequest = async (
 
   if (path === "/api/xuong/bao-cao-tuan/xuong") {
     if (method === "GET") {
-      if (!canViewXuongWeekly(actor, today)) return jsonRes({ ok: false, error: "Tổng quan Xưởng dành cho Quản đốc, Tổng hợp và Đội trưởng." }, 403);
+      if (!canReadApprovedXuongWeekly(actor, today)) return jsonRes({ ok: false, error: "Bạn không có quyền xem báo cáo Xưởng." }, 403);
       const currentWeek = currentWeekNow();
-      const week = url.searchParams.get("tuan") ?? currentWeek;
+      const approvedOnly = !canViewXuongWeekly(actor, today);
+      const approvedWeeks = Object.values(db.prReports)
+        .filter((p) => p.status === "da_gui")
+        .map((p) => p.week)
+        .sort()
+        .reverse();
+      if (approvedOnly && !approvedWeeks.length) return jsonRes({ ok: false, error: "Chưa có báo cáo Xưởng nào được Quản đốc duyệt." }, 403);
+      const week = url.searchParams.get("tuan") ?? (approvedOnly ? (approvedWeeks.find((w) => w <= currentWeek) ?? approvedWeeks[0]) : currentWeek);
+      if (approvedOnly && !approvedWeeks.includes(week)) return jsonRes({ ok: false, error: "Báo cáo Xưởng tuần này chưa được Quản đốc duyệt." }, 403);
       const inputs = TEAMS.map((team) => {
         const compiled = compileReport(db, team.id as WeeklyTeamId, week);
         const rep = compiled.rep;
@@ -800,7 +818,7 @@ export const handleTestApiRequest = async (
         ok: true,
         week,
         currentWeek,
-        weeks: allWeeks,
+        weeks: approvedOnly ? approvedWeeks : allWeeks,
         permissions: weeklyPermissions(actor, actor.unitId ?? "", today),
         teams: inputs.map((t) => ({
           unitId: t.unitId,

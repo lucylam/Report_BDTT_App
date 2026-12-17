@@ -472,6 +472,17 @@
   box-shadow: var(--v10-card-hover-shadow);
   transform: translateY(-2px);
 }
+/* CBCNV chỉ đọc (17/12/2026): thẻ đội không bấm sang đội khác */
+.teamCard:disabled {
+  cursor: default;
+  color: inherit;
+  opacity: 1;
+}
+.teamCard:disabled:hover {
+  border-color: var(--v10-card-border);
+  box-shadow: var(--v10-card-shadow);
+  transform: none;
+}
 .teamCard:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
