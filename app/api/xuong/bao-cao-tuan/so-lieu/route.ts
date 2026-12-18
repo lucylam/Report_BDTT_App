@@ -25,6 +25,10 @@ export const PUT = (request: Request): Promise<NextResponse> =>
       tuan?: string;
       cutoffDate?: unknown;
       bddkGroups?: unknown;
+      pmPlanned?: unknown;
+      pmDone?: unknown;
+      pmWeekDone?: unknown;
+      pmNote?: unknown;
       cmTotal?: unknown;
       cmPassed?: unknown;
       cmFailed?: unknown;
@@ -42,6 +46,10 @@ export const PUT = (request: Request): Promise<NextResponse> =>
       return jsonError(403, "Chỉ Đội trưởng / Tổ trưởng đội này được cập nhật số liệu tuần.");
     }
 
+    if (body && "pmPlanned" in body && [body.pmPlanned, body.pmDone, body.pmWeekDone].some(v =>
+      v !== null && v !== undefined && v !== "" && (typeof v !== "number" || !Number.isSafeInteger(v) || v < 0))) {
+      return jsonError(400, "Số liệu BDĐK phải là số nguyên không âm.");
+    }
     const rawGroups = Array.isArray(body?.bddkGroups) ? body.bddkGroups : [];
     const bddkGroups: WeeklyBddkGroupRow[] = rawGroups
       .filter((g): g is Record<string, unknown> => Boolean(g && typeof g === "object"))
@@ -71,6 +79,14 @@ export const PUT = (request: Request): Promise<NextResponse> =>
     const saved = await saveWeeklyNumbers(supabase, actor, unitId, week, {
       cutoffDate,
       bddkGroups,
+      ...(body && "pmPlanned" in body ? {
+        totals: {
+          pmPlanned: asNullableInt(body.pmPlanned),
+          pmDone: asNullableInt(body.pmDone),
+          pmWeekDone: asNullableInt(body.pmWeekDone),
+          pmNote: asText(body.pmNote, 3000)
+        }
+      } : {}),
       cmTotal: asNullableInt(body?.cmTotal),
       cmPassed: asNullableInt(body?.cmPassed),
       cmFailed: asNullableInt(body?.cmFailed),

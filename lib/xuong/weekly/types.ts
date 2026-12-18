@@ -15,6 +15,8 @@ export interface WeeklyInfo {
   /** BDĐK (bảo dưỡng định kỳ): kế hoạch tháng / thực hiện lũy kế tháng. */
   readonly pmPlanned: number | null;
   readonly pmDone: number | null;
+  readonly pmWeekDone?: number | null;
+  readonly pmNote?: string;
   /** SCĐX (sửa chữa đột xuất) tuần: tổng, đạt, chưa đạt, theo dõi. */
   readonly cmTotal: number | null;
   readonly cmPassed: number | null;
@@ -130,7 +132,7 @@ export interface PrReportRecord {
 
 export const PR_STATUS_LABELS: Readonly<Record<PrReportStatus, string>> = {
   nhap: "Đang tổng hợp",
-  cho_qd: "Chờ Quản đốc duyệt",
+  cho_qd: "Chờ duyệt cuối",
   da_gui: "Đã duyệt & chốt"
 };
 

@@ -35,7 +35,8 @@ export type XuongAction =
   | "personnel.view"
   | "account.resetPassword"
   | "account.manageStatus"
-  | "role.manage";
+  | "role.manage"
+  | "role.viewDelegations";
 
 export interface XuongCheckOptions {
   /** Đơn vị của dữ liệu đang thao tác. */
@@ -147,8 +148,10 @@ export const canXuong = (
     case "account.resetPassword":
     case "account.manageStatus":
       return hasXuongRole(actor, "admin", null, today);
+    case "role.viewDelegations":
+      return manager || hasXuongRole(actor, "admin", null, today) || hasXuongRole(actor, "unit_head", null, today);
     case "role.manage":
-      return hasXuongRole(actor, "admin", null, today) || manager;
+      return hasXuongRole(actor, "admin", null, today);
     default:
       return false;
   }
@@ -197,3 +200,8 @@ export const getXuongScopeLabel = (actor: XuongActor | null, today?: string): st
   if (hasXuongRole(actor, "admin", null, today)) return "Phạm vi: Cấu hình hệ thống";
   return "Phạm vi: Dòng của tôi";
 };
+
+/** Chỉ trưởng đơn vị chính thức được ủy quyền trong đơn vị thuộc phạm vi của mình. */
+export const delegationUnits = (actor: XuongActor | null, today = getXuongToday()): readonly string[] =>
+  isXuongManager(actor, today) ? [] : actor?.roles.filter(r => r.role === "unit_head" && r.validFrom <= today && r.validTo === null && r.scopeUnitId === actor.unitId)
+    .flatMap(r => r.scopeUnitId ? [r.scopeUnitId] : []) ?? [];

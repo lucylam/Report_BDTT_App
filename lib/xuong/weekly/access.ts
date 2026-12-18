@@ -5,6 +5,9 @@ import { WEEKLY_TEAM_IDS, type WeeklyTeamId } from "@/lib/xuong/weekly/template"
 import type { PrReportStatus, WeeklyStatus } from "@/lib/xuong/weekly/types";
 import type { WeeklyPermissions } from "@/lib/xuong/weekly/view";
 
+const isWeeklyDashboardApprover = (actor: XuongActor | null, approverId?: string): boolean =>
+  Boolean(approverId && actor?.employeeId === approverId);
+
 /** Đội được xem báo cáo: CBCNV đội mình; trưởng đơn vị đội mình; Tổng hợp, QĐ/PQĐ cả 3 đội. Admin không. */
 export const weeklyVisibleTeams = (actor: XuongActor | null, today = getXuongToday()): WeeklyTeamId[] => {
   const ids = getViewableUnitIds(actor, WEEKLY_TEAM_IDS, today);
@@ -30,26 +33,26 @@ export const canSendWeekly = (actor: XuongActor | null, unitId: string, today = 
 export const canReceiveWeekly = (actor: XuongActor | null, today = getXuongToday()): boolean =>
   canXuong(actor, "weekly.receive", { today });
 
-export const canViewXuongWeekly = (actor: XuongActor | null, today = getXuongToday()): boolean =>
-  isXuongViewer(actor, today) || WEEKLY_TEAM_IDS.some((id) => hasXuongRole(actor, "unit_head", id, today));
+export const canViewXuongWeekly = (actor: XuongActor | null, today = getXuongToday(), approverId?: string): boolean =>
+  isWeeklyDashboardApprover(actor, approverId) || isXuongViewer(actor, today) || WEEKLY_TEAM_IDS.some((id) => hasXuongRole(actor, "unit_head", id, today));
 
-export const canComposeXuongWeekly = (actor: XuongActor | null, today = getXuongToday()): boolean =>
-  canXuong(actor, "xuongReport.compose", { today }) || canXuong(actor, "xuongReport.approve", { today });
+export const canComposeXuongWeekly = (actor: XuongActor | null, today = getXuongToday(), approverId?: string): boolean =>
+  isWeeklyDashboardApprover(actor, approverId) || canXuong(actor, "xuongReport.compose", { today }) || canXuong(actor, "xuongReport.approve", { today });
 
-export const canApproveXuongWeekly = (actor: XuongActor | null, today = getXuongToday()): boolean =>
-  canXuong(actor, "xuongReport.approve", { today });
+export const canApproveXuongWeekly = (actor: XuongActor | null, today = getXuongToday(), approverId?: string): boolean =>
+  isWeeklyDashboardApprover(actor, approverId) || canXuong(actor, "xuongReport.approve", { today });
 
 export const canEditWeeklySources = (actor: XuongActor | null, today = getXuongToday()): boolean =>
   canXuong(actor, "config.edit", { today });
 
-export const weeklyPermissions = (actor: XuongActor | null, unitId: string, today = getXuongToday()): WeeklyPermissions => ({
+export const weeklyPermissions = (actor: XuongActor | null, unitId: string, today = getXuongToday(), approverId?: string): WeeklyPermissions => ({
   sync: canSyncWeekly(actor, unitId, today),
   editBook: canEditWeeklyBook(actor, unitId, today),
   send: canSendWeekly(actor, unitId, today),
   receive: canReceiveWeekly(actor, today),
-  viewXuong: canViewXuongWeekly(actor, today),
-  composeXuong: canComposeXuongWeekly(actor, today),
-  approveXuong: canApproveXuongWeekly(actor, today),
+  viewXuong: canViewXuongWeekly(actor, today, approverId),
+  composeXuong: canComposeXuongWeekly(actor, today, approverId),
+  approveXuong: canApproveXuongWeekly(actor, today, approverId),
   editSources: canEditWeeklySources(actor, today)
 });
 
@@ -83,7 +86,7 @@ export type XuongWeeklyAction = "chuyen_qd" | "duyet" | "tra_lai";
 export const xuongTransitionError = (action: XuongWeeklyAction, status: PrReportStatus): string | null => {
   switch (action) {
     case "chuyen_qd":
-      return status === "nhap" ? null : "Chỉ chuyển Quản đốc khi báo cáo Xưởng đang ở trạng thái Đang tổng hợp.";
+      return status === "nhap" ? null : "Chỉ chuyển duyệt cuối khi báo cáo Xưởng đang ở trạng thái Đang tổng hợp.";
     case "duyet":
       return status === "da_gui" ? "Báo cáo Xưởng tuần này đã duyệt và chốt." : null;
     case "tra_lai":

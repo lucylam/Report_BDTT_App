@@ -95,11 +95,11 @@ export const getXuongNavigation = (
   ];
 
   const canAccessRoles =
-    canXuong(actor, "role.manage") || canXuong(actor, "account.resetPassword");
+    canXuong(actor, "role.viewDelegations") || canXuong(actor, "account.resetPassword");
   const canViewAudit = canXuong(actor, "audit.view", { unitId: actor?.unitId });
   const adminItems: XuongNavItem[] = [
     ...(canAccessRoles
-      ? [{ key: "access", label: "Vai trò & tài khoản", shortLabel: "Vai trò", icon: "shield" as const, href: "/xuong/quan-tri/vai-tro" }]
+      ? [{ key: "access", label: canXuong(actor, "role.manage") ? "Vai trò & tài khoản" : "Ủy quyền", shortLabel: canXuong(actor, "role.manage") ? "Vai trò" : "Ủy quyền", icon: "shield" as const, href: "/xuong/quan-tri/vai-tro" }]
       : []),
     ...(canViewAudit
       ? [{ key: "audit", label: "Nhật ký thay đổi", shortLabel: "Nhật ký", icon: "history" as const, href: "/xuong/quan-tri/nhat-ky" }]

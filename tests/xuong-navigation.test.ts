@@ -46,7 +46,7 @@ describe("getActiveNavKey", () => {
     expect(ktvGroups.find((g) => g.label === "Quản trị")).toBeUndefined();
   });
 
-  it("trưởng đơn vị thấy Nhật ký thay đổi nhưng không thấy Vai trò & tài khoản", () => {
+  it("trưởng đơn vị thấy Ủy quyền và Nhật ký thay đổi", () => {
     const dtTbch: XuongActor = {
       employeeId: "000126",
       profileId: "p3",
@@ -58,7 +58,7 @@ describe("getActiveNavKey", () => {
       roles: [{ role: "unit_head", scopeUnitId: "tbch", validFrom: "2026-01-01", validTo: null }]
     };
     const adminItems = getXuongNavigation(dtTbch, []).find((g) => g.label === "Quản trị")?.items ?? [];
-    expect(adminItems.map((i) => [i.key, i.href])).toEqual([["audit", "/xuong/quan-tri/nhat-ky"]]);
+    expect(adminItems.map((i) => [i.key, i.href])).toEqual([["access", "/xuong/quan-tri/vai-tro"], ["audit", "/xuong/quan-tri/nhat-ky"]]);
   });
 
   it("tổng quan → home", () => {

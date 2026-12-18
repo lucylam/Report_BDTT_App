@@ -1,4 +1,4 @@
-import { canXuong, getXuongToday, hasXuongRole, isXuongManager } from "@/lib/xuong/permissions";
+import { delegationUnits, canXuong, getXuongToday, hasXuongRole, isXuongManager } from "@/lib/xuong/permissions";
 import { SEED_PERSONNEL_ROWS } from "@/lib/xuong/testPersonas";
 import type { XuongActor, XuongRole } from "@/lib/xuong/types";
 
@@ -191,9 +191,10 @@ export const handleTestAdminRequest = async (
 
   if (path === "/api/xuong/quan-tri/vai-tro") {
     const canManageRoles = canXuong(actor, "role.manage", { today });
+    const delegateUnits = delegationUnits(actor, today);
     const canResetPassword = canXuong(actor, "account.resetPassword", { today });
     if (method === "GET") {
-      if (!canManageRoles && !canResetPassword) {
+      if (!canXuong(actor, "role.viewDelegations", { today }) && !canResetPassword) {
         return jsonRes({ ok: false, error: "Bạn không có quyền truy cập quản trị vai trò và tài khoản." }, 403);
       }
       const db = loadAdminDb();
@@ -205,6 +206,7 @@ export const handleTestAdminRequest = async (
         actorEmployeeId: actor.employeeId,
         permissions: {
           canManageRoles,
+          delegateUnits,
           canManageAdminRole: hasXuongRole(actor, "admin", null, today),
           canResetPassword,
           canManageAccountStatus: canXuong(actor, "account.manageStatus", { today })
@@ -217,7 +219,7 @@ export const handleTestAdminRequest = async (
           parentId: u.parent_id,
           sort: u.sort
         })),
-        employees: SEED_PERSONNEL_ROWS.employees.map((e) => {
+        employees: SEED_PERSONNEL_ROWS.employees.filter(e => canManageRoles || isXuongManager(actor, today) || unitByEmp.get(e.id) === actor.unitId).map((e) => {
           const unitId = unitByEmp.get(e.id) ?? null;
           const acc = db.accounts[e.id] ?? { active: true, mustChangePassword: false };
           return {
@@ -226,17 +228,17 @@ export const handleTestAdminRequest = async (
             title: e.title,
             unitId,
             unitName: unitId ? unitNameMap.get(unitId) ?? unitId : null,
-            username: usernameForEmployee(e.id, e.full_name),
-            accountActive: acc.active,
-            mustChangePassword: acc.mustChangePassword,
-            roles: db.roles.filter((r) => r.employeeId === e.id && (r.validTo === null || r.validTo >= today))
+            username: canManageRoles ? usernameForEmployee(e.id, e.full_name) : null,
+            accountActive: canManageRoles ? acc.active : null,
+            mustChangePassword: canManageRoles && acc.mustChangePassword,
+            roles: db.roles.filter((r) => r.employeeId === e.id && (r.validTo === null || r.validTo >= today) && (canManageRoles || !!r.delegatedBy))
           };
         })
       });
     }
 
     if (method === "POST") {
-      if (!canManageRoles) {
+      if (!canManageRoles && !delegateUnits.length) {
         return jsonRes({ ok: false, error: "Bạn không có quyền gán hoặc ủy quyền vai trò." }, 403);
       }
       const body = readBody<{
@@ -261,6 +263,11 @@ export const handleTestAdminRequest = async (
         return jsonRes({ ok: false, error: "Vai trò Trưởng đơn vị phải chọn đơn vị phụ trách." }, 400);
       }
 
+      if (validTo && role === "unit_head") {
+        if (!scopeUnitId || !delegateUnits.includes(scopeUnitId) || employeeId === actor.employeeId || validTo < validFrom ||
+          !SEED_PERSONNEL_ROWS.assignments.some(a => a.employee_id === employeeId && a.org_unit_id === scopeUnitId))
+          return jsonRes({ ok: false, error: "Chỉ Đội trưởng được ủy quyền trong đội." }, 403);
+      } else if (!canManageRoles) return jsonRes({ ok: false, error: "Chỉ được ủy quyền có thời hạn." }, 403);
       const db = loadAdminDb();
       db.seq += 1;
       const id = `test-role-${db.seq}`;
@@ -291,7 +298,7 @@ export const handleTestAdminRequest = async (
     }
 
     if (method === "DELETE") {
-      if (!canManageRoles) {
+      if (!canManageRoles && !delegateUnits.length) {
         return jsonRes({ ok: false, error: "Bạn không có quyền thu hồi vai trò." }, 403);
       }
       const body = readBody<{ id?: string; reason?: string }>();
@@ -303,6 +310,9 @@ export const handleTestAdminRequest = async (
       const db = loadAdminDb();
       const target = db.roles.find((r) => r.id === id);
       if (!target) return jsonRes({ ok: false, error: "Không tìm thấy phân quyền này." }, 404);
+      if (target.role === "unit_head" && target.validTo) {
+        if (target.delegatedBy !== actor.employeeId || !delegateUnits.includes(target.scopeUnitId ?? "")) return jsonRes({ ok: false, error: "Chỉ Đội trưởng đã ủy quyền được thu hồi." }, 403);
+      } else if (!canManageRoles) return jsonRes({ ok: false, error: "Bạn không có quyền thu hồi." }, 403);
       if (target.role === "admin") {
         if (!hasXuongRole(actor, "admin", null, today)) {
           return jsonRes({ ok: false, error: "Chỉ Quản trị hệ thống (admin) mới được gỡ vai trò admin." }, 403);

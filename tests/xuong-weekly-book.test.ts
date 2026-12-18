@@ -6,6 +6,9 @@ import {
   canComposeXuongWeekly,
   canEditWeeklyBook,
   canSendWeekly,
+  canSyncWeekly,
+  canReceiveWeekly,
+  canViewXuongWeekly,
   xuongTransitionError
 } from "@/lib/xuong/weekly/access";
 import { computeTeamWeek, computeXuongWeek } from "@/lib/xuong/weekly/compute";
@@ -56,6 +59,20 @@ describe("Báo cáo tuần Hướng 1 · Phân quyền Đội/Tổ/Xưởng", ()
 
     expect(canEditWeeklyBook(ktv, "tbdl", today)).toBe(false);
     expect(canSendWeekly(ktv, "tbdl", today)).toBe(false);
+  });
+
+  it("Người duyệt được cấu hình chỉ được sửa và duyệt cuối dashboard cấp Xưởng", () => {
+    const approverId = "TEST-APPROVER";
+    const official = makeActor({ employeeId: approverId, fullName: "Người duyệt mẫu", unitId: "tbhtdk" });
+    const sameName = makeActor({ employeeId: "TEST-OTHER", fullName: "Người duyệt mẫu", unitId: "tbhtdk" });
+    expect(canViewXuongWeekly(official, today, approverId)).toBe(true);
+    expect(canComposeXuongWeekly(official, today, approverId)).toBe(true);
+    expect(canApproveXuongWeekly(official, today, approverId)).toBe(true);
+    expect(canApproveXuongWeekly(official, today)).toBe(false);
+    expect(canReceiveWeekly(official, today)).toBe(false);
+    expect(canEditWeeklyBook(official, "tbch", today)).toBe(false);
+    expect(canSyncWeekly(official, "tbch", today)).toBe(false);
+    expect(canApproveXuongWeekly(sameName, today, approverId)).toBe(false);
   });
 
   it("Người tổng hợp và Quản đốc có đúng quyền trên Báo cáo Xưởng", () => {

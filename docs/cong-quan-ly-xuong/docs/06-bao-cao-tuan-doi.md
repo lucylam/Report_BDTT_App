@@ -10,7 +10,7 @@ Nội dung thật tuần 49/2026 của 3 đội đã nạp sẵn trong mockup.
 
 | # | Mục | Nguồn | Hiển thị chính |
 |---|---|---|---|
-| 1 | BDĐK trong tháng | `wr_reports`: kế hoạch, thực hiện (lũy kế tháng), ngày chốt | %, nhịp đều theo ngày, chưa thực hiện, **ngày làm việc còn lại**, thực hiện từng tuần |
+| 1 | BDĐK trong tháng | `wr_reports`: tổng đội: kế hoạch, thực hiện tuần, thực hiện lũy kế tháng, ghi chú và ngày chốt | %, nhịp đều theo ngày, chưa thực hiện, **ngày làm việc còn lại**, thực hiện từng tuần |
 | 2 | Lũy kế năm BDĐK | `wr_pm_monthly` (`planned`/`done` 12 tháng); tháng hiện tại lấy từ mục 1 | Đường % theo tháng, bảng KH/TH |
 | 3 | Tồn đọng BDĐK | `task_items.kind='pm_backlog'` (GĐ chuyển tiếp: `wr_reports.data.sections.pm_backlog`) | Số mục, số mục quá 1 tháng, theo lý do |
 | 4 | Sửa chữa đột xuất | `kind='corrective'` + số tuần (tổng, đạt, chưa đạt, theo dõi) | % đạt tuần, biểu đồ 6 tuần, danh sách chưa đạt; Đo lường: SCĐX lũy kế năm theo khu vực |
@@ -40,14 +40,14 @@ Nội dung thật tuần 49/2026 của 3 đội đã nạp sẵn trong mockup.
 Thứ tự từ trên xuống. Chuẩn hình ảnh: `09-giao-dien.md`.
 1. **Dải tiêu đề**: tên đội · tuần · trạng thái; **câu kết luận** ("BDĐK tháng 12 đạt 21,6%, chậm 3,4 điểm so với nhịp đều (25,8%)"); dòng phụ (số SCĐX chưa đạt, tồn đọng, cập nhật x/y, giờ gửi hoặc hạn gửi).
 2. **Hàng thẻ số**: BDĐK tháng (thẻ lớn, thanh bullet có vạch nhịp đều) · SCĐX đạt tuần (± so tuần trước) · SCĐX chưa đạt · Tồn đọng BDĐK (± so tuần trước) · Đã cập nhật x/y.
-3. **Cần chú ý** (bấm mở dòng): thiếu số liệu · SCĐX chưa đạt · tồn lâu (tối đa 3, phần còn lại gộp 1 dòng) · tồn chuyên ngành ≥ 1 năm · người chưa cập nhật · đề xuất lên Xưởng.
+3. **Cần chú ý** (bấm mở mục): nhóm SCĐX chưa đạt, BDĐK tồn lâu, tồn chuyên ngành ≥ 1 năm và đề xuất lên Xưởng theo số mục. Lỗi nhập liệu vẫn chỉ rõ trường cần sửa.
 4. BDĐK theo tuần trong tháng · SCĐX 6 tuần.
 5. Lũy kế năm · Tồn đọng BDĐK theo lý do + danh sách · KHMT.
 6. SCĐX (danh sách + theo khu vực) · Phát sinh · Công việc khác.
 7. Dự án (thẻ ảnh) · Chuyên ngành.
 8. Kế hoạch tuần tới + người nghỉ · Nhận xét · Cập nhật theo người · Lịch sử.
 
-Mọi biểu đồ có tooltip và "Xem dạng bảng". Nút **Xuất ảnh** (PNG ×2) thay cho bản in.
+Mọi biểu đồ có tooltip và "Xem dạng bảng". Bản dashboard email riêng hỗ trợ tải PNG ×2, sao chép ảnh và in PDF; giữ toàn bộ biểu đồ, số liệu và các dòng công việc, nhận xét/đề xuất của tab báo cáo. Báo cáo dài tự chia trang ảnh/PDF để không cắt chữ. SCĐX hiển thị dạng thẻ có đầy đủ thông tin, không cuộn ngang. Lịch sử tuần và nhật ký được thu gọn trên web, loại khỏi ảnh/PDF.
 
 ## 4. Trạng thái và quy trình
 

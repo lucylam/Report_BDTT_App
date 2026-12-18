@@ -50,3 +50,11 @@ Kiểm tra trước khi gửi:
 - In ngày chốt số của từng đội.
 
 Báo cáo đã gửi là bản lưu trữ: đội sửa số sau đó không làm đổi bản đã gửi.
+
+
+### Bản xuất dashboard cấp Xưởng (18/12/2026)
+Phạm vi theo mẫu Xưởng: BDĐK theo tuần trong tháng và lũy kế năm, ghi chú tồn đọng BDĐK, SCĐX trong tuần và lũy kế năm, danh sách SCĐX chưa đạt, dự án/kiến nghị cần báo cáo lên Xưởng. Chỉ tổng hợp báo cáo đã gửi. Số SCĐX lũy kế tính từ báo cáo tuần có đủ số liệu, công bố phạm vi dữ liệu và để trống tháng chưa có báo cáo; không lấy số từ ảnh mẫu.
+- Bản xuất có đúng bốn khối biểu đồ và bốn mục chi tiết theo mẫu. Tồn đọng BDĐK nằm trong khối BDĐK tháng. SCĐX tuần dùng biểu đồ tròn và biểu đồ so sánh theo tuần. Hai biểu đồ lũy kế dùng cột đôi, đường tỷ lệ và số liệu dưới trục tháng. PNG trình bày liền mạch khi kích thước cho phép. PDF lặp tiêu đề bảng khi sang trang.
+- Lịch sử 2026 đến hết tuần 50 lấy từ file Excel tổng Xưởng. Số liệu tổng được lưu theo đơn vị `xdk` và hiển thị với nhãn “Lịch sử từ Excel”. SCĐX của các tuần sau mốc này cộng từ báo cáo đội đã gửi. Tuần thiếu dữ liệu hoặc chỉ tiêu thiếu trong Excel để trống.
+- Nhập tuần tập trung vào các mục làm nguồn cho dashboard. Nhận xét và các loại công việc lịch sử vẫn lưu trong các báo cáo cũ.
+- Cấu hình server `BDTT_WEEKLY_DASHBOARD_APPROVER_ID` cấp quyền xem, chỉnh nội dung và duyệt cuối riêng báo cáo tuần cấp Xưởng cho mã nhân sự được chỉ định.

@@ -105,7 +105,9 @@ describe("ma trận quyền docs/02 mục 4", () => {
     expect(canXuong(qd, "account.manageStatus", o)).toBe(false);
 
     expect(canXuong(admin, "role.manage", o)).toBe(true);
-    expect(canXuong(qd, "role.manage", o)).toBe(true);
+    expect(canXuong(qd, "role.manage", o)).toBe(false);
+    expect(canXuong(qd, "role.viewDelegations", o)).toBe(true);
+    expect(canXuong(leadTbdl, "role.viewDelegations", o)).toBe(true);
     expect(canXuong(leadTbdl, "role.manage", o)).toBe(false);
   });
 

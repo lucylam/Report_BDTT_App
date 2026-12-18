@@ -5,6 +5,7 @@ import { Alert, Badge, Button } from "@/components/ui";
 import { V10DonutCard, V10KpiCard, V10RoundedBarChart, V10WorkflowStepper, type V10WorkflowStep } from "@/components/v10/V10Visuals";
 import { fetchJson, Toast, useToast } from "@/components/xuong/leave/shared";
 import type { Tone } from "@/lib/xuong/weekly/compute";
+import { WeeklyReportExport, xuongEmailReport } from "./WeeklyReportExport";
 import { exportXuongWeeklyXlsx } from "@/lib/xuong/weekly/export";
 import { PR_STATUS_LABELS, type PrReportStatus } from "@/lib/xuong/weekly/types";
 import type { WeeklyXuongResponse } from "@/lib/xuong/weekly/view";
@@ -59,7 +60,9 @@ export const WeeklyXuongTab = ({
   const pr = d.prReport ?? null;
   const prStatus: PrReportStatus = pr?.status ?? "nhap";
   const m = Number(v.month.slice(5));
-  const teamName = (id: string | null): string => d.teams.find((t) => t.unitId === id)?.name ?? id ?? "";
+  const historical = Boolean(v.archive?.selected);
+  const hasPm = !historical || Boolean(v.archive?.hasPm);
+  const teamName = (id: string | null): string => id === "xdk" ? "Xưởng Điều khiển" : d.teams.find((t) => t.unitId === id)?.name ?? id ?? "";
 
   const saveDraft = async (): Promise<void> => {
     setBusy(true);
@@ -82,7 +85,7 @@ export const WeeklyXuongTab = ({
     toast.show(
       r.ok
         ? action === "chuyen_qd"
-          ? "Đã chuyển Quản đốc duyệt"
+          ? "Đã chuyển duyệt cuối"
           : action === "duyet"
             ? "Đã duyệt & chốt Báo cáo Xưởng"
             : "Đã mở lại để chỉnh sửa"
@@ -108,7 +111,7 @@ export const WeeklyXuongTab = ({
     },
     {
       key: "approve",
-      label: "Quản đốc duyệt & khóa",
+      label: "Duyệt cuối & khóa",
       state: prStatus === "da_gui" || Boolean(pr?.frozen) ? "done" : prStatus === "cho_qd" ? "current" : "upcoming"
     }
   ];
@@ -128,18 +131,16 @@ export const WeeklyXuongTab = ({
               ))}
             </select>
           </label>
-          <Badge tone={PR_TONE[prStatus]}>{PR_STATUS_LABELS[prStatus]}</Badge>
+          <Badge tone={historical ? "info" : PR_TONE[prStatus]}>{historical ? "Lịch sử từ Excel" : PR_STATUS_LABELS[prStatus]}</Badge>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Button onClick={() => exportXuongWeeklyXlsx(d.week, d.teams, v, pr, d.names)} size="sm" variant="secondary">
             Xuất Excel
           </Button>
-          <Button onClick={() => window.print()} size="sm" variant="secondary">
-            In
-          </Button>
+          <WeeklyReportExport fileName={`bao-cao-xuong-${d.week}`} report={xuongEmailReport(d.week, PR_STATUS_LABELS[prStatus], d.teams, v, backlogText)} />
         </div>
       </div>
-      <V10WorkflowStepper steps={xuongWorkflowSteps} />
+      {!historical ? <V10WorkflowStepper steps={xuongWorkflowSteps} /> : null}
       <div className={s.band}>
         <div>
           <div className={s.eyebrow}>Báo cáo công việc Xưởng · {weekLabel(d.week)}</div>
@@ -147,7 +148,7 @@ export const WeeklyXuongTab = ({
           <div className={s.subline}>{v.subline}</div>
         </div>
       </div>
-      {v.missing.length ? <Alert tone="warning">Chưa nộp / chưa được tính: {v.missing.join(", ")}. Các số dưới đây chỉ gồm đội đã gửi.</Alert> : null}
+      {!historical && v.missing.length ? <Alert tone="warning">Chưa nộp / chưa được tính trong tuần: {v.missing.join(", ")}.</Alert> : null}
       {pr?.frozen ? (
         <Alert tone="info">
           Báo cáo Xưởng tuần này đã được {pr.approvedByName ?? "Quản đốc"} duyệt &amp; chốt lúc {fmtDateTime(pr.approvedAt)}.
@@ -156,17 +157,17 @@ export const WeeklyXuongTab = ({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <V10KpiCard
-          deltaLabel={v.bddk.pace.label}
+          deltaLabel={historical ? "Số liệu từ Excel" : v.bddk.pace.label}
           deltaTone={v.bddk.pace.tone === "good" ? "positive" : v.bddk.pace.tone === "warn" ? "warning" : "danger"}
           icon="chart"
           index={0}
           label={`BDĐK Xưởng tháng ${m}`}
           sparkline={v.weeksInMonth.map((w) => w.cum)}
-          subValue={`${vn(v.bddk.th, 0)}/${vn(v.bddk.kh, 0)} WO`}
-          value={`${vn(v.bddk.pct)}%`}
+          subValue={hasPm ? `${vn(v.bddk.th, 0)}/${vn(v.bddk.kh, 0)} WO` : undefined}
+          value={hasPm ? `${vn(v.bddk.pct)}%` : "—"}
         />
         <V10KpiCard
-          deltaLabel={`${v.scdx.dat}/${v.scdx.total} đạt · ${v.scdx.theoDoi} theo dõi`}
+          deltaLabel={`${v.scdx.dat}/${v.scdx.total} đạt${v.archive?.scBreakdownKnown === false ? "" : ` · ${v.scdx.theoDoi} theo dõi`}`}
           deltaTone={v.notOk.length > 0 ? "warning" : "positive"}
           icon="check"
           index={1}
@@ -175,42 +176,39 @@ export const WeeklyXuongTab = ({
           value={v.scdx.pct === null ? "—" : `${vn(v.scdx.pct)}%`}
         />
         <V10KpiCard
-          deltaLabel={v.backlog.old ? `${v.backlog.old} mục quá 1 tháng` : "Không có tồn lâu"}
+          deltaLabel={historical ? v.archive?.pmNote ?? "Chưa có chi tiết trong Excel" : v.backlog.old ? `${v.backlog.old} mục quá 1 tháng` : "Không có tồn lâu"}
           deltaTone={v.backlog.total > 5 ? "warning" : "positive"}
           icon="list"
           index={2}
           label="Tồn đọng BDĐK"
-          sparkline={[12, 10, 9, 8, v.backlog.total]}
-          value={`${v.backlog.total} mục`}
+          value={historical ? "—" : `${v.backlog.total} mục`}
         />
         <V10KpiCard
-          deltaLabel={PR_STATUS_LABELS[prStatus]}
+          deltaLabel={historical ? "Lịch sử từ Excel" : PR_STATUS_LABELS[prStatus]}
           deltaTone={v.counted.length === d.teams.length ? "positive" : "neutral"}
           icon="workorder"
           index={3}
           label="Đội đã gửi"
-          sparkline={[1, 2, 2, 3, v.counted.length]}
-          value={`${v.counted.length}/${d.teams.length}`}
+          value={historical ? "—" : `${v.counted.length}/${d.teams.length}`}
         />
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <V10RoundedBarChart
           className="xl:col-span-7"
-          points={d.teams.map((t) => ({
-            label: t.name.replace(/^Đội\s+/i, ""),
-            primary: Math.round(t.bddkPct ?? 0),
-            secondary: 100
-          }))}
-          primaryLabel="Hoàn thành (%)"
-          secondaryLabel="Mục tiêu (100%)"
-          subtitle="Tỷ lệ hoàn thành BDĐK tháng của từng đội"
-          title="So sánh tiến độ các đội"
+          points={v.year.months.map((row) => ({ label: `T${Number(row.thang.slice(5))}`, primary: row.th, secondary: row.kh }))}
+          primaryLabel="Thực hiện"
+          secondaryLabel="Kế hoạch"
+          subtitle={v.year.months.length ? `KH ${vn(v.year.kh, 0)} · TH ${vn(v.year.th, 0)} WO · đạt ${vn(v.year.pct)}%` : "Chưa có dữ liệu năm từ báo cáo đã gửi"}
+          title="BDĐK lũy kế năm"
         />
         <V10DonutCard
           className="xl:col-span-5"
-          slices={[
+          slices={v.archive?.scBreakdownKnown === false ? [
             { name: "Đạt", value: v.scdx.dat, color: "#10b981" },
+            { name: "Còn lại", value: v.scdx.total - v.scdx.dat, color: "#f59e0b" }
+          ] : [
+            { name: "Đạt", value: v.scdx.dat - (v.archive?.monitoringIncluded ? v.scdx.theoDoi : 0), color: "#10b981" },
             { name: "Theo dõi", value: v.scdx.theoDoi, color: "#f59e0b" },
             { name: "Chưa đạt", value: v.notOk.length, color: "#ef4444" }
           ]}
@@ -230,6 +228,12 @@ export const WeeklyXuongTab = ({
             <b className="text-[var(--foreground)]">Nhịp đều kỳ vọng:</b> {vn(v.bddk.expected)}%
           </span>
         ) : null}
+        <span>
+          <b className="text-[var(--foreground)]">Ngày còn lại trong tháng:</b> {v.bddk.daysLeft ?? "—"}
+        </span>
+        <span>
+          <b className="text-[var(--foreground)]">Tồn đọng/phát sinh đã xử lý:</b> {v.counted.length ? vn(v.scdx.resolvedBacklog, 0) : "—"}
+        </span>
         <span>
           <b className="text-[var(--foreground)]">Ngày chốt:</b>{" "}
           {new Set(v.bddk.cutoffs.map((c) => c.cutoff)).size === 1 && v.bddk.cutoffs.length > 1
@@ -381,6 +385,21 @@ export const WeeklyXuongTab = ({
         </Box>
       </div>
 
+      <Box title="SCĐX lũy kế năm" aside={v.archive?.through ? `Có số liệu lịch sử từ Excel` : `${v.scdxAnnual.reports}/${v.scdxAnnual.expectedReports} báo cáo đội-tuần có số liệu`}>
+        <div className="grid gap-3 lg:grid-cols-2">
+          {v.scdxAnnual.total !== null ? (
+            <>
+              <V10RoundedBarChart points={v.scdxAnnual.months.filter(x => x.total !== null).map(x => ({ label: `T${Number(x.thang.slice(5))}`, primary: x.dat ?? 0, secondary: x.total ?? 0 }))}
+                primaryLabel="Đạt" secondaryLabel="Tổng hạng mục" title="SCĐX theo tháng" subtitle={`Tổng ${vn(v.scdxAnnual.total, 0)} · đạt ${vn(v.scdxAnnual.pct)}%`} />
+              <div className="v10-subcard p-3">
+                <LineMini label="% SCĐX đạt theo tháng" points={v.scdxAnnual.months.filter(x => x.pct !== null).map(x => ({ x: x.thang.slice(5), y: x.pct! }))} />
+                <p className={s.sm}>{v.archive?.through ? "Số lịch sử theo báo cáo Xưởng. Số tuần sau mốc Excel được cộng từ các báo cáo đội đã gửi." : "Chỉ tổng hợp các báo cáo tuần đã gửi có số liệu hợp lệ."}</p>
+              </div>
+            </>
+          ) : <p className={s.mut}>Chưa có báo cáo tuần đã gửi có đủ số liệu SCĐX để tính lũy kế năm.</p>}
+        </div>
+      </Box>
+
       <Box aside={`${v.notOk.length} hạng mục`} no={6} title="Hạng mục SCĐX chưa đạt">
         {v.notOk.length ? (
           <div className={s.scroll}>
@@ -420,6 +439,22 @@ export const WeeklyXuongTab = ({
           <ToneBadge tone="good">Không có hạng mục chưa đạt</ToneBadge>
         )}
       </Box>
+      <Box title="Kế hoạch tuần tới" aside={`${v.nextWeek.length} hạng mục`}>
+        {v.nextWeek.length ? <ul className={s.issues}>{v.nextWeek.map(({unitId,row}) => (
+          <li key={`${unitId}/${row.id}`}><b>{row.v.content}</b><div className={s.mut}>{teamName(unitId)} · {fmtDate(row.v.timing) || "—"}</div></li>
+        ))}</ul> : <p className={s.mut}>Chưa có kế hoạch từ các đội đã gửi.</p>}
+      </Box>
+      <Box title="Chi tiết các hạng mục tồn đọng và phát sinh đã xử lý" aside={`${v.resolvedWork.length} hạng mục`}>
+        {v.resolvedWork.length ? <div className={s.row2}>{v.resolvedWork.map(({unitId,row,kind}) => (
+          <article className="v10-subcard min-w-0 break-words p-3" key={`${unitId}/${kind}/${row.id}`}>
+            <b>{kind === "pm_backlog" ? row.v.wo_tag : row.v.item}</b> <small>{teamName(unitId)}</small>
+            <p className={s.pre}>{kind === "pm_backlog" ? row.v.reason : row.v.content}</p>
+            {row.v.cause ? <p className={s.pre}>{row.v.cause}</p> : null}
+            <p className={s.pre}>{row.v.status_note || row.v.action_plan}</p>
+            <p className={s.pre}>{row.v.resolution || row.v.result || row.v.note}</p>
+          </article>
+        ))}</div> : <p className={s.mut}>Chưa có hạng mục đã xử lý.</p>}
+      </Box>
       <Box
         aside={
           <div className={`flex flex-wrap gap-1.5 ${s.noPrint}`}>
@@ -430,7 +465,7 @@ export const WeeklyXuongTab = ({
             ) : null}
             {d.permissions.composeXuong && prStatus === "nhap" ? (
               <Button disabled={busy} onClick={() => void actPr("chuyen_qd")} size="sm" variant="secondary">
-                Chuyển Quản đốc
+                Chuyển duyệt cuối
               </Button>
             ) : null}
             {d.permissions.approveXuong && prStatus !== "da_gui" ? (
@@ -468,12 +503,12 @@ export const WeeklyXuongTab = ({
             />
           </label>
           <label className="text-[12.5px] font-medium text-[var(--text-muted)]">
-            Nhận xét &amp; chỉ đạo của Quản đốc
+            Nhận xét của người duyệt cuối
             <textarea
               className="v10-textarea mt-1.5 min-h-24 w-full p-2.5 text-[13.5px] font-normal"
               disabled={!d.permissions.approveXuong || prStatus === "da_gui"}
               onChange={(e) => setQdComment(e.target.value)}
-              placeholder="Nhận xét, chỉ đạo chung của Quản đốc…"
+              placeholder="Nhận xét sau khi rà soát dashboard…"
               value={qdComment}
             />
           </label>

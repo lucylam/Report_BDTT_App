@@ -137,8 +137,9 @@ Toàn bộ schema nằm trong `supabase/migrations/` (36 file, chuẩn hóa quy 
 - `lv_change_requests`, `lv_adhoc_logs`: Đề nghị đổi phép sau khi bảng đã duyệt & nhật ký nghỉ đột xuất.
 
 ### 4.6. Báo cáo tuần & Sổ công việc sống (`wr_*`, `cv_*`, `pr_*` — 6 bảng)
-- `wr_reports`: Báo cáo tuần theo đội + tuần ISO (`wr_reports.bddk_groups`, `next_week_leaves`, trạng thái duyệt).
-- `wr_pm_monthly`: Số liệu BDĐK kế hoạch / thực hiện tháng theo từng đội & tổ chuyên môn.
+- 18/12/2026 (nhánh `fix/xuong-bugfixes`): nhập báo cáo tuần dưới trạng thái nháp và bổ sung lịch sử từ Excel cấp Xưởng. Nhập BDĐK theo tổng đội, giữ lịch sử chuyên môn cũ. Tổng quan nhóm cảnh báo, thu nhỏ lịch sử và nhật ký, hiển thị SCĐX dạng thẻ. Bản xuất PNG/PDF dùng ECharts, giữ bốn khối biểu đồ và bốn mục chi tiết theo mẫu. Cấu hình người duyệt bổ sung chỉ áp dụng cho báo cáo tuần Xưởng. Quản đốc xem danh sách ủy quyền, Đội trưởng chính thức tự ủy quyền trong đội. Chưa deploy nhánh.
+- `wr_reports`: Báo cáo tuần theo đội + tuần ISO (`wr_reports.bddk_groups`, `next_week_leaves`, trạng thái duyệt). Dữ liệu Excel lịch sử cấp Xưởng 2026 đến hết tuần 50 lưu theo `xdk` và được ghép vào Tổng quan Xưởng.
+- `wr_pm_monthly`: Số liệu BDĐK kế hoạch / thực hiện tháng theo từng đội.
 - `wr_gsheet_sources`: Cấu hình nguồn Google Sheet dự phòng cho đội.
 - `cv_tasks`, `cv_task_updates`: Sổ công việc sống (8 loại việc Mục 3–9: SCĐX, tồn đọng BDĐK, mua sắm, dự án, cải tiến...), cập nhật tiến độ `%`, lịch sử hoàn thành năm.
 - `pr_reports`: Báo cáo tuần cấp Xưởng tổng hợp từ các đội (`nhap` / `cho_duyet` / `da_duyet` / `tra_lai` — chờ đồng bộ dần sang quy ước tiếng Anh ở các đợt refactor tới).
@@ -189,7 +190,7 @@ Tham chiếu chi tiết thêm ở [11-cac-diem-can-chot.md](docs/cong-quan-ly-xu
 
 ## 8. Hướng dẫn nhập môn nhanh cho Agent mới (Onboarding & Lưu ý kỹ thuật)
 
-1. **Đọc trước khi code:** Đọc [project_status.md](project_status.md) → [CLAUDE.md](CLAUDE.md) → [docs/cong-quan-ly-xuong/CLAUDE.md](docs/cong-quan-ly-xuong/CLAUDE.md) → [12-khao-sat-webapp-bdtt.md](docs/cong-quan-ly-xuong/docs/12-khao-sat-webapp-bdtt.md).
+1. **Tra cứu khi cần:** Đọc mục liên quan trong tài liệu trạng thái và hướng dẫn của module. Chỉ khảo sát toàn cảnh khi thay đổi kiến trúc hoặc cần xác minh phụ thuộc.
 2. **Quy trình Git bắt buộc (Feature Branch → PR → Merge):**
    - Luôn `fetch origin main` rồi tách nhánh mới (`feature/<ten>` hoặc `xuong/<giai-doan>-<ten>`). **Không sửa/commit/push thẳng lên `main`.**
    - Không stage các file bí mật/local chưa track nếu có trong workspace: `.env.local`, `.env.development.local.bak`, `bdtt-sheet-api-*.json`, `AGENTS.md`, `GEMINI.md`, `.agents/`, `app/mockup-glass/`, `cong-quan-ly-xuong_v2*`, `*.bundle`, `mockup_glass.html`.

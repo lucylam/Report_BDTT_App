@@ -3,14 +3,16 @@
 import { useState } from "react";
 import { Badge, Button } from "@/components/ui";
 import { pctOf } from "@/lib/xuong/weekly/compute";
-import { sumBddkGroups } from "@/lib/xuong/weekly/tasks";
-import type { WeeklyBddkGroupRow, WeeklyMonthRow } from "@/lib/xuong/weekly/types";
+import type { WeeklyMonthRow } from "@/lib/xuong/weekly/types";
 import { Box, vn } from "./parts";
 import s from "./weekly.module.css";
 
 export interface WeeklyNumbersDraft {
   readonly cutoffDate: string;
-  readonly bddkGroups: readonly WeeklyBddkGroupRow[];
+  readonly pmPlanned: string;
+  readonly pmWeekDone: string;
+  readonly pmDone: string;
+  readonly pmNote: string;
   readonly cmTotal: string;
   readonly cmPassed: string;
   readonly cmFailed: string;
@@ -45,13 +47,9 @@ export const WeeklyNumbersCard = ({
   const [mKh, setMKh] = useState("");
   const [mTh, setMTh] = useState("");
 
-  const sums = sumBddkGroups(draft.bddkGroups);
-  const totalPct = pctOf(sums.th, sums.kh);
-
-  const updateGroup = (index: number, patch: Partial<WeeklyBddkGroupRow>): void => {
-    const next = draft.bddkGroups.map((g, i) => (i === index ? { ...g, ...patch } : g));
-    onChange({ bddkGroups: next });
-  };
+  const kh = Number(draft.pmPlanned);
+  const th = Number(draft.pmDone);
+  const totalPct = pctOf(th, kh);
 
   const scdxMismatch = (() => {
     if (!draft.cmTotal) return false;
@@ -82,13 +80,13 @@ export const WeeklyNumbersCard = ({
           </div>
         }
         no={1}
-        title={`BDĐK tháng ${monthNumber} theo Tổ chuyên môn`}
+        title={`BDĐK tháng ${monthNumber} — Tổng đội`}
       >
         <div className={s.scroll}>
           <table className={s.t}>
             <thead>
               <tr>
-                <th>Tổ / Nhóm</th>
+                <th>Đội</th>
                 <th className={s.r}>KH tháng</th>
                 <th className={s.r}>TH tuần này</th>
                 <th className={s.r}>TH lũy kế tháng</th>
@@ -98,72 +96,20 @@ export const WeeklyNumbersCard = ({
               </tr>
             </thead>
             <tbody>
-              {draft.bddkGroups.map((g, i) => {
-                const pct = pctOf(g.thThang, g.kh);
-                const rem = Math.max(0, g.kh - g.thThang);
-                return (
-                  <tr key={g.code}>
-                    <td className={s.nw}>
-                      <b>{g.code}</b>
-                      <div className={`${s.mut} ${s.sm}`}>{g.name}</div>
-                    </td>
-                    <td className={s.r}>
-                      <input
-                        aria-label={`KH tháng ${g.code}`}
-                        className={numInputCls}
-                        min={0}
-                        onChange={(e) => updateGroup(i, { kh: Math.max(0, Math.round(Number(e.target.value) || 0)) })}
-                        type="number"
-                        value={g.kh}
-                      />
-                    </td>
-                    <td className={s.r}>
-                      <input
-                        aria-label={`TH tuần này ${g.code}`}
-                        className={numInputCls}
-                        min={0}
-                        onChange={(e) => {
-                          const nextWeek = Math.max(0, Math.round(Number(e.target.value) || 0));
-                          const diff = nextWeek - g.thTuan;
-                          updateGroup(i, { thTuan: nextWeek, thThang: Math.max(0, g.thThang + diff) });
-                        }}
-                        type="number"
-                        value={g.thTuan}
-                      />
-                    </td>
-                    <td className={s.r}>
-                      <input
-                        aria-label={`TH lũy kế tháng ${g.code}`}
-                        className={numInputCls}
-                        min={0}
-                        onChange={(e) => updateGroup(i, { thThang: Math.max(0, Math.round(Number(e.target.value) || 0)) })}
-                        type="number"
-                        value={g.thThang}
-                      />
-                    </td>
-                    <td className={`${s.r} font-semibold`}>{g.kh > 0 ? `${vn(pct)}%` : "—"}</td>
-                    <td className={s.r}>{rem}</td>
-                    <td style={{ minWidth: 180 }}>
-                      <input
-                        aria-label={`Ghi chú ${g.code}`}
-                        className={textInputCls}
-                        onChange={(e) => updateGroup(i, { ghiChu: e.target.value })}
-                        placeholder="Lý do chưa hoàn thành / ghi chú"
-                        value={g.ghiChu}
-                      />
-                    </td>
-                  </tr>
-                );
-              })}
               <tr className="bg-[var(--v10-emerald-soft)] font-semibold">
-                <td>Tổng đội (tự cộng)</td>
-                <td className={s.r}>{sums.kh}</td>
-                <td className={s.r}>{sums.thTuan}</td>
-                <td className={s.r}>{sums.th}</td>
-                <td className={s.r}>{sums.kh > 0 ? `${vn(totalPct)}%` : "—"}</td>
-                <td className={s.r}>{Math.max(0, sums.kh - sums.th)}</td>
-                <td className={`${s.mut} ${s.sm}`}>
-                  {sums.th > sums.kh ? <Badge tone="danger">TH đang lớn hơn KH</Badge> : "Tự động cập nhật lên Báo cáo Xưởng"}
+                <td>Tổng đội</td>
+                {([["pmPlanned", "KH tháng"], ["pmWeekDone", "TH tuần này"], ["pmDone", "TH lũy kế tháng"]] as const).map(([key, label]) => (
+                  <td className={s.r} key={key}>
+                    <input aria-label={label} className={numInputCls} min={0} step={1} type="number"
+                      value={draft[key]} onChange={(e) => onChange({ [key]: e.target.value })} />
+                  </td>
+                ))}
+                <td className={s.r}>{draft.pmDone !== "" && kh > 0 ? `${vn(totalPct)}%` : "—"}</td>
+                <td className={s.r}>{draft.pmPlanned !== "" && draft.pmDone !== "" ? Math.max(0, kh - th) : "—"}</td>
+                <td style={{ minWidth: 180 }}>
+                  <input aria-label="Ghi chú BDĐK" className={textInputCls} value={draft.pmNote}
+                    placeholder="Lý do chưa hoàn thành / ghi chú" onChange={(e) => onChange({ pmNote: e.target.value })} />
+                  {th > kh ? <Badge tone="danger">TH đang lớn hơn KH</Badge> : null}
                 </td>
               </tr>
             </tbody>

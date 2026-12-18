@@ -189,22 +189,21 @@ export const compileLiveBookForWeek = async (params: {
   ]);
 
   // Nếu tuần này chưa có bddk_groups nhưng tuần trước cùng tháng có → kế thừa KH & TH lũy kế tuần trước.
-  const sameMonthPrev =
-    prevReport && weekMonth(prevReport.iso_week) === weekMonth(week) && Array.isArray(prevReport.bddk_groups)
-      ? prevReport.bddk_groups.map((g) => ({ ...g, thTuan: 0 }))
-      : null;
-  const rawGroups = Array.isArray(report?.bddk_groups) ? report.bddk_groups : sameMonthPrev;
-  const bddkGroups = mergeBddkGroups(groupDefs, rawGroups);
+  const sameMonth = prevReport && weekMonth(prevReport.iso_week) === weekMonth(week);
+  const prevInfo = sameMonth ? prevReport?.data?.data?.info : undefined;
+  const savedInfo = report?.data?.data?.info;
+  const usesTotals = savedInfo && "pmWeekDone" in savedInfo;
+  const rawGroups = Array.isArray(report?.bddk_groups) ? report.bddk_groups : null;
+  const bddkGroups = usesTotals || !report ? [] : mergeBddkGroups(groupDefs, rawGroups);
   const sums = sumBddkGroups(bddkGroups);
   const hasGroupNumbers = bddkGroups.some((g) => g.kh > 0 || g.thThang > 0);
-  const savedInfo = report?.data?.data?.info;
-
   const info: WeeklyInfo = {
     team: unitId,
     week,
     cutoffDate: report?.cutoff_date ?? savedInfo?.cutoffDate ?? weekFriday(week),
-    pmPlanned: hasGroupNumbers ? sums.kh : (savedInfo?.pmPlanned ?? null),
-    pmDone: hasGroupNumbers ? sums.th : (savedInfo?.pmDone ?? null),
+    pmPlanned: usesTotals ? savedInfo.pmPlanned : (hasGroupNumbers ? sums.kh : savedInfo?.pmPlanned ?? prevInfo?.pmPlanned ?? null),
+    pmDone: usesTotals ? savedInfo.pmDone : (hasGroupNumbers ? sums.th : savedInfo?.pmDone ?? prevInfo?.pmDone ?? null),
+    ...(usesTotals ? { pmWeekDone: savedInfo.pmWeekDone, pmNote: savedInfo.pmNote } : !report ? { pmWeekDone: null, pmNote: "" } : {}),
     cmTotal: savedInfo?.cmTotal ?? null,
     cmPassed: savedInfo?.cmPassed ?? null,
     cmFailed: savedInfo?.cmFailed ?? null,
@@ -228,6 +227,7 @@ export const compileLiveBookForWeek = async (params: {
 export interface SaveNumbersPayload {
   readonly cutoffDate: string | null;
   readonly bddkGroups: readonly WeeklyBddkGroupRow[];
+  readonly totals?: Pick<WeeklyInfo, "pmPlanned" | "pmDone" | "pmWeekDone" | "pmNote">;
   readonly cmTotal: number | null;
   readonly cmPassed: number | null;
   readonly cmFailed: number | null;
@@ -252,8 +252,7 @@ export const saveWeeklyNumbers = async (
   if (existing && isWeeklyLocked(existing.status)) {
     throw new WeeklyUserError("Báo cáo tuần này đã gửi nên đã khóa. Muốn sửa: Quản đốc trả lại.", 409);
   }
-  const defs = await loadBddkGroupDefs(supabase, unitId);
-  const groups = mergeBddkGroups(defs, payload.bddkGroups);
+  const groups = payload.totals ? [] : mergeBddkGroups(await loadBddkGroupDefs(supabase, unitId), payload.bddkGroups);
   const sums = sumBddkGroups(groups);
   const hasGroups = groups.some((g) => g.kh > 0 || g.thThang > 0);
   const cutoffDate = payload.cutoffDate || weekFriday(week);
@@ -263,6 +262,7 @@ export const saveWeeklyNumbers = async (
     cutoffDate,
     pmPlanned: hasGroups ? sums.kh : null,
     pmDone: hasGroups ? sums.th : null,
+    ...payload.totals,
     cmTotal: payload.cmTotal,
     cmPassed: payload.cmPassed,
     cmFailed: payload.cmFailed,
@@ -302,10 +302,11 @@ export const saveWeeklyNumbers = async (
     ...(existing ? {} : { created_by: actor.employeeId })
   };
   const saved = must<{ id: string } | null>(
-    await supabase.from("wr_reports").upsert(values, { onConflict: "org_unit_id,iso_week" }).select("id").single(),
+    existing ? await supabase.from("wr_reports").update(values).eq("id", existing.id).eq("status", existing.status).select("id").maybeSingle()
+      : await supabase.from("wr_reports").insert(values).select("id").single(),
     null
   );
-  if (!saved) throw new WeeklyDbError("Không lưu được số liệu tuần.");
+  if (!saved) throw new WeeklyUserError("Báo cáo vừa thay đổi. Tải lại trang trước khi lưu.", 409);
 
   if (payload.monthUpdates?.length) {
     const rows = payload.monthUpdates

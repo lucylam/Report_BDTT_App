@@ -40,7 +40,7 @@ Mọi người đều là **CBCNV** (không cần gán). Vai trò khác gán tro
 | `coordinator` (tổng hợp) | Toàn Xưởng | **Người tổng hợp báo cáo Xưởng: cần tên** (mockup đang tạm gán Lâm Phùng Phước Vinh) |
 | `admin` | Cấu hình | Lâm Phùng Phước Vinh |
 
-**Ủy quyền:** một dòng `core_role_assignments` có `valid_from/valid_to` và `delegated_by`. Hết hạn thì tự hết quyền.
+**Ủy quyền:** một dòng `core_role_assignments` có `valid_from/valid_to` và `delegated_by`. Hết hạn thì tự hết quyền. Trưởng đơn vị chính thức tự tạo và thu hồi ủy quyền có thời hạn cho người thuộc đơn vị mình; người đang được ủy quyền không được ủy quyền tiếp. QĐ/PQĐ xem danh sách người ủy quyền, người nhận và thời hạn. Admin kỹ thuật quản lý vai trò dài hạn và tài khoản.
 
 ## 4. Ma trận quyền
 
@@ -63,6 +63,7 @@ Mọi người đều là **CBCNV** (không cần gán). Vai trò khác gán tro
 | Báo cáo Xưởng: soạn, rà | — | — | Có | Có | — |
 | Báo cáo Xưởng: duyệt gửi GĐNM | — | — | — | Có | — |
 | Danh mục mã, ngày lễ, lịch ca, mẫu báo cáo, người nhận email | — | — | Một phần (lễ, quỹ) | — | Có |
+| Ủy quyền trưởng đơn vị | — | Xem, tự ủy quyền trong đơn vị nếu là trưởng chính thức | — | Chỉ xem | Quản trị vai trò dài hạn |
 | Nhật ký thay đổi | — | Đơn vị mình | — | Toàn Xưởng | Có |
 
 Quy tắc chung:

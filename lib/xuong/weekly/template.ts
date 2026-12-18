@@ -80,6 +80,7 @@ export const WEEKLY_COLUMN_KEYS: Readonly<Record<string, string>> = {
   hang_muc_tag: "item_tag",
   wo: "wo",
   noi_dung: "content",
+  nguyen_nhan: "cause",
   khu_vuc: "area",
   bat_dau: "start_date",
   ket_thuc: "end_date",
@@ -189,6 +190,7 @@ export const WEEKLY_SECTIONS: readonly WeeklySectionSpec[] = [
       c("hang_muc_tag", "text", { aliases: ["Hạng mục công việc", "Hạng mục", "Thiết bị"] }),
       WO,
       c("noi_dung", "text", { aliases: ["Nội dung yêu cầu thực hiện", "Tình trạng sự cố", "Nội dung yêu cầu", "Nội dung"], required: true }),
+      c("nguyen_nhan", "text", { aliases: ["Nguyên nhân"] }),
       c("khu_vuc", "text", { list: "khu_vuc_{doi}", aliases: ["Khu vực", "Chuyên môn"] }),
       BAT_DAU,
       KET_THUC,
@@ -358,3 +360,15 @@ export const REQUIRED_TABS: readonly string[] = [INFO_TAB];
 
 export const SCDX_RESULT_NOT_OK = "Chưa đạt";
 export const SCDX_RESULTS_FOLLOW = ["Theo dõi", "Đang xử lý"] as const;
+
+export const WEEKLY_DETAIL_COLUMNS: Readonly<Record<WeeklySectionKey, readonly (readonly [string, string])[]>> = {
+  pm_monthly: [["month", "Tháng"], ["work_group", "Hạng mục"], ["crew", "Tổ"], ["planned", "KH"], ["done", "TH"], ["week_done", "Tuần"], ["reason", "Lý do chưa thực hiện"]],
+  pm_backlog: [["month", "Tháng"], ["wo_tag", "WO / tagname"], ["reason", "Lý do"], ["action_plan", "Hướng xử lý"], ["owner", "Phụ trách"], ["resolved", "Đã xử lý"]],
+  corrective: [["item_tag", "Hạng mục / tag"], ["wo", "WO"], ["content", "Sự cố / yêu cầu"], ["cause", "Nguyên nhân"], ["area", "Khu vực"], ["start_date", "Bắt đầu"], ["end_date", "Kết thúc"], ["result", "Kết quả"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"], ["note", "Ghi chú"]],
+  adhoc: [["item", "Hạng mục"], ["wo", "WO"], ["content", "Nội dung"], ["start_date", "Bắt đầu"], ["end_date", "Kết thúc"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"], ["note", "Ghi chú"]],
+  other: [["category", "Loại"], ["content", "Nội dung"], ["start_date", "Bắt đầu"], ["end_date", "Kết thúc"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"]],
+  targets: [["item", "Hạng mục"], ["requirement", "Yêu cầu"], ["planned", "KH"], ["accumulated", "Tích lũy"], ["unit", "Đơn vị"], ["end_date", "Thời hạn"], ["pct", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"]],
+  projects: [["category", "Loại"], ["title", "Tên công việc"], ["content", "Nội dung"], ["milestone", "Mốc"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"], ["to_workshop", "Lên Xưởng"]],
+  specialty: [["system", "Hệ thống"], ["origin", "Loại"], ["equipment", "Thiết bị"], ["wo", "WO"], ["condition", "Tình trạng"], ["date", "Từ ngày"], ["current_action", "Xử lý hiện tại"], ["solution", "Giải pháp"], ["expected", "Dự kiến"], ["procurement", "Mua sắm"], ["progress", "%"], ["owner", "Phụ trách"]],
+  next_week: [["content", "Nội dung"], ["owner", "Phụ trách"], ["timing", "Thời gian"], ["repeat", "Lặp lại"]]
+};

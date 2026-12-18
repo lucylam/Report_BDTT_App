@@ -89,6 +89,7 @@ interface LocalReport {
   status: WeeklyStatus;
   cutoffDate: string;
   bddkGroups: WeeklyBddkGroupRow[];
+  totals?: Pick<WeeklyInfo, "pmPlanned" | "pmDone" | "pmWeekDone" | "pmNote">;
   cmTotal: number | null;
   cmPassed: number | null;
   cmFailed: number | null;
@@ -340,6 +341,7 @@ const compileReport = (db: LocalTestDb, unitId: WeeklyTeamId, week: IsoWeek) => 
     cutoffDate: rep?.cutoffDate ?? weekFriday(week),
     pmPlanned: hasGroups ? sums.kh : null,
     pmDone: hasGroups ? sums.th : null,
+    ...rep?.totals,
     cmTotal: rep?.cmTotal ?? null,
     cmPassed: rep?.cmPassed ?? null,
     cmFailed: rep?.cmFailed ?? null,
@@ -514,6 +516,10 @@ export const handleTestApiRequest = async (
       tuan: IsoWeek;
       cutoffDate?: string | null;
       bddkGroups?: WeeklyBddkGroupRow[];
+      pmPlanned?: number | null;
+      pmDone?: number | null;
+      pmWeekDone?: number | null;
+      pmNote?: string;
       cmTotal?: number | null;
       cmPassed?: number | null;
       cmFailed?: number | null;
@@ -534,7 +540,8 @@ export const handleTestApiRequest = async (
       week: b.tuan,
       status: cur?.status ?? "draft",
       cutoffDate: b.cutoffDate || weekFriday(b.tuan),
-      bddkGroups: mergeBddkGroups(DEFAULT_BDDK_GROUPS[b.donVi] ?? [], b.bddkGroups),
+      bddkGroups: "pmPlanned" in b ? [] : mergeBddkGroups(DEFAULT_BDDK_GROUPS[b.donVi] ?? [], b.bddkGroups),
+      totals: "pmPlanned" in b ? { pmPlanned: b.pmPlanned ?? null, pmDone: b.pmDone ?? null, pmWeekDone: b.pmWeekDone ?? null, pmNote: b.pmNote ?? "" } : undefined,
       cmTotal: b.cmTotal ?? null,
       cmPassed: b.cmPassed ?? null,
       cmFailed: b.cmFailed ?? null,

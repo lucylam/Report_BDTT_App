@@ -49,6 +49,8 @@ const SECTION_FIELDS: Readonly<Record<WeeklyBookSectionKey, SectionFieldSpec>> =
     secondary: ["content", "Nội dung sự cố / yêu cầu", "textarea"],
     extras: [
       ["wo", "Số WO", "text"],
+      ["cause", "Nguyên nhân", "textarea"],
+      ["resolution", "Kết quả và bước tiếp theo", "textarea"],
       ["area", "Khu vực", "text"],
       ["start_date", "Ngày bắt đầu", "date"],
       ["end_date", "Ngày kết thúc / hạn", "date"],
@@ -57,8 +59,10 @@ const SECTION_FIELDS: Readonly<Record<WeeklyBookSectionKey, SectionFieldSpec>> =
   },
   adhoc: {
     primary: ["item", "Hạng mục công việc", "text"],
-    secondary: ["content", "Nội dung yêu cầu thực hiện", "textarea"],
+    secondary: ["content", "Tình trạng / yêu cầu", "textarea"],
     extras: [
+      ["cause", "Nguyên nhân", "textarea"],
+      ["resolution", "Kết quả xử lý", "textarea"],
       ["wo", "Số WO", "text"],
       ["start_date", "Ngày bắt đầu", "date"],
       ["end_date", "Ngày kết thúc", "date"],
@@ -246,8 +250,8 @@ export const WeeklyTaskSection = ({
       {!tasks.length ? (
         <p className={`${s.mut} ${s.sm}`}>Chưa có dòng nào ở mục này. Bấm &quot;+ Thêm dòng&quot; hoặc &quot;Dán nhanh&quot;.</p>
       ) : (
-        <div className={s.scroll}>
-          <table className={s.t}>
+        <div className={section === "corrective" ? s.correctiveCards : s.scroll}>
+          <table className={section === "corrective" ? `${s.t} ${s.correctiveEditTable}` : s.t}>
             <thead>
               <tr>
                 <th className={s.r} style={{ width: 42 }}>STT</th>
@@ -299,6 +303,17 @@ export const WeeklyTaskSection = ({
                         <div className="v10-subcard mt-1.5 whitespace-pre-wrap px-2.5 py-1.5 text-[12.5px] leading-relaxed text-[var(--foreground)]">
                           {task.statusText}
                         </div>
+                      ) : null}
+                      {section === "corrective" ? (
+                        <dl className={s.correctiveEditDetails}>
+                          {[
+                            ["Nguyên nhân", task.detail.cause || task.detail.root_cause || task.detail.nguyen_nhan],
+                            ["Kết quả và bước tiếp theo", task.detail.resolution || task.detail.result_note],
+                            ["Bắt đầu", task.detail.start_date],
+                            ["Kết thúc / hạn", task.detail.end_date],
+                            ["Ghi chú", task.detail.note]
+                          ].map(([label, value]) => value ? <div key={label}><dt>{label}</dt><dd>{value}</dd></div> : null)}
+                        </dl>
                       ) : null}
                       {metaBits.length || task.reportToXuong || task.repeatWeekly || task.closed ? (
                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">

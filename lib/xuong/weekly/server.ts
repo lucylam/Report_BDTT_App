@@ -7,7 +7,7 @@ import { lastApproval, loadApprovals, recordApproval, type ApprovalRecord } from
 import { writeXuongAudit } from "@/lib/xuong/audit";
 import type { WeeklyAction } from "@/lib/xuong/weekly/access";
 import type { XuongActor } from "@/lib/xuong/types";
-import { computeTeamWeek, pctOf, type TeamWeekView } from "@/lib/xuong/weekly/compute";
+import { computeTeamWeek, pctOf, type TeamWeekView, type ScdxAnnualSample } from "@/lib/xuong/weekly/compute";
 import { countBlocking, parseWeeklyTabs } from "@/lib/xuong/weekly/parse";
 import { WEEKLY_TEAM_IDS, type WeeklyTeamId } from "@/lib/xuong/weekly/template";
 import type {
@@ -23,6 +23,7 @@ import type {
 import { isWeeklyLocked } from "@/lib/xuong/weekly/types";
 import type { WeeklyAuditItem, WeeklyHistoryItem, WeeklyReportMeta, WeeklySourceInfo, WeeklyTeamRef } from "@/lib/xuong/weekly/view";
 import { lateMinutes, shiftWeek, WEEKLY_DEADLINE_DEFAULT, weekDeadline, weekMonday, weekMonth, type IsoWeek } from "@/lib/xuong/weekly/week";
+import { WORKSHOP_HISTORY_UNIT, type WorkshopHistory } from "@/lib/xuong/weekly/workshopHistory";
 
 export class WeeklyDbError extends Error {}
 export class WeeklyUserError extends Error {
@@ -157,7 +158,31 @@ export const loadReport = async (supabase: SupabaseClient, unitId: string, week:
 };
 
 export const loadReportsForWeek = async (supabase: SupabaseClient, week: IsoWeek): Promise<DbReport[]> =>
-  attachApprovals(supabase, must<DbReportRow[]>(await supabase.from("wr_reports").select(REPORT_COLUMNS).eq("iso_week", week), []));
+  attachApprovals(supabase, must<DbReportRow[]>(await supabase.from("wr_reports").select(REPORT_COLUMNS).eq("iso_week", week).in("org_unit_id", [...WEEKLY_TEAM_IDS]), []));
+
+export async function loadWorkshopHistory(supabase: SupabaseClient, week: IsoWeek): Promise<WorkshopHistory[]> {
+  const year = week.slice(0, 4);
+  const rows = must(await supabase.from("wr_reports").select("iso_week,cutoff_date,history:data->workshopHistory")
+    .eq("org_unit_id", WORKSHOP_HISTORY_UNIT).eq("source", "xlsx").gte("iso_week", `${year}-W01`).lte("iso_week", `${year}-W53`)
+    .overrideTypes<{ iso_week: IsoWeek; cutoff_date: string | null; history: Omit<WorkshopHistory, "week" | "cutoff"> | null }[], { merge: false }>(), []);
+  return rows.flatMap(row => row.history?.source && row.history.sc ? [{ ...row.history, week: row.iso_week, cutoff: row.cutoff_date }] : []);
+}
+
+/** Chỉ đọc số SCĐX từ snapshot đã gửi, không tải toàn bộ nội dung của hàng trăm báo cáo. */
+export const loadYearScdxSamples = async (supabase: SupabaseClient, week: IsoWeek): Promise<ScdxAnnualSample[]> => {
+  const rows = must(
+    await supabase.from("wr_reports")
+      .select("org_unit_id,iso_week,info:data->data->info,frozen:snapshot->data->info")
+      .in("org_unit_id", [...WEEKLY_TEAM_IDS]).in("status", ["pending", "approved"])
+      .gte("iso_week", `${week.slice(0, 4)}-W01`).lte("iso_week", week),
+    []
+  );
+  return rows.map(r => {
+    const raw = r.frozen ?? r.info;
+    const info = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : null;
+    return { unitId: String(r.org_unit_id), week: String(r.iso_week), total: typeof info?.cmTotal === "number" ? info.cmTotal : null, dat: typeof info?.cmPassed === "number" ? info.cmPassed : null };
+  });
+};
 
 /** Báo cáo các tuần trước (tối đa `count` tuần), mới nhất trước. */
 export const loadHistoryReports = async (

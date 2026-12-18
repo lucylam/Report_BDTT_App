@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Badge, Button, EmptyState } from "@/components/ui";
+import { Alert, Badge, Button } from "@/components/ui";
 import { V10DonutCard, V10KpiCard, V10PageMotion, V10PillTabs, V10RoundedBarChart, V10WorkflowStepper, type V10WorkflowStep } from "@/components/v10/V10Visuals";
 import { fetchJson, PromptDialog, Toast, useToast, type PromptRequest } from "@/components/xuong/leave/shared";
+import { WeeklyReportExport, teamEmailReport } from "./WeeklyReportExport";
 import { exportTeamWeeklyXlsx } from "@/lib/xuong/weekly/export";
 import { pctOf, rowChangeOf, type AttentionItem, type RowChange, type TeamWeekView } from "@/lib/xuong/weekly/compute";
-import { WEEKLY_SECTIONS, type WeeklySectionKey } from "@/lib/xuong/weekly/template";
-import type { WeeklyData, WeeklyIssue, WeeklyRow } from "@/lib/xuong/weekly/types";
+import { WEEKLY_DETAIL_COLUMNS, WEEKLY_SECTIONS, type WeeklySectionKey } from "@/lib/xuong/weekly/template";
+import { WEEKLY_STATUS_LABELS, type WeeklyData, type WeeklyIssue, type WeeklyRow } from "@/lib/xuong/weekly/types";
 import type { WeeklySyncResponse, WeeklyTeamResponse } from "@/lib/xuong/weekly/view";
 import { weekLabel } from "@/lib/xuong/weekly/week";
 import { ageLabel } from "@/lib/xuong/weekly/compute";
@@ -50,18 +51,6 @@ const postForm = async <T,>(url: string, form: FormData): Promise<{ ok: true; da
 const rowAnchor = (section: string, id: string): string => `wr-${section}-${id}`.replace(/[^A-Za-z0-9_-]/g, "_");
 
 /** Cột hiển thị ở chế độ Chi tiết (nhãn tiếng Việt). */
-const DETAIL_COLUMNS: Readonly<Record<WeeklySectionKey, readonly (readonly [string, string])[]>> = {
-  pm_monthly: [["month", "Tháng"], ["work_group", "Hạng mục"], ["crew", "Tổ"], ["planned", "KH"], ["done", "TH"], ["week_done", "Tuần"], ["reason", "Lý do chưa thực hiện"]],
-  pm_backlog: [["month", "Tháng"], ["wo_tag", "WO / tagname"], ["reason", "Lý do"], ["action_plan", "Hướng xử lý"], ["owner", "Phụ trách"], ["resolved", "Đã xử lý"]],
-  corrective: [["item_tag", "Hạng mục / tag"], ["wo", "WO"], ["content", "Nội dung"], ["area", "Khu vực"], ["start_date", "Bắt đầu"], ["end_date", "Kết thúc"], ["result", "Kết quả"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"], ["note", "Ghi chú"]],
-  adhoc: [["item", "Hạng mục"], ["wo", "WO"], ["content", "Nội dung"], ["start_date", "Bắt đầu"], ["end_date", "Kết thúc"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"], ["note", "Ghi chú"]],
-  other: [["category", "Loại"], ["content", "Nội dung"], ["start_date", "Bắt đầu"], ["end_date", "Kết thúc"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"]],
-  targets: [["item", "Hạng mục"], ["requirement", "Yêu cầu"], ["planned", "KH"], ["accumulated", "Tích lũy"], ["unit", "Đơn vị"], ["end_date", "Thời hạn"], ["pct", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"]],
-  projects: [["category", "Loại"], ["title", "Tên công việc"], ["content", "Nội dung"], ["milestone", "Mốc"], ["progress", "%"], ["status_note", "Tình hình"], ["owner", "Phụ trách"], ["to_workshop", "Lên Xưởng"]],
-  specialty: [["system", "Hệ thống"], ["origin", "Loại"], ["equipment", "Thiết bị"], ["wo", "WO"], ["condition", "Tình trạng"], ["date", "Từ ngày"], ["current_action", "Xử lý hiện tại"], ["solution", "Giải pháp"], ["expected", "Dự kiến"], ["procurement", "Mua sắm"], ["progress", "%"], ["owner", "Phụ trách"]],
-  next_week: [["content", "Nội dung"], ["owner", "Phụ trách"], ["timing", "Thời gian"], ["repeat", "Lặp lại"]]
-};
-
 const DATE_COLS = new Set(["start_date", "end_date", "date"]);
 const LONG_COLS = new Set(["content", "status_note", "reason", "action_plan", "requirement", "condition", "current_action", "solution", "note"]);
 
@@ -176,7 +165,7 @@ export const WeeklyTeamTab = ({
 
   const goto = (section: WeeklySectionKey | "info", rowId: string | null): void => {
     void switchMode("detail");
-    setFlash(section === "info" || !rowId ? "wr-info" : rowAnchor(section, rowId));
+    setFlash(section === "info" ? (rowId === "proposal" ? "wr-proposal" : "wr-info") : rowAnchor(section, rowId ?? ""));
   };
 
   const blocking = d.issues.filter((i) => i.level === "error").length;
@@ -260,9 +249,7 @@ export const WeeklyTeamTab = ({
           Xuất Excel
         </Button>
       ) : null}
-      <Button onClick={() => window.print()} size="sm" variant="secondary">
-        In
-      </Button>
+      {mode !== "edit" && d.data && view ? <WeeklyReportExport fileName={`bao-cao-${d.unitId}-${d.week}`} report={teamEmailReport(teamName, d.week, report?.status ? WEEKLY_STATUS_LABELS[report.status] : "Nháp", d.data, view, d.names, d.specialtyTitle)} /> : null}
     </div>
   );
 
@@ -391,7 +378,7 @@ export const WeeklyTeamTab = ({
           {actions}
         </div>
         {notes}
-        {d.history.length ? <HistoryBox data={d} onPick={(w) => onChange({ tuan: w })} /> : <EmptyState description="Chưa có tuần nào được chốt." title="Chưa có lịch sử" />}
+        <details className={`${s.noPrint} ${s.compactHistory}`}><summary>Lịch sử các tuần ({d.history.length})</summary><HistoryBox data={d} onPick={(w) => onChange({ tuan: w })} /></details>
         <Toast message={toast.message} />
       </div>
     );
@@ -432,7 +419,9 @@ export const WeeklyTeamTab = ({
           <TeamDetail data={d.data} issues={d.issues} names={d.names} specialtyTitle={d.specialtyTitle} view={view} />
         </V10PageMotion>
       )}
-      <div className={s.row2}>
+      <details className={`${s.noPrint} ${s.compactHistory}`}>
+        <summary>Lịch sử các tuần ({d.history.length}) · Nhật ký ({d.audit.length})</summary>
+        <div className={s.row2}>
         <HistoryBox data={d} onPick={(w) => onChange({ tuan: w })} />
         <Box title="Nhật ký">
           {d.audit.length ? (
@@ -447,7 +436,8 @@ export const WeeklyTeamTab = ({
             <p className={`${s.mut} ${s.sm}`}>Chưa có.</p>
           )}
         </Box>
-      </div>
+        </div>
+      </details>
       <PromptDialog onClose={() => setPrompt(null)} request={prompt} />
       <Toast message={toast.message} />
     </div>
@@ -585,7 +575,6 @@ const TeamDashboard = ({
           icon="workorder"
           index={2}
           label="SCĐX chưa đạt"
-          sparkline={[2, 1, 3, 1, view.notOk.length]}
           value={`${view.notOk.length}`}
         />
         <V10KpiCard
@@ -594,7 +583,6 @@ const TeamDashboard = ({
           icon="list"
           index={3}
           label="Tồn đọng BDĐK"
-          sparkline={[10, 9, 8, 7, view.backlog.open.length]}
           value={`${view.backlog.open.length} mục`}
         />
       </div>
@@ -650,7 +638,7 @@ const TeamDashboard = ({
       </div>
 
       <div className={s.row2}>
-        <Box aside={`${view.attention.length} việc · bấm để mở dòng`} title="Cần chú ý">
+        <Box aside={`${view.attention.length} việc · bấm để mở mục`} title="Cần chú ý">
           <AttentionList goto={goto} items={view.attention} />
         </Box>
         <div className={s.stack}>
@@ -931,7 +919,7 @@ const TeamDashboard = ({
             </div>
           ) : null}
         </Box>
-        <Box no={10} title="Nhận xét, đề xuất của Đội trưởng">
+        <Box id="wr-proposal" no={10} title="Nhận xét, đề xuất của Đội trưởng">
           <p className={s.pre} style={{ margin: "0 0 8px" }}>
             {data.info.comment || <span className={s.mut}>Chưa có nhận xét.</span>}
           </p>
@@ -983,6 +971,56 @@ const RowList = ({
   ) : (
     <p className={`${s.mut} ${s.sm}`}>Không có.</p>
   );
+
+/** Mỗi sự cố hiển thị đầy đủ trường dữ liệu mà không cần kéo bảng ngang. */
+const CorrectiveCards = ({ rows, view, names }: {
+  readonly rows: readonly WeeklyRow[];
+  readonly view: TeamWeekView;
+  readonly names: Readonly<Record<string, string>>;
+}): React.ReactElement => (
+  <div className={s.correctiveCards}>
+    {rows.map((r, index) => {
+      const change = rowChangeOf(view, "corrective", r.id);
+      const cause = r.v.cause || r.v.root_cause || r.v.nguyen_nhan;
+      const result = r.v.result || "Chưa cập nhật";
+      const fields = [
+        ["Sự cố / yêu cầu", r.v.content],
+        ["Nguyên nhân", cause],
+        ["Xử lý", r.v.status_note],
+        ["Kết quả xử lý", r.v.resolution || r.v.result_note || r.v.result],
+        ["Khu vực", r.v.area],
+        ["Phụ trách", personText(r.v.owner ?? "", names)],
+        ["Bắt đầu", fmtDate(r.v.start_date)],
+        ["Kết thúc / hạn", fmtDate(r.v.end_date)],
+        ["Ghi chú", r.v.note]
+      ];
+      return (
+        <article className={s.correctiveCard} id={rowAnchor("corrective", r.id)} key={r.id}>
+          <header className={s.correctiveHeader}>
+            <div className="min-w-0">
+              <span className={s.correctiveIndex}>{index + 1}</span>
+              <strong className="break-words text-base">{r.v.item_tag || "Hạng mục"}</strong>
+              <span className={s.correctiveWo}>WO {r.v.wo || "—"}</span>
+            </div>
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              {change ? <Badge tone={CHANGE_TONE[change]}>{CHANGE_LABEL[change]}</Badge> : null}
+              <ToneBadge tone={result === "Đạt" ? "good" : result === "Chưa đạt" ? "crit" : "warn"}>{result}</ToneBadge>
+              <span className="font-semibold tabular-nums"><PctCell value={r.pct} /></span>
+              {r.pct !== null ? <div className={s.correctiveMeter}><Meter label={`Tiến độ ${r.pct}%`} pct={r.pct} /></div> : null}
+            </div>
+          </header>
+          <dl className={s.correctiveDetails}>
+            {fields.map(([label, value], i) => (
+              <div className={i < 4 ? s.correctiveNarrative : s.correctiveMeta} key={label}>
+                <dt>{label}</dt><dd>{value || "—"}</dd>
+              </div>
+            ))}
+          </dl>
+        </article>
+      );
+    })}
+  </div>
+);
 
 const TeamDetail = ({
   data,
@@ -1051,11 +1089,13 @@ const TeamDetail = ({
       </section>
       {WEEKLY_SECTIONS.map((spec) => {
         const rows = data.sections[spec.key] ?? [];
-        const cols = DETAIL_COLUMNS[spec.key];
+        const cols = WEEKLY_DETAIL_COLUMNS[spec.key];
         const showChange = spec.key !== "next_week" && spec.key !== "other" && spec.key !== "pm_monthly";
         return (
-          <Box aside={`${rows.length} dòng`} key={spec.key} no={spec.no} title={spec.key === "specialty" ? specialtyTitle : spec.title}>
-            {rows.length ? (
+          <Box id={rowAnchor(spec.key, "")} aside={`${rows.length} dòng`} key={spec.key} no={spec.no} title={spec.key === "specialty" ? specialtyTitle : spec.key === "pm_monthly" && "pmWeekDone" in data.info ? "BDĐK tổng đội" : spec.title}>
+            {rows.length ? spec.key === "corrective" ? (
+              <CorrectiveCards rows={rows} view={view} names={names} />
+            ) : (
               <div className={s.scroll}>
                 <table className={s.t}>
                   <thead>
@@ -1124,7 +1164,7 @@ const TeamDetail = ({
           </Box>
         );
       })}
-      <Box no={10} title="Nhận xét, đề xuất của Đội trưởng">
+      <Box id="wr-proposal" no={10} title="Nhận xét, đề xuất của Đội trưởng">
         <p className={s.pre} style={{ margin: "0 0 8px" }}>
           {data.info.comment || <span className={s.mut}>Chưa có nhận xét.</span>}
         </p>

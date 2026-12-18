@@ -538,3 +538,36 @@
     border-color: #cbd5e1 !important;
   }
 }
+
+.compactHistory { font-size: 12px; color: var(--text-muted); }
+.compactHistory > summary { cursor: pointer; padding: 8px 12px; }
+.compactHistory[open] > summary { margin-bottom: 6px; }
+
+/* SCĐX: narrative and metadata cards keep all fields readable at any viewport width. */
+.correctiveCards { display: grid; gap: 12px; min-width: 0; }
+.correctiveCard { min-width: 0; border: 1px solid var(--v10-card-outer-ring); border-radius: 12px; background: var(--v10-card); overflow: hidden; }
+.correctiveHeader { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 12px; background: var(--v10-emerald-soft); overflow-wrap: anywhere; }
+.correctiveIndex { margin-right: 8px; font-size: 12px; color: var(--text-muted); }
+.correctiveWo { display: inline-block; margin-left: 10px; color: var(--text-muted); font-size: 12px; overflow-wrap: anywhere; }
+.correctiveMeter { width: 90px; max-width: 100%; }
+.correctiveDetails { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1px; margin: 0; background: var(--v10-card-outer-ring); }
+.correctiveNarrative, .correctiveMeta { min-width: 0; padding: 12px; background: var(--v10-card); }
+.correctiveNarrative { grid-column: span 2; }
+.correctiveDetails dt, .correctiveEditDetails dt { font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .03em; }
+.correctiveDetails dd, .correctiveEditDetails dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; line-height: 1.55; }
+.correctiveMeta:last-child { grid-column: 1 / -1; }
+.correctiveEditTable, .correctiveEditTable tbody { display: block; width: 100%; min-width: 0; }
+.correctiveEditTable thead { display: none; }
+.correctiveEditTable tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; border: 1px solid var(--v10-card-outer-ring); border-radius: 12px; margin-bottom: 10px; background: var(--v10-card); overflow: hidden; }
+.correctiveEditTable td { display: block; min-width: 0; width: auto !important; white-space: normal; overflow-wrap: anywhere; border: 0; }
+.correctiveEditTable td:first-child { grid-column: 1 / -1; text-align: left; padding-bottom: 0; }
+.correctiveEditTable td:nth-child(2) { grid-column: 1 / -1; }
+.correctiveEditTable td:last-child { grid-column: 1 / -1; }
+.correctiveEditTable td:nth-child(5)::before { content: "Phụ trách: "; font-weight: 600; color: var(--text-muted); }
+.correctiveEditDetails { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,160px),1fr)); gap: 8px; margin-top: 8px; }
+@media (max-width: 620px) {
+  .correctiveDetails { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .correctiveNarrative { grid-column: 1 / -1; }
+  .correctiveEditTable tr { grid-template-columns: minmax(0,1fr); }
+  .correctiveEditTable td { grid-column: 1 / -1; }
+}

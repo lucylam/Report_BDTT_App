@@ -63,6 +63,7 @@ interface MockReport {
 export interface WeeklyMockState {
   reports: Map<string, MockReport>;
   actions: string[];
+  previewDrafts?: boolean;
 }
 
 const parseFile = (bytes: Uint8Array, unitId: string) => parseWeeklyTabs(readWeeklyXlsx(bytes), { unitId, employeeIds: IDS });
@@ -175,8 +176,8 @@ export const mockWeeklyApi = async (page: Page, user: WeeklyMockUser, state: Wee
       teams: inputs.map((t) => ({
         unitId: t.unitId,
         name: t.name,
-        status: t.status,
-        sentAt: t.sentAt,
+        status: state.previewDrafts && t.status ? "draft" : t.status,
+        sentAt: state.previewDrafts ? null : t.sentAt,
         lateMinutes: t.lateMinutes,
         bddkPct: t.view?.bddk.pct ?? null,
         paceLabel: t.view?.bddk.pace.label ?? null,

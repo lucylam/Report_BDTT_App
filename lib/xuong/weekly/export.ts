@@ -33,9 +33,10 @@ export const buildTeamWeeklyWorkbook = (
     ["BDĐK KH tháng", view.bddk.kh, "BDĐK TH lũy kế", view.bddk.th, "% HT", `${view.bddk.pct}%`, "Còn lại", view.bddk.notDone],
     ["SCĐX Tổng", view.scdx.total ?? 0, "Đạt", view.scdx.dat, "Chưa đạt", view.scdx.chuaDat, "Theo dõi", view.scdx.theoDoi],
     [],
-    ["1. CHI TIẾT BDĐK THEO TỔ CHUYÊN MÔN"],
+    ["1. BDĐK THÁNG"],
     ["Tổ / Nhóm", "Hạng mục", "KH tháng", "TH tuần này", "TH lũy kế tháng", "% HT", "Còn lại", "Lý do / Ghi chú"]
   ];
+  if ("pmWeekDone" in data.info) summaryRows.push(["Tổng đội", "", data.info.pmPlanned ?? "", data.info.pmWeekDone ?? "", data.info.pmDone ?? "", `${view.bddk.pct}%`, view.bddk.notDone, data.info.pmNote ?? ""]);
   for (const g of data.bddkGroups ?? []) {
     const pct = g.kh > 0 ? Math.round((g.thThang / g.kh) * 1000) / 10 : 0;
     summaryRows.push([

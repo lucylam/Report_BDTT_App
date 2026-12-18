@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as resetPasswordPost } from "@/app/api/auth/admin-reset-password/route";
-import { DELETE as revokeRoleDelete } from "@/app/api/xuong/quan-tri/vai-tro/route";
+import { DELETE as revokeRoleDelete, POST as grantRolePost } from "@/app/api/xuong/quan-tri/vai-tro/route";
 import { POST as accountStatusPost } from "@/app/api/xuong/quan-tri/tai-khoan/route";
 import { getXuongToday } from "@/lib/xuong/permissions";
 import type { XuongActor } from "@/lib/xuong/types";
@@ -51,6 +51,40 @@ const makeActor = (roles: XuongActor["roles"]): XuongActor => ({
 const TODAY = getXuongToday();
 
 describe("Production admin RBAC guards", () => {
+  it("Quản đốc không được gán hoặc thu hồi ủy quyền, kể cả gọi API trực tiếp", async () => {
+    const from = vi.fn();
+    mocks.xuongContext.mockResolvedValue({ ok: true, supabase: { from }, actor: makeActor([{ role: "manager", scopeUnitId: null, validFrom: "2026-01-01", validTo: null }]) });
+    const url = "http://localhost:3000/api/xuong/quan-tri/vai-tro";
+    expect((await grantRolePost(req(url, "POST", { employeeId: "000111", role: "unit_head", scopeUnitId: "tbch", validFrom: TODAY, validTo: TODAY }))).status).toBe(403);
+    expect((await revokeRoleDelete(req(url, "DELETE", { id: "delegation", reason: "test" }))).status).toBe(403);
+    expect(from).not.toHaveBeenCalled();
+  });
+  it("Đội trưởng không được ủy quyền khác đội hoặc gán quyền dài hạn", async () => {
+    const actor = { ...makeActor([{ role: "unit_head", scopeUnitId: "tbch", validFrom: "2026-01-01", validTo: null }]), unitId: "tbch" };
+    const from = vi.fn();
+    mocks.xuongContext.mockResolvedValue({ ok: true, supabase: { from }, actor });
+    const url = "http://localhost:3000/api/xuong/quan-tri/vai-tro";
+    expect((await grantRolePost(req(url, "POST", { employeeId: "000111", role: "unit_head", scopeUnitId: "tbdl", validFrom: TODAY, validTo: TODAY }))).status).toBe(403);
+    expect((await grantRolePost(req(url, "POST", { employeeId: "000111", role: "unit_head", scopeUnitId: "tbch", validFrom: TODAY }))).status).toBe(403);
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it("Đội trưởng chính thức ủy quyền có thời hạn cho nhân sự cùng đội", async () => {
+    const actor = { ...makeActor([{ role: "unit_head", scopeUnitId: "tbch", validFrom: "2026-01-01", validTo: null }]), unitId: "tbch" };
+    const insert = vi.fn(() => ({ select: () => ({ single: async () => ({ data: { id: "delegation-1" }, error: null }) }) }));
+    const supabase = { from: vi.fn((table: string) => table === "core_employee_assignments" ? {
+      select: () => ({ eq: () => ({ eq: async () => ({ data: [{ valid_from: "2026-01-01", valid_to: null }], error: null }) }) })
+    } : table === "core_employees" ? {
+      select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: "000111" }, error: null }) }) }) })
+    } : { insert }) };
+    mocks.xuongContext.mockResolvedValue({ ok: true, supabase, actor });
+    const body = { employeeId: "000111", role: "unit_head", scopeUnitId: "tbch", validFrom: TODAY, validTo: TODAY };
+    const url = "http://localhost:3000/api/xuong/quan-tri/vai-tro";
+    expect((await grantRolePost(req(url, "POST", body))).status).toBe(200);
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ delegated_by: actor.employeeId, scope_unit_id: "tbch", valid_to: TODAY }));
+    mocks.xuongContext.mockResolvedValue({ ok: true, supabase, actor: { ...actor, roles: [{ ...actor.roles[0], validTo: TODAY }] } });
+    expect((await grantRolePost(req(url, "POST", body))).status).toBe(403);
+  });
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.writeAudit.mockResolvedValue({ error: null });

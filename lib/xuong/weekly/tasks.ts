@@ -152,7 +152,7 @@ export const taskToWeeklyRow = (task: WeeklyTaskRecord, index: number): WeeklyRo
 
   let pct: number | null = null;
   if (task.kind === "khmt") {
-    pct = khmtPercent(v);
+    pct = khmtPercent(v) ?? (v.recurring === "x" || !v.progress ? null : task.progress);
   } else if (task.kind !== "bddk_ton" && task.kind !== "tuan_toi") {
     pct = task.progress;
     v.progress = String(task.progress);
@@ -193,6 +193,8 @@ export const validateBookInfo = (info: WeeklyInfo): WeeklyIssue[] => {
   if (info.pmPlanned !== null && info.pmDone !== null && info.pmDone > info.pmPlanned) {
     err("bddk_thuc_hien", "Thực hiện BDĐK lớn hơn kế hoạch tháng");
   }
+  if (info.pmWeekDone !== undefined && info.pmWeekDone === null) err("bddk_tuan", "Chưa nhập TH BDĐK tuần này");
+  if (info.pmWeekDone != null && info.pmDone != null && info.pmWeekDone > info.pmDone) err("bddk_tuan", "TH tuần lớn hơn TH lũy kế tháng");
   const { cmTotal: t, cmPassed: d, cmFailed: cd, cmMonitoring: td } = info;
   if (t !== null && d !== null && cd !== null && td !== null && d + cd + td !== t) {
     err("scdx_tong", `SCĐX: đạt ${d} + chưa đạt ${cd} + theo dõi ${td} ≠ tổng ${t}`);
@@ -229,7 +231,10 @@ export const buildWeeklyDataFromBook = (params: {
   readonly nextWeekLeaves: readonly WeeklyLeaveSummaryItem[];
 }): { readonly data: WeeklyData; readonly issues: readonly WeeklyIssue[] } => {
   const buckets: Record<WeeklySectionKey, WeeklyRow[]> = {
-    pm_monthly: bddkGroupsToRows(params.bddkGroups, params.info.week),
+    pm_monthly: "pmWeekDone" in params.info ? [{
+      id: "bd-total", row: 1, pct: params.info.pmPlanned ? Math.round((params.info.pmDone ?? 0) / params.info.pmPlanned * 1000) / 10 : null,
+      v: { month: params.info.week ? weekMonth(params.info.week) : "", work_group: "Tổng đội", crew: "", planned: String(params.info.pmPlanned ?? ""), done: String(params.info.pmDone ?? ""), week_done: String(params.info.pmWeekDone ?? ""), reason: params.info.pmNote ?? "" }
+    }] : bddkGroupsToRows(params.bddkGroups, params.info.week),
     pm_backlog: [],
     corrective: [],
     adhoc: [],

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { forbiddenOriginMessage, isAllowedRequestOrigin } from "@/lib/api/security";
 import { getXuongContext } from "@/lib/xuong/actor";
 import { writeXuongAudit } from "@/lib/xuong/audit";
-import { canXuong, getXuongToday, hasXuongRole } from "@/lib/xuong/permissions";
+import { canXuong, delegationUnits, getXuongToday, hasXuongRole, isXuongManager } from "@/lib/xuong/permissions";
 import type { XuongOrgUnit, XuongRole } from "@/lib/xuong/types";
 
 export const runtime = "nodejs";
@@ -17,6 +17,8 @@ const ALLOWED_ROLES: ReadonlySet<XuongRole> = new Set([
 ]);
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const isDate = (v: string): boolean => ISO_DATE_RE.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;
+const trim = (v: unknown): string => typeof v === "string" ? v.trim() : "";
 
 const jsonError = (status: number, error: string): NextResponse =>
   NextResponse.json({ ok: false, error }, { status });
@@ -35,7 +37,9 @@ export const GET = async (request: Request): Promise<NextResponse> => {
   const canManageRoles = canXuong(actor, "role.manage", { today });
   const canResetPassword = canXuong(actor, "account.resetPassword", { today });
 
-  if (!canManageRoles && !canResetPassword) {
+  const delegateUnits = delegationUnits(actor, today);
+  const manager = isXuongManager(actor, today);
+  if (!canXuong(actor, "role.viewDelegations", { today }) && !canResetPassword) {
     return jsonError(403, "Bạn không có quyền truy cập quản trị vai trò và tài khoản.");
   }
 
@@ -56,9 +60,9 @@ export const GET = async (request: Request): Promise<NextResponse> => {
       .from("core_role_assignments")
       .select("id, employee_id, role, scope_unit_id, valid_from, valid_to, delegated_by, note, created_at")
       .order("created_at", { ascending: false }),
-    supabase
+    canResetPassword ? supabase
       .from("profiles")
-      .select("id, username, is_active, must_change_password")
+      .select("id, username, is_active, must_change_password") : Promise.resolve({ data: [], error: null })
   ]);
 
   const failed = [unitsRes, employeesRes, assignmentsRes, rolesRes, profilesRes].find((r) => r.error);
@@ -116,6 +120,8 @@ export const GET = async (request: Request): Promise<NextResponse> => {
     const validTo = row.valid_to ? String(row.valid_to) : null;
     if (validTo !== null && validTo < today) continue;
     const empId = String(row.employee_id);
+    if (!canManageRoles && (!row.delegated_by || !validTo ||
+      (!manager && (row.role !== "unit_head" || String(row.scope_unit_id) !== actor.unitId)))) continue;
     const list = rolesByEmployee.get(empId) ?? [];
     list.push({
       id: String(row.id),
@@ -158,12 +164,15 @@ export const GET = async (request: Request): Promise<NextResponse> => {
     actorEmployeeId: actor.employeeId,
     permissions: {
       canManageRoles,
+      delegateUnits,
       canManageAdminRole: hasXuongRole(actor, "admin", null, today),
       canResetPassword,
       canManageAccountStatus: canXuong(actor, "account.manageStatus", { today })
     },
-    units,
-    employees
+    units: canManageRoles || manager ? units : units.filter(u => u.id === actor.unitId),
+    employees: canManageRoles ? employees : employees.filter(e =>
+      (delegateUnits.includes(e.unitId ?? "") && e.id !== actor.employeeId) ||
+      e.roles.length > 0 || [...rolesByEmployee.values()].some(roles => roles.some(r => r.delegatedBy === e.id)))
   });
 };
 
@@ -175,9 +184,7 @@ export const POST = async (request: Request): Promise<NextResponse> => {
 
   const { supabase, actor } = context;
   const today = getXuongToday();
-  if (!canXuong(actor, "role.manage", { today })) {
-    return jsonError(403, "Bạn không có quyền gán hoặc ủy quyền vai trò.");
-  }
+  if (!canXuong(actor, "role.manage", { today }) && !delegationUnits(actor, today).length) return jsonError(403, "Bạn không có quyền gán hoặc ủy quyền vai trò.");
 
   const body = (await request.json().catch(() => null)) as {
     readonly employeeId?: string;
@@ -188,12 +195,12 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     readonly note?: string;
   } | null;
 
-  const employeeId = body?.employeeId?.trim() ?? "";
-  const role = body?.role?.trim() as XuongRole | undefined;
-  const scopeUnitId = body?.scopeUnitId?.trim() || null;
-  const validFrom = body?.validFrom?.trim() || today;
-  const validTo = body?.validTo?.trim() || null;
-  const note = body?.note?.trim() || null;
+  const employeeId = trim(body?.employeeId);
+  const role = trim(body?.role) as XuongRole | undefined;
+  const scopeUnitId = trim(body?.scopeUnitId) || null;
+  const validFrom = trim(body?.validFrom) || today;
+  const validTo = trim(body?.validTo) || null;
+  const note = trim(body?.note) || null;
 
   if (!employeeId) return jsonError(400, "Thiếu mã nhân sự.");
   if (!role || !ALLOWED_ROLES.has(role)) return jsonError(400, "Vai trò không hợp lệ.");
@@ -204,13 +211,26 @@ export const POST = async (request: Request): Promise<NextResponse> => {
   if (role === "unit_head" && !scopeUnitId) {
     return jsonError(400, "Vai trò Trưởng đơn vị phải chọn đơn vị phụ trách.");
   }
-  if (!ISO_DATE_RE.test(validFrom) || (validTo && !ISO_DATE_RE.test(validTo))) {
+  if (!isDate(validFrom) || (validTo && !isDate(validTo))) {
     return jsonError(400, "Định dạng ngày hiệu lực phải là YYYY-MM-DD.");
   }
   if (validTo && validTo < validFrom) {
     return jsonError(400, "Ngày kết thúc không được nhỏ hơn ngày bắt đầu.");
   }
 
+  if (validTo && role === "unit_head") {
+    if (!scopeUnitId || !delegationUnits(actor, today).includes(scopeUnitId) || employeeId === actor.employeeId || validTo < today)
+      return jsonError(403, "Chỉ Đội trưởng được ủy quyền có thời hạn cho người trong đội.");
+    const [member, employee] = await Promise.all([
+      supabase.from("core_employee_assignments").select("valid_from,valid_to").eq("employee_id", employeeId).eq("org_unit_id", scopeUnitId),
+      supabase.from("core_employees").select("id").eq("id", employeeId).eq("active", true).maybeSingle()
+    ]);
+    if (member.error || employee.error) return jsonError(500, "Không xác minh được nhân sự.");
+    if (!employee.data || !member.data?.some(r => r.valid_from <= validFrom && (!r.valid_to || r.valid_to >= validTo)))
+      return jsonError(403, "Người nhận phải thuộc đội trong thời hạn ủy quyền.");
+  } else if (!canXuong(actor, "role.manage", { today })) {
+    return jsonError(403, "Đội trưởng chỉ được ủy quyền có thời hạn trong đội.");
+  }
   const resolvedScopeUnitId = role === "unit_head" ? scopeUnitId : null;
 
   const { data: inserted, error } = await supabase
@@ -259,29 +279,33 @@ export const DELETE = async (request: Request): Promise<NextResponse> => {
 
   const { supabase, actor } = context;
   const today = getXuongToday();
-  if (!canXuong(actor, "role.manage", { today })) {
-    return jsonError(403, "Bạn không có quyền thu hồi vai trò.");
-  }
+  if (!canXuong(actor, "role.manage", { today }) && !delegationUnits(actor, today).length) return jsonError(403, "Bạn không có quyền thu hồi vai trò.");
 
   const body = (await request.json().catch(() => null)) as {
     readonly id?: string;
     readonly reason?: string;
   } | null;
 
-  const id = body?.id?.trim() ?? "";
-  const reason = body?.reason?.trim() ?? "";
+  const id = trim(body?.id);
+  const reason = trim(body?.reason);
   if (!id) return jsonError(400, "Thiếu mã phân quyền cần thu hồi.");
   if (!reason) return jsonError(400, "Vui lòng nhập lý do thu hồi vai trò.");
 
   const { data: target, error: targetError } = await supabase
     .from("core_role_assignments")
-    .select("id, employee_id, role, scope_unit_id, valid_from, valid_to")
+    .select("id, employee_id, role, scope_unit_id, valid_from, valid_to, delegated_by")
     .eq("id", id)
     .maybeSingle();
 
   if (targetError) return jsonError(500, targetError.message);
   if (!target) return jsonError(404, "Không tìm thấy phân quyền này.");
 
+  if (target.role === "unit_head" && target.valid_to) {
+    if (target.delegated_by !== actor.employeeId || !delegationUnits(actor, today).includes(String(target.scope_unit_id)))
+      return jsonError(403, "Chỉ Đội trưởng đã ủy quyền được thu hồi.");
+  } else if (!canXuong(actor, "role.manage", { today })) {
+    return jsonError(403, "Bạn không có quyền thu hồi vai trò này.");
+  }
   if (target.role === "admin") {
     if (!hasXuongRole(actor, "admin", null, today)) {
       return jsonError(403, "Chỉ Quản trị hệ thống (admin) mới được gỡ vai trò admin.");

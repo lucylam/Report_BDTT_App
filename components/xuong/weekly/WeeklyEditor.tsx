@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Button, Textarea } from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
 import { V10PillTabs } from "@/components/v10/V10Visuals";
 import { fetchJson } from "@/components/xuong/leave/shared";
 import { KIND_TO_SECTION, parseQuickPasteRows, SECTION_TO_KIND, type WeeklyBookSectionKey } from "@/lib/xuong/weekly/tasks";
@@ -14,11 +14,14 @@ import { WeeklyNumbersCard, type WeeklyNumbersDraft } from "./WeeklyNumbersCard"
 import { WeeklyTaskSection, type TaskPatchBody } from "./WeeklyTaskSection";
 import s from "./weekly.module.css";
 
-const BOOK_SECTIONS = WEEKLY_SECTIONS.filter((sec): sec is (typeof WEEKLY_SECTIONS)[number] & { readonly key: WeeklyBookSectionKey } => sec.key !== "pm_monthly");
+const BOOK_SECTIONS = WEEKLY_SECTIONS.filter((sec): sec is (typeof WEEKLY_SECTIONS)[number] & { readonly key: WeeklyBookSectionKey } => sec.key !== "pm_monthly" && ["pm_backlog", "corrective", "adhoc", "projects", "next_week"].includes(sec.key));
 
 const initialDraft = (d: WeeklyTeamResponse): WeeklyNumbersDraft => ({
   cutoffDate: d.data?.info.cutoffDate ?? weekFriday(d.week),
-  bddkGroups: d.bddkGroups ?? [],
+  pmPlanned: String(d.data?.info.pmPlanned ?? ""),
+  pmWeekDone: String(d.data?.info.pmWeekDone ?? d.view?.bddk.weekDone ?? ""),
+  pmDone: String(d.data?.info.pmDone ?? ""),
+  pmNote: d.data?.info.pmNote ?? (d.bddkGroups ?? []).map(g => [g.lyDo, g.ghiChu].filter(Boolean).join(" · ")).filter(Boolean).join("; "),
   cmTotal: d.data?.info.cmTotal === null || d.data?.info.cmTotal === undefined ? "" : String(d.data.info.cmTotal),
   cmPassed: d.data?.info.cmPassed === null || d.data?.info.cmPassed === undefined ? "" : String(d.data.info.cmPassed),
   cmFailed: d.data?.info.cmFailed === null || d.data?.info.cmFailed === undefined ? "" : String(d.data.info.cmFailed),
@@ -78,7 +81,10 @@ export const WeeklyEditor = ({
         donVi: data.unitId,
         tuan: data.week,
         cutoffDate: next.cutoffDate,
-        bddkGroups: next.bddkGroups,
+        pmPlanned: next.pmPlanned === "" ? null : Number(next.pmPlanned),
+        pmWeekDone: next.pmWeekDone === "" ? null : Number(next.pmWeekDone),
+        pmDone: next.pmDone === "" ? null : Number(next.pmDone),
+        pmNote: next.pmNote,
         cmTotal: next.cmTotal === "" ? null : Number(next.cmTotal),
         cmPassed: next.cmPassed === "" ? null : Number(next.cmPassed),
         cmFailed: next.cmFailed === "" ? null : Number(next.cmFailed),
@@ -238,14 +244,14 @@ export const WeeklyEditor = ({
         yearMonths={data.data?.year ?? []}
       />
 
-      <Box title="Danh sách công việc đang mở (Mục 3 – 9)">
+      <Box title="Nội dung báo cáo tuần">
         <div className="mb-3">
           <V10PillTabs
             activeKey={activeSec}
             ariaLabel="Danh sách công việc đang mở"
             items={BOOK_SECTIONS.map((sec) => {
               const count = tasksBySection[sec.key].length;
-              const title = sec.key === "specialty" ? data.specialtyTitle : sec.title;
+              const title = sec.key === "adhoc" ? "Công việc phát sinh đã xử lý" : sec.title;
               return { key: sec.key, label: `${sec.no}. ${title} (${count})` };
             })}
             onChange={(key) => setActiveSec(key)}
@@ -267,39 +273,7 @@ export const WeeklyEditor = ({
         />
       </Box>
 
-      <Box no={10} title="Nhận xét & Đề xuất của Đội trưởng">
-        <div className="grid gap-3 md:grid-cols-2">
-          <label className="text-[13px] font-medium text-[var(--text-muted)]">
-            Nhận xét chung trong tuần
-            <Textarea
-              className="mt-1.5 min-h-24"
-              onChange={(e) => patchDraft({ comment: e.target.value })}
-              placeholder="Đánh giá tiến độ, khó khăn nổi bật trong tuần…"
-              value={draft.comment}
-            />
-          </label>
-          <div className="flex flex-col gap-2">
-            <label className="text-[13px] font-medium text-[var(--text-muted)]">
-              Kiến nghị / Đề xuất
-              <Textarea
-                className="mt-1.5 min-h-20"
-                onChange={(e) => patchDraft({ proposal: e.target.value })}
-                placeholder="Đề xuất vật tư, phối hợp đơn vị ngoài, xử lý tồn đọng…"
-                value={draft.proposal}
-              />
-            </label>
-            <label className="flex items-center gap-2 text-[13.5px] font-medium text-[var(--foreground)]">
-              <input
-                checked={draft.proposalToWorkshop}
-                className="h-4 w-4 accent-[var(--v10-emerald)]"
-                onChange={(e) => patchDraft({ proposalToWorkshop: e.target.checked })}
-                type="checkbox"
-              />
-              Đưa đề xuất này lên Báo cáo Xưởng
-            </label>
-          </div>
-        </div>
-      </Box>
+
     </div>
   );
 };

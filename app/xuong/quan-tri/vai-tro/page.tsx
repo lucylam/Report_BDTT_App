@@ -52,6 +52,7 @@ interface AdminRolesResponse {
   readonly actorEmployeeId: string;
   readonly permissions: {
     readonly canManageRoles: boolean;
+    readonly delegateUnits?: readonly string[];
     readonly canManageAdminRole: boolean;
     readonly canResetPassword: boolean;
     readonly canManageAccountStatus: boolean;
@@ -157,6 +158,11 @@ const XuongAdminRolesPage = (): React.ReactElement => {
     setReason("");
     setGrantValidTo("");
     setGrantRole("unit_head");
+    if (data?.permissions.delegateUnits?.length && !data.permissions.canManageRoles) {
+      const scope = data.permissions.delegateUnits[0];
+      setGrantUnitId(scope);
+      setTargetEmpId(data.employees.find(e => e.unitId === scope && e.id !== data.actorEmployeeId)?.id ?? "");
+    }
     setModal({ kind: "grant" });
   };
 
@@ -254,15 +260,40 @@ const XuongAdminRolesPage = (): React.ReactElement => {
 
   return (
     <XuongShell
-      description="Phân quyền theo vai trò, ủy quyền có thời hạn và quản lý tài khoản đăng nhập (chỉ admin kỹ thuật được reset mật khẩu & khóa tài khoản)."
-      title="Vai trò & tài khoản"
+      description={data && !data.permissions.canManageRoles ? "Theo dõi người ủy quyền, người nhận quyền và thời hạn hiệu lực." : "Phân quyền theo vai trò và quản lý tài khoản đăng nhập."}
+      title={data && !data.permissions.canManageRoles ? "Ủy quyền" : "Vai trò & tài khoản"}
     >
       {() => (
         <div className="flex flex-col gap-4">
           {loading && !data ? <SectionSkeleton label="Đang tải danh sách vai trò và tài khoản…" rows={6} variant="table" /> : null}
           {error ? <Alert tone="danger">{error}</Alert> : null}
 
-          {data ? (
+          {data && !data.permissions.canManageRoles ? (
+            <Widget>
+              <WidgetHeader title="Ủy quyền" icon="shield" subtitle={data.permissions.delegateUnits?.length ? "Ủy quyền có thời hạn trong đội" : "Theo dõi người ủy quyền và người nhận quyền"}
+                action={data.permissions.delegateUnits?.length ? <Button size="sm" onClick={openGrant}>+ Ủy quyền</Button> : undefined} />
+              <div className="overflow-x-auto">
+                <table className="v10-table w-full text-sm">
+                  <thead><tr><th>Người ủy quyền</th><th>Người nhận</th><th>Đội / Vai trò</th><th>Hiệu lực</th><th>Ghi chú</th><th></th></tr></thead>
+                  <tbody>
+                    {data.employees.flatMap(e => e.roles.filter(r => r.delegatedBy && r.validTo).map(r => (
+                      <tr key={r.id}>
+                        <td>{data.employees.find(p => p.id === r.delegatedBy)?.fullName ?? r.delegatedBy}</td>
+                        <td>{e.fullName}</td>
+                        <td>{unitShortMap.get(r.scopeUnitId ?? "") ?? XUONG_ROLE_LABELS[r.role]}</td>
+                        <td>{r.validFrom} – {r.validTo}</td>
+                        <td>{r.note || "—"}</td>
+                        <td>{r.delegatedBy === data.actorEmployeeId && data.permissions.delegateUnits?.includes(r.scopeUnitId ?? "") ? (
+                          <Button size="sm" variant="secondary" onClick={() => { setReason(""); setModal({ kind: "revoke", employee: e, roleItem: r }); }}>Thu hồi</Button>
+                        ) : null}</td>
+                      </tr>
+                    )))}
+                  </tbody>
+                </table>
+                {!data.employees.some(e => e.roles.some(r => r.delegatedBy && r.validTo)) ? <p className="p-3 text-sm text-[var(--text-muted)]">Chưa có ủy quyền.</p> : null}
+              </div>
+            </Widget>
+          ) : data ? (
             <>
               <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
                 <V10KpiCard
@@ -380,7 +411,7 @@ const XuongAdminRolesPage = (): React.ReactElement => {
                                 emp.roles.map((r) => {
                                   const canRevoke =
                                     data.permissions.canManageRoles &&
-                                    (r.role !== "admin" || data.permissions.canManageAdminRole);
+                                    (r.role !== "admin" || data.permissions.canManageAdminRole) && !(r.role === "unit_head" && r.validTo && r.delegatedBy !== data.actorEmployeeId);
                                   const scopeLabel = r.scopeUnitId ? ` · ${unitShortMap.get(r.scopeUnitId) ?? r.scopeUnitId}` : "";
                                   const expiry = r.validTo ? ` (đến ${r.validTo})` : "";
                                   return (
@@ -501,7 +532,7 @@ const XuongAdminRolesPage = (): React.ReactElement => {
                                       {emp.roles.map((r) => {
                                         const canRevoke =
                                           data.permissions.canManageRoles &&
-                                          (r.role !== "admin" || data.permissions.canManageAdminRole);
+                                          (r.role !== "admin" || data.permissions.canManageAdminRole) && !(r.role === "unit_head" && r.validTo && r.delegatedBy !== data.actorEmployeeId);
                                         const scopeLabel = r.scopeUnitId ? ` · ${unitShortMap.get(r.scopeUnitId) ?? r.scopeUnitId}` : "";
                                         const expiry = r.validTo ? ` (đến ${r.validTo})` : "";
                                         return (
@@ -589,12 +620,12 @@ const XuongAdminRolesPage = (): React.ReactElement => {
             <Dialog
               description="Vai trò có ngày kết thúc được xem là ủy quyền có thời hạn và tự hết quyền sau ngày đó."
               onClose={() => !busy && setModal(null)}
-              title="Gán vai trò / Ủy quyền"
+              title={data.permissions.canManageRoles ? "Gán vai trò" : "Ủy quyền trong đội"}
             >
               <div className="flex flex-col gap-3">
                 <Field label="Nhân sự">
                   <Select onChange={(e) => setTargetEmpId(e.target.value)} value={targetEmpId}>
-                    {data.employees.map((e) => (
+                    {data.employees.filter(e => data.permissions.canManageRoles || (e.id !== data.actorEmployeeId && e.unitId === grantUnitId)).map((e) => (
                       <option key={e.id} value={e.id}>
                         {e.fullName} ({e.id}) {e.unitName ? `· ${e.unitName}` : ""}
                       </option>
@@ -603,7 +634,7 @@ const XuongAdminRolesPage = (): React.ReactElement => {
                 </Field>
                 <Field label="Vai trò">
                   <Select onChange={(e) => setGrantRole(e.target.value as XuongRole)} value={grantRole}>
-                    {ASSIGNABLE_ROLES.filter((r) => r !== "admin" || data.permissions.canManageAdminRole).map((r) => (
+                    {ASSIGNABLE_ROLES.filter((r) => data.permissions.canManageRoles ? (r !== "admin" || data.permissions.canManageAdminRole) : r === "unit_head").map((r) => (
                       <option key={r} value={r}>
                         {XUONG_ROLE_LABELS[r]}
                       </option>
@@ -613,7 +644,7 @@ const XuongAdminRolesPage = (): React.ReactElement => {
                 {grantRole === "unit_head" ? (
                   <Field label="Đơn vị phụ trách">
                     <Select onChange={(e) => setGrantUnitId(e.target.value)} value={grantUnitId}>
-                      {data.units.map((u) => (
+                      {data.units.filter(u => data.permissions.canManageRoles || data.permissions.delegateUnits?.includes(u.id)).map((u) => (
                         <option key={u.id} value={u.id}>
                           {u.name}
                         </option>
@@ -625,7 +656,7 @@ const XuongAdminRolesPage = (): React.ReactElement => {
                   <Field label="Hiệu lực từ ngày">
                     <Input onChange={(e) => setGrantValidFrom(e.target.value)} type="date" value={grantValidFrom} />
                   </Field>
-                  <Field hint="Để trống nếu dài hạn" label="Đến ngày (ủy quyền)">
+                  <Field hint={data.permissions.canManageRoles ? "Để trống nếu dài hạn" : "Bắt buộc có ngày kết thúc"} label="Đến ngày (ủy quyền)">
                     <Input onChange={(e) => setGrantValidTo(e.target.value)} type="date" value={grantValidTo} />
                   </Field>
                 </div>
@@ -641,7 +672,7 @@ const XuongAdminRolesPage = (): React.ReactElement => {
                   <Button disabled={busy} onClick={() => setModal(null)} variant="secondary">
                     Hủy
                   </Button>
-                  <Button disabled={busy || !targetEmpId} onClick={() => void submitGrant()}>
+                  <Button disabled={busy || (!data.permissions.canManageRoles && !grantValidTo) || (data.permissions.canManageRoles && grantRole === "unit_head" && !!grantValidTo && !data.permissions.delegateUnits?.includes(grantUnitId)) || !targetEmpId} onClick={() => void submitGrant()}>
                     Xác nhận gán vai trò
                   </Button>
                 </div>
