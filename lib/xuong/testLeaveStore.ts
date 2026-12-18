@@ -143,20 +143,28 @@ const testBalanceView = (
   };
 };
 
-export const buildLocalSeedLeavePlan = (unitId: string, month: string, actor: XuongActor, today: string): LeavePlanResponse => {
+type AppendixRow = { unit: string; id: string; cells: string[]; crew: number | null };
+const decemberMemos: Record<string, string> = {
+  tbdl: "12/TTr - TBĐL", tbhtdk: "13/TTr-TBHTĐK", tbch: "12/TTr-TBCH-2026", tructa: "12/TTr - TCĐK"
+};
+const newEmployeeNote = "Số ngày phép sẽ nghỉ theo lũy kế số tháng làm việc vì đây là nhân sự mới.";
+
+export const buildLocalSeedLeavePlan = (unitId: string, month: string, actor: XuongActor, today: string, appendix?: AppendixRow[]): LeavePlanResponse => {
   const holidays = testHolidaysForMonth(month);
   const holidaySet = new Set(holidays.map((item) => item.day));
   const unitMeta = SEED_PERSONNEL_ROWS.units.find((u) => u.id === unitId) ?? SEED_PERSONNEL_ROWS.units[0];
   const empById = new Map(SEED_PERSONNEL_ROWS.employees.map((e) => [e.id, e]));
-  const rows: LeaveRowView[] = SEED_PERSONNEL_ROWS.assignments
-    .filter((a) => a.org_unit_id === unitId)
+  const members = appendix
+    ? appendix.filter(row => row.unit === unitId).map(row => ({ employee_id: row.id, crew: row.crew || null }))
+    : SEED_PERSONNEL_ROWS.assignments.filter(a => a.org_unit_id === unitId);
+  const rows: LeaveRowView[] = members
     .flatMap<LeaveRowView>((a) => {
       const emp = empById.get(a.employee_id);
       if (!emp) return [];
       const person: LeavePerson = {
         id: emp.id,
         fullName: emp.full_name,
-        title: emp.title,
+        title: appendix && unitId === "tructa" && emp.id === "001038" ? "Tổ trưởng" : emp.title,
         workMode: emp.work_mode,
         crew: a.crew
       };
@@ -164,9 +172,9 @@ export const buildLocalSeedLeavePlan = (unitId: string, month: string, actor: Xu
       return [
         {
           person,
-          cells: [...defaults],
+          cells: [...(appendix?.find(row => row.unit === unitId && row.id === emp.id)?.cells ?? defaults)],
           defaults,
-          note: "",
+          note: appendix && ["001496", "001506"].includes(emp.id) ? newEmployeeNote : "",
           confirmedAt: null,
           adjustedDays: [],
           balanceBase: testBalanceBase(emp.id, month),
@@ -199,7 +207,7 @@ export const buildLocalSeedLeavePlan = (unitId: string, month: string, actor: Xu
       reopenedByName: null,
       reopenedAt: null,
       reopenReason: null,
-      toTrinhNo: null
+      toTrinhNo: appendix ? decemberMemos[unitId] ?? null : null
     },
     canCreate: true,
     rows,
@@ -234,6 +242,16 @@ const loadOrBuildCachedPlan = async (
 ): Promise<LeavePlanResponse> => {
   const key = `${unitId}|${month}`;
   let cached = cache[key];
+  if (month === "2026-12" && (process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_XUONG_TEST_MODE === "1")) {
+    const versionedId = "test-december-appendix-" + unitId;
+    if (cached?.plan?.id !== versionedId) {
+      const appendix = (await import("./leave/december2026.json")).default;
+      const seed = buildLocalSeedLeavePlan(unitId, month, actor, today, appendix);
+      // Keep prior simulations accessible under their original storage entry.
+      if (cached?.plan) cache["archive|" + key] = cached;
+      cached = { ...seed, plan: { ...seed.plan!, id: versionedId } };
+    }
+  }
   if (!cached && nativeFetch) {
     try {
       const realRes = await nativeFetch(`/api/xuong/nghi-phep/bang?donVi=${encodeURIComponent(unitId)}&thang=${encodeURIComponent(month)}`, {

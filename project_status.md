@@ -1,7 +1,7 @@
 # PROJECT STATUS · WebApp_BDTT & Cổng quản lý Xưởng Điều khiển
 
 > **Tài liệu sống (Living Document):** Tổng hợp toàn bộ lịch sử, mục tiêu, công nghệ, cấu trúc mã nguồn, lược đồ dữ liệu, hiện trạng và hướng dẫn nhập môn cho bất kỳ thành viên hoặc AI agent mới nào tiếp nhận dự án.  
-> **Cập nhật lần cuối:** 17/12/2026 (Báo cáo tuần đội, Tổng quan Xưởng và ảnh PNG gửi GĐNM dùng biểu đồ Apache ECharts)
+> **Cập nhật lần cuối:** 18/12/2026 (kế hoạch làm việc tháng 12 theo 5 phụ lục)
 > **Quy tắc bắt buộc:** Mọi agent trước khi bắt đầu việc phải đọc file này, và sau khi hoàn tất bất kỳ thay đổi nào (tính năng, sửa lỗi lớn, migration, đổi cấu trúc/UI) **bắt buộc cập nhật lại file này** trước khi tạo PR.
 
 ---
@@ -207,6 +207,7 @@ Giao diện FI đã chuẩn hoá theo v10 (16/12): tab Sáng kiến của tôi �
 | 17/12/2026 | `claude/project-thread-tok9hl` | Báo cáo tuần đội theo góp ý Đội/Tổ trưởng (docs/06 mục 3): **Tổng quan** xếp đúng mục 1 → 10, chia 4 nhóm có dải tô xanh đậm (Ⅰ BDĐK 1–3 · Ⅱ Sửa chữa & phát sinh 4–5b · Ⅲ KHMT, dự án, chuyên ngành 6–8 · Ⅳ Tuần tới & nhận xét 9–10), mục lục 1–10 dính đầu trang, mục 4 gộp biểu đồ + danh sách. Thanh tiêu đề thẻ (`Box`) nền nhạt + vạch trái, số mục ô đặc, thẻ cảnh báo đổi dải đỏ/vàng kèm nhãn chữ (áp cả Tổng quan Xưởng). **Nhập tuần** đi từng mục 1 → 10 với nút Trước/Sau: cột trái (≥ 1536 px), thanh mục ngang (1024–1535 px), ô chọn + thanh 10 vạch (điện thoại); mục 2 Lũy kế năm thành mục riêng, số liệu SCĐX nằm trong mục 4. Chỉ sửa giao diện `components/xuong/weekly/*`, không đổi bảng/API/quyền |
 | 17/12/2026 | `xuong/bao-cao-gdnm-png` từ PR #26 (`6e10287`) | Bổ sung [Báo cáo gửi GĐNM](docs/cong-quan-ly-xuong/docs/07-bao-cao-xuong.md), xuất ảnh theo chiều dài nội dung và giữ bản đã duyệt cho mọi vai. Báo cáo đội mới ghi rõ `draft` khi nhập web hoặc đồng bộ. Chưa triển khai production. |
 | 17/12/2026 | PR #26 · ECharts | Báo cáo đội và Xưởng dùng thư viện ECharts 6.1.0 có sẵn. Tổng quan ghép biểu đồ tuần và năm, tự thu gọn kỳ trống ở hai đầu, hỗ trợ sáng/tối và đổi sang bảng. Bản gửi GĐNM nhúng đồ thị SVG vào PNG. Không đổi API hay bảng dữ liệu. |
+| 18/12/2026 | `xuong/ke-hoach-thang-12-2026` | Nạp kế hoạch tháng 12/2026 vào 5 bảng nháp và bổ sung dữ liệu cho Chế độ Test. Có 56 dòng, 55 người, gồm 1 dòng tăng cường với 5 ca ngày. Dùng ô ngày làm nguồn khi cột tổng trên ảnh lệch. Dữ liệu thật giữ hai ô đã xác nhận của 000101 trong khi chờ đối chiếu. |
 
 ---
 
@@ -237,7 +238,7 @@ Tham chiếu chi tiết thêm ở [11-cac-diem-can-chot.md](docs/cong-quan-ly-xu
 3. **Bộ lệnh kiểm định chuẩn (phải pass 100% trước khi push PR):**
    - `npm run typecheck` (kỳ vọng 0 lỗi)
    - `npm run lint` (kỳ vọng 0 lỗi / 0 cảnh báo)
-   - `npm test` / `npx vitest run` (hiện **68 file / 518 tests pass**)
+   - `npm test` / `npx vitest run` (hiện **68 file / 519 tests pass**)
    - `npm run build` (hiện **51/51 trang được tạo khi build**; trên Windows phải dừng `npm run dev` trước khi chạy `npm run build` để tránh khóa `.next`; cần mạng để Next.js tải Google Font `Plus Jakarta Sans`)
 4. **Cạm bẫy CSS/UI V10 cần tránh:**
    - **`overflow: hidden` làm hỏng `position: sticky`:** `.xuong-workspace` và `.app-shell` phải dùng `overflow: clip`.

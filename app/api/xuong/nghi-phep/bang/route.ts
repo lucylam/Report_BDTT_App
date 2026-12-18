@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import decemberAppendix from "@/lib/xuong/leave/december2026.json";
 import { writeXuongAudit, type XuongAuditEntry } from "@/lib/xuong/audit";
 import { onBehalfOf } from "@/lib/xuong/delegation";
 import { defaultLeaveRow } from "@/lib/xuong/leave/calendar";
@@ -98,8 +99,15 @@ export const GET = (request: Request): Promise<NextResponse> =>
           .filter((person) => rowById.has(person.id))
           .map((person) => {
             const row = rowById.get(person.id) as DbPlanRow;
+            const appendix = month === "2026-12" && unit.id === "tructa"
+              ? decemberAppendix.find(item => item.unit === unit.id && item.id === person.id)
+              : undefined;
+            const displayPerson = appendix ? {
+              ...person, crew: appendix.crew || null,
+              title: appendix.crew === 0 ? "Tổ trưởng" : person.title
+            } : person;
             return {
-              person,
+              person: displayPerson,
               cells: row.cells,
               defaults: defaultLeaveRow(person, month, config.holidaySet, config.pattern),
               note: row.note,
