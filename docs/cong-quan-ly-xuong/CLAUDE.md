@@ -1,6 +1,6 @@
 # CLAUDE.md · Cổng quản lý Xưởng Điều khiển (trên WebApp_BDTT)
 
-Hướng dẫn cho Claude khi làm việc trong repo **WebApp_BDTT**. Đặt thư mục này vào repo tại `docs/cong-quan-ly-xuong/` và **gộp** file này vào `CLAUDE.md` ở gốc repo (hoặc tham chiếu tới nó).
+Quy tắc riêng của Cổng Xưởng. Áp dụng cùng rule gốc của agent. Chỉ đọc các mục liên quan đến việc đang làm.
 
 ## Bối cảnh
 - Người dùng: Xưởng Điều khiển, PVCFC, 55 người, 5 đơn vị. Chủ dự án: anh Lâm Phùng Phước Vinh.
@@ -22,18 +22,12 @@ Cổng quản lý Xưởng **không phải app mới**: nó được xây **bên
 | Người dùng | Tài khoản BDTT hiện có **nối vào** `core_employees` theo mã NV/email, không tạo tài khoản trùng. Quyền gắn cứng theo tên (nếu có) chuyển dần sang `core_role_assignments`, giữ tương thích cho BDTT trong lúc chuyển |
 | BDTT về sau | Giai đoạn 5: dữ liệu BDTT (chuẩn bị, tổng kết) sinh **công việc** trong `task_items` (loại `projects`, nhóm "Chuẩn bị/Tổng kết BDTT") thay vì nhập tay ở báo cáo tuần |
 
-## Đọc theo thứ tự
-1. `docs/00-tong-quan.md`: mục tiêu, kiến trúc **một lõi Công việc, nhiều góc nhìn**, lộ trình.
-2. `docs/01-ra-soat-dac-ta-v1.md`: những gì đã đổi so với đặc tả v1 (đừng làm theo v1).
-3. Theo giai đoạn đang làm: `02` nền tảng → `03`, `04` nghỉ phép → `05` công việc → `06`, `07` báo cáo.
-4. `docs/13-quy-uoc-du-lieu.md` (quy ước tên, cột chuẩn, duyệt chung: **bắt buộc** cho mọi bảng mới) + `docs/08-du-lieu-supabase.md`. Schema thật: `supabase/migrations/2026120900*_xuong_*.sql` của repo; SQL trong `docs/cong-quan-ly-xuong/supabase/migrations/` là bản thiết kế gốc, tên cũ.
-5. `docs/09-giao-dien.md` + `mockup/mockup_cong_quan_ly_xuong.html`: **chuẩn giao diện và hành vi**.
-6. `docs/11-cac-diem-can-chot.md`: điểm chưa chốt. Gặp điểm "Mở" thì **hỏi anh Vinh**, không tự quyết; điểm "Tạm" thì làm theo giả định và để dễ đổi (cấu hình, không gắn cứng).
-
-## Trước khi viết code (bắt buộc ở phiên đầu)
-1. Khảo sát repo WebApp_BDTT: module BDTT đang có (route, bảng, quyền), cấu trúc thư mục, phiên bản Next.js (App/Pages Router), cách đăng nhập hiện tại, client Supabase (server/browser), các bảng đã có (đặc biệt `core_*` của kế hoạch tái cấu trúc), kết nối Google Sheets hiện có, test, lint.
-2. Viết **bảng đối chiếu ngắn**: bảng/hàm trong `supabase/migrations` ↔ cái đã có trong repo → tạo mới / sửa / dùng lại. Gửi anh Vinh duyệt trước khi chạy migration.
-3. Kiểm tra phân quyền hiện tại có **gắn cứng theo tên đăng nhập** không; nếu có, lên kế hoạch thay bằng `core_role_assignments` (không phá chức năng BDTT đang chạy).
+## Tra cứu khi cần
+- Kiến trúc/lộ trình: docs/00, thay đổi so với v1: docs/01. Nghiệp vụ: đọc đúng tài liệu của module (02 nền tảng, 03–04 nghỉ phép, 05 công việc, 06–07 báo cáo).
+- Schema và migration: `docs/13-quy-uoc-du-lieu.md` (quy ước tên, cột chuẩn, duyệt chung: **bắt buộc** cho mọi bảng mới) + `docs/08-du-lieu-supabase.md`. Schema thật: `supabase/migrations/2026120900*_xuong_*.sql` của repo; SQL trong `docs/cong-quan-ly-xuong/supabase/migrations/` là bản thiết kế gốc, tên cũ.
+- UI: docs/09 và đoạn mockup tương ứng. Tìm theo màn hình, không đọc toàn bộ HTML nếu không cần.
+- Quyết định nghiệp vụ: docs/11. Điểm mở có ảnh hưởng phải hỏi anh Vinh, điểm tạm dùng giả định đã ghi.
+- Chỉ khảo sát toàn cảnh khi làm kiến trúc, tích hợp lớn hoặc cần xác minh phụ thuộc. Khi đổi schema, đối chiếu bảng/hàm liên quan và xin duyệt migration. Giữ tương thích quyền BDTT nếu chuyển sang core_role_assignments.
 
 ## Quy tắc bắt buộc
 | Chủ đề | Quy tắc |
@@ -53,13 +47,13 @@ Cổng quản lý Xưởng **không phải app mới**: nó được xây **bên
 - "Việc của tôi": **≤ 30 giây/việc** trên điện thoại.
 - Lưới lớn (14 người × 31 ngày): render một lần, cập nhật ô cục bộ, không render lại cả bảng mỗi phím.
 
-## Kiểm thử
+## Kiểm thử theo phạm vi
 - Unit test: `lv_sums`/cột tổng, quỹ phép (`lv_balance_at`), mã ghép, ngày làm việc còn lại, % KHMT, nhịp đều.
 - Dữ liệu chuẩn để so: `supabase/test/test_data_12-2026.sql` + `checks.sql` (tờ trình thật tháng 12/2026 của TBCH, TBHTĐK). Phụ lục PDF phải khớp `reference/phu-luc-tu-web/` và mẫu gốc `reference/to-trinh-goc/`.
 - E2E (Playwright): điền → trưởng đơn vị duyệt → QĐ duyệt → xuất phụ lục; CBCNV không sửa được dòng người khác; gửi báo cáo đội → QĐ nhận/trả lại → báo cáo Xưởng.
-- Trước khi báo "xong": chạy test, mở trang thật trên trình duyệt (máy tính và điện thoại 390 px), chụp màn hình kiểm tra.
+- Khi sửa UI, mở trang bị ảnh hưởng trên kích thước phù hợp (kiểm tra desktop và 390 px nếu thay đổi responsive). Chụp ảnh khi cần đối chiếu hoặc nghiệm thu. Khi sửa logic/quyền, chạy test liên quan. Trước merge/release giữ kiểm tra hồi quy và kiểm tra BDTT trên preview theo quy tắc gốc.
 
 ## Cách báo cáo với anh Vinh
 - Đầu mỗi việc: 1 câu sẽ làm gì. Cuối việc: bảng ngắn **đã làm / chưa làm / cần anh quyết**.
-- Điểm chưa rõ trong tài liệu → hỏi, kèm đề xuất mặc định.
-- Khi đổi quyết định so với tài liệu → cập nhật file `docs/` tương ứng trong cùng commit.
+- Chỉ hỏi khi quyết định còn mở hoặc ảnh hưởng đáng kể đến nghiệp vụ, dữ liệu, bảo mật hay phạm vi. Chi tiết nhỏ theo code hiện tại.
+- Khi đổi quyết định nghiệp vụ hoặc kiến trúc so với tài liệu, cập nhật đúng mục trong docs/ cùng commit.

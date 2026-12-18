@@ -1,26 +1,12 @@
-# CLAUDE.md · WebApp_BDTT
+# Claude · BDTT WebApp
 
-Repo chạy thật: module **BDTT**, **AM** và **Cổng quản lý Xưởng Điều khiển** (đang xây).
+- Làm một mình. Chỉ dùng nhiều agent khi người dùng yêu cầu hoặc đồng ý rõ ràng.
+- Khi code, mặc định dùng Ponytail Full nếu có. Chọn skill Superpowers theo độ phức tạp. Việc nhỏ làm trực tiếp, không tự lập kế hoạch thành file hay tạo worktree.
+- Chỉ đọc phần liên quan, tận dụng nội dung chưa đổi, lọc đầu ra lệnh. Chỉ khảo sát toàn repo khi cần hoặc được yêu cầu. Trả lời ngắn, nêu kiểm tra và giới hạn còn lại.
+- Tự xử lý chi tiết thông thường. Hỏi trước khi thêm thư viện, thay đổi schema, dịch vụ trả phí hoặc cấu hình production, và khi chưa rõ quyết định ảnh hưởng nghiệp vụ, dữ liệu, quyền hay phạm vi.
+- Giữ nguyên hành vi, route và bảng BDTT khi làm module khác. Kiểm tra đầu vào và quyền phía server. Không in hoặc commit bí mật, file env, bản sao lưu hay bdtt-sheet-api-*.json. Migration/seed production cần anh Vinh đồng ý và backup đã thử khôi phục.
+- Chỉ tra mục cần thiết trong Rules.md và project_status.md. Với Cổng Xưởng, tra mục tương ứng trong docs/cong-quan-ly-xuong/CLAUDE.md. Cập nhật trạng thái trước khi push nếu thay đổi đáng kể tính năng, UI, kiến trúc, schema hoặc sửa lỗi lớn.
+- Kiểm tra theo phạm vi. Tài liệu xem diff, UI kiểm tra màn hình bị ảnh hưởng, logic chạy typecheck và test liên quan, API kiểm tra cả quyền. Trước merge/release code chạy đủ kiểm tra hồi quy theo Rules.md.
+- Không sửa, commit hay push trực tiếp trên main. Dùng nhánh phù hợp hiện có hoặc tách nhánh khi cần. Chỉ stage file liên quan, commit tiếng Việt, merge qua PR đã kiểm tra. Không tự push, tạo PR hay merge ngoài yêu cầu.
 
-## Nhập môn & Cập nhật tình trạng dự án (`project_status.md`)
-- Trước khi bắt đầu bất kỳ công việc nào, đọc `project_status.md` ở thư mục gốc để nắm mục tiêu, công nghệ, cấu trúc mã nguồn, lược đồ dữ liệu và hiện trạng mới nhất.
-- Trước khi làm việc cho Cổng Xưởng, đọc thêm `docs/cong-quan-ly-xuong/CLAUDE.md`, rồi `docs/cong-quan-ly-xuong/docs/12-khao-sat-webapp-bdtt.md`.
-- Sau mỗi đợt thay đổi (tính năng mới, sửa lỗi lớn, migration, đổi cấu trúc/UI), **bắt buộc cập nhật `project_status.md`** trong cùng nhánh/PR trước khi push.
-
-## Quy tắc chung của repo
-| Chủ đề | Quy tắc |
-|---|---|
-| BDTT | Không đổi hành vi, route, bảng của BDTT. Không refactor code BDTT khi làm việc khác |
-| Bí mật | Không commit, không in: `.env.local`, `bdtt-sheet-api-*.json`, service role key, token |
-| Git | Nhánh `xuong/<giai-đoạn>-<việc>`, không đẩy thẳng `main`. Commit tiếng Việt |
-| Dòng cuối file | File trên Windows là CRLF, repo lưu LF. Chỉ `git add` đúng file mình sửa |
-| Production | Không chạy migration/seed lên production khi chưa có backup đã thử khôi phục và anh Vinh chưa đồng ý |
-| Tài liệu sống | Luôn đọc trước và cập nhật `project_status.md` sau mỗi đợt làm việc trước khi tạo PR |
-
-## Lệnh
-| Việc | Lệnh |
-|---|---|
-| Chạy dev | `npm run dev` |
-| Kiểm kiểu | `npm run typecheck` |
-| Lint | `npm run lint` |
-| Unit test | `npm test` |
+Khi đã được phép dùng nhiều agent, tra mục phân vai trong AGENTS.md.
